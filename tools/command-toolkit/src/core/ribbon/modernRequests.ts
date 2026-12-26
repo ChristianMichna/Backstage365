@@ -109,13 +109,18 @@ function requestsOf({ changed, gone, again, forSolution }: Changes, { ids, linke
         });
         return Object.fromEntries([...columns, ...links]);
     };
-    /** The columns only bring the texts into the language of the user. */
+    /**
+     * The columns only bring the texts into the language of the user. When one is emptied, Dataverse also forgets the other texts of the row in
+     * every language, so they are all sent again.
+     */
     const inEveryLanguage = (row: ModernRow, old: ModernRow | null): RowRequest[] => {
-        if (row.set !== "appactions" || languages.length < 2) return [];
+        if (row.set !== "appactions") return [];
+        const isEmptied = Object.values(TEXT_COLUMNS).some((column) => old?.columns[column] && !row.columns[column]);
+        if (languages.length < 2 && !isEmptied) return [];
         const titlesIn = (each: ModernRow, column: TextColumn) => languages.map((language): [string, string] => [language, textFor(each, column, language)]);
         return Object.values(TEXT_COLUMNS).flatMap((column) => {
             const titles = titlesIn(row, column);
-            const isNew = row.columns[column] !== null && (!old || JSON.stringify(titles) !== JSON.stringify(titlesIn(old, column)));
+            const isNew = row.columns[column] !== null && (!old || isEmptied || JSON.stringify(titles) !== JSON.stringify(titlesIn(old, column)));
             return isNew ? [titlesRequest(idOf(row.set, row.id), column, titles)] : [];
         });
     };

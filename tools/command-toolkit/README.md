@@ -139,9 +139,9 @@ reads those rows as if the ribbon had them, so everything that works for a butto
 - A new one in the bar of a subgrid does not show in the lists on the "Related" tab, where one of the ribbon does.
 - A group inside of a menu can have conditions of its own. The tool keeps them but does not show them.
 - Where a language has no text, the app shows the one of the language the environment was made in, so the tool shows that one too
-  (`src/core/ribbon/modernTexts.ts`). This is from the documentation of Dataverse, because the test environment has only one language.
+  (`src/core/ribbon/modernTexts.ts`).
   Without the feature for languages, a user of another language than that one only changes the text in their own. A tooltip that somebody empties goes away
-  in every language. That is from the documentation, too: a publish only looks at the languages of texts that are there.
+  in every language. Dataverse then forgets the other texts of the button as well, so the tool sends them again.
 - What a function gets stays word for word as it is stored when the tool cannot read it.
 - The data of the app does not tell what a formula says. When a formula is new, such as that of a button that is brought back, the publish says so.
 - Those of installed solutions, and those for all tables, are shown and explained, but do not change.

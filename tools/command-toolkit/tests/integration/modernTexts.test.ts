@@ -123,6 +123,17 @@ describe("the texts of a modern command", () => {
         await expect(loadOwnRibbon(createFakeDataverseClient(world), "cmdkit_lab")).rejects.toThrow("incomplete");
     });
 
+    it.each([[["1033"]], [LANGUAGES]])("stay when a tooltip goes, in an environment with %s", async (languages) => {
+        const tooltip = { attribute: "ToolTipTitle", language: null } as const;
+        const setUp = (world: FakeWorld) => void (world.languages = languages.map(Number));
+        const { stored, run, world } = await publish((ribbon) => setText(ribbon, M1, tooltip, "Tip", NONE, languages), { setUp });
+        expect(proofOf({ result: await run(await stored(), setText(await stored(), M1, tooltip, "", NONE, languages)) }).environment).toEqual([]);
+        const { appactionid } = world.tables.appactions!.find(({ uniquename }) => uniquename === M1.id)!;
+        const texts = (column: "buttonlabeltext" | "buttontooltiptitle") => loadTitles(createFakeDataverseClient(world), String(appactionid), column);
+        expect(await texts("buttonlabeltext")).toEqual(new Map(languages.map((language) => [language, ENGLISH])));
+        expect(await texts("buttontooltiptitle")).toEqual(new Map());
+    });
+
     it("are missing in the proof when one language did not arrive", async () => {
         const forgetful = (actions: Actions): Actions => ({
             ...actions,

@@ -11,11 +11,12 @@ import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, removeCondition, setAction, withCommandChanged } from "../../src/core/ribbon/commandEditing";
 import { addCondition, FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
 import { draftBar } from "../../src/core/ribbon/draftBar";
-import { setImage, setText } from "../../src/core/ribbon/editing";
+import { setImage, setText, textIn, textsOf, type TextAttribute } from "../../src/core/ribbon/editing";
 import { hide, showAgain } from "../../src/core/ribbon/hiding";
 import { locationOf, sameBar } from "../../src/core/ribbon/location";
 import { iconOf } from "../../src/core/ribbon/icon";
 import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
+import { loadLanguages } from "../../src/core/languages";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { modernChanges } from "../../src/core/ribbon/modernProof";
@@ -654,7 +655,7 @@ export function describePublishContract(
             );
             const nowhere = { method: "DELETE" as const, url: "appactions(00000000-0000-4000-8000-000000000000)" };
             const rename = { method: "PATCH" as const, url: `appactions(${row!.appactionid})`, body: { buttonlabeltext: "Nie" } };
-            // An environment with one language never gets this from the tool, so it is only sent here.
+            // An environment with one language only gets this from the tool when a text is emptied, so it is sent here.
             const inEnglish = (text: string) => titlesRequest(row!.appactionid, "buttonlabeltext", [["1033", text]]);
             await expect(actions.transact!([rename, inEnglish("Nie"), nowhere])).rejects.toThrow();
             await expect(actions.transact!([inEnglish("")])).rejects.toThrow("base language");
@@ -665,10 +666,11 @@ export function describePublishContract(
             await actions.transact!([inEnglish("Ein „Text“")]);
             expect(await readTitles()).toEqual(new Map([["1033", "Ein „Text“"]]));
             expect(everyControl(await loadBar(client, lab, "form")).find(({ id }) => id === M1.id)!.label).toBe("Ein „Text“");
-            // An empty column takes the text away in every language.
+            // An empty column takes the text away in every language, and with it the other texts of the row. Their columns stay.
             const tooltip = (text: string | null) => ({ method: "PATCH" as const, url: rename.url, body: { buttontooltiptitle: text } });
             await actions.transact!([tooltip("Tipp"), tooltip(null)]);
             expect(await loadTitles(client, row!.appactionid, "buttontooltiptitle")).toEqual(new Map());
+            expect(await readTitles()).toEqual(new Map());
             await actions.transact!([inEnglish(before)]);
             expect(modernChanges(base, await loadOwnRibbon(client, table))).toEqual([]);
 
@@ -686,6 +688,49 @@ export function describePublishContract(
             draft = start;
             await arrive();
             expect(modernChanges(start, base)).toEqual([]);
+        }, 180_000);
+
+        it("keeps the texts of modern commands apart by language", async ({ skip }) => {
+            const languages = await loadLanguages(client);
+            const other = languages.find((language) => language !== "1033");
+            if (!other) return skip("The environment has one language.");
+            const start = await loadOwnRibbon(client, table);
+            const surroundings = await loadSurroundings(client, start);
+            const M1 = { id: "cmdkit_mod.M1!cmdkit_lab!0", action: "cmdkit_mod.M1!cmdkit_lab!0" };
+            const write = (ribbon: OwnRibbon, command: typeof M1, attribute: TextAttribute, text: string, language = other) =>
+                setText(ribbon, command, { attribute, language }, text, surroundings, languages);
+            const read = async ({ id, action }: typeof M1, attribute: TextAttribute = "LabelText") => {
+                const texts = textsOf(await loadOwnRibbon(client, table), { id, action }, attribute);
+                return ["1033", other].map((language) => textIn(texts, language));
+            };
+            const english = (await read(M1))[0]!;
+            let added = M1;
+            const add = (ribbon: OwnRibbon) => {
+                const { ribbon: draft, button } = addButton(
+                    ribbon,
+                    ribbon,
+                    { kind: "button", location: "form", prefix: "cmdkit", label: "Approve", isModern: true },
+                    surroundings,
+                );
+                added = button;
+                const withTooltip = write(draft, button, "ToolTipDescription", "Says <hello>", "1033");
+                return write(write(withTooltip, button, "LabelText", "Größer & „besser“"), button, "ToolTipDescription", "Sagt <hallo>");
+            };
+            // The app only tells the language of its user.
+            await publish((ribbon) => add(write(ribbon, M1, "LabelText", "Genehmigen")), ["cmdkit_cmdkit_lab.Button1!cmdkit_lab!0", M1.id]);
+            expect(await read(M1)).toEqual([english, "Genehmigen"]);
+            expect(await read(added)).toEqual(["Approve", "Größer & „besser“"]);
+            expect(await read(added, "ToolTipDescription")).toEqual(["Says <hello>", "Sagt <hallo>"]);
+
+            // Dataverse then forgets what the button says elsewhere, in every language.
+            await publish((ribbon) => write(ribbon, added, "ToolTipDescription", "", "1033"), [added.id]);
+            expect(await read(added, "ToolTipDescription")).toEqual(["", ""]);
+            expect(await read(added)).toEqual(["Approve", "Größer & „besser“"]);
+
+            await publish((ribbon) => write(ribbon, M1, "LabelText", "Yes", "1033"));
+            expect(await read(M1)).toEqual(["Yes", "Genehmigen"]);
+            await publish(() => start, [M1.id]);
+            expect(modernChanges(start, await loadOwnRibbon(client, table))).toEqual([]);
         }, 180_000);
 
         it("brings the original of the history back to the letter", async () => {

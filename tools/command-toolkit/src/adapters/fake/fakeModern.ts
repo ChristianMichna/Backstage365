@@ -38,15 +38,20 @@ export function transact(world: FakeWorld, requests: RowRequest[], act: (name: s
     }
 }
 
+const columnsOfTexts = Object.values(TEXT_COLUMNS) as string[];
+
 /** Where a row of the fake keeps its texts in all languages. Its columns have those of the user. */
 const TEXTS = "texts by language";
 const textsOf = (row: Row) => (row[TEXTS] ?? {}) as Record<string, Record<string, string>>;
 
-/** What `RetrieveLocLabels` answers. A row that only has its columns was made in the language of the environment. */
+/** A row that only has its columns was made in the language of the environment. */
+const titlesOf = (row: Row, column: string, baseLanguage: number) => textsOf(row)[column] ?? (row[column] ? { [baseLanguage]: text(row[column]) } : {});
+
+/** What `RetrieveLocLabels` answers. */
 export function locLabels({ tables, baseLanguage }: FakeWorld, id: string, column: string) {
     const row = tables.appactions?.find(({ appactionid }) => appactionid === id);
-    if (!row || !(Object.values(TEXT_COLUMNS) as string[]).includes(column)) throw new Error(`The fake has no text ${column} of ${id}.`);
-    const texts = textsOf(row)[column] ?? (row[column] ? { [baseLanguage]: text(row[column]) } : {});
+    if (!row || !columnsOfTexts.includes(column)) throw new Error(`The fake has no text ${column} of ${id}.`);
+    const texts = titlesOf(row, column, baseLanguage);
     return { Label: { LocalizedLabels: Object.entries(texts).map(([language, Label]) => ({ Label, LanguageCode: Number(language) })) } };
 }
 
@@ -63,13 +68,17 @@ function setLocLabels(world: FakeWorld, { EntityMoniker, AttributeName, Labels }
     if (row) Object.assign(row, { [TEXTS]: { ...textsOf(row), [column]: texts }, [column]: texts[world.userLanguage] ?? texts[world.baseLanguage] });
 }
 
-/** A column that is written changes the text in the language of the user. An empty one takes it away in all of them. */
-function withWrittenTexts({ userLanguage }: FakeWorld, row: Row, written: string[]) {
-    const texts = Object.entries(textsOf(row)).flatMap(([column, titles]) => {
-        if (!written.includes(column)) return [[column, titles]];
-        return row[column] ? [[column, { ...titles, [userLanguage]: text(row[column]) }]] : [];
-    });
-    if (row[TEXTS]) row[TEXTS] = Object.fromEntries(texts);
+/**
+ * A column that is written changes the text in the language of the user, and in the one of the environment where that has none. One that is emptied
+ * takes it away in all of them, and with it every other text of the row that is not written along. Only the columns of those stay.
+ */
+function writtenTexts({ userLanguage, baseLanguage }: FakeWorld, row: Row, body: Row) {
+    const isEmptied = columnsOfTexts.some((column) => row[column] && column in body && !body[column]);
+    const textsIn = (column: string) => {
+        const old = isEmptied ? {} : titlesOf(row, column, baseLanguage);
+        return body[column] ? { [baseLanguage]: text(body[column]), ...old, [userLanguage]: text(body[column]) } : old;
+    };
+    return Object.fromEntries(columnsOfTexts.map((column) => [column, textsIn(column)]));
 }
 
 function apply(world: FakeWorld, { method, url, body = {} }: RowRequest, act: (name: string, parameters: Row) => void) {
@@ -108,12 +117,12 @@ function apply(world: FakeWorld, { method, url, body = {} }: RowRequest, act: (n
     const row: Row = method === "PATCH" ? rowAt(url) : {};
     // Dataverse says nothing about these when a row is there already, and leaves them as they are.
     const isTaken = ([name]: [string, unknown]) => method === "POST" || !["name", "AppModuleId"].includes(name);
+    if (columnsOfTexts.some((column) => column in body)) row[TEXTS] = writtenTexts(world, row, body);
     Object.assign(row, Object.fromEntries(columns.filter(isTaken)));
     if (method === "POST") {
         if (tables[url]?.some((each) => each.uniquename === row.uniquename)) throw new Error("A duplicate of the current record already exists.");
         tables[url] = [...(tables[url] ?? []), { ismanaged: false, ...(url === "appactions" && { ...NEW_COMMAND, [HAS_RULE]: [] }), ...row }];
     }
-    withWrittenTexts(world, row, Object.keys(body));
     if (row.definition) JSON.parse(text(row.definition));
     const parent = tables.appactions?.find((each) => each.uniquename === nameOf(row.ParentAppActionId));
     if (parent && (row.type === GROUP) !== (parent.type !== GROUP)) throw new Error("Flyout and standard can only be child of group parent button.");
