@@ -23,7 +23,7 @@ export function createPptbDataverseClient(dataverse: DataverseHost, toolbox: Too
 }
 
 type WriterHost = Pick<DataverseAPI.API, "create" | "update" | "delete" | "execute" | "associate"> &
-    Partial<Pick<DataverseAPI.API, "createMultiple" | "updateMultiple">>;
+    Partial<Pick<DataverseAPI.API, "createMultiple" | "updateMultiple" | "getEntityMetadata">>;
 
 /**
  * DataverseWriter on the host's create, update, delete, associate and execute, which both PPTB hosts offer. A host that also has
@@ -36,9 +36,28 @@ export function createPptbDataverseWriter(dataverse: WriterHost): DataverseWrite
     // Bound, because a host object may rely on `this`.
     const createMultiple = dataverse.createMultiple?.bind(dataverse);
     const updateMultiple = dataverse.updateMultiple?.bind(dataverse);
+    // The host reads the new record's id from the response header, or else from `<table>id`; the header is not there when it asks for
+    // the record back, and activities (email, task, …) call their id `activityid`. So the id comes from the table's own id column.
+    const idColumns = new Map<string, Promise<string>>();
+    const idColumnOf = (table: string) => {
+        let column = idColumns.get(table);
+        if (!column) {
+            column = Promise.resolve(dataverse.getEntityMetadata?.(table, true, ["PrimaryIdAttribute"])).then((m) =>
+                typeof m?.PrimaryIdAttribute === "string" ? m.PrimaryIdAttribute : "",
+            );
+            idColumns.set(table, column);
+            // A failed lookup is tried again at the next create.
+            column.catch(() => idColumns.delete(table));
+        }
+        return column;
+    };
     return {
         async create(table, record, headers) {
-            return (await (headers ? dataverse.create(table, record, undefined, { ...headers }) : dataverse.create(table, record))).id;
+            const created = await (headers ? dataverse.create(table, record, undefined, { ...headers }) : dataverse.create(table, record));
+            if (created.id) return created.id;
+            const found = created[await idColumnOf(table)];
+            if (typeof found === "string" && found) return found;
+            throw new Error(`The host created the ${table} but did not report the id of the new ${table}.`);
         },
         async update(table, id, record, headers) {
             await (headers ? dataverse.update(table, id, record, undefined, { ...headers }) : dataverse.update(table, id, record));

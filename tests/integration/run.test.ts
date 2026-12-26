@@ -113,6 +113,38 @@ describe("run", () => {
         expect(events.filter((e) => e.outcome === "skipped").map((e) => key(e.nodeId, e.number))).toEqual(["n3#1", "n3#2"]);
     });
 
+    it("creates a chain of one table, each card pointing to the one before, as deep as the plan goes", async () => {
+        // Four cards of the same table: every account has a parent account (parentaccountid), the last one has three per parent.
+        let s = emptyScenario();
+        for (let i = 0; i < 4; i++) s = addNode(s, "account", { x: 0, y: 0 }).scenario;
+        s = setCount(s, "n4", 3);
+        for (const [from, to] of [
+            ["n2", "n1"],
+            ["n3", "n2"],
+            ["n4", "n3"],
+        ] as const)
+            s = ok(connect(s, { from, column: "parentaccountid", to }, tables.account?.lookups ?? []));
+        const { result, events, writer } = await run(s);
+
+        expect(result).toMatchObject({ created: 6, failed: 0, skipped: 0 });
+        const ids = new Map(events.flatMap((e) => (e.outcome === "created" ? [[key(e.nodeId, e.number), e.id] as const] : [])));
+        const parentOf = (nodeId: string, number: number) => writer.records.get(ids.get(key(nodeId, number)) ?? "")?.values["parentaccountid@odata.bind"];
+        expect(parentOf("n2", 1)).toBe(`/accounts(${ids.get(key("n1", 1)) ?? ""})`);
+        expect(parentOf("n3", 1)).toBe(`/accounts(${ids.get(key("n2", 1)) ?? ""})`);
+        expect([1, 2, 3].map((n) => parentOf("n4", n))).toEqual(Array(3).fill(`/accounts(${ids.get(key("n3", 1)) ?? ""})`));
+    });
+
+    it("reports a record as failed when the host created it but names no id, instead of skipping its children without a word", async () => {
+        const inner = createFakeDataverseWriter();
+        // A host that cannot tell the id of a created contact; the record exists, so a retry would create it twice.
+        const noId: DataverseWriter = { ...singlesOnly(inner), create: async (table, record, headers) => (await inner.create(table, record, headers), "") };
+        const { result, events } = await run(plan(), inner, { host: noId });
+
+        expect(result).toMatchObject({ created: 0, failed: 5, skipped: 4 });
+        expect(events.filter((e) => e.outcome === "failed")).toHaveLength(5);
+        expect(events.find((e) => e.outcome === "failed" && /no id/i.test(e.message))).toBeDefined();
+    });
+
     it("keeps a record whose status update failed, so the records pointing to it are still created", async () => {
         let s = setCount(addNode(emptyScenario(), "contact", { x: 0, y: 0 }).scenario, "n1", 1);
         s = ok(setStatus(s, "n1", { state: 1, reason: 2 }, tables.contact?.columns ?? []));

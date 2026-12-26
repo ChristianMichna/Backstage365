@@ -91,6 +91,41 @@ describe("PPTB Dataverse client", () => {
         ]);
     });
 
+    describe("the id of a created record", () => {
+        const guid = "c0ffee00-0000-0000-0000-0000000000a1";
+        const base = {
+            update: () => Promise.resolve(),
+            delete: () => Promise.resolve(),
+            execute: () => Promise.resolve({}),
+            associate: () => Promise.resolve(),
+        };
+
+        // The host answers a create with the record itself and reads the id from `<table>id`, which an activity (activityid) does not have.
+        it("takes the id from the table's primary id column when the host reports none", async () => {
+            const asked: unknown[][] = [];
+            const writer = createPptbDataverseWriter({
+                ...base,
+                create: () => Promise.resolve({ id: "", activityid: guid, subject: "TDG-ABCDE-Mail" }),
+                getEntityMetadata: (...args: unknown[]) => {
+                    asked.push(args);
+                    return Promise.resolve({ PrimaryIdAttribute: "activityid" });
+                },
+            } as unknown as Parameters<typeof createPptbDataverseWriter>[0]);
+            expect(await writer.create("email", { subject: "TDG-ABCDE-Mail" })).toBe(guid);
+            expect(await writer.create("email", { subject: "TDG-ABCDE-Mail 2" })).toBe(guid);
+            expect(asked).toHaveLength(1);
+        });
+
+        it("rejects instead of handing out an empty id when the id cannot be found", async () => {
+            const writer = createPptbDataverseWriter({
+                ...base,
+                create: () => Promise.resolve({ id: "" }),
+                getEntityMetadata: () => Promise.resolve({ PrimaryIdAttribute: "activityid" }),
+            } as unknown as Parameters<typeof createPptbDataverseWriter>[0]);
+            await expect(writer.create("email", { subject: "x" })).rejects.toThrow(/id of the new email/);
+        });
+    });
+
     describe("many records at once", () => {
         const single = {
             create: () => Promise.resolve({ id: "x" }),
