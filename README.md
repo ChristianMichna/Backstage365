@@ -107,27 +107,33 @@ of one of these tools before removes it. The VS Code extension of the ToolBox on
 
 Everything is on Cloudflare Workers (free plan):
 
-- Every tool has a worker with its files. Cloudflare builds every push to `main` itself and puts the result online (`wrangler.jsonc`,
-  `scripts/marketplace.mjs`), so there is nothing to release by hand. It does not wait for the checks on GitHub: merge only when they are green, because a
-  merge reaches the team. The last number of the version is the time of the commit, so each merge is an update. To go from 0.1 to 0.2, change `version` in
-  `package.json`.
+- Every tool has a worker with its files (`wrangler.jsonc`, `scripts/marketplace.mjs`). A merge alone changes nothing for the team: a new version goes out when
+  somebody starts a deployment, see below. The last number of the version is the time of the commit, so every newer commit is an update. To go from 0.1 to 0.2,
+  change `version` in `package.json`.
 - The worker `pptb-marketplace` is the one address for all of them. It asks the worker of every tool and joins their lists (`scripts/pptb-marketplace/`).
+
+To send the newest `main` of a tool to the team, open its worker in the [Cloudflare dashboard](https://dash.cloudflare.com), Deployments, and choose "Retry build" in
+the menu (…) of the newest build. It builds the newest commit, not the one of that build. Do this only when the checks on GitHub are green. "New deployment" is
+something else: it uploads files by hand. A change in `scripts/pptb-marketplace/` goes out the same way, with the worker `pptb-marketplace`.
 
 The ToolBox cannot sign in to a private marketplace. Whoever knows the address can read the files, so the key in it is a secret of the team and is not in this
 repository. All tools use the same key: a tool with another one is missing in the list. With a new key (the secret `MARKETPLACE_KEY` of every tool, then new
 builds) the old address stops working.
 
-Set up a tool once, in the [Cloudflare dashboard](https://dash.cloudflare.com):
+Set up a tool once, in the dashboard:
 
-1. Workers & Pages, Create, import a repository, and pick the one of the tool. Cloudflare asks for access to GitHub; that repository is enough.
+1. Workers & Pages, Create, import a repository, and pick the one of the tool. Cloudflare asks for access to GitHub: give it
+   that repository. Without the access, Cloudflare cannot build a private one.
 2. Keep the name of the tool and the deploy command `npx wrangler deploy`. The build command can stay empty.
 3. Under Settings, Builds, "Variables and secrets" (not under "Runtime variables"), add the secret `MARKETPLACE_KEY`: at least 32 random letters and digits for
    the first tool, and the same key for every further one. It is the part of the team's address before `/registry.json`.
-4. Deploy. Then switch off the builds for other branches in the settings of the worker.
+4. Deploy. Then, under Settings, Builds, switch on "Disable builds", and switch off "Builds for Preview branches" under "Previews Base". From then on only a
+   deployment by hand starts a build.
 5. For a new tool: add it to `services` in `scripts/pptb-marketplace/wrangler.jsonc`. Its worker has to exist before that, or the deployment fails.
+   Merge that, then deploy `pptb-marketplace` by hand, see above.
 
 `pptb-marketplace` itself is one more worker from this repository: import it again, change the name to `pptb-marketplace` and the root directory to
-`scripts/pptb-marketplace`, deploy, and switch off the builds for other branches. It needs no key. If a tool is missing in the list, the log of
+`scripts/pptb-marketplace`, deploy, and switch off the builds as in step 4. It needs no key. If a tool is missing in the list, the log of
 `pptb-marketplace` in the dashboard says what is broken. No line there means that the tool has another key or has published nothing yet.
 
 ## Development
