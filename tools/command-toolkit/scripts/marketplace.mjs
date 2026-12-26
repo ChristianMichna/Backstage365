@@ -23,7 +23,7 @@ function readManifest() {
 }
 
 /**
- * The version of package.json with the time of the commit (UTC, yymmddhhmmss) as its last number: every merge is an update, and nobody has to raise it.
+ * The version of package.json with the time of the commit (UTC, yymmddhhmmss) as its last number: every newer commit is an update, and nobody has to raise it.
  * @param {string} version
  */
 function versionOfCommit(version) {

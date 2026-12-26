@@ -179,7 +179,7 @@ Nothing the AI can call writes to an environment or to the draft (`src/core/agen
 The team gets this tool and all others from one private marketplace in the ToolBox desktop app. The address, the setup and the rules for the key are in the
 [README of the Dataverse Testdata Designer](https://github.com/ChristianMichna/dataverse-testdata-designer#share-it-with-your-team-private-marketplace).
 
-Every merge to `main` reaches the team, and Cloudflare does not wait for the checks on GitHub: merge only when they are green.
+A merge alone changes nothing for the team: a new version goes out when somebody starts a deployment at Cloudflare. That README says how.
 
 ## Development
 
