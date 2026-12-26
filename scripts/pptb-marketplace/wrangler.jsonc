@@ -1,0 +1,15 @@
+// The one address of the private marketplace (README, "Share it with your team"). A new tool needs one more line in `services`, and its worker has to exist first.
+{
+    "name": "pptb-marketplace",
+    "main": "worker.mjs",
+    "compatibility_date": "2026-12-01",
+    "workers_dev": true,
+    "preview_urls": false,
+    // Only what the worker itself writes: Cloudflare's own line for every request would contain the address, and with it the key.
+    "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+    "services": [
+        { "binding": "DATAVERSE_TESTDATA_DESIGNER", "service": "dataverse-testdata-designer" },
+        { "binding": "D365_COMMAND_TOOLKIT", "service": "d365-command-toolkit" },
+        { "binding": "D365_PLUGIN_TOOLKIT", "service": "d365-plugin-toolkit" },
+    ],
+}
