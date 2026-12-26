@@ -126,7 +126,8 @@ Set up a tool once, in the [Cloudflare dashboard](https://dash.cloudflare.com):
 5. For a new tool: add it to `services` in `scripts/pptb-marketplace/wrangler.jsonc`. Its worker has to exist before that, or the deployment fails.
 
 `pptb-marketplace` itself is one more worker from this repository: import it again, change the name to `pptb-marketplace` and the root directory to
-`scripts/pptb-marketplace`, and deploy. It needs no key. If a tool is missing in the list, its log in the dashboard says why.
+`scripts/pptb-marketplace`, deploy, and switch off the builds for other branches. It needs no key. If a tool is missing in the list, the log of
+`pptb-marketplace` in the dashboard says what is broken. No line there means that the tool has another key or has published nothing yet.
 
 ## Development
 

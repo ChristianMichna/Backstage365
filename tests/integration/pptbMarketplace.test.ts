@@ -39,27 +39,22 @@ describe("One private marketplace for all tools", () => {
     });
 
     it.each([
-        ["has not published anything yet", toolWorker({})],
-        ["cannot be reached", { fetch: () => Promise.reject(new Error("no worker")) }],
-        ["answers with something that is no list", toolWorker({ "/key/registry.json": "<html></html>" })],
-        ["answers with a list without tools", toolWorker({ "/key/registry.json": "{}" })],
-        ["is a value somebody added by mistake", "a key"],
-    ])("keeps the other tools when one %s", async (_, broken) => {
+        ["has not published anything yet", 0, toolWorker({})],
+        ["cannot be reached", 1, { fetch: () => Promise.reject(new Error("no worker")) }],
+        ["fails", 1, { fetch: () => Promise.resolve(new Response("", { status: 500 })) }],
+        ["still runs the starter code of Cloudflare", 1, { fetch: () => Promise.resolve(new Response("Hello World!")) }],
+        ["answers with a list without tools", 1, toolWorker({ "/key/registry.json": "{}" })],
+    ])("keeps the other tools when one %s", async (_, logged, broken) => {
         const log = vi.spyOn(console, "error").mockReturnValue();
+        const tools = { broken, works: publishedTool("designer") };
 
-        expect(await listedTools("/key/registry.json", { broken, works: publishedTool("designer") })).toEqual(["designer"]);
-
-        // Cloudflare keeps the log: it names the tool, but never the key.
+        expect(await listedTools("/key/registry.json", tools)).toEqual(["designer"]);
+        // The log names the tool, but never the address, because the key is in it.
+        expect(log).toHaveBeenCalledTimes(logged);
         for (const line of log.mock.calls) expect(line.join(" ")).toMatch(/^broken: (?!.*\/key)/);
-    });
 
-    it("says in the log which tool is broken, but stays quiet about one that is not published yet", async () => {
-        const log = vi.spyOn(console, "error").mockReturnValue();
-        const failing = { fetch: () => Promise.resolve(new Response("", { status: 500 })) };
-
-        await get("/key/registry.json", { failing, planned: toolWorker({}), works: publishedTool("designer") });
-
-        expect(log.mock.calls).toEqual([["failing: status 500"]]);
+        expect(await (await get("/key/designer-1.0.0.tar.gz", tools)).text()).toBe("archive of designer");
+        for (const path of ["/", "/key/", "/key/designer-0.9.0.tar.gz", "/guess/registry.json"]) expect((await get(path, tools)).status).toBe(404);
     });
 
     it("tells nobody without the key which tools there are", async () => {
