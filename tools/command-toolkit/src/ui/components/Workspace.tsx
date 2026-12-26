@@ -464,7 +464,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const sources = { table: table.name, location, columns: { of: state.columns, load: loadColumns }, scripts };
     const isChanged = () => ribbon !== null && base !== null && changesBetween(base, ribbon).length > 0;
     /** Only modern commands can have formulas. */
-    const designerFor = (chain: Chain) =>
+    const designerFor = (chain: Chain, about: "click" | "visibility") =>
         chain.button.modern &&
         environment && (
             <CommandDesigner
@@ -472,6 +472,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 table={table}
                 environment={environment}
                 place={location}
+                about={about}
                 onlyInApp={onlyAppOf(chain)}
                 isChanged={isChanged()}
                 openApp={openApp}
@@ -492,7 +493,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 onRemove={(place) => state.removeAction(button, place)}
                 onMoveUp={(place) => state.moveActionUp(button, place)}
                 onDone={() => setPicked({ button: button.id })}
-                designer={designerFor(chain)}
+                designer={designerFor(chain, "click")}
             >
                 {problems}
             </ActionPicker>
@@ -636,7 +637,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     onNew={(demand) => addNew(chain.chain, demand)}
                     onTake={take}
                     onDone={() => setPicked({ button: button.id })}
-                    designer={designerFor(chain.chain)}
+                    designer={designerFor(chain.chain, "visibility")}
                 />
             );
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);
@@ -669,7 +670,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 onRemove={state.surroundings && canRemove(chain.chain, condition.condition) ? () => removeCondition(button, condition.condition) : null}
             >
                 {name.checks.some(({ kind }) => kind === "formula")
-                    ? designerFor(chain.chain)
+                    ? designerFor(chain.chain, "visibility")
                     : ribbon &&
                       demand &&
                       state.surroundings &&

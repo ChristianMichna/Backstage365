@@ -233,6 +233,7 @@ describe("Power Fx formulas", () => {
         await click(user, own(), /^Modern M1/);
         await click(user, chain("Modern M1 drei"), /^hello/);
         expect(details().queryByRole("button", { name: "Leiste neu laden" })).toBeNull();
+        expect(details().getByText(/wähle dort zuerst diesen Button.*OnSelect/i)).toBeVisible();
         await click(user, details(), "Befehlsdesigner öffnen");
         await expect.poll(() => opened).toEqual([designer(world, 0)]);
         Object.assign(rowIn(world, "M1"), FORMULA);
@@ -240,6 +241,7 @@ describe("Power Fx formulas", () => {
         expect(await details().findByText(/^Der Klick führt eine Power-Fx-Formel aus/)).toBeVisible();
         // The formula for the visibility leads there too.
         await click(user, chain("Modern M1 drei"), /^Seine Power-Fx-Formel sagt ja/);
+        expect(details().getByText(/wähle dort zuerst diesen Button.*Visible/i)).toBeVisible();
         await click(user, details(), "Befehlsdesigner öffnen");
         await expect.poll(() => opened).toHaveLength(2);
     });

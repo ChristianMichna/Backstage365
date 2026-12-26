@@ -709,11 +709,15 @@ export const de: Messages = {
     },
     designer: {
         title: "Power-Fx-Formel",
-        hint: "Formeln für den Klick und die Sichtbarkeit schreibst du im Befehlsdesigner von Microsoft. Er öffnet sich in deinem Browser, für die Leiste, die hier offen ist.",
+        hint: {
+            click: "Formeln schreibst du im Befehlsdesigner von Microsoft, der sich in deinem Browser öffnet. Wähle dort zuerst diesen Button aus und schreib die Formel für den Klick dann oben unter OnSelect.",
+            visibility:
+                "Formeln schreibst du im Befehlsdesigner von Microsoft, der sich in deinem Browser öffnet. Wähle dort zuerst diesen Button aus und stell rechts seine „Sichtbarkeit“ auf eine Formel um. Schreib die Formel dann oben unter Visible.",
+        },
         publishFirst: "Veröffentliche zuerst. Der Befehlsdesigner kennt deinen Entwurf nicht, und was du dort änderst, würde nicht mehr zu ihm passen.",
         open: "Befehlsdesigner öffnen",
         opening: "Wird geöffnet …",
-        reloadHint: "Dort fertig? Dann lade die Leiste neu, um es hier zu sehen.",
+        reloadHint: "Dort veröffentlicht? Dann lade die Leiste neu, um es hier zu sehen.",
         reload: "Leiste neu laden",
         notInApp: (table) => `Keine App enthält ${table}. Der Befehlsdesigner arbeitet mit einer Tabelle einer App und öffnet sich deshalb vielleicht nicht.`,
     },

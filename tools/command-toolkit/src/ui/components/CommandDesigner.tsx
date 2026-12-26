@@ -12,6 +12,8 @@ interface Props {
     table: Table;
     environment: Environment;
     place: BarLocation;
+    /** What the user is looking at, and would write a formula for. */
+    about: "click" | "visibility";
     /** The name of the only app that shows the button. */
     onlyInApp: string | null;
     /** Whether the draft of the table has changes that are not published. */
@@ -21,7 +23,7 @@ interface Props {
     onReload: () => void;
 }
 
-export function CommandDesigner({ table, environment, place, onlyInApp, isChanged, openApp, onReload }: Props) {
+export function CommandDesigner({ table, environment, place, about, onlyInApp, isChanged, openApp, onReload }: Props) {
     const { designer: m } = useMessages();
     const { question, close } = openApp;
     const [hasLooked, setHasLooked] = useState(false);
@@ -31,7 +33,7 @@ export function CommandDesigner({ table, environment, place, onlyInApp, isChange
     return (
         <div className="editor">
             <span className="label">{m.title}</span>
-            <p className="hint">{m.hint}</p>
+            <p className="hint">{m.hint[about]}</p>
             {isChanged && <p className="notice">{m.publishFirst}</p>}
             <button
                 type="button"

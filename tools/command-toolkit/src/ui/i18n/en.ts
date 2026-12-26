@@ -605,7 +605,7 @@ export interface Messages {
     /** Microsoft's own place for formulas, in the browser. */
     designer: {
         title: string;
-        hint: string;
+        hint: { click: string; visibility: string };
         publishFirst: string;
         open: string;
         opening: string;
@@ -1370,11 +1370,15 @@ export const en: Messages = {
     },
     designer: {
         title: "Power Fx formula",
-        hint: "You write formulas for the click and the visibility in Microsoft’s command designer. It opens in your browser, for the bar that is open here.",
+        hint: {
+            click: "You write formulas in Microsoft’s command designer, which opens in your browser. Select this button there first, then write the formula for the click at the top, under OnSelect.",
+            visibility:
+                "You write formulas in Microsoft’s command designer, which opens in your browser. Select this button there first and set its “Visibility” on the right to a formula. Then write the formula at the top, under Visible.",
+        },
         publishFirst: "Publish first. The command designer does not know your draft, and what you change there would no longer fit it.",
         open: "Open the command designer",
         opening: "Opening …",
-        reloadHint: "Done over there? Then load the bar again to see it here.",
+        reloadHint: "Published over there? Then load the bar again to see it here.",
         reload: "Load the bar again",
         notInApp: (table) => `No app contains ${table}. The command designer works for a table of an app, so it may refuse to open.`,
     },
