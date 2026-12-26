@@ -183,7 +183,9 @@ export async function executeRun(
         });
         // A host that answers without the id (the record exists) must not look like a created record: its children could not be linked.
         const freshOutcomes = answered.map((o): Outcome<string> =>
-            o.ok && !o.value ? { ok: false, message: `The ${table} was created, but the host returned no id for it.` } : o,
+            o.ok && !o.value
+                ? { ok: false, message: `Dataverse created the ${table}, but the host did not return its id; cleanup removes it by the run prefix.` }
+                : o,
         );
         const created: Array<{ item: Item; id: string }> = [];
         const outcomeOf = new Map<Item, Outcome<string>>();

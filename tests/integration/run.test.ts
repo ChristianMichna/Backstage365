@@ -142,7 +142,22 @@ describe("run", () => {
 
         expect(result).toMatchObject({ created: 0, failed: 5, skipped: 4 });
         expect(events.filter((e) => e.outcome === "failed")).toHaveLength(5);
-        expect(events.find((e) => e.outcome === "failed" && /no id/i.test(e.message))).toBeDefined();
+        expect(events.find((e) => e.outcome === "failed" && /did not return its id/.test(e.message))).toBeDefined();
+    });
+
+    it("does not send a batch again when its records were created but came back without ids", async () => {
+        const inner = createFakeDataverseWriter();
+        // Two contacts per card, so the run takes the createMany route; the host creates them but names no id.
+        const noIds: DataverseWriter = {
+            ...inner,
+            create: async (table, record, headers) => (await inner.create(table, record, headers), ""),
+            createMany: async (table, records, headers) => (await inner.createMany(table, records, headers), records.map(() => "")),
+        };
+        const { result } = await run(plan(), inner, { host: noIds });
+
+        expect(result).toMatchObject({ created: 0, failed: 5, skipped: 4 });
+        // Each contact exists once: a second send would have created them twice.
+        expect([...inner.records.values()].filter((r) => r.table === "contact")).toHaveLength(5);
     });
 
     it("keeps a record whose status update failed, so the records pointing to it are still created", async () => {

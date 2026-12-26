@@ -42,9 +42,10 @@ export function createPptbDataverseWriter(dataverse: WriterHost): DataverseWrite
     const idColumnOf = (table: string) => {
         let column = idColumns.get(table);
         if (!column) {
-            column = Promise.resolve(dataverse.getEntityMetadata?.(table, true, ["PrimaryIdAttribute"])).then((m) =>
-                typeof m?.PrimaryIdAttribute === "string" ? m.PrimaryIdAttribute : "",
-            );
+            column = Promise.resolve(dataverse.getEntityMetadata?.(table, true, ["PrimaryIdAttribute"])).then((m) => {
+                if (typeof m?.PrimaryIdAttribute !== "string" || !m.PrimaryIdAttribute) throw new Error("The host did not name the id column.");
+                return m.PrimaryIdAttribute;
+            });
             idColumns.set(table, column);
             // A failed lookup is tried again at the next create.
             column.catch(() => idColumns.delete(table));
@@ -55,9 +56,16 @@ export function createPptbDataverseWriter(dataverse: WriterHost): DataverseWrite
         async create(table, record, headers) {
             const created = await (headers ? dataverse.create(table, record, undefined, { ...headers }) : dataverse.create(table, record));
             if (created.id) return created.id;
-            const found = created[await idColumnOf(table)];
+            // The record exists now; say so, because a failed lookup must not look like a record that was never written.
+            const noId = `Dataverse created the ${table}, but the host did not return its id; cleanup removes it by the run prefix.`;
+            const found =
+                created[
+                    await idColumnOf(table).catch(() => {
+                        throw new Error(noId);
+                    })
+                ];
             if (typeof found === "string" && found) return found;
-            throw new Error(`The host created the ${table} but did not report the id of the new ${table}.`);
+            throw new Error(noId);
         },
         async update(table, id, record, headers) {
             await (headers ? dataverse.update(table, id, record, undefined, { ...headers }) : dataverse.update(table, id, record));
