@@ -121,7 +121,8 @@ Set up a tool once, in the [Cloudflare dashboard](https://dash.cloudflare.com):
 
 1. Workers & Pages, Create, import a repository, and pick the one of the tool. Cloudflare asks for access to GitHub; that repository is enough.
 2. Keep the name of the tool and the deploy command `npx wrangler deploy`. The build command can stay empty.
-3. Under Settings, Builds, "Variables and secrets" (not under "Runtime variables"), add the secret `MARKETPLACE_KEY` with at least 32 random letters and digits.
+3. Under Settings, Builds, "Variables and secrets" (not under "Runtime variables"), add the secret `MARKETPLACE_KEY`: at least 32 random letters and digits for
+   the first tool, and the same key for every further one. It is the part of the team's address before `/registry.json`.
 4. Deploy. Then switch off the builds for other branches in the settings of the worker.
 5. For a new tool: add it to `services` in `scripts/pptb-marketplace/wrangler.jsonc`. Its worker has to exist before that, or the deployment fails.
 
