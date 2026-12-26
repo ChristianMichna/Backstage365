@@ -122,14 +122,15 @@ builds) the old address stops working.
 
 Set up a tool once, in the dashboard:
 
-1. Workers & Pages, Create, import a repository, and pick the one of the tool. Cloudflare asks for access to GitHub; that repository is enough,
-   but a private one cannot be built without it.
+1. Workers & Pages, Create, import a repository, and pick the one of the tool. Cloudflare asks for access to GitHub: give it
+   that repository. Without the access, Cloudflare cannot build a private one.
 2. Keep the name of the tool and the deploy command `npx wrangler deploy`. The build command can stay empty.
 3. Under Settings, Builds, "Variables and secrets" (not under "Runtime variables"), add the secret `MARKETPLACE_KEY`: at least 32 random letters and digits for
    the first tool, and the same key for every further one. It is the part of the team's address before `/registry.json`.
 4. Deploy. Then, under Settings, Builds, switch on "Disable builds", and switch off "Builds for Preview branches" under "Previews Base". From then on only a
    deployment by hand starts a build.
 5. For a new tool: add it to `services` in `scripts/pptb-marketplace/wrangler.jsonc`. Its worker has to exist before that, or the deployment fails.
+   Merge that, then deploy `pptb-marketplace` by hand, see above.
 
 `pptb-marketplace` itself is one more worker from this repository: import it again, change the name to `pptb-marketplace` and the root directory to
 `scripts/pptb-marketplace`, deploy, and switch off the builds as in step 4. It needs no key. If a tool is missing in the list, the log of
