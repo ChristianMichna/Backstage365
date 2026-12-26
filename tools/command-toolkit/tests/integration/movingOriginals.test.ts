@@ -60,7 +60,7 @@ async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon
          * @param unseen The actions and hidden places whose change nobody can tell from the app.
          */
         arrives: async (unseen: string[] = []) => {
-            expect(lab.state().findings).toEqual({ status: "ready", value: [] });
+            await vi.waitFor(() => expect(lab.state().findings).toEqual({ status: "ready", value: [] }));
             const [preview, draft] = [lab.shown(), lab.draft()];
             const app = { ...PROVEN.proof.app, unseen: unseen.map((id) => ({ kind: id.endsWith(".Hide") ? "HideCustomAction" : "CustomAction", id })) };
             expect(await lab.run(lab.own(), draft)).toEqual({ ...PROVEN, proof: { ...PROVEN.proof, app } });
@@ -169,6 +169,52 @@ describe("a button of Microsoft", () => {
             await lab.state().selectLocation("view");
             expect(lab.idsIn("cmdkit.lab.V1.Button")).toEqual(moved);
         });
+    });
+
+    it("moves past one of Microsoft that has no number", async () => {
+        const { move, orderIn, arrives } = await open("form");
+        const [REFRESH, PDF] = ["RefreshModernButton", "PDFButtonId"].map((key) => `Mscrm.Form.cmdkit_lab.${key}`) as [string, string];
+        const order = () => orderIn("MainTab.ModernClient").filter((id) => id === "RefreshModernButton" || id === "PDFButtonId");
+        expect(order()).toEqual(["RefreshModernButton", "PDFButtonId"]);
+        move(REFRESH, { beside: PDF, side: "after" });
+        expect(order()).toEqual(["PDFButtonId", "RefreshModernButton"]);
+        await arrives();
+        expect(order()).toEqual(["PDFButtonId", "RefreshModernButton"]);
+    });
+
+    it.each([true, false])("leaves the order to the numbers when another one has moved before, which now comes back: %s", async (isShown) => {
+        const { move, leave, idsIn, arrives } = await open("form");
+        const [REFRESH, PDF, ASSIGN, SAVE] = ["RefreshModernButton", "PDFButtonId", "Assign", "Save"].map(onForm) as [string, string, string, string];
+        const checker = idsIn(PDF).at(-1)!;
+        move(checker, { beside: SAVE, side: "after" });
+        await arrives();
+        leave(checker, isShown);
+        move(REFRESH, { beside: SAVE, side: "after" });
+        move(ASSIGN, { beside: PDF, side: "before" });
+        expect(idsIn(PDF).slice(0, 2)).toEqual([ASSIGN, PDF]);
+        await arrives();
+        expect(idsIn(PDF).slice(0, 2)).toEqual([ASSIGN, PDF]);
+    });
+
+    it("leaves the order to the numbers when a menu comes back into which another action puts an entry", async () => {
+        const [REPORT, IMPORT, SELECTED, EDIT] = ["RunReport", "ImportDataFromExcel", "ExportSelectedToExcel", "Edit"].map(inView) as [
+            string,
+            string,
+            string,
+            string,
+        ];
+        const list = (await open("view")).find(EXCEL)!.menu![0]!.id;
+        const { move, leave, idsIn, arrives } = await open("view", (ribbon) => withParts(ribbon, placedIn(list, "own.X", 45)));
+        move(EXCEL, { beside: EDIT, side: "after" });
+        await arrives();
+        move(SELECTED, { beside: EDIT, side: "after" });
+        move(REPORT, { beside: IMPORT, side: "before" });
+        const order = () => idsIn(IMPORT).filter((id) => id === REPORT || id === IMPORT);
+        expect(order()).toEqual([REPORT, IMPORT]);
+        leave(EXCEL, true);
+        expect(order()).toEqual([REPORT, IMPORT]);
+        await arrives();
+        expect(order()).toEqual([REPORT, IMPORT]);
     });
 
     it("stays as it is when it cannot move or stands there already", async () => {

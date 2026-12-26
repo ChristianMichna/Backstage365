@@ -315,19 +315,22 @@ export interface Messages {
         onlyOwnLanguage: string;
         hiddenForAll: string;
         hide: string;
-        /** Changing it would mean to copy the menu, and the app could not fill it any more. */
-        menuIconHint: string;
         later: string;
         elsewhere: (place: string) => string;
         cannotMove: string;
-        /** Before the user moves a button of Microsoft. */
-        moveHint: string;
-        /** At a button of Microsoft this ribbon has moved. */
+        customize: string;
+        /** Before the user edits or moves a button of Microsoft. */
+        customizeHint: string;
+        /** At a button of Microsoft this ribbon has an own version of. */
         ownVersion: string;
-        /** At something hidden that cannot be shown again on its own. */
+        /** At an entry that has to stay in its menu. */
         bound: (place: string) => string;
+        /** At something hidden that cannot be shown again on its own. */
         waits: string;
         restore: string;
+        /** At an entry of an own version of a menu, when nobody knows how Microsoft has written it. */
+        backToMenu: string;
+        keepsChanges: string;
         showAgain: string;
         hideThis: (label: string) => string;
         showThisAgain: (label: string) => string;
@@ -457,6 +460,8 @@ export interface Messages {
         deleted: string;
         changed: string;
         moved: string;
+        version: string;
+        command: string;
         icon: string;
         originalIcon: string;
         entryOrder: string;
@@ -1010,16 +1015,18 @@ export const en: Messages = {
         switchOn: "Switch on",
         hiddenForAll: "Hidden for everybody in this ribbon.",
         hide: "Hide for everybody",
-        menuIconHint: "The icon of a menu of Microsoft cannot change.",
-        later: "Icon and place can only change once the button is back after publishing.",
-        cannotMove: "This button cannot move, because the app does not tell everything about it.",
+        later: "It can only change again once it is back after publishing.",
+        cannotMove: "This button can neither be edited nor moved, because the app does not tell everything about it.",
         elsewhere: (place) => `This button belongs to “${place}” and can neither change nor be hidden here.`,
-        moveHint:
-            "Once you move this button, it is part of your ribbon. Changes Microsoft makes to it later no longer arrive. You can always go back to the original.",
+        customize: "Edit",
+        customizeHint:
+            "Once you edit or move this button, you have your own version of it. Changes Microsoft makes to it later no longer arrive. You can always go back to the original.",
         bound: (place) => `This entry belongs to “${place}”. It can neither move nor be hidden here.`,
-        waits: "Only comes back once its menu, which you have moved, is the original again.",
-        ownVersion: "A button of Microsoft that your ribbon has moved. Changes Microsoft makes to it later do not arrive here.",
+        waits: "Only comes back once its menu is the original again.",
+        ownVersion: "Your own version of a button of Microsoft. Changes Microsoft makes to it later do not arrive here.",
         restore: "Back to the original",
+        backToMenu: "Back into its menu",
+        keepsChanges: "What you have changed at it stays. The original comes back once you bring its menu back to the original.",
         showAgain: "Show again",
         hideThis: (label) => `Hide “${label}” for everybody`,
         showThisAgain: (label) => `Show “${label}” again`,
@@ -1164,6 +1171,8 @@ export const en: Messages = {
         deleted: "Deleted",
         changed: "Changed",
         moved: "Another place",
+        version: "Your own version instead of Microsoft's original",
+        command: "Its own conditions and its own click",
         icon: "Another icon",
         originalIcon: "The original icon again",
         entryOrder: "Entries in another order",

@@ -3,12 +3,13 @@ import { element, elementsOf, withDescendants, type XmlElement } from "../xml/xm
 import { libraryReference, type Condition } from "./conditions";
 import { GROUP_AT_TOP } from "./appBar";
 import { contextOf, firstModernGroup, sameBar, type BarLocation } from "./location";
-import { ownButtons } from "./ownButtons";
+import { ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
 import { BUTTONS_IN_GROUP, isModernPart, MODERN, PARAMETERS } from "./modernParts";
 import { FORMULA } from "./ownChains";
 import { withParameters, type Parameter } from "./parameters";
-import { commandsOf, referenceKey } from "./references";
+import { commandsOf, referenceKey, referencesIn } from "./references";
+import { changesBetween } from "./ribbonChanges";
 import { attributesOf, isActionOf, isFree, mapParts, newId, withAttribute, withoutUnused, type ButtonName } from "./ribbonEdits";
 import { isOfOthersToo, type Surroundings } from "./surroundings";
 import { nameInIds } from "./wholeApp";
@@ -92,6 +93,52 @@ export function commandOf(ribbon: OwnRibbon, button: ButtonName, surroundings: S
     const isShared =
         runs.filter((each) => each.toLowerCase() === name).length > 1 || isOfOthersToo(surroundings, referenceKey({ what: "command", id: command.id }));
     return { ...command, isShared };
+}
+
+/** How a command is called that a button has got instead of the one of Microsoft. */
+const copiedName = ({ id }: Pick<ButtonName, "id">) => `.${id}.Command`;
+/** Whether a button of Microsoft runs a command this ribbon has made for it. */
+export const hasCopiedCommand = ({ id, command }: Pick<OwnButton, "id" | "command">): boolean => command?.includes(copiedName({ id })) ?? false;
+
+/**
+ * Gives a button that runs a command of Microsoft one of its own that does the same, so that it can change. Other buttons keep the one of
+ * Microsoft.
+ */
+function withOwnCommand(ribbon: OwnRibbon, button: ButtonName, known: Record<string, XmlElement>, prefix: string, surroundings: Surroundings): OwnRibbon {
+    const command = known[attributesOf(ribbon, button).Command ?? ""];
+    if (!command || commandOf(ribbon, button, surroundings)) return ribbon;
+    const id = newId(ribbon, `${prefix}${copiedName(button)}`, surroundings);
+    const xml = { ...command, attributes: { ...command.attributes, Id: id } };
+    const pointed = withAttribute(ribbon, button, "Command", id);
+    return { ...pointed, parts: [...pointed.parts, { id, xml }] };
+}
+
+/**
+ * Whether the command of a button names a condition itself. Dataverse adds some to every command, and a few commands of Microsoft name one that
+ * belongs to another table. Nobody can take those away.
+ * @param known What the commands of the bar are made of.
+ */
+export const namesCondition = (ribbon: OwnRibbon, { command }: Pick<OwnButton, "command">, known: Record<string, XmlElement>, { type, id }: ConditionName) => {
+    const own = ribbon.parts.find((part) => part.xml.name === "CommandDefinition" && part.id.toLowerCase() === command?.toLowerCase());
+    const xml = own?.xml ?? known[command ?? ""];
+    const key = referenceKey({ what: RULES[type].what, id });
+    return xml !== undefined && referencesIn(xml).some((each) => referenceKey(each) === key);
+};
+
+/**
+ * Changes what a command says. One of Microsoft becomes an own one for that, unless nothing changes.
+ * @param known What the commands of the bar are made of.
+ * @param prefix The one of the publisher of the solution.
+ */
+export function withCommandChanged(
+    ribbon: OwnRibbon,
+    button: ButtonName,
+    { known, prefix, surroundings }: { known: Record<string, XmlElement>; prefix: string; surroundings: Surroundings },
+    change: (ribbon: OwnRibbon) => OwnRibbon,
+): OwnRibbon {
+    const from = withOwnCommand(ribbon, button, known, prefix, surroundings);
+    const changed = change(from);
+    return changesBetween(from, changed).length ? changed : ribbon;
 }
 
 /**

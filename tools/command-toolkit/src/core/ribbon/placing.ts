@@ -158,6 +158,17 @@ const entriesIn = ({ id: list, modern: place, controls }: Omit<BarList, "control
         return { id, sequence: own ? own.sequence : sequence, modern, isHidden, own };
     });
 
+/** Stands for the original of a moved button. Its own place does not matter. */
+const LEAVING = "";
+const isStaying = ({ id }: Entry) => id !== LEAVING;
+
+/** With the originals of moved buttons, by which Dataverse still finds the places of the others. */
+function withLeaving(list: BarList, { leaving = [] }: AppBar): Omit<BarList, "controls"> & { controls: Shown[] } {
+    const leavingAt = (index: number) =>
+        leaving.filter((each) => each.list === list.id && each.at === index).map(({ sequence }) => ({ id: LEAVING, sequence, isHidden: true as const }));
+    return { ...list, controls: [...list.controls.flatMap((control, index) => [...leavingAt(index), control]), ...leavingAt(list.controls.length)] };
+}
+
 /** The numbers that could bring an own button between others, by the ids. The own ones next to it may get other ones, too. */
 function numbersWith(button: Entry, before: Entry[], behind: Entry[]): Array<Map<string, number>> {
     const orders = ordersOf([...before, ...behind].map(({ sequence }) => sequence));
@@ -182,7 +193,11 @@ function isOrder(entries: Entry[]): boolean {
         entries.filter((entry) => !isAdded(entry)),
         entries.filter(isAdded),
     );
-    return inApp.every((entry, index) => entry === entries[index]) && entries.every(({ own, sequence }) => !own?.modern || (sequence ?? 0) < BUTTONS_IN_GROUP);
+    const wanted = entries.filter(isStaying);
+    return (
+        inApp.filter(isStaying).every((entry, index) => entry === wanted[index]) &&
+        entries.every(({ own, sequence }) => !own?.modern || (sequence ?? 0) < BUTTONS_IN_GROUP)
+    );
 }
 
 /** Whether no button is only for another app. An entry for another one than its menu would show nowhere. */
@@ -230,7 +245,7 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         return index < 0 ? others.length : isBefore ? index : index + 1;
     };
 
-    const entries = inApp ? entriesIn(inApp, all).filter(({ id }) => id !== button.id) : [];
+    const entries = inApp && bar ? entriesIn(withLeaving(inApp, bar), all).filter(({ id }) => id !== button.id) : [];
     const moved: Entry = { id: button.id, sequence: button.sequence, modern: button.modern, own: button };
 
     const writtenIn = all.find((each) => each.menu?.includes(list) || (each.isInline && each.list === list))?.action;
@@ -252,10 +267,12 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
         const [before, behind] = [entries.slice(0, at), entries.slice(at)];
         // The app gets no hidden button, so modern ones may only fit when those do not count.
         const isShown = ({ isHidden }: Entry) => !isHidden;
-        const numbers = [...numbersWith(moved, before, behind), ...numbersWith(moved, before.filter(isShown), behind.filter(isShown))];
-        const fitting = numbers.find((each) =>
-            isOrder([...before, moved, ...behind].map((entry) => ({ ...entry, sequence: each.get(entry.id) ?? entry.sequence }))),
-        );
+        const numbers = [isStaying, () => true, isShown].flatMap((counts) => numbersWith(moved, before.filter(counts), behind.filter(counts)));
+        const isRight = (each: Map<string, number>, counts: (entry: Entry) => boolean) =>
+            isOrder([...before, moved, ...behind].filter(counts).map((entry) => ({ ...entry, sequence: each.get(entry.id) ?? entry.sequence })));
+        const possible = numbers.filter((each) => isRight(each, () => true));
+        // Best is what stays right once nobody knows the leaving ones any more.
+        const fitting = possible.find((each) => isRight(each, isStaying)) ?? possible[0];
         if (fitting) {
             return addedTo(withNumbers(start, [...entries, moved], fitting), list, button, surroundings);
         }

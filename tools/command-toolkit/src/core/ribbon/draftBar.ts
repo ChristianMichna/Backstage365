@@ -1,6 +1,6 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
-import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
+import { everyControl, everyList, IN_EVERY_COMMAND, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
 import { inOrder } from "./barOrder";
 import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
@@ -15,6 +15,25 @@ import { attributesOf } from "./ribbonEdits";
 /** The order the app has them in. */
 const CONDITION_TYPES = ["display", "enable"] as const;
 
+/** Marks the original of a button the draft has moved, as long as the bar is not complete: it counts for the order of the others. */
+const LEAVING = "|leaving";
+const isLeaving = ({ id }: BarControl) => id.endsWith(LEAVING);
+
+/** Takes the originals of moved buttons out, and tells where they were. */
+function withoutLeaving(bar: AppBar): AppBar {
+    const leaving = everyList(bar).flatMap(({ id: list, controls }) =>
+        controls.flatMap((control, index) =>
+            isLeaving(control) ? [{ list, at: controls.slice(0, index).filter((each) => !isLeaving(each)).length, sequence: control.sequence }] : [],
+        ),
+    );
+    if (!leaving.length) return bar;
+    const inList = ({ controls, ...list }: BarList): BarList => ({
+        ...list,
+        controls: controls.filter((control) => !isLeaving(control)).map((control) => ({ ...control, menu: control.menu?.map(inList) ?? null })),
+    });
+    return { ...bar, leaving, groups: bar.groups.map((group) => ({ ...group, list: inList(group.list) })) };
+}
+
 /**
  * The buttons a draft hides stay in the bar with a mark, and so do those it shows again, without one.
  * @param base The published ribbon the draft was made from.
@@ -23,7 +42,7 @@ const CONDITION_TYPES = ["display", "enable"] as const;
 export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: BarContent): AppBar {
     const originals = ofMicrosoft && withOwnCommands(ofMicrosoft, bar, draft);
     const hides = { before: new Set(placesOfHides(base, bar.location)), now: new Set(placesOfHides(draft, bar.location)) };
-    if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : changedBar(bar, bar, base, draft, originals);
+    if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : withoutLeaving(changedBar(bar, bar, base, draft, originals));
     const complete = withOriginals(bar, hides, base, originals);
     const inApp = new Set(everyList(bar).map(({ id }) => id));
     const restored = new Set(everyList(complete).flatMap(({ id }) => (inApp.has(id) ? [] : [id])));
@@ -36,7 +55,7 @@ export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicro
     const known = new Set(everyList(changed).map(({ id }) => id));
     const back = new Set(everyList(drawn).flatMap(({ id }) => (known.has(id) ? [] : [id])));
     const isLacking = ownButtons(draft).some(({ list }) => list !== null && back.has(list));
-    return marked(isLacking ? changedBar(drawn, changed, draft, draft, originals) : drawn, bar, base, draft);
+    return withoutLeaving(marked(isLacking ? changedBar(drawn, changed, draft, draft, originals) : drawn, bar, base, draft));
 }
 
 /** Whether a ribbon hides something the bar does not have, so that only `loadOriginals` can tell how it looks. */
@@ -198,8 +217,11 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     };
     const [oldConditions, newConditions] = [conditionsIn(base), conditionsIn(draft)];
 
+    const isInEvery = ({ id }: Condition) => IN_EVERY_COMMAND.includes(id);
     /** Dataverse adds a condition to every command. It stays. */
     function conditionsFor({ conditions }: BarControl, was: OwnButton, is: OwnButton): Condition[] {
+        // The ones of Microsoft go with its command.
+        if (was.command !== is.command && !ownCommands(base).has(was.command ?? "")) return [...newConditions(is), ...conditions.filter(isInEvery)];
         const own = new Set(oldConditions(was).map(conditionKey));
         const all = [...newConditions(is), ...conditions.filter((condition) => !own.has(conditionKey(condition)))];
         return CONDITION_TYPES.flatMap((type) => all.filter((condition) => condition.type === type));
@@ -246,17 +268,25 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
         return { ...list, controls: inOrder([...own(true), ...others.filter(isOfRibbon)], [...added.filter(isOfRibbon), ...modern]) };
     }
 
-    /** A list of the app with the own buttons where they stand now. */
-    function changed({ controls, ...list }: BarList): BarList {
+    const changed = (list: BarList) => withOwn(list, old);
+
+    /**
+     * A list with the own buttons where they stand now.
+     * @param before Those that stand in it until now, so that they go.
+     */
+    function withOwn({ controls, ...list }: BarList, before: Map<string, OwnButton>): BarList {
         const others = controls.flatMap((control) => {
             const button = current.get(control.id);
-            const was = old.get(control.id);
+            const was = before.get(control.id);
             // Everything but the icon is what Microsoft has.
             if (button && isRestyled(button)) return { ...((was && !wasRestyled(was) && originalOf(control.id)) || control), icon: button.icon };
             if (!button && was && wasRestyled(was)) return { ...control, icon: originalOf(control.id)?.icon ?? { kind: "unknown" as const } };
             // It takes the place of another one, and keeps it.
-            if (button) return button.list === null ? (controlOf(button, false) ?? []) : [];
-            return was ? [] : { ...control, menu: control.menu?.map(changed) ?? null };
+            if (button?.list === null) return controlOf(button, false) ?? [];
+            if (button) return control.written ? { ...control, id: `${control.id}${LEAVING}`, menu: null, isHidden: true as const } : [];
+            const original = was?.list === null && originalOf(control.id);
+            if (original) return { ...original, menu: original.menu?.map((each) => withOwn(each, new Map())) ?? null };
+            return was ? [] : { ...control, menu: control.menu?.map((each) => withOwn(each, before)) ?? null };
         });
         // The app has nothing of what stands in a hidden menu.
         return filled(list, others, !listsInApp.has(list.id));
