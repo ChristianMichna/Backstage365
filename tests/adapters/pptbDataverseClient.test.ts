@@ -2,7 +2,7 @@
  * The PPTB adapter with stand-in host objects: what the tool reads from the host connection
  * and that metadata URLs reach the host unchanged.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createPptbDataverseClient, createPptbDataverseWriter } from "../../src/adapters/pptb/pptbDataverseClient";
 
 type Connection = Awaited<ReturnType<ToolBoxAPI.ConnectionsAPI["getActiveConnection"]>>;
@@ -89,6 +89,63 @@ describe("PPTB Dataverse client", () => {
             ],
             ["delete", "account", "c0ffee00-0000-0000-0000-000000000001"],
         ]);
+    });
+
+    describe("the id of a created record", () => {
+        const guid = "c0ffee00-0000-0000-0000-0000000000a1";
+        const base = {
+            update: () => Promise.resolve(),
+            delete: () => Promise.resolve(),
+            execute: () => Promise.resolve({}),
+            associate: () => Promise.resolve(),
+        };
+        type Host = Parameters<typeof createPptbDataverseWriter>[0];
+
+        // The host answers a create with the record itself and reads the id from `<table>id`, which an activity (activityid) does not have.
+        it("takes the id from the table's primary id column when the host reports none, asking the metadata once per table", async () => {
+            const getEntityMetadata = vi.fn(() => Promise.resolve({ PrimaryIdAttribute: "activityid" }));
+            const writer = createPptbDataverseWriter({
+                ...base,
+                create: () => Promise.resolve({ id: "", activityid: guid, subject: "TDG-ABCDE-Mail" }),
+                getEntityMetadata,
+            } as unknown as Host);
+            expect(await writer.create("email", { subject: "TDG-ABCDE-Mail" })).toBe(guid);
+            expect(await writer.create("email", { subject: "TDG-ABCDE-Mail 2" })).toBe(guid);
+            expect(getEntityMetadata).toHaveBeenCalledTimes(1);
+            expect(getEntityMetadata).toHaveBeenCalledWith("email", true, ["PrimaryIdAttribute"]);
+        });
+
+        it("does not ask the metadata when the host reports the id", async () => {
+            const getEntityMetadata = vi.fn(() => Promise.resolve({ PrimaryIdAttribute: "contactid" }));
+            const writer = createPptbDataverseWriter({ ...base, create: () => Promise.resolve({ id: guid }), getEntityMetadata } as unknown as Host);
+            expect(await writer.create("contact", { lastname: "x" })).toBe(guid);
+            expect(getEntityMetadata).not.toHaveBeenCalled();
+        });
+
+        it("rejects, saying the record exists, when the id cannot be found", async () => {
+            const writer = createPptbDataverseWriter({
+                ...base,
+                create: () => Promise.resolve({ id: "" }),
+                getEntityMetadata: () => Promise.resolve({ PrimaryIdAttribute: "activityid" }),
+            } as unknown as Host);
+            await expect(writer.create("email", { subject: "x" })).rejects.toThrow(/created the email.*cleanup removes it/);
+        });
+
+        it("rejects the same way when the host cannot read the metadata, and asks again at the next create", async () => {
+            const getEntityMetadata = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ PrimaryIdAttribute: "activityid" });
+            const writer = createPptbDataverseWriter({
+                ...base,
+                create: () => Promise.resolve({ id: "", activityid: guid }),
+                getEntityMetadata,
+            });
+            await expect(writer.create("email", {})).rejects.toThrow(/created the email.*cleanup removes it/);
+            expect(await writer.create("email", {})).toBe(guid);
+        });
+
+        it("rejects the same way on a host without metadata access", async () => {
+            const writer = createPptbDataverseWriter({ ...base, create: () => Promise.resolve({ id: "" }) });
+            await expect(writer.create("email", {})).rejects.toThrow(/created the email.*cleanup removes it/);
+        });
     });
 
     describe("many records at once", () => {

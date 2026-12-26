@@ -167,7 +167,7 @@ export async function executeRun(
         const items = prepared.flatMap((p) => ("item" in p ? [p.item] : []));
         // A record that is created already (only its status steps failed) is not sent again.
         const fresh = items.filter((item) => !resume.statusOnly.has(recordKey(item.ref)));
-        const freshOutcomes = await batchOrSingles(fresh, {
+        const answered = await batchOrSingles(fresh, {
             key: `create:${table}`,
             givenUp,
             signal: options.signal,
@@ -181,6 +181,12 @@ export async function executeRun(
                     )),
             single: (item) => writer.create(table, item.body, options.headers),
         });
+        // A host that answers without the id (the record exists) must not look like a created record: its children could not be linked.
+        const freshOutcomes = answered.map((o): Outcome<string> =>
+            o.ok && !o.value
+                ? { ok: false, message: `Dataverse created the ${table}, but the host did not return its id; cleanup removes it by the run prefix.` }
+                : o,
+        );
         const created: Array<{ item: Item; id: string }> = [];
         const outcomeOf = new Map<Item, Outcome<string>>();
         fresh.forEach((item, i) => outcomeOf.set(item, freshOutcomes[i] as Outcome<string>));
