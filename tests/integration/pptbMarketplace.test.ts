@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import marketplace from "../../scripts/pptb-marketplace/worker.mjs";
 
 const HOST = "https://pptb-marketplace.example.workers.dev";
+
+afterEach(() => vi.restoreAllMocks());
 
 /** A worker that only serves files, like the one of every tool: anything else is a 404. */
 const toolWorker = (files: Record<string, string>) => ({
@@ -40,8 +42,24 @@ describe("One private marketplace for all tools", () => {
         ["has not published anything yet", toolWorker({})],
         ["cannot be reached", { fetch: () => Promise.reject(new Error("no worker")) }],
         ["answers with something that is no list", toolWorker({ "/key/registry.json": "<html></html>" })],
+        ["answers with a list without tools", toolWorker({ "/key/registry.json": "{}" })],
+        ["is a value somebody added by mistake", "a key"],
     ])("keeps the other tools when one %s", async (_, broken) => {
+        const log = vi.spyOn(console, "error").mockReturnValue();
+
         expect(await listedTools("/key/registry.json", { broken, works: publishedTool("designer") })).toEqual(["designer"]);
+
+        // Cloudflare keeps the log: it names the tool, but never the key.
+        for (const line of log.mock.calls) expect(line.join(" ")).toMatch(/^broken: (?!.*\/key)/);
+    });
+
+    it("says in the log which tool is broken, but stays quiet about one that is not published yet", async () => {
+        const log = vi.spyOn(console, "error").mockReturnValue();
+        const failing = { fetch: () => Promise.resolve(new Response("", { status: 500 })) };
+
+        await get("/key/registry.json", { failing, planned: toolWorker({}), works: publishedTool("designer") });
+
+        expect(log.mock.calls).toEqual([["failing: status 500"]]);
     });
 
     it("tells nobody without the key which tools there are", async () => {

@@ -59,4 +59,4 @@ const { name: id, displayName: name, description, version, license, features } =
 const authors = manifest.contributors.map((contributor) => contributor.name);
 const tool = { id, name, description, authors, version, downloadUrl: archive, license, features, status: "active" };
 writeFileSync(join(target, "registry.json"), JSON.stringify({ tools: [tool] }, null, 4));
-console.log(`Packed ${archive}. The ToolBox reads it from https://<worker>.<account>.workers.dev/<MARKETPLACE_KEY>/registry.json`);
+console.log(`Packed ${archive}.`);

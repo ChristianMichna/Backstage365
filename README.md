@@ -102,8 +102,8 @@ is open with it, so start it this way only for checks and restart it normally af
 
 The ToolBox desktop app can read a private marketplace, so a team installs the tools without the public marketplace. Everyone adds one source, once:
 Settings, Marketplace, Add private source, with the address `https://pptb-marketplace.<account>.workers.dev/<key>/registry.json`. Then all tools show up in the
-Tools Marketplace, also those that are added later, and new versions appear as an update badge. Whoever has added the old source on
-`raw.githubusercontent.com` removes it. The VS Code extension of the ToolBox only knows the public marketplace.
+Tools Marketplace, also those that are added later, and new versions appear as an update badge. Whoever has added another source
+of one of these tools before removes it. The VS Code extension of the ToolBox only knows the public marketplace.
 
 Everything is on Cloudflare Workers (free plan):
 
@@ -123,9 +123,10 @@ Set up a tool once, in the [Cloudflare dashboard](https://dash.cloudflare.com):
 2. Keep the name of the tool and the deploy command `npx wrangler deploy`. The build command can stay empty.
 3. Under Settings, Builds, "Variables and secrets" (not under "Runtime variables"), add the secret `MARKETPLACE_KEY` with at least 32 random letters and digits.
 4. Deploy. Then switch off the builds for other branches in the settings of the worker.
-5. Add the tool to `services` in `scripts/pptb-marketplace/wrangler.jsonc`. Its worker has to exist before that, or the deployment fails.
+5. For a new tool: add it to `services` in `scripts/pptb-marketplace/wrangler.jsonc`. Its worker has to exist before that, or the deployment fails.
 
-`pptb-marketplace` itself is set up the same way from this repository, with the root directory `scripts/pptb-marketplace` and without a key.
+`pptb-marketplace` itself is one more worker from this repository: import it again, change the name to `pptb-marketplace` and the root directory to
+`scripts/pptb-marketplace`, and deploy. It needs no key. If a tool is missing in the list, its log in the dashboard says why.
 
 ## Development
 
