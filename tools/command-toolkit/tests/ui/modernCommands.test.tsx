@@ -223,6 +223,99 @@ describe("an own modern button", () => {
     });
 });
 
+describe("Power Fx formulas", () => {
+    const FORMULA = { onclickeventtype: 1, onclickeventformulafunctionname: "onSelect", visibilitytype: 1, visibilityformulafunctionname: "visible" };
+    const designer = ({ tables }: FakeWorld, place: number, app = 0) =>
+        `https://make.powerapps.com/e/e0e0e0e0-0000-4000-8000-00000000000e/s/00000001-0000-0000-0001-00000000009b/n/cmdkit_lab/a/${String(tables.appmodules![app]!.appmoduleid)}/l/${place}/command`;
+
+    it("are written in Microsoft's command designer, and show here once the bar is loaded again", async () => {
+        const { user, world, opened } = await openWindow(/^Formular/);
+        await click(user, own(), /^Modern M1/);
+        await click(user, chain("Modern M1 drei"), /^hello/);
+        expect(details().queryByRole("button", { name: "Leiste neu laden" })).toBeNull();
+        await click(user, details(), "Befehlsdesigner öffnen");
+        await expect.poll(() => opened).toEqual([designer(world, 0)]);
+        Object.assign(rowIn(world, "M1"), FORMULA);
+        await click(user, details(), "Leiste neu laden");
+        expect(await details().findByText(/^Der Klick führt eine Power-Fx-Formel aus/)).toBeVisible();
+        // The formula for the visibility leads there too.
+        await click(user, chain("Modern M1 drei"), /^Seine Power-Fx-Formel sagt ja/);
+        await click(user, details(), "Befehlsdesigner öffnen");
+        await expect.poll(() => opened).toHaveLength(2);
+    });
+
+    const inEveryApp = ({ tables }: FakeWorld) =>
+        tables
+            .appmodules!.slice(1)
+            .forEach(({ appmoduleidunique }) =>
+                tables.appmodulecomponents!.push({ ...tables.appmodulecomponents![0], _appmoduleidunique_value: appmoduleidunique }),
+            );
+
+    it("can stand in the place of conditions, in the app the user picks", async () => {
+        const { user, world, opened } = await openWindow(/^Formular/, inEveryApp);
+        await click(user, own(), /^Modern M1/);
+        await click(user, chain("Modern M1 drei"), "Bedingung hinzufügen");
+        await click(user, details(), "Befehlsdesigner öffnen");
+        const question = within(await screen.findByRole("region", { name: "Power-Fx-Formel" }));
+        await click(user, question, String(world.tables.appmodules![0]!.name));
+        await expect.poll(() => opened).toEqual([designer(world, 0)]);
+    });
+
+    it("of a button in only one app need no question", async () => {
+        const { user, world, opened } = await openWindow(/^Hauptansicht/, inEveryApp);
+        await click(user, own(), /^Modern A1/);
+        await click(user, chain("Modern A1"), "Bedingung hinzufügen");
+        await click(user, details(), "Befehlsdesigner öffnen");
+        await expect.poll(() => opened).toEqual([designer(world, 1, 2)]);
+    });
+
+    it("may not be possible for a table that is in no app", async () => {
+        const { user, opened } = await openWindow(/^Formular/, ({ tables }) => void (tables.appmodulecomponents = []));
+        await click(user, own(), /^Modern M1/);
+        await click(user, chain("Modern M1 drei"), /^hello/);
+        await click(user, details(), "Befehlsdesigner öffnen");
+        expect(await details().findByText(/^Keine App enthält Command Lab/)).toBeVisible();
+        expect(opened).toEqual([]);
+    });
+
+    it("lead nowhere once the user has gone on to something else", async () => {
+        const { user, opened, hold, requests } = await openWindow(/^Formular/);
+        await click(user, own(), /^Modern M1/);
+        await click(user, chain("Modern M1 drei"), /^hello/);
+        const release = hold("RetrieveCurrentOrganization");
+        await click(user, details(), "Befehlsdesigner öffnen");
+        await expect.poll(() => requests.some((url) => url.startsWith("RetrieveCurrentOrganization"))).toBe(true);
+        await click(user, own(), /^Zwei/);
+        release();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(opened).toEqual([]);
+    });
+
+    it("come after publishing, as the command designer does not know the draft", async () => {
+        const { user, world, opened } = await openWindow(/^Formular/);
+        await click(user, own(), /^Modern M1/);
+        await type(user, "Beschriftung", "Uno{Enter}");
+        await click(user, chain("Uno"), /^hello/);
+        expect(details().getByText(/^Veröffentliche zuerst/)).toBeVisible();
+        // Somebody who goes there all the same does not lose what the designer has made, nor the draft.
+        await click(user, details(), "Befehlsdesigner öffnen");
+        await expect.poll(() => opened).toHaveLength(1);
+        expect(details().queryByRole("button", { name: "Leiste neu laden" })).toBeNull();
+        Object.assign(rowIn(world, "M1"), FORMULA);
+        await click(user, screen, /^Veröffentlichen/);
+        await click(user, screen, "In Contoso veröffentlichen");
+        expect(await screen.findByRole("heading", { level: 1, name: /^Nichts gesendet/ })).toBeVisible();
+        expect(rowIn(world, "M1")).toMatchObject(FORMULA);
+    });
+
+    it("are nothing for a classic button", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await click(user, own(), /^Zwei/);
+        await click(user, chain("Zwei"), "Bedingung hinzufügen");
+        expect(details().queryByRole("button", { name: "Befehlsdesigner öffnen" })).toBeNull();
+    });
+});
+
 it("a modern button of an installed solution is explained, but does not change", async () => {
     const { user } = await openWindow(/^Formular/, (world) => {
         for (const key of ["D1", "G1", "K1", "K2"]) rowIn(world, key).ismanaged = true;

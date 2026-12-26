@@ -34,7 +34,12 @@ export function TrialRun({ table, environment, trial, isChanged, seenBy, openApp
                 <p className="hint">{m.publishFirst}</p>
             ) : (
                 <>
-                    <button type="button" className="button primary" disabled={isOnItsWay} onClick={() => void openApp.look(table, environment, trial)}>
+                    <button
+                        type="button"
+                        className="button primary"
+                        disabled={isOnItsWay}
+                        onClick={() => void openApp.look(table, environment, { kind: "trial", ...trial })}
+                    >
                         <Icon name="open" />
                         {isOnItsWay ? m.starting : m.start}
                     </button>

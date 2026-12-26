@@ -602,6 +602,17 @@ export interface Messages {
         install: (environment: string) => string;
         installing: string;
     };
+    /** Microsoft's own place for formulas, in the browser. */
+    designer: {
+        title: string;
+        hint: string;
+        publishFirst: string;
+        open: string;
+        opening: string;
+        reloadHint: string;
+        reload: string;
+        notInApp: (table: string) => string;
+    };
     openApp: {
         open: string;
         opening: string;
@@ -1356,6 +1367,16 @@ export const en: Messages = {
             "This takes about 10 seconds and is needed only once. The page comes with a solution of its own (cmdkit_open), which you can delete at any time.",
         install: (environment) => `Add it to ${environment} and start`,
         installing: "Adding it …",
+    },
+    designer: {
+        title: "Power Fx formula",
+        hint: "You write formulas for the click and the visibility in Microsoft’s command designer. It opens in your browser, for the bar that is open here.",
+        publishFirst: "Publish first. The command designer does not know your draft, and what you change there would no longer fit it.",
+        open: "Open the command designer",
+        opening: "Opening …",
+        reloadHint: "Done over there? Then load the bar again to see it here.",
+        reload: "Load the bar again",
+        notInApp: (table) => `No app contains ${table}. The command designer works for a table of an app, so it may refuse to open.`,
     },
     openApp: {
         open: "See it in the app",

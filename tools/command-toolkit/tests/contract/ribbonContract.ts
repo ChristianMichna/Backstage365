@@ -19,6 +19,7 @@ import { loadTitles } from "../../src/core/ribbon/modernTexts";
 import { loadMenus, missingInSolution, proveModernInApp } from "../../src/core/ribbon/modernProof";
 import { loadOwnRibbon, loadRibbonsOfTables, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
+import { designerUrl } from "../../src/core/openApp";
 import { loadApps } from "../../src/core/apps";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
@@ -450,6 +451,13 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             const others = await loadApps(client, { name: "cmdkit_no_such_table" });
             expect(others.isTableInApp).toBe(false);
             expect(others.apps).toEqual(expect.arrayContaining(apps));
+        });
+
+        it("names the environment for the address of the command designer", async () => {
+            const [app] = (await loadApps(client, lab)).apps;
+            const guid = "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+            const address = `^https://make\\.powerapps\\.com/e/(Default-)?${guid}/s/${guid}/n/cmdkit_lab/a/${app!.id}/l/1/command$`;
+            expect(await designerUrl(client, app!, lab, "view")).toMatch(new RegExp(address));
         });
 
         it("returns the menu of a flyout with its entries", async () => {

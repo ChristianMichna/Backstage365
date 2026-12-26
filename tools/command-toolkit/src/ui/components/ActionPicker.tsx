@@ -88,11 +88,13 @@ interface Props {
     onRemove: (place: number) => void;
     onMoveUp: (place: number) => void;
     onDone: () => void;
+    /** The way to the place that writes formulas. */
+    designer: ReactNode;
     /** What is wrong with the button. */
     children: ReactNode;
 }
 
-export function ActionPicker({ button, isModern, actions, onDone, children, ...rest }: Props) {
+export function ActionPicker({ button, isModern, actions, onDone, designer, children, ...rest }: Props) {
     const { actionPicker: m } = useMessages();
     const [first] = actions;
     const isFormula = first?.kind === "formula";
@@ -118,12 +120,13 @@ export function ActionPicker({ button, isModern, actions, onDone, children, ...r
                     {isModern ? <p className="hint">{m.modernHint}</p> : <FeatureHint feature="actions" text={isSimple ? m.moreHint : m.forExperts} />}
                 </>
             )}
+            {designer}
             <DoneButton onDone={onDone} />
         </Panel>
     );
 }
 
-function Several({ actions, location, scripts, onSet, onRemove, onMoveUp }: Omit<Props, "button" | "isModern" | "onDone" | "children">) {
+function Several({ actions, location, scripts, onSet, onRemove, onMoveUp }: Omit<Props, "button" | "isModern" | "onDone" | "designer" | "children">) {
     const { actionPicker: m } = useMessages();
     const [chosen, setChosen] = useState(0);
     const [isAdding, setIsAdding] = useState(false);

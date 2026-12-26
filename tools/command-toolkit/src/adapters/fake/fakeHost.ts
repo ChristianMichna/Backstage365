@@ -22,7 +22,7 @@ export const createFakeHost = (world = demoWorld(), localStore = createFakeLocal
             window.open(url, "_blank", "noopener");
             return Promise.resolve();
         }
-        const text = `Demo. In a real environment the app opens here:\n\n${url}`;
+        const text = `Demo. In a real environment this opens here:\n\n${url}`;
         window.open(URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" })), "_blank", "noopener");
         return Promise.resolve();
     },

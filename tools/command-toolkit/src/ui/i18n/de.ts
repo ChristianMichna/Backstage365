@@ -707,6 +707,16 @@ export const de: Messages = {
         install: (environment) => `In ${environment} anlegen und starten`,
         installing: "Wird angelegt …",
     },
+    designer: {
+        title: "Power-Fx-Formel",
+        hint: "Formeln für den Klick und die Sichtbarkeit schreibst du im Befehlsdesigner von Microsoft. Er öffnet sich in deinem Browser, für die Leiste, die hier offen ist.",
+        publishFirst: "Veröffentliche zuerst. Der Befehlsdesigner kennt deinen Entwurf nicht, und was du dort änderst, würde nicht mehr zu ihm passen.",
+        open: "Befehlsdesigner öffnen",
+        opening: "Wird geöffnet …",
+        reloadHint: "Dort fertig? Dann lade die Leiste neu, um es hier zu sehen.",
+        reload: "Leiste neu laden",
+        notInApp: (table) => `Keine App enthält ${table}. Der Befehlsdesigner arbeitet mit einer Tabelle einer App und öffnet sich deshalb vielleicht nicht.`,
+    },
     openApp: {
         open: "In der App ansehen",
         opening: "Wird geöffnet …",

@@ -51,6 +51,7 @@ import {
     onlyAppOf,
 } from "../workspace";
 import { ActionPicker } from "./ActionPicker";
+import { CommandDesigner } from "./CommandDesigner";
 import { ButtonEditor, IconField, PlaceField } from "./ButtonEditor";
 import { TEXT_ATTRIBUTES } from "./TextsField";
 import { ChainBoard, type Removal } from "./ChainBoard";
@@ -461,22 +462,42 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         isLikely: (script: string) => usedScripts.has(script) || script.startsWith(`${state.solution?.prefix}_`),
     };
     const sources = { table: table.name, location, columns: { of: state.columns, load: loadColumns }, scripts };
-    const actionPicker = ({ button, actions }: Chain, problems: ReactNode) => (
-        <ActionPicker
-            key={button.id}
-            button={button.label}
-            isModern={button.modern !== undefined}
-            location={location}
-            actions={actions}
-            scripts={scripts}
-            onSet={(place, action) => state.setAction(button, place, action)}
-            onRemove={(place) => state.removeAction(button, place)}
-            onMoveUp={(place) => state.moveActionUp(button, place)}
-            onDone={() => setPicked({ button: button.id })}
-        >
-            {problems}
-        </ActionPicker>
-    );
+    const isChanged = () => ribbon !== null && base !== null && changesBetween(base, ribbon).length > 0;
+    /** Only modern commands can have formulas. */
+    const designerFor = (chain: Chain) =>
+        chain.button.modern &&
+        environment && (
+            <CommandDesigner
+                key={chain.button.id}
+                table={table}
+                environment={environment}
+                place={location}
+                onlyInApp={onlyAppOf(chain)}
+                isChanged={isChanged()}
+                openApp={openApp}
+                onReload={() => void state.openTable(table, location)}
+            />
+        );
+    const actionPicker = (chain: Chain, problems: ReactNode) => {
+        const { button, actions } = chain;
+        return (
+            <ActionPicker
+                key={button.id}
+                button={button.label}
+                isModern={button.modern !== undefined}
+                location={location}
+                actions={actions}
+                scripts={scripts}
+                onSet={(place, action) => state.setAction(button, place, action)}
+                onRemove={(place) => state.removeAction(button, place)}
+                onMoveUp={(place) => state.moveActionUp(button, place)}
+                onDone={() => setPicked({ button: button.id })}
+                designer={designerFor(chain)}
+            >
+                {problems}
+            </ActionPicker>
+        );
+    };
 
     const iconPicker = (draft: OwnRibbon, button: IconOwner & { label: string }, original?: BarControl) => {
         const given = givenImage(draft, button);
@@ -598,7 +619,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         table={table}
                         environment={environment}
                         trial={trialOf(button.id)}
-                        isChanged={ribbon !== null && changesBetween(base, ribbon).length > 0}
+                        isChanged={isChanged()}
                         seenBy={user && user.name}
                         openApp={openApp}
                     />
@@ -615,6 +636,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     onNew={(demand) => addNew(chain.chain, demand)}
                     onTake={take}
                     onDone={() => setPicked({ button: button.id })}
+                    designer={designerFor(chain.chain)}
                 />
             );
         const condition = chain.conditions.find((each) => conditionKey(each.condition) === selection?.condition);
@@ -646,15 +668,20 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
                 onRemove={state.surroundings && canRemove(chain.chain, condition.condition) ? () => removeCondition(button, condition.condition) : null}
             >
-                {ribbon && demand && state.surroundings && !isForExperts && (
-                    <ConditionEditor
-                        key={`${button.id}|${selection?.openedAs ?? conditionKey(name)}`}
-                        demand={demand}
-                        sources={sources}
-                        others={isOthersToo(ribbon, name, state.surroundings) ? 0 : usedBy.length}
-                        onChange={(next, change) => setCondition(button, next, { name, ...change })}
-                    />
-                )}
+                {name.checks.some(({ kind }) => kind === "formula")
+                    ? designerFor(chain.chain)
+                    : ribbon &&
+                      demand &&
+                      state.surroundings &&
+                      !isForExperts && (
+                          <ConditionEditor
+                              key={`${button.id}|${selection?.openedAs ?? conditionKey(name)}`}
+                              demand={demand}
+                              sources={sources}
+                              others={isOthersToo(ribbon, name, state.surroundings) ? 0 : usedBy.length}
+                              onChange={(next, change) => setCondition(button, next, { name, ...change })}
+                          />
+                      )}
             </ConditionDetails>
         );
     };

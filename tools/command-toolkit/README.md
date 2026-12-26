@@ -129,6 +129,9 @@ Modern commands stand among the other buttons, marked as such (`src/core/ribbon/
 reads those rows as if the ribbon had them, so everything that works for a button of the ribbon works for an own modern one too. What is different:
 
 - A modern button calls one function. Several functions, or an address, are for buttons of the ribbon only.
+- The tool shows that a click or the visibility goes by a Power Fx formula, but writes none. "Open the command designer" leads from the click and the
+  conditions of a modern button to Microsoft's designer, for the same bar and one app (`designerUrl` in `src/core/openApp.ts`). Microsoft documents no address
+  for it, so a change there can break the link, and it is the one of the public cloud. A button made there is in the "Common Data Services Default Solution".
 - A Power Fx formula is named but not explained. A function can take its place, and the formula that decides whether the button appears can be taken away.
 - Buttons of both kinds cannot stand in the same menu, and a modern one cannot stand in a group somebody has made in the ribbon.
 - Which app shows it, and in which bar it stands, can only be chosen for a new one. The app shows an entry of a menu only where it shows the menu, so the menu

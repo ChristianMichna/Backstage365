@@ -1,7 +1,7 @@
-/** "See it in the app" and the trial run: which app, and for a trial run whether the environment gets the page that it needs. */
+/** "See it in the app", the trial run and the command designer: which app, and for a trial run whether the environment gets the page that it needs. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { loadApps, type App, type AppsOfTable } from "../core/apps";
-import { appUrl, hasPage, installPage, trialUrl, type Trial } from "../core/openApp";
+import { appUrl, designerUrl, hasPage, installPage, trialUrl, type Goal } from "../core/openApp";
 import type { DataverseActions, DataverseClient, Environment, OpenPage } from "../core/ports";
 import type { Table } from "../core/solutions";
 import { checkConnection } from "./connection";
@@ -16,13 +16,12 @@ interface Question {
     isAsked: boolean;
     table: Table;
     environment: Environment;
-    /** The button to try. Null when the user only wants to see the app. */
-    trial: Trial | null;
+    goal: Goal;
     /** The apps to choose from. */
     apps: Loadable<AppsOfTable>;
     /** Whether the page for trial runs is there, if it is needed. The user decides whether the environment gets it, and only one for development can. */
     page: "ready" | "missing" | "installing" | "impossible";
-    /** Whether the browser is being asked to open the app. */
+    /** Whether the browser is being asked to open the page. */
     isOpening: boolean;
     /** Why the last step did not work. */
     failure: Failure | null;
@@ -30,8 +29,8 @@ interface Question {
 
 export interface OpenAppState {
     question: Question | null;
-    /** Opens the app at once when there is nothing to ask. */
-    look: (table: Table, environment: Environment, trial?: Trial | null) => Promise<void>;
+    /** Opens the page at once when there is nothing to ask. */
+    look: (table: Table, environment: Environment, goal?: Goal) => Promise<void>;
     install: () => Promise<void>;
     open: (app: App) => Promise<void>;
     close: () => void;
@@ -60,6 +59,16 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
             set({ question: { ...question, ...by } });
             return true;
         };
+        function addressOf({ environment: { url }, table, goal }: Question, app: App): string | Promise<string> {
+            switch (goal.kind) {
+                case "app":
+                    return appUrl(url, app, table);
+                case "trial":
+                    return trialUrl(url, app, table, goal);
+                case "designer":
+                    return designerUrl(client, app, table, goal.place);
+            }
+        }
         const onlyApp = ({ apps }: Question) => (apps.status === "ready" && apps.value.apps.length === 1 ? apps.value.apps[0] : undefined);
         const openOnly = async () => {
             const { question } = get();
@@ -69,13 +78,13 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
 
         return {
             question: null,
-            async look(table, environment, trial = null) {
+            async look(table, environment, goal = { kind: "app" }) {
                 const question: Question = {
                     isAsked: false,
                     isOpening: false,
                     table: { ...table },
                     environment,
-                    trial,
+                    goal,
                     apps: { status: "loading" },
                     page: "ready",
                     failure: null,
@@ -83,9 +92,9 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                 set({ question });
                 const load = async () => {
                     await checkConnection(host, timeLimitMs, environment);
-                    const [{ apps, isTableInApp }, isThere] = await Promise.all([loadApps(client, table), trial === null || hasPage(client)]);
-                    // A button that only one app shows can only be tried in that.
-                    const onlyIn = trial?.onlyInApp ?? null;
+                    const [{ apps, isTableInApp }, isThere] = await Promise.all([loadApps(client, table), goal.kind !== "trial" || hasPage(client)]);
+                    // A button that only one app shows is in no other one.
+                    const onlyIn = goal.kind === "app" ? null : goal.onlyInApp;
                     return { apps: onlyIn === null ? apps : apps.filter(({ name }) => name === onlyIn), isTableInApp, isThere };
                 };
                 const apps = await load().then((value) => ({ status: "ready" as const, value }), failureOf);
@@ -115,10 +124,12 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
             async open(app) {
                 const { question } = get();
                 if (!question || question.isOpening || question.page !== "ready") return;
-                const { environment, table, trial } = question;
+                const { table } = question;
                 change(question, { isOpening: true, failure: null });
                 try {
-                    await host.openPage(trial ? trialUrl(environment.url, app, table, trial) : appUrl(environment.url, app, table));
+                    const address = await addressOf(question, app);
+                    if (get().question?.table !== table) return;
+                    await host.openPage(address);
                     if (get().question?.table === table) set({ question: null });
                 } catch (error) {
                     change(question, { isAsked: true, isOpening: false, failure: failureOf(error) });

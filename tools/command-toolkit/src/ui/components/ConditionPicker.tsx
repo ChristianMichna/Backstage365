@@ -1,5 +1,5 @@
 /** Lets the user choose a condition: a new one, or one of the other buttons in the bar. */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Condition } from "../../core/ribbon/conditions";
 import type { SingleDemand } from "../../core/ribbon/conditionEditing";
 import type { Offer, offersFor } from "../../core/ribbon/offers";
@@ -45,9 +45,11 @@ interface Props {
     onNew: (demand: SingleDemand) => void;
     onTake: (condition: Condition) => void;
     onDone: () => void;
+    /** The way to the place that writes formulas. */
+    designer: ReactNode;
 }
 
-export function ConditionPicker({ button, canJoin, offers, sources, onNew, onTake, onDone }: Props) {
+export function ConditionPicker({ button, canJoin, offers, sources, onNew, onTake, onDone, designer }: Props) {
     const [asking, setAsking] = useState<Asking | null>(null);
     const { conditionPicker: m } = useMessages();
     const canCombine = useFeature("combining");
@@ -71,6 +73,7 @@ export function ConditionPicker({ button, canJoin, offers, sources, onNew, onTak
                     ))}
                 </section>
             ))}
+            {!asking && designer}
             <DoneButton onDone={onDone} />
         </Panel>
     );

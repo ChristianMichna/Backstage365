@@ -8,22 +8,23 @@ import { LoadState } from "./LoadState";
 export const OpenApp = ({ question, ...actions }: OpenAppState) => (question?.isAsked ? <Asking question={question} {...actions} /> : null);
 
 function Asking({ question, look, install, open }: OpenAppState & { question: NonNullable<OpenAppState["question"]> }) {
-    const { openApp: m, trial: t, load } = useMessages();
+    const { openApp: m, trial: t, designer, load } = useMessages();
     const section = useRef<HTMLElement>(null);
-    const { table, environment, trial, apps, page, isOpening, failure } = question;
+    const { table, environment, goal, apps, page, isOpening, failure } = question;
+    const onlyInApp = goal.kind === "app" ? null : goal.onlyInApp;
     const isInstalling = page === "installing";
     const isAboutPage = page === "missing" || isInstalling;
     // The button that led here is out of use now.
     useEffect(() => section.current?.focus(), [isAboutPage]);
     return (
-        <section ref={section} tabIndex={-1} className="open-app" aria-label={trial ? t.title : m.open}>
-            <LoadState of={apps} onRetry={() => void look(table, environment, trial)} />
+        <section ref={section} tabIndex={-1} className="open-app" aria-label={{ app: m.open, trial: t.title, designer: designer.title }[goal.kind]}>
+            <LoadState of={apps} onRetry={() => void look(table, environment, goal)} />
             {failure && (
                 <p className="failure" role="alert">
                     {m.failed} <span>{failure.reason === "error" ? failure.message : load.problems[failure.reason]}</span>
                 </p>
             )}
-            {apps.status === "ready" && !apps.value.apps.length && <p>{trial?.onlyInApp ? t.notInItsApp(trial.onlyInApp) : m.noApp}</p>}
+            {apps.status === "ready" && !apps.value.apps.length && <p>{onlyInApp !== null ? t.notInItsApp(onlyInApp) : m.noApp}</p>}
             {apps.status === "ready" && apps.value.apps.length > 0 && isAboutPage && (
                 <>
                     <h2>{t.pageTitle(environment.name)}</h2>
@@ -40,7 +41,7 @@ function Asking({ question, look, install, open }: OpenAppState & { question: No
             {apps.status === "ready" && apps.value.apps.length > 0 && page === "ready" && (
                 <>
                     <h2>{m.which}</h2>
-                    {!apps.value.isTableInApp && <p>{m.notInApp(table.displayName)}</p>}
+                    {!apps.value.isTableInApp && <p>{(goal.kind === "designer" ? designer : m).notInApp(table.displayName)}</p>}
                     <div className="choices">
                         {apps.value.apps.map((app) => (
                             <button key={app.id} type="button" className="button" disabled={isOpening} onClick={() => void open(app)}>

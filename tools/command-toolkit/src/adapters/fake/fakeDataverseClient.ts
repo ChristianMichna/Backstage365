@@ -119,6 +119,7 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
             const [, id = ""] = /^\{"@odata\.id":"appactions\(([0-9a-f-]{36})\)"\}$/.exec(parameters.get("@e") ?? "") ?? [];
             return locLabels(world, id, parameters.get("@a")?.replaceAll("'", "") ?? "");
         }
+        if (path === "RetrieveCurrentOrganization(AccessType=@p)") return { Detail: { EnvironmentId: "e0e0e0e0-0000-4000-8000-00000000000e" } };
         if (path === "WhoAmI()") return { UserId: world.me };
         const [, user, question] = /^systemusers\(([0-9a-f-]{36})\)\/Microsoft\.Dynamics\.CRM\.(\w+)\(\w+=@p\)$/.exec(path) ?? [];
         if (user && question) return rightsAnswer(world, user, question, JSON.parse(parameters.get("@p") ?? "null"));
