@@ -1,4 +1,4 @@
-// The private marketplace on Cloudflare: only files, no code. Cloudflare builds and deploys every push to main (README, "Share it with your team").
+// The files of this tool for the private marketplace on Cloudflare: no code. A deployment is started by hand (README, "Share it with your team").
 {
     "name": "dataverse-testdata-designer",
     "compatibility_date": "2026-12-01",
