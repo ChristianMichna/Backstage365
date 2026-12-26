@@ -20,12 +20,12 @@ describe("the languages of a button", () => {
 
         await user.click(choice("Sprache", "Deutsch"));
         expect(field("Beschriftung")).toHaveValue("");
-        expect(details().getByText(/Wer Deutsch eingestellt hat, sieht in der App womöglich nur einen technischen Namen/)).toBeVisible();
+        expect(details().getByText("Hier fehlt der Text. Wer Deutsch eingestellt hat, liest in der App „Eins & <Zwei>“.")).toBeVisible();
         await type(user, "Beschriftung", "Eins auf Deutsch");
         // The field stays while the text gets its languages.
         expect(field("Beschriftung")).toHaveFocus();
         await user.keyboard("{Enter}");
-        expect(details().queryByText(/technischen Namen/)).toBeNull();
+        expect(details().queryByText(/Hier fehlt der Text/)).toBeNull();
         await user.click(choice("Sprache", "Englisch"));
         expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
 

@@ -77,13 +77,13 @@ function controlsIn(action: XmlElement): Standing[] {
 const menuLists = (control: XmlElement): string[] =>
     elementsOf(control).flatMap((element) => (element.name === "Controls" ? (element.attributes.Id ?? []) : menuLists(element)));
 
-/** Every label in the wanted language, or by its first title where that is missing. */
+/** Every label in the wanted language, or by its first text where that is missing. */
 function labelTexts(ribbon: OwnRibbon, language?: string): Map<string, string> {
     const titleOf = (label: XmlElement) => {
         const titles = elementsOf(label)
             .flatMap(elementsOf)
-            .map(({ attributes }) => attributes);
-        return (titles.find((title) => title.languagecode === language && title.description) ?? titles[0])?.description;
+            .flatMap(({ attributes }) => (attributes.description ? [attributes] : []));
+        return (titles.find((title) => title.languagecode === language) ?? titles[0])?.description;
     };
     return new Map(ribbon.parts.filter((part) => part.xml.name === "LocLabel").map((part) => [part.id, titleOf(part.xml) ?? part.id]));
 }

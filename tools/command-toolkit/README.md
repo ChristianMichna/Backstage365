@@ -48,8 +48,8 @@ and takes proposals of an AI.
   also be typed. Experts can let a click do several things and open addresses. The app starts them in their order and waits for none, and all addresses open in
   the same new window.
 - texts in several languages (`src/core/languages.ts`): where the environment has more than one, experts choose the language they write in. A text without
-  a language shows in all of them until somebody changes it in one. The window warns where a text is missing, because the app falls back to no other
-  language for a button of the ribbon and shows a technical name,
+  a language shows in all of them until somebody changes it in one. The window tells where a text is missing and what the app
+  shows then: the text of another installed language,
 - conditions (`src/core/ribbon/conditionEditing.ts`): a new one asks for the state of the form, the value of a column, the number of selected rows, a privilege or a function of the user, and the tool picks
   the rule for it. Changing one that other buttons have too is only for this button, unless the user says otherwise. Rules of Microsoft never change.
   Experts can ask for the opposite, and for one of several conditions (`OrRule`). The tool picks the type of rule that the schema allows for all of them,

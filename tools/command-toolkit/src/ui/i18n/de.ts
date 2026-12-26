@@ -419,7 +419,8 @@ export const de: Messages = {
         allConditions: "Bedingungen",
         texts: { LabelText: "Beschriftung", ToolTipTitle: "Tooltip", ToolTipDescription: "Weiterer Text im Tooltip" },
         language: "Sprache",
-        noText: (language) => `Hier fehlt der Text. Wer ${language} eingestellt hat, sieht in der App womöglich nur einen technischen Namen.`,
+        noText: (language, instead) =>
+            `Hier fehlt der Text. Wer ${language} eingestellt hat, ${instead ? `liest in der App „${instead}“` : "sieht in der App womöglich nur einen technischen Namen"}.`,
         onlyOwnLanguage:
             "Das ändert den Text in deiner Sprache, die anderen behalten ihren. Nur ein ganz neuer Tooltip steht in allen Sprachen, und einer, den du leerst, verschwindet in allen.",
         oneLanguage: "In dieser Umgebung ist nur eine Sprache installiert.",

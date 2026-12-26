@@ -72,8 +72,8 @@ export function followersOf(label: ButtonText[], tooltip: ButtonText[], language
 
 /**
  * Changes one text of a button in one language. The label must not become empty. A tooltip that becomes empty is taken away in every
- * language, because the app shows the id of a text that is empty or missing in the language of the user. That was tried in a real
- * environment. A tooltip that says the same as the label goes along with it.
+ * language: emptied in only one, the app would show the text of another there. That was tried in a real environment.
+ * A tooltip that says the same as the label goes along with it.
  * @param languages All a user may have, if they are known. Then a text for everybody can begin to differ between them. Otherwise it
  * changes for everybody.
  */

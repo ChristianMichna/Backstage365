@@ -10,7 +10,7 @@ import { readFile } from "../../core/ribbon/solutionFile";
 import { readPackage } from "../../core/solutionPackage";
 import { isWholeApp } from "../../core/ribbon/wholeApp";
 import { elementsOf, parseXml, withDescendants, writeXml, type XmlElement } from "../../core/xml/xml";
-import { redrawBar, untouched } from "./fakeApp";
+import { languagesOfUser, redrawBar, untouched } from "./fakeApp";
 import { transact } from "./fakeModern";
 import { LAB_TABLE, type FakeWorld } from "./fakeDataverseClient";
 
@@ -94,7 +94,7 @@ export function createFakeDataverseActions(world: FakeWorld): DataverseWriter & 
             const before = isLab
                 ? recordings
                 : (isWholeApp(table) ? [APP_CONTEXT.top] : recordings.map(({ name }) => name)).map((name) => untouched(name, table));
-            if (world.appRefreshes) for (const recording of before) bars[recording.name] = redrawBar(recording, published, world.userLanguage);
+            if (world.appRefreshes) for (const recording of before) bars[recording.name] = redrawBar(recording, published, languagesOfUser(world));
         },
         PublishXml({ ParameterXml }) {
             for (const [table, ribbon] of unpublished) {

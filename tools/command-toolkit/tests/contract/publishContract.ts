@@ -107,18 +107,26 @@ export function describePublishContract(
                 part.replace("<DisplayRules />", oldRule).replace("$LocLabels:cmdkit.lab.Old.Label", "Old"),
             );
             const old = [action!, command!, rule!];
-            // Everybody who uses the app in English sees the id.
-            const german = button("cmdkit.lab.German", "Deutsch").map((part) => part.replace('languagecode="1033"', 'languagecode="1031"'));
+            const inLanguage = (code: string, id: string, label: string) =>
+                button(id, label).map((part) => part.replace('languagecode="1033"', `languagecode="${code}"`));
+            // Whoever uses the app in English sees the text of another installed language, but never one of a language that is not installed.
+            const [, second] = await loadLanguages(client);
+            const others = [
+                ...(second ? inLanguage(second, "cmdkit.lab.Second", "Zweite Sprache") : []),
+                ...inLanguage("1041", "cmdkit.lab.Japanese", "日本語"),
+            ];
             await publish(
                 (current) => {
                     const elsewhere = edited(current, "cmdkit.lab.New.CustomAction", "MainTab.Save.Controls", "MainTab.Actions.Controls");
                     const shorter = withParts(without(elsewhere, "cmdkit.lab.Flyout."), menu("cmdkit.lab.Flyout", "A"));
-                    return withParts(without(without(shorter, "cmdkit.lab.Hide"), "Mscrm."), ...old, ...german);
+                    return withParts(without(without(shorter, "cmdkit.lab.Hide"), "Mscrm."), ...old, ...others);
                 },
-                ["cmdkit.lab.German.Label", "cmdkit.lab.Old.Command", "cmdkit.lab.Old.CustomAction", "cmdkit.lab.Old.Enable"],
+                ["cmdkit.lab.Japanese.Label", "cmdkit.lab.Old.Command", "cmdkit.lab.Old.CustomAction", "cmdkit.lab.Old.Enable"],
             );
             const form = await loadBar(client, { name: table, displayName: "Command Lab", traits: [] }, "form");
-            expect(everyControl(form).find(({ id }) => id === "cmdkit.lab.German.Button")?.label).toBe("$LocLabels:cmdkit.lab.German.Label");
+            const labelOf = (key: string) => everyControl(form).find(({ id }) => id === `cmdkit.lab.${key}.Button`)?.label;
+            expect(labelOf("Japanese")).toBe("$LocLabels:cmdkit.lab.Japanese.Label");
+            expect(labelOf("Second")).toBe(second ? "Zweite Sprache" : undefined);
         }, 180_000);
 
         it("shows edited and new buttons the way the preview of the draft did", async () => {

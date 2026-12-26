@@ -203,10 +203,10 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     const byId = (all: OwnButton[]) => new Map(all.map((button) => [button.id, button]));
     const [old, current] = [byId(buttonsOf(base)), byId(buttons)];
 
-    /** The app falls back to no other language. Where a text is missing in the one of the user, it shows what the ribbon has instead. */
+    /** Where a text is missing in the language of the user, the app takes the one of another. */
     function labelIn(ribbon: OwnRibbon, button: OwnButton): string {
-        const texts = textsOf(ribbon, button, "LabelText");
-        const text = texts.find(({ language }) => language === null || language === bar.language)?.text;
+        const texts = textsOf(ribbon, button, "LabelText").filter((each) => each.text);
+        const { text } = texts.find(({ language }) => language === null || language === bar.language) ?? texts[0] ?? {};
         const stored = attributesOf(ribbon, button).LabelText ?? button.id;
         return text ? (bar.texts[text] ?? text) : stored;
     }

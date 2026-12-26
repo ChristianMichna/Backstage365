@@ -26,7 +26,7 @@ export interface TextsProps {
     /** What references to texts of Microsoft say. */
     readable: Record<string, string>;
     languages: LanguageChoice;
-    /** Whoever has no text in their language then reads the one of the first language. A button of the ribbon shows them no text at all. */
+    /** A modern button always has a text of its own in the language the environment was made in. */
     isModern: boolean;
     /** Nobody has published the button yet. */
     isNew: boolean;
@@ -71,6 +71,7 @@ export function TextsField({ texts, readable, languages: { known, load, chosen, 
                 const field = { attribute, language };
                 const text = textIn(values, language);
                 const shown = readable[text] ?? text;
+                const instead = ofEnvironment.map((each) => textIn(values, each)).find(Boolean);
                 // Who brings the old text back keeps the one of Microsoft, in every language.
                 const change = (isTyping: boolean) => (value: string) => onText(field, value === shown ? text : value, isTyping, offered);
                 const isFollowed =
@@ -89,7 +90,7 @@ export function TextsField({ texts, readable, languages: { known, load, chosen, 
                         {isPlain && text && (all.length > 1 || (isModern && ofEnvironment.length > 1 && !isOnlyForOwn)) && (
                             <p className="hint">{offered.length && !isReference(text) ? m.everyLanguage : m.alwaysEveryLanguage}</p>
                         )}
-                        {!text && !isPlain && language !== null && <p className="notice">{m.noText(nameOf(language))}</p>}
+                        {!text && !isPlain && language !== null && <p className="notice">{m.noText(nameOf(language), instead)}</p>}
                     </div>
                 );
             })}

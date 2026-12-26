@@ -1,4 +1,4 @@
-/** Texts that differ between the languages of the environment. The app shows an id to everybody whose language has none. */
+/** Texts that differ between the languages of the environment. Whoever has none in their own language reads the one of another. */
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl } from "../../src/core/ribbon/appBar";
@@ -17,6 +17,8 @@ const LANGUAGES = [ENGLISH, GERMAN];
 const PLAIN = 'LabelText="Approve" ToolTipTitle="Approve"';
 /** R1 with texts that are written into the button. */
 const plain = (ribbon: OwnRibbon) => edited(ribbon, R1.action, 'LabelText="[^"]*" ToolTipTitle="[^"]*" ToolTipDescription="[^"]*"', PLAIN);
+
+const emptyInGerman = (ribbon: OwnRibbon) => edited(ribbon, "cmdkit.lab.R1.Label", "<Titles>", '<Titles><Title description="" languagecode="1031" />');
 
 async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, userLanguage?: number) {
     const lab = await openLab(prepare, "form", (world) => {
@@ -48,8 +50,8 @@ describe("a text in several languages", () => {
 
     it.each([
         ["differs from the others for the first time", plain, "Approve"],
-        // The app has no text for the user then.
-        ["was missing", undefined, "$LocLabels:cmdkit.lab.R1.Label"],
+        ["was missing", undefined, "Eins & <Zwei>"],
+        ["was empty", emptyInGerman, "Eins & <Zwei>"],
     ])("shows in the preview the way the user will read it when it %s", async (_, prepare, before) => {
         const { write, shown, own, run, draft, world } = await openWith(prepare, 1031);
         const label = () => everyControl(shown()).find(({ id }) => id === R1.id)!.label;
@@ -57,6 +59,18 @@ describe("a text in several languages", () => {
         write("LabelText", GERMAN, "Genehmigen");
         expect(label()).toBe("Genehmigen");
         const preview = shown();
+        expect((await run(own(), draft())).kind).toBe("written");
+        expect(asInApp(await loadBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
+    });
+
+    it.each([
+        ["is missing", undefined],
+        ["is empty", emptyInGerman],
+    ])("shows in the preview the way the user will read it when another language changes and their own %s", async (_, prepare) => {
+        const { write, shown, own, run, draft, world } = await openWith(prepare, 1031);
+        write("LabelText", ENGLISH, "Uno");
+        const preview = shown();
+        expect(everyControl(preview).find(({ id }) => id === R1.id)!.label).toBe("Uno");
         expect((await run(own(), draft())).kind).toBe("written");
         expect(asInApp(await loadBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
     });

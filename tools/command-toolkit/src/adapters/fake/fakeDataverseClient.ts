@@ -5,7 +5,7 @@
  * against both.
  */
 import type { DataverseClient } from "../../core/ports";
-import { redrawBar, untouched } from "./fakeApp";
+import { languagesOfUser, redrawBar, untouched } from "./fakeApp";
 import { locLabels, modernMetadata, withUsers } from "./fakeModern";
 import recorded from "./fixtures/commandLab.json";
 
@@ -102,7 +102,7 @@ export function createFakeDataverseClient(world: FakeWorld = demoWorld()): Datav
     const barOf = (table: string, context: string) => {
         if (table === LAB_TABLE) return world.bars[context] ?? {};
         const recording = untouched(context, table);
-        return world.otherBars[table]?.[context] ?? redrawBar(recording, recording.ribbon, world.userLanguage);
+        return world.otherBars[table]?.[context] ?? redrawBar(recording, recording.ribbon, languagesOfUser(world));
     };
     const appData = ({ EntityLogicalName, MetadataNames: [context = ""], AppId }: { EntityLogicalName: string; MetadataNames: string[]; AppId?: string }) => ({
         Metadata: JSON.stringify({ ...barOf(EntityLogicalName, context), ...(AppId && modernMetadata(world, EntityLogicalName, context, AppId)) }),

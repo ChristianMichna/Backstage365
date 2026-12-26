@@ -16,6 +16,7 @@ import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { parameterInApp, parametersOf } from "../../core/ribbon/parameters";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { elementsOf, withDescendants, type XmlElement } from "../../core/xml/xml";
+import type { FakeWorld } from "./fakeDataverseClient";
 import recorded from "./fixtures/commandLab.json";
 import topBar from "./fixtures/topBar.json";
 
@@ -211,8 +212,14 @@ export function untouched(name: string, table: string): Recording {
     return { name, bar: forTable(lab, table), ribbon: { table, parts: [] } };
 }
 
-/** The data of a bar once a ribbon has arrived. An own command, rule or text gets there only when a button of the bar needs it. */
-export function redrawBar(recording: Recording, published: OwnRibbon, language: number): AppMetadata {
+/** The order in which the app looks for a text of the ribbon. Measured with two installed languages. */
+export const languagesOfUser = ({ userLanguage, baseLanguage, languages }: FakeWorld) => [userLanguage, baseLanguage, ...languages];
+
+/**
+ * The data of a bar once a ribbon has arrived. An own command, rule or text gets there only when a button of the bar needs it.
+ * @param languages Those of `languagesOfUser`.
+ */
+export function redrawBar(recording: Recording, published: OwnRibbon, languages: number[]): AppMetadata {
     const { table, parts } = published;
     const bar = withoutOwn(recording.bar, recording.ribbon);
     withHidden(bar, recording.name, table);
@@ -257,9 +264,9 @@ export function redrawBar(recording: Recording, published: OwnRibbon, language: 
         )) {
             if (id === null) continue;
             const label = own("LocLabel", id);
-            const titles = label ? withDescendants(label).filter(({ attributes }) => attributes.languagecode === String(language)) : [];
-            // Without a text in this language the app gets none, and shows the id. Measured on a real environment.
-            const text = titles[0]?.attributes.description;
+            const titles = label ? withDescendants(label).map(({ attributes }) => attributes) : [];
+            // Without a text in any installed language the app gets none, and shows the id. Measured on a real environment.
+            const text = languages.map((language) => titles.find((title) => title.languagecode === String(language))?.description).find(Boolean);
             const others = (bar.Labels ?? []).filter((each) => each.LabelColumnName !== id);
             if (label) bar.Labels = text ? [...others, { LabelColumnName: id, Value: text }] : others;
         }

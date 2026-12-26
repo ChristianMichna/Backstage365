@@ -24,7 +24,7 @@ interface OwnButtonReport {
     id: string;
     /** In the language of the user, if the app tells it. */
     label: string;
-    /** Everything it says in every language it has. A language that is missing here has no text in the app. */
+    /** Everything it says in every language it has. Whoever uses a language that is missing here reads the text of another. */
     texts: { label: ButtonText[]; tooltipTitle: ButtonText[]; tooltip: ButtonText[] };
     /** The way the ribbon names it: "$webresource:name" or a name of Microsoft. */
     icon: string | null;

@@ -367,8 +367,11 @@ export interface Messages {
         allConditions: string;
         texts: Record<TextAttribute, string>;
         language: string;
-        /** @param language The one that lacks the text. */
-        noText: (language: string) => string;
+        /**
+         * @param language The one that lacks the text.
+         * @param instead The text the app shows then, if any installed language has one.
+         */
+        noText: (language: string, instead?: string) => string;
         oneLanguage: string;
         /** Under a text that is the same for everybody. */
         everyLanguage: string;
@@ -1081,7 +1084,8 @@ export const en: Messages = {
         allConditions: "Conditions",
         texts: { LabelText: "Label", ToolTipTitle: "Tooltip", ToolTipDescription: "More text in the tooltip" },
         language: "Language",
-        noText: (language) => `The text is missing here. Whoever uses ${language} may only see a technical name in the app.`,
+        noText: (language, instead) =>
+            `The text is missing here. Whoever uses ${language} ${instead ? `reads “${instead}” in the app` : "may only see a technical name in the app"}.`,
         onlyOwnLanguage:
             "This changes the text in your language, the others keep theirs. Only a brand-new tooltip shows in every language, and one that you empty goes away in all of them.",
         oneLanguage: "This environment has only one language installed.",
