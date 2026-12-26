@@ -49,6 +49,7 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
         runScripts: "dangerously",
         beforeParse(created) {
             const window = created as unknown as Realm;
+            window.localStorage.setItem("of the app", "stays");
             const fetch = (request: RequestInfo) => {
                 fetched.push(new PageRequest(request).url);
                 return Promise.resolve(new Response(app));
@@ -115,6 +116,11 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
 const beacon = (realm: Realm, url: string, body = "x") => realm.navigator.sendBeacon(url, body);
 
 describe("the page of the trial run", () => {
+    it("leaves alone what the browser has stored of the app", async () => {
+        const { window } = await openTrial();
+        expect(window.localStorage.getItem("of the app")).toBe("stays");
+    });
+
     it("runs the app with the record, and lets no page load in it beside the empty ones it needs", async () => {
         const { window, inApp, fetched } = await openTrial();
         expect(fetched).toEqual([expect.stringMatching(`^${ORIGIN}/main.aspx\\?appid=${APP}&pagetype=entityrecord&etn=order&id=${RECORD}&`)]);

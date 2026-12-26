@@ -196,6 +196,24 @@ describe("a button of Microsoft", () => {
         expect(idsIn(PDF).slice(0, 2)).toEqual([ASSIGN, PDF]);
     });
 
+    it("leaves the order to the numbers when one comes back behind another that leaves and has a greater number", async () => {
+        const { move, leave, idsIn, arrives } = await open("view");
+        const [IMPORT, SELECTED, REPORT, EDIT] = ["ImportDataFromExcel", "ExportSelectedToExcel", "RunReport", "Edit"].map(inView) as [
+            string,
+            string,
+            string,
+            string,
+        ];
+        move(IMPORT, { beside: EDIT, side: "after" });
+        await arrives();
+        leave(IMPORT, true);
+        move(SELECTED, { beside: EDIT, side: "after" });
+        move(REPORT, { beside: IMPORT, side: "after" });
+        expect(idsIn(IMPORT).slice(-2)).toEqual([IMPORT, REPORT]);
+        await arrives();
+        expect(idsIn(IMPORT).slice(-2)).toEqual([IMPORT, REPORT]);
+    });
+
     it("leaves the order to the numbers when a menu comes back into which another action puts an entry", async () => {
         const [REPORT, IMPORT, SELECTED, EDIT] = ["RunReport", "ImportDataFromExcel", "ExportSelectedToExcel", "Edit"].map(inView) as [
             string,

@@ -19,7 +19,7 @@ import { loadTitles } from "../../src/core/ribbon/modernTexts";
 import { loadMenus, missingInSolution, proveModernInApp } from "../../src/core/ribbon/modernProof";
 import { loadOwnRibbon, loadRibbonsOfTables, loadSharedParts } from "../../src/core/ribbon/ownRibbon";
 import { referenceKey } from "../../src/core/ribbon/references";
-import { loadAppAccess } from "../../src/core/openApp";
+import { loadApps } from "../../src/core/apps";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { ownCommands } from "../../src/core/ribbon/ownChains";
@@ -443,11 +443,11 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
         });
 
         it("names the apps that hold a table", async () => {
-            const { apps, isTableInApp } = await loadAppAccess(client, { name: "contact" });
+            const { apps, isTableInApp } = await loadApps(client, { name: "contact" });
             expect(isTableInApp).toBe(true);
             expect(apps.length).toBeGreaterThan(1);
             for (const app of apps) expect(app).toEqual({ id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string, name: expect.stringMatching(/./) as string });
-            const others = await loadAppAccess(client, { name: "cmdkit_no_such_table" });
+            const others = await loadApps(client, { name: "cmdkit_no_such_table" });
             expect(others.isTableInApp).toBe(false);
             expect(others.apps).toEqual(expect.arrayContaining(apps));
         });

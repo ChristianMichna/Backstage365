@@ -181,9 +181,10 @@ function withOriginals(bar: AppBar, hides: { before: Set<string>; now: Set<strin
 function placeLike(original: BarControl[], others: BarControl[], control: BarControl): number {
     const ids = original.map(({ id }) => id);
     const before = ids.slice(0, ids.indexOf(control.id)).reverse();
-    const places = before.map((id) => others.findIndex((other) => other.id === id));
+    const idOf = ({ id }: BarControl) => id.replace(LEAVING, "");
+    const places = before.map((id) => others.findIndex((other) => idOf(other) === id));
     let at = (places.find((place) => place >= 0) ?? -1) + 1;
-    const isSmaller = ({ id, sequence }: BarControl) => !ids.includes(id) && (sequence ?? Infinity) <= (control.sequence ?? Infinity);
+    const isSmaller = (other: BarControl) => !ids.includes(idOf(other)) && (other.sequence ?? Infinity) <= (control.sequence ?? Infinity);
     for (let next = others[at]; next && isSmaller(next); next = others[at]) at++;
     return at;
 }

@@ -1,7 +1,7 @@
-/** "See it in the app" and the trial run: which app, and whether the environment gets the page that keeps the browser from showing the old command bar. */
+/** "See it in the app" and the trial run: which app, and for a trial run whether the environment gets the page that it needs. */
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { App } from "../core/apps";
-import { appUrl, installPage, loadAppAccess, trialUrl, type AppAccess, type Trial } from "../core/openApp";
+import { loadApps, type App, type AppsOfTable } from "../core/apps";
+import { appUrl, hasPage, installPage, trialUrl, type Trial } from "../core/openApp";
 import type { DataverseActions, DataverseClient, Environment, OpenPage } from "../core/ports";
 import type { Table } from "../core/solutions";
 import { checkConnection } from "./connection";
@@ -18,9 +18,10 @@ interface Question {
     environment: Environment;
     /** The button to try. Null when the user only wants to see the app. */
     trial: Trial | null;
-    access: Loadable<AppAccess>;
-    /** "ask": the environment does not have the page yet, and the user decides whether it gets it. "direct": it goes without, which a trial run cannot. */
-    way: "ask" | "installing" | "page" | "direct";
+    /** The apps to choose from. */
+    apps: Loadable<AppsOfTable>;
+    /** Whether the page for trial runs is there, if it is needed. The user decides whether the environment gets it, and only one for development can. */
+    page: "ready" | "missing" | "installing" | "impossible";
     /** Whether the browser is being asked to open the app. */
     isOpening: boolean;
     /** Why the last step did not work. */
@@ -32,7 +33,6 @@ export interface OpenAppState {
     /** Opens the app at once when there is nothing to ask. */
     look: (table: Table, environment: Environment, trial?: Trial | null) => Promise<void>;
     install: () => Promise<void>;
-    skipPage: () => Promise<void>;
     open: (app: App) => Promise<void>;
     close: () => void;
 }
@@ -60,7 +60,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
             set({ question: { ...question, ...by } });
             return true;
         };
-        const onlyApp = ({ access }: Question) => (access.status === "ready" && access.value.apps.length === 1 ? access.value.apps[0] : undefined);
+        const onlyApp = ({ apps }: Question) => (apps.status === "ready" && apps.value.apps.length === 1 ? apps.value.apps[0] : undefined);
         const openOnly = async () => {
             const { question } = get();
             const app = question && onlyApp(question);
@@ -76,48 +76,49 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                     table: { ...table },
                     environment,
                     trial,
-                    access: { status: "loading" },
-                    way: "ask",
+                    apps: { status: "loading" },
+                    page: "ready",
                     failure: null,
                 };
                 set({ question });
-                const loading = checkConnection(host, timeLimitMs, environment).then(() => loadAppAccess(client, table, trial?.onlyInApp ?? null));
-                const access = await loading.then((value) => ({ status: "ready" as const, value }), failureOf);
-                const hasPage = access.status === "ready" && access.value.hasPage;
-                const way = hasPage ? "page" : mayInstall(environment) ? "ask" : "direct";
-                const isAsked = !hasPage || access.value.apps.length !== 1;
-                if (change(question, { access, way, isAsked }) && !isAsked) await openOnly();
+                const load = async () => {
+                    await checkConnection(host, timeLimitMs, environment);
+                    const [{ apps, isTableInApp }, isThere] = await Promise.all([loadApps(client, table), trial === null || hasPage(client)]);
+                    // A button that only one app shows can only be tried in that.
+                    const onlyIn = trial?.onlyInApp ?? null;
+                    return { apps: onlyIn === null ? apps : apps.filter(({ name }) => name === onlyIn), isTableInApp, isThere };
+                };
+                const apps = await load().then((value) => ({ status: "ready" as const, value }), failureOf);
+                const isReady = apps.status !== "ready" || apps.value.isThere;
+                const page = isReady ? "ready" : mayInstall(environment) ? "missing" : "impossible";
+                const isAsked = page !== "ready" || apps.status !== "ready" || apps.value.apps.length !== 1;
+                if (change(question, { apps, page, isAsked }) && !isAsked) await openOnly();
             },
             async install() {
                 const { question } = get();
-                if (question?.way !== "ask") return;
-                change(question, { way: "installing", failure: null });
+                if (question?.page !== "missing") return;
+                change(question, { page: "installing", failure: null });
                 try {
                     // The user may have given the connection another stage.
                     const environment = await checkConnection(host, timeLimitMs, question.environment);
                     if (!mayInstall(environment)) {
-                        change(question, { environment, way: "direct" });
+                        change(question, { environment, page: "impossible" });
                         return;
                     }
                     await installPage(host.actions);
                 } catch (error) {
-                    change(question, { way: "ask", failure: failureOf(error) });
+                    change(question, { page: "missing", failure: failureOf(error) });
                     return;
                 }
-                if (change(question, { way: "page" })) await openOnly();
-            },
-            async skipPage() {
-                const { question } = get();
-                if (question && change(question, { way: "direct", failure: null })) await openOnly();
+                if (change(question, { page: "ready" })) await openOnly();
             },
             async open(app) {
                 const { question } = get();
-                if (!question || question.isOpening) return;
-                const { environment, table, way, trial } = question;
-                if (trial && way !== "page") return;
+                if (!question || question.isOpening || question.page !== "ready") return;
+                const { environment, table, trial } = question;
                 change(question, { isOpening: true, failure: null });
                 try {
-                    await host.openPage(trial ? trialUrl(environment.url, app, table, trial) : appUrl(environment.url, app, table, way === "page"));
+                    await host.openPage(trial ? trialUrl(environment.url, app, table, trial) : appUrl(environment.url, app, table));
                     if (get().question?.table === table) set({ question: null });
                 } catch (error) {
                     change(question, { isAsked: true, isOpening: false, failure: failureOf(error) });

@@ -2,8 +2,7 @@
 const seconds = (ms: number, comma: string) => `${(ms / 1000).toFixed(ms < 100 ? 2 : 1).replace(".", comma)} s`;
 
 const en = {
-    about: "The Command Toolkit opens this page when you want to look at your buttons in the app.",
-    opening: "Opening the app with its current command bar …",
+    about: "The Command Toolkit opens this page when you try a button without saving anything.",
     seconds: (ms: number) => seconds(ms, "."),
     title: "Trial run",
     safe: "Nothing is saved",
@@ -20,7 +19,8 @@ const en = {
     left: "The app is gone",
     leftHint: "Something wanted to lead to another page, and the trial run does not let it load. Start once more to go on.",
     missing: "The button is not in the bar",
-    missingHint: "A condition is not met, or it sits in a menu or under the three dots.",
+    missingHint:
+        "A condition is not met, or it sits in a menu or under the three dots. If the bar is still the old one, clear the site data of the app: F12, Application, Storage.",
     missingAtTop: "A condition is not met, or it sits in a menu. Some conditions depend on which page of the app is open.",
     there: "The button is in the bar",
     thereHint: (label: string) => `Click “${label}” in the app. It has a violet frame.`,
@@ -75,8 +75,7 @@ const en = {
 };
 
 const de: typeof en = {
-    about: "Das Command Toolkit öffnet diese Seite, wenn du dir deine Buttons in der App ansehen willst.",
-    opening: "Die App öffnet sich gleich mit ihrer aktuellen Leiste …",
+    about: "Das Command Toolkit öffnet diese Seite, wenn du einen Button ausprobierst, ohne etwas zu speichern.",
     seconds: (ms) => seconds(ms, ","),
     title: "Probelauf",
     safe: "Nichts wird gespeichert",
@@ -94,7 +93,8 @@ const de: typeof en = {
     left: "Die App ist weg",
     leftHint: "Etwas wollte zu einer anderen Seite führen, und die lädt der Probelauf nicht. Mit „Noch einmal“ geht es von vorn los.",
     missing: "Der Button ist nicht in der Leiste",
-    missingHint: "Eine Bedingung ist nicht erfüllt, oder er steckt in einem Menü oder unter den drei Punkten.",
+    missingHint:
+        "Eine Bedingung ist nicht erfüllt, oder er steckt in einem Menü oder unter den drei Punkten. Ist es noch die alte Leiste, lösche die Websitedaten der App: F12, Anwendung, Speicher.",
     missingAtTop: "Eine Bedingung ist nicht erfüllt, oder er steckt in einem Menü. Manche Bedingung hängt davon ab, welche Seite der App offen ist.",
     there: "Der Button ist in der Leiste",
     thereHint: (label) => `Klick in der App auf „${label}“. Er ist violett umrahmt.`,

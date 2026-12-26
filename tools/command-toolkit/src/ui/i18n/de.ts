@@ -58,7 +58,7 @@ export const de: Messages = {
         kinds: {
             page: {
                 name: "Hilfsseite",
-                hint: "Öffnet die App mit der aktuellen Leiste und macht Probeläufe. Bevor das Tool sie wieder anlegt, fragt es dich.",
+                hint: "Macht Probeläufe deiner Buttons. Bevor das Tool sie wieder anlegt, fragt es dich.",
             },
             transport: {
                 name: "Hilfs-Solution",
@@ -698,7 +698,12 @@ export const de: Messages = {
         publishFirst: "Die App kennt diesen Button noch nicht. Veröffentliche ihn zuerst, dann kannst du ihn hier ausprobieren.",
         notInItsApp: (app) => `Nur die App „${app}“ zeigt diesen Button, und die Tabelle gehört nicht zu ihr.`,
         onlyDev: "Das geht nur in einer Entwicklungsumgebung, denn es braucht dort eine Hilfsseite.",
+        pageTitle: (environment) => `Eine Hilfsseite in ${environment} anlegen?`,
         page: "In dieser Seite läuft die App. Sie fängt alles ab, was etwas speichern würde, und zeigt dir Schritt für Schritt, was der Button tut.",
+        pageHint:
+            "Das dauert etwa 10 Sekunden und ist nur einmal nötig. Die Seite kommt mit einer eigenen Solution (cmdkit_open), die du jederzeit löschen kannst.",
+        install: (environment) => `In ${environment} anlegen und starten`,
+        installing: "Wird angelegt …",
     },
     openApp: {
         open: "In der App ansehen",
@@ -707,16 +712,9 @@ export const de: Messages = {
         whereAtTop: "Deine Buttons findest du rechts oben, auf jeder Seite der App.",
         failed: "Das hat nicht geklappt.",
         noApp: "In dieser Umgebung gibt es keine App.",
-        pageTitle: (environment) => `Eine Hilfsseite in ${environment} anlegen?`,
-        page: "Ohne sie zeigt dein Browser vielleicht noch eine Weile die alte Leiste, auch nach dem Neuladen. Die Seite leert, was sich dein Browser von der App gemerkt hat, und öffnet sie dann.",
-        pageHint:
-            "Das dauert etwa 10 Sekunden und ist nur einmal nötig. Die Seite kommt mit einer eigenen Solution (cmdkit_open), die du jederzeit löschen kannst.",
-        install: (environment) => `In ${environment} anlegen und App öffnen`,
-        installing: "Wird angelegt …",
-        skip: "Nur die App öffnen",
         which: "Welche App?",
         notInApp: (table) => `Keine App enthält ${table}. Ansehen kannst du die Leiste trotzdem in jeder.`,
-        oldBar: "Dein Browser zeigt vielleicht noch eine Weile die alte Leiste, auch nach dem Neuladen.",
+        oldBar: "Zeigt dein Browser noch die alte Leiste, lösche dort die Websitedaten: F12, Anwendung, Speicher.",
     },
     iconMissing: "Das Symbol ließ sich nicht laden",
     iconUnknown: "Das ursprüngliche Symbol. Nach dem Veröffentlichen ist es wieder zu sehen.",

@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DataverseClient, DataverseRemover, DataverseRows, DataverseWriter } from "../../src/core/ports";
 import { loadAdded, removeAdded, type Added } from "../../src/core/added";
-import { installPage, loadAppAccess } from "../../src/core/openApp";
+import { hasPage, installPage } from "../../src/core/openApp";
 import { entriesIn, everyControl, IN_EVERY_COMMAND, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, removeCondition, setAction, withCommandChanged } from "../../src/core/ribbon/commandEditing";
@@ -571,13 +571,12 @@ export function describePublishContract(
             expect(changesBetween(before, await loadOwnRibbon(client, table))).toEqual([]);
         }, 60_000);
 
-        it("takes the page that opens the app, also when it has it already, and lets it go", async () => {
-            const hasPage = async () => (await loadAppAccess(client, { name: table })).hasPage;
+        it("takes the page for trial runs, also when it has it already, and lets it go", async () => {
             await removeOwn("page");
-            expect(await hasPage()).toBe(false);
+            expect(await hasPage(client)).toBe(false);
             await installPage(actions);
             await installPage(actions);
-            expect(await hasPage()).toBe(true);
+            expect(await hasPage(client)).toBe(true);
         }, 240_000);
 
         it("brings modern commands into the app the way the preview of the draft did, and takes all changes or none", async () => {

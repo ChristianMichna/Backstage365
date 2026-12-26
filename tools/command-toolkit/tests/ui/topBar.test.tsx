@@ -80,7 +80,7 @@ describe("the bar at the very top", () => {
         expect(world.tables.ribbondiffs!.filter(({ entity, ismanaged }) => entity === null && !ismanaged)).toHaveLength(1);
         await click("In der App ansehen");
         await vi.waitFor(() => expect(opened).toHaveLength(1));
-        expect(new URLSearchParams(new URL(opened[0]!).searchParams.get("data")!).toString()).toBe(`app=${APP}`);
+        expect(opened[0]).toBe(`https://contoso.example/main.aspx?appid=${APP}`);
 
         await click("Weiterarbeiten");
         await click("Verlauf");

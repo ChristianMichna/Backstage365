@@ -83,14 +83,14 @@ Every proof looks at all own parts, not only the changed ones: an old form of an
 missing too. An own button the app did not show before either is named as "not visible", and so is a hidden one
 it has always shown. The exception is an entry of a menu that has been replaced: it is named with the first two publishes only.
 
-"See it in the app" after a publish opens the list of the table in the browser of the connection (`src/core/openApp.ts`). A used browser keeps showing the old bar:
-on CDX it was still there after two reloads. Only without both the service worker and the local storage of the app is the new one there at once. So
-the tool offers to bring a small page into the environment (`src/helper`), which empties the store of the app in this browser and then opens the app.
-It comes as a managed solution of its own (`cmdkit_open`), only into environments of the stage "Dev" and only after the user has agreed. The settings list
-both solutions of the tool and remove them again; the published buttons stay. The page takes nothing from its address but ids, the name of a table, and for a trial run a label and the names of functions, which it only looks up and shows as text,
-so nobody can use it to lead a user elsewhere or to run code.
+"See it in the app" after a publish opens the list of the table in the browser of the connection (`src/core/openApp.ts`). A used browser may keep showing
+the old bar: on CDX it was still there after two reloads. It takes both, the service worker and the local storage of the app, to get rid of it ("Clear site
+data" in the developer tools). The tool only says so and clears nothing itself.
 
-The trial run (a feature the user switches on) uses the same page: it runs the real app inside itself and shows beside it what a button does when the user
+The trial run is a feature the user switches on. It needs a small page in the environment (`src/helper`), which comes as a managed solution of its own
+(`cmdkit_open`), only into environments of the stage "Dev" and only after the user has agreed. The settings list both solutions of the tool and remove them
+again; the published buttons stay. The page takes nothing from its address but ids, the name of a table, a label and the names of functions, which it only
+looks up and shows as text, so nobody can use it to lead a user elsewhere or to run code. It runs the real app inside itself and shows beside it what a button does when the user
 clicks it there. It tries what is published, not the draft. Nothing is saved. Every window of the app is guarded before its first script runs
 (`src/helper/guard.ts`): requests that only read go through, everything else gets a made-up answer. That covers `fetch`, `XMLHttpRequest`, batches,
 beacons, forms, workers, sockets and frames. A content security policy in every window keeps the app from loading anew without the guard, and all other

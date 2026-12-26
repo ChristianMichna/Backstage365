@@ -245,7 +245,8 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                 )}
                 {canLook && (
                     <p className="hint">
-                        {isWholeApp(table.name) ? messages.openApp.whereAtTop : messages.openApp.where(table.displayName)} {m.othersHint}
+                        {isWholeApp(table.name) ? messages.openApp.whereAtTop : messages.openApp.where(table.displayName)} {messages.openApp.oldBar}{" "}
+                        {m.othersHint}
                     </p>
                 )}
                 <OpenApp {...openApp} />

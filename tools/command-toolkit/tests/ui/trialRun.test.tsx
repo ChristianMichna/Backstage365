@@ -106,11 +106,63 @@ describe("the trial run", () => {
         const execute = vi.spyOn(fake.actions, "execute");
         await tryIt();
         expect(await trial().findByRole("heading", { name: "Eine Hilfsseite in Contoso anlegen?" })).toBeVisible();
-        expect(trial().queryByRole("button", { name: "Nur die App öffnen" })).toBeNull();
         expect(execute).not.toHaveBeenCalled();
-        await press("In Contoso anlegen und App öffnen");
+        await press("In Contoso anlegen und starten");
         await vi.waitFor(() => expect(opened).toHaveLength(1));
         expect(handedOver(opened[0])).toMatchObject({ button: "cmdkit.lab.R1.Button" });
+    });
+
+    it("says why the page could not be set up, and tries again", async () => {
+        const { press, tryIt, opened, fake } = await openWithTrial();
+        vi.spyOn(fake.actions, "execute").mockRejectedValueOnce(new Error("No privilege."));
+        await tryIt();
+        await press("In Contoso anlegen und starten");
+        expect(await trial().findByText("No privilege.")).toBeVisible();
+        expect(opened).toEqual([]);
+        await press("In Contoso anlegen und starten");
+        await vi.waitFor(() => expect(opened).toHaveLength(1));
+    });
+
+    it.each([
+        ["another environment", { name: "Fabrikam", url: "https://fabrikam.example", stage: "Dev" }, /nicht mehr mit der Umgebung verbunden/],
+        ["another stage", { name: "Contoso", url: "https://contoso.example", stage: "Production" }, /nur in einer Entwicklungsumgebung/],
+    ])("does not bring the page in when the connection has got %s meanwhile", async (_, environment, says) => {
+        const { press, tryIt, opened, fake, host } = await openWithTrial();
+        const execute = vi.spyOn(fake.actions, "execute");
+        await tryIt();
+        await trial().findByRole("heading", { name: "Eine Hilfsseite in Contoso anlegen?" });
+        vi.spyOn(host, "loadEnvironment").mockResolvedValue(environment);
+        await press("In Contoso anlegen und starten");
+        expect(await trial().findByText(says)).toBeVisible();
+        expect(execute).not.toHaveBeenCalled();
+        expect(opened).toEqual([]);
+    });
+
+    it("opens nothing any more when the user has gone on while the page was set up", async () => {
+        const { press, tryIt, opened, fake } = await openWithTrial();
+        const execute = fake.actions.execute.bind(fake.actions);
+        let done: Promise<unknown> | undefined;
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
+        vi.spyOn(fake.actions, "execute").mockImplementation((name, parameters) => (done = held.then(() => execute(name, parameters))));
+        await tryIt();
+        await press("In Contoso anlegen und starten");
+        await press("Fertig");
+        release();
+        await done;
+        await screen.findByRole("button", { name: "Ausprobieren" });
+        expect(opened).toEqual([]);
+    });
+
+    it("asks anew when the user has removed the page meanwhile", async () => {
+        const { press, tryIt, opened } = await openWithTrial({ change: withPage("99.0.0.0") });
+        await press("Einstellungen");
+        await press("Hilfsseite entfernen");
+        await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Hilfsseite entfernen" })).toBeNull());
+        await press("Fertig");
+        await tryIt();
+        expect(await trial().findByRole("heading", { name: "Eine Hilfsseite in Contoso anlegen?" })).toBeVisible();
+        expect(opened).toEqual([]);
     });
 
     it("does not start outside of a development environment", async () => {

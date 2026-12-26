@@ -593,7 +593,11 @@ export interface Messages {
         publishFirst: string;
         notInItsApp: (app: string) => string;
         onlyDev: string;
+        pageTitle: (environment: string) => string;
         page: string;
+        pageHint: string;
+        install: (environment: string) => string;
+        installing: string;
     };
     openApp: {
         open: string;
@@ -602,14 +606,9 @@ export interface Messages {
         whereAtTop: string;
         failed: string;
         noApp: string;
-        pageTitle: (environment: string) => string;
-        page: string;
-        pageHint: string;
-        install: (environment: string) => string;
-        installing: string;
-        skip: string;
         which: string;
         notInApp: (table: string) => string;
+        /** After a publish. Measured: a reload is not enough, it takes both the service worker and the local storage. */
         oldBar: string;
     };
     iconMissing: string;
@@ -711,7 +710,7 @@ export const en: Messages = {
         title: (environment) => `Added to ${environment} by this tool`,
         none: "Nothing. There is no helper page and no helper solution here.",
         kinds: {
-            page: { name: "Helper page", hint: "Opens the app with its current bar and runs trials. The tool asks before it adds it again." },
+            page: { name: "Helper page", hint: "Runs trials of your buttons. The tool asks before it adds it again." },
             transport: {
                 name: "Helper solution",
                 hint: "Carries your changes when you publish. Your buttons stay without it. The next publish adds it again.",
@@ -1346,7 +1345,12 @@ export const en: Messages = {
         publishFirst: "The app does not have this button yet. Publish it first, then you can try it here.",
         notInItsApp: (app) => `Only the app “${app}” shows this button, and the table is not part of it.`,
         onlyDev: "You can only do this in a development environment, because it needs a helper page there.",
+        pageTitle: (environment) => `Add a helper page to ${environment}?`,
         page: "The app runs inside this page. It blocks everything that would save something, and shows you step by step what the button does.",
+        pageHint:
+            "This takes about 10 seconds and is needed only once. The page comes with a solution of its own (cmdkit_open), which you can delete at any time.",
+        install: (environment) => `Add it to ${environment} and start`,
+        installing: "Adding it …",
     },
     openApp: {
         open: "See it in the app",
@@ -1355,16 +1359,9 @@ export const en: Messages = {
         whereAtTop: "You find your buttons at the top right, on every page of the app.",
         failed: "That did not work.",
         noApp: "There is no app in this environment.",
-        pageTitle: (environment) => `Add a helper page to ${environment}?`,
-        page: "Without it your browser may show the old bar for a while, even after a reload. The page clears what your browser remembers of the app and then opens it.",
-        pageHint:
-            "This takes about 10 seconds and is needed only once. The page comes with a solution of its own (cmdkit_open), which you can delete at any time.",
-        install: (environment) => `Add it to ${environment} and open the app`,
-        installing: "Adding it …",
-        skip: "Just open the app",
         which: "Which app?",
         notInApp: (table) => `No app holds ${table}. You can still look at its bar in any of them.`,
-        oldBar: "Your browser may show the old bar for a while, even after a reload.",
+        oldBar: "If your browser still shows the old bar, clear the site data there: F12, Application, Storage.",
     },
     iconMissing: "The icon could not be loaded",
     iconUnknown: "The original icon. It shows again once this is published.",
