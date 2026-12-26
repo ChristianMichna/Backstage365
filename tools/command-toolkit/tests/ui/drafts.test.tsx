@@ -11,7 +11,7 @@ it("goes on with the draft of the last window, and says from when it is", async 
     await new Promise((resolve) => setTimeout(resolve));
     cleanup();
 
-    render(<App host={host} locale="de" />);
+    render(<App host={host} language="de" />);
     await openTable();
     expect(await screen.findByRole("status", { name: "Entwurf" })).toHaveTextContent(
         /^Hier geht es mit deinem Entwurf vom \d+\.\d+\.\d+, \d+:\d+ weiter\. Er ist noch nicht veröffentlicht\.$/,
@@ -41,7 +41,7 @@ it("does not touch a draft it cannot read, until the user goes on without it", a
     await new Promise((resolve) => setTimeout(resolve));
     cleanup();
     Object.assign(host.localStore, { get: () => Promise.reject(new Error("Locked.")) });
-    render(<App host={host} locale="de" />);
+    render(<App host={host} language="de" />);
     await openTable();
     expect(await screen.findByText(/^Dein Entwurf lässt sich gerade nicht lesen\./)).toBeVisible();
     expect(screen.queryByRole("textbox", { name: "Beschriftung" })).not.toBeInTheDocument();

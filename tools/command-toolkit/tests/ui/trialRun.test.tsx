@@ -50,6 +50,7 @@ describe("the trial run", () => {
             place: "form",
             rules: "cmdkit.canRun",
             actions: "cmdkit.hello",
+            language: "de",
         });
     });
 

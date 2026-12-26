@@ -43,7 +43,7 @@ export async function openWindow(
         openPage: (url: string) => Promise.resolve(opened.push(url)),
         wait: () => Promise.resolve(),
     };
-    const openApp = () => render(<App host={host} locale="de" />);
+    const openApp = () => render(<App host={host} language="de" />);
     openApp();
     isOpening = false;
     const openTable = async () => {

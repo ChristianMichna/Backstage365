@@ -30,6 +30,8 @@ export const de: Messages = {
     header: { changeTable: "Tabelle wechseln" },
     settings: {
         open: "Einstellungen",
+        language: "Sprache",
+        ownName: "Deutsch",
         title: "Wie viel soll das Tool zeigen?",
         hint: "Ausgeschaltetes verschwindet nur aus der Oberfläche. Was schon in deinem Ribbon steht, bleibt immer erhalten.",
         simple: { name: "Einfach", hint: "Buttons anlegen, verschieben, ausblenden, Bedingungen setzen, Funktion aufrufen. Reicht für die meisten Aufgaben." },
@@ -402,7 +404,7 @@ export const de: Messages = {
         sharedWith: (buttons) => `Wird auch von ${buttons} benutzt.`,
         id: "Id",
         sequence: "Sequence",
-        forExperts: "Diese Bedingung kannst du nur mit „Oder“ und „Nicht“ ändern.",
+        forExperts: "Diese Bedingung kannst du ändern, sobald du „Oder“ und „Nicht“ einblendest.",
         technicalNamesHint: "Technische Namen kannst du in den Einstellungen einblenden.",
         command: "Command",
         library: "Datei",

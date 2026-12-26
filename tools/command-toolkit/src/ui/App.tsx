@@ -29,7 +29,7 @@ import { StartScreen } from "./components/StartScreen";
 import { Workspace } from "./components/Workspace";
 import { withColumnNames } from "./columnNames";
 import { FeaturesContext } from "./features";
-import { messagesFor, MessagesContext, type Locale } from "./i18n";
+import { localeOf, messagesFor, MessagesContext } from "./i18n";
 import { LayoutContext, useSizes } from "./layout";
 import { tableText } from "./ribbonText";
 
@@ -43,10 +43,11 @@ const LOOK_EVERY_MS = 2_000;
 
 interface Props {
     host: WindowHost;
-    locale: Locale;
+    /** The language the window starts in. */
+    language: string | null;
 }
 
-export function App({ host, locale }: Props) {
+export function App({ host, language }: Props) {
     const [draftStore] = useState(() => createDraftStore(host));
     const [store] = useState(() => createRibbonStore({ client: host.client, drafts: draftStore.getState() }));
     const [publishStore] = useState(() => createPublishStore(host, store));
@@ -63,7 +64,7 @@ export function App({ host, locale }: Props) {
             trialStore.getState().close();
         }),
     );
-    const [settingsStore] = useState(() => createSettingsStore(host.localStore));
+    const [settingsStore] = useState(() => createSettingsStore(host.localStore, language));
     const [layoutStore] = useState(() => createLayoutStore(host.localStore));
     const root = useRef<HTMLDivElement>(null);
     useSizes(layoutStore, root);
@@ -83,6 +84,7 @@ export function App({ host, locale }: Props) {
     /** They lie over the page, so that the user comes back to what was open. */
     const [isInSettings, setIsInSettings] = useState(false);
     const settingsButton = useRef<HTMLButtonElement>(null);
+    const locale = localeOf(settings.language);
     const m = useMemo(() => withColumnNames(messagesFor(locale), state.columns.status === "ready" ? state.columns.value : []), [locale, state.columns]);
     const { table, solution, location, own } = state;
 
@@ -97,6 +99,7 @@ export function App({ host, locale }: Props) {
     const isInDoubt = useMemo(() => base !== null && sentFrom({ inDoubt }, base).length > 0, [base, inDoubt]);
     const isPublishing = isRunning({ publishing });
 
+    useEffect(() => void (document.documentElement.lang = locale), [locale]);
     useEffect(() => void store.getState().loadSolutions(), [store]);
     useEffect(() => void settingsStore.getState().load(), [settingsStore]);
     useEffect(() => void layoutStore.getState().load(), [layoutStore]);

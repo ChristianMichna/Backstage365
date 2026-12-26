@@ -2,10 +2,9 @@
  * The page the tool brings into a development environment for trial runs. It belongs to the same address as the app, so it can do what the tool
  * cannot: look on while the app runs.
  */
-import { textsFor } from "./texts";
+import { TEXTS } from "./texts";
 import { startTrial } from "./trial";
 
-const texts = textsFor(navigator.language);
 const message = document.getElementById("message");
 const say = (text: string) => {
     if (message) message.textContent = text;
@@ -13,6 +12,8 @@ const say = (text: string) => {
 
 /** Dataverse lets a page have no parameter but this one. */
 const asked = new URLSearchParams(new URLSearchParams(location.search).get("data") ?? "");
+const language = asked.get("language") === "de" ? "de" : "en";
+const texts = TEXTS[language];
 const get = (name: string, shape: RegExp) => {
     const value = asked.get(name) ?? "";
     return shape.test(value) ? value : "";
@@ -25,7 +26,7 @@ const record = get("record", ID);
 const place = PLACES.find((each) => each === asked.get("place")) ?? "view";
 const button = asked.get("button");
 
-document.documentElement.lang = texts === textsFor("de") ? "de" : "en";
+document.documentElement.lang = language;
 if (!app || !button || (!table && asked.has("table"))) say(texts.about);
 else {
     const page = record ? `entityrecord&etn=${table}&id=${record}` : `entitylist&etn=${table}`;

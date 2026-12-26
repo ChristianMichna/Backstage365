@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function TrialRun({ table, environment, trial, isChanged, seenBy, openApp }: Props) {
-    const { trial: m } = useMessages();
+    const { trial: m, openApp: app } = useMessages();
     const { question, close } = openApp;
     // Whatever is still open is about this button.
     useEffect(() => close, [close]);
@@ -38,7 +38,9 @@ export function TrialRun({ table, environment, trial, isChanged, seenBy, openApp
                         <Icon name="open" />
                         {isOnItsWay ? m.starting : m.start}
                     </button>
-                    <p className="hint">{m.hint}</p>
+                    <p className="hint">
+                        {m.hint} {app.oldBar}
+                    </p>
                     {isChanged && <p className="notice">{m.withoutDraft}</p>}
                     {seenBy !== null && <p className="notice">{m.ownRights(seenBy)}</p>}
                     <OpenApp {...openApp} />

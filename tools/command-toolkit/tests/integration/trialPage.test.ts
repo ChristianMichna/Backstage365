@@ -43,7 +43,7 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
     const fetched: string[] = [];
     const copied: string[] = [];
     const tabs: string[] = [];
-    const url = `${ORIGIN}/WebResources/cmdkit_/open.html?data=${encodeURIComponent(new URLSearchParams(asked).toString())}`;
+    const url = `${ORIGIN}/WebResources/cmdkit_/open.html?data=${encodeURIComponent(new URLSearchParams({ ...asked, language: "de" }).toString())}`;
     const { window } = new JSDOM(page, {
         url,
         runScripts: "dangerously",
@@ -58,7 +58,6 @@ async function openTrial({ asked = ASKED, app = BAR, functions = {} }: Opened = 
             const setTimeout = (run: () => void, ms = 0) => (ms < 1000 ? wait(run, ms) : slow.push(run));
             const setInterval = (tick: () => void) => ticks.push(tick);
             Object.assign(window, { open: (page: string) => void tabs.push(page), fetch, Request: PageRequest, Response, setInterval, setTimeout });
-            Object.defineProperty(window.navigator, "language", { value: "de-DE" });
             Object.defineProperty(window.navigator, "clipboard", { value: { writeText: (text: string) => Promise.resolve(copied.push(text)) } });
             // jsdom cannot load what a page has made itself. The page it loads instead is there at once. And it does not give a document the address of the page that has opened it.
             window.URL.createObjectURL = () => "about:blank?made";

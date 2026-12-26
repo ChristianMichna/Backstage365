@@ -1,7 +1,7 @@
 /** How much of the tool the user wants to see. */
 import type { ReactNode } from "react";
 import { FEATURES, isShown, type Feature, type SettingsState } from "../../app/settingsStore";
-import { useMessages } from "../i18n";
+import { CATALOGS, useMessages } from "../i18n";
 
 const GROUP_OF: Record<Feature, "daily" | "rare"> = {
     languages: "daily",
@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function SettingsView({ settings, onDone, children }: Props) {
-    const { settings: m } = useMessages();
+    const { settings: m, locale } = useMessages();
     const { features } = settings;
     const modes = [
         { ...m.simple, isOn: !features.length, choose: () => settings.show([]) },
@@ -30,9 +30,18 @@ export function SettingsView({ settings, onDone, children }: Props) {
     ];
     return (
         <main className="panel settings">
-            <div>
-                <h1>{m.title}</h1>
-                <p className="hint">{m.hint}</p>
+            <div className="settings-head">
+                <div>
+                    <h1>{m.title}</h1>
+                    <p className="hint">{m.hint}</p>
+                </div>
+                <div className="segments" role="group" aria-label={m.language}>
+                    {Object.values(CATALOGS).map(({ locale: code, settings: { ownName } }) => (
+                        <button key={code} type="button" lang={code} aria-pressed={code === locale} onClick={() => settings.speak(code)}>
+                            {ownName}
+                        </button>
+                    ))}
+                </div>
             </div>
             {settings.failure !== null && (
                 <p className="failure" role="alert">

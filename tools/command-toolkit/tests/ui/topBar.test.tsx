@@ -45,7 +45,7 @@ describe("the bar at the very top", () => {
         await click("In der echten App ausprobieren");
         await vi.waitFor(() => expect(opened).toHaveLength(1));
         const data = Object.fromEntries(new URLSearchParams(new URL(opened[0]!).searchParams.get("data")!));
-        expect(data).toEqual({ app: APP, button: "cmdkit.TopBar.Button1.Button", label: "Favoriten", place: "top", rules: "", actions: "" });
+        expect(data).toEqual({ app: APP, button: "cmdkit.TopBar.Button1.Button", label: "Favoriten", place: "top", rules: "", actions: "", language: "de" });
     });
 
     it("takes a button, shows it as the app does, and proves that it has arrived", async () => {

@@ -436,7 +436,7 @@ describe("for experts", () => {
         await user.click(screen.getByRole("button", { name: "Fertig" }));
         await user.click(conditions("Eins & <Zwei>").getByRole("button", { name: /^Nicht: Kind/ }));
         expect(details().queryByRole("group", { name: "ist gleich" })).toBeNull();
-        expect(details().getByText(/kannst du nur mit „Oder“ und „Nicht“ ändern/)).toBeVisible();
+        expect(details().getByText(/kannst du ändern, sobald du „Oder“ und „Nicht“ einblendest/)).toBeVisible();
         await click(user, "„Oder“ und „Nicht“ einblenden");
         expect(choice("Diese Bedingung", "darf nicht zutreffen")).toHaveAttribute("aria-pressed", "true");
     });

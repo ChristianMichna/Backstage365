@@ -48,6 +48,9 @@ export interface Messages {
     header: { changeTable: string };
     settings: {
         open: string;
+        language: string;
+        /** What the language of the catalog calls itself. */
+        ownName: string;
         title: string;
         hint: string;
         simple: { name: string; hint: string };
@@ -684,6 +687,8 @@ export const en: Messages = {
     header: { changeTable: "Change table" },
     settings: {
         open: "Settings",
+        language: "Language",
+        ownName: "English",
         title: "How much should the tool show?",
         hint: "What is off only disappears from the window. Whatever is in your ribbon always stays.",
         simple: { name: "Simple", hint: "Create, move and hide buttons, set conditions, call a function. Enough for most tasks." },
@@ -1050,7 +1055,7 @@ export const en: Messages = {
         sharedWith: (buttons) => `Also used by ${buttons}.`,
         id: "Id",
         sequence: "Sequence",
-        forExperts: "You can only change this condition with “or” and “not”.",
+        forExperts: "You can change this condition once you show “or” and “not”.",
         technicalNamesHint: "You can show technical names in the settings.",
         command: "Command",
         library: "File",
@@ -1170,13 +1175,13 @@ export const en: Messages = {
         deleted: "Deleted",
         changed: "Changed",
         moved: "Another place",
-        version: "Your own version instead of Microsoft's original",
+        version: "Your own version instead of Microsoft’s original",
         command: "Its own conditions and its own click",
         icon: "Another icon",
         originalIcon: "The original icon again",
         entryOrder: "Entries in another order",
         hidden: "Hidden for everybody",
-        original: "Microsoft's original again",
+        original: "Microsoft’s original again",
         shownAgain: "Shown again",
         text: (field, before, after) => (after ? `${field}: ${before ? `“${before}” is now ` : ""}“${after}”` : `${field} “${before}” removed`),
         conditionAdded: (condition) => `New condition: ${condition}`,

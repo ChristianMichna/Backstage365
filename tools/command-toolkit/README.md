@@ -89,17 +89,17 @@ data" in the developer tools). The tool only says so and clears nothing itself.
 
 The trial run is a feature the user switches on. It needs a small page in the environment (`src/helper`), which comes as a managed solution of its own
 (`cmdkit_open`), only into environments of the stage "Dev" and only after the user has agreed. The settings list both solutions of the tool and remove them
-again; the published buttons stay. The page takes nothing from its address but ids, the name of a table, a label and the names of functions, which it only
-looks up and shows as text, so nobody can use it to lead a user elsewhere or to run code. It runs the real app inside itself and shows beside it what a button does when the user
-clicks it there. It tries what is published, not the draft. Nothing is saved. Every window of the app is guarded before its first script runs
-(`src/helper/guard.ts`): requests that only read go through, everything else gets a made-up answer. That covers `fetch`, `XMLHttpRequest`, batches,
-beacons, forms, workers, sockets and frames. A content security policy in every window keeps the app from loading anew without the guard, and all other
-pages from loading inside the app. So an HTML web resource on a form or in a dialog stays empty, and the log names it. This holds against scripts that save the
-usual ways, not against one that is made to get past it. Two things the guard cannot stop: a plug-in that writes when something is read, and an address
-outside of Dataverse that does something when it is only asked (`GET`). When a script asks one by `fetch` or `XMLHttpRequest`, the log names it as
-"sent for real". The old interface (SOAP) sends its reads like writes, so they are blocked as well. Links open no new tab, but the
-menu of the browser still can, and the app in there is not guarded. Pictures and scripts from other addresses load without a word. The app runs in a frame here, so a script that looks for anything
-but `Xrm` in the topmost window (`top.document`, `top.$`) does not find it and fails.
+again; the published buttons stay. The page takes nothing from its address but ids, the name of a table, a label, the language and the names of functions, which
+it only looks up and shows as text, so nobody can use it to lead a user elsewhere or to run code. It runs the real app inside itself and shows beside it what a
+button does when the user clicks it there. It tries what is published, not the draft. Nothing is saved. Every window of the app is guarded before its first
+script runs (`src/helper/guard.ts`): requests that only read go through, everything else gets a made-up answer. That covers `fetch`, `XMLHttpRequest`, batches,
+beacons, forms, workers, sockets and frames. A content security policy in every window keeps the app from loading anew without the guard, and all other pages
+from loading inside the app. So an HTML web resource on a form or in a dialog stays empty, and the log names it. This holds against scripts that save the usual
+ways, not against one that is made to get past it. Three things the guard cannot stop: a plug-in that writes when something is read, what the service worker of
+the app asks for by itself, and an address outside of Dataverse that does something when it is only asked (`GET`). When a script asks one by `fetch` or
+`XMLHttpRequest`, the log names it as "sent for real". The old interface (SOAP) sends its reads like writes, so they are blocked as well. Links open no new tab,
+but the menu of the browser still can, and the app in there is not guarded. Pictures and scripts from other addresses load without a word. The app runs in a
+frame here, so a script that looks for anything but `Xrm` in the topmost window (`top.document`, `top.$`) does not find it and fails.
 
 Before anything is sent, the current state and the draft go into the history of the table (`src/core/ribbon/history.ts`), which stays on the user's
 computer: the original from before the first change on this computer for good, and the newest hundred versions. The window names each by what it has
@@ -111,7 +111,8 @@ checks. The history also remembers what was not found in the app, so a later pub
   whomever. Publishing the same draft again finishes it. Until then an import of another state can fail with "The component that you are trying to update
   has been deleted".
 
-The window opens in German on a German system and in English everywhere else, until the tool has settings.
+The window speaks English until the user picks another language in the settings, whatever their system speaks. The page for trial runs speaks what the
+window does.
 
 Buttons and menu entries of Microsoft can be hidden for everybody and shown again. The app has no data about a hidden button, so its name and icon come from
 the bar of `contact` (for `contact` itself, of `account`), which has the same standard buttons. Two kinds of hidden buttons are listed by name only: those the

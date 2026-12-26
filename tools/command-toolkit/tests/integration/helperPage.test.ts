@@ -4,9 +4,9 @@ import page from "virtual:helper-page";
 const APP = "a1a1a1a1-0000-4000-8000-000000000001";
 
 /** What the script of the page says when it has no trial run to start. */
-function visit(search: string, language = "en-US"): string {
+function visit(search: string): string {
     const message = { textContent: "" };
-    const globals = { location: { search }, navigator: { language }, window: {}, document: { getElementById: () => message, documentElement: {} } };
+    const globals = { location: { search }, window: {}, document: { getElementById: () => message, documentElement: {} } };
     const script = /<script>([\s\S]*)<\/script>/.exec(page)?.[1] ?? "";
     // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call -- The page is a file of its own, and this is its only script.
     new Function(...Object.keys(globals), script)(...Object.values(globals));
@@ -15,9 +15,9 @@ function visit(search: string, language = "en-US"): string {
 const asking = (data: string) => `?data=${encodeURIComponent(data)}`;
 
 describe("the page for trial runs, opened without one", () => {
-    it("tells what it is there for, in the language of the browser", () => {
-        expect(visit("", "de-DE")).toMatch(/^Das Command Toolkit öffnet diese Seite/);
-        expect(visit("", "fr-FR")).toMatch(/^The Command Toolkit opens this page/);
+    it("tells what it is there for, in the language of the tool", () => {
+        expect(visit(asking("language=de"))).toMatch(/^Das Command Toolkit öffnet diese Seite/);
+        expect(visit("")).toMatch(/^The Command Toolkit opens this page/);
     });
 
     it.each([

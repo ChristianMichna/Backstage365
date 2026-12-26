@@ -2121,6 +2121,14 @@ button.version:hover {
     flex-shrink: 0;
 }
 
+.settings-head {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    justify-content: space-between;
+    width: 100%;
+}
+
 .settings h1 {
     margin-bottom: 6px;
     font-size: 22px;

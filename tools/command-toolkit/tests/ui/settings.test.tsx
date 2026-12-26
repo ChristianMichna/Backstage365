@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../../src/ui/App";
+import { startLanguage } from "../../src/app/settingsStore";
 import { BUSY } from "../support/publishing";
 import { details, openWindow, type } from "../support/openWindow";
 
@@ -63,17 +64,47 @@ it("remembers the choice for the next time", async () => {
     await toggle(user);
     await user.click(feature("Verhalten bei Fehlern"));
     cleanup();
-    render(<App host={host} locale="de" />);
+    render(<App host={host} language="de" />);
     await toggle(user);
     expect(await screen.findByRole("switch", { name: "Verhalten bei Fehlern", checked: true })).toBeVisible();
     expect(feature("Technische Namen zeigen")).not.toBeChecked();
+});
+
+it("speaks English until the user picks another language, and remembers that one", async () => {
+    const { user, host } = await openWindow(/^Formular/);
+    const openIn = async (settings: string) => {
+        cleanup();
+        render(<App host={host} language={await startLanguage(host.localStore)} />);
+        await user.click(await screen.findByRole("button", { name: settings }));
+    };
+    await openIn("Settings");
+    expect(document.documentElement).toHaveAttribute("lang", "en");
+    const languages = within(screen.getByRole("group", { name: "Language" }));
+    expect(languages.getByRole("button", { name: "English", pressed: true })).toBeVisible();
+    await user.click(languages.getByRole("button", { name: "Deutsch" }));
+    expect(screen.getByRole("heading", { name: "Wie viel soll das Tool zeigen?" })).toBeVisible();
+    expect(document.documentElement).toHaveAttribute("lang", "de");
+
+    await openIn("Einstellungen");
+    await user.click(within(screen.getByRole("group", { name: "Sprache" })).getByRole("button", { name: "English" }));
+    await openIn("Settings");
+});
+
+it("speaks English when the kept language is none of the tool's, or the computer does not tell", async () => {
+    const { host } = await openWindow(/^Formular/);
+    const never = new Promise<unknown>(() => {});
+    for (const get of [() => Promise.resolve("tlh"), () => Promise.resolve({}), () => Promise.reject(new Error("Disk full")), () => never]) {
+        cleanup();
+        render(<App host={host} language={await startLanguage({ ...host.localStore, get }, 10)} />);
+        expect(await screen.findByRole("button", { name: "Settings" })).toBeVisible();
+    }
 });
 
 it("says when the computer does not keep the choice, which still counts in this window", async () => {
     const { host, user } = await openWindow(/^Formular/);
     cleanup();
     const localStore = { get: () => Promise.resolve({ features: "?" }), set: () => Promise.reject(new Error("Disk full")) };
-    render(<App host={{ ...host, localStore }} locale="de" />);
+    render(<App host={{ ...host, localStore }} language="de" />);
     await toggle(user);
     expect(switches()).not.toContain(true);
     await user.click(mode(/^Experte/));

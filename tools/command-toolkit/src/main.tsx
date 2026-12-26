@@ -18,12 +18,10 @@ import {
     hasPptbHost,
     pptbEnvironment,
 } from "./adapters/pptb/pptbHost";
+import { startLanguage } from "./app/settingsStore";
 import { App, type WindowHost } from "./ui/App";
-import { localeOf } from "./ui/i18n";
 
 const inPptb = hasPptbHost();
-const locale = localeOf(navigator.language);
-document.documentElement.lang = locale;
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing in index.html");
@@ -42,9 +40,11 @@ if (import.meta.env.PROD && !inPptb) {
 } else {
     // Outside PPTB (`npm run dev`) the window works on the demo environment. The build holds no demo data. A draft is still there after a reload.
     const host = inPptb || import.meta.env.PROD ? createPptbHost() : createFakeHost(demoWorld(), createFakeLocalStore(sessionStorage));
-    createRoot(root).render(
-        <StrictMode>
-            <App host={host} locale={locale} />
-        </StrictMode>,
+    void startLanguage(host.localStore).then((language) =>
+        createRoot(root).render(
+            <StrictMode>
+                <App host={host} language={language} />
+            </StrictMode>,
+        ),
     );
 }

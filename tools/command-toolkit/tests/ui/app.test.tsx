@@ -22,7 +22,7 @@ const contoso = () => Promise.resolve<Environment | null>({ name: "Contoso", url
 
 async function open(place: RegExp, client: DataverseClient = createFakeDataverseClient(), loadEnvironment = contoso) {
     const user = userEvent.setup();
-    render(<App host={{ ...createFakeHost(), client, loadEnvironment }} locale="de" />);
+    render(<App host={{ ...createFakeHost(), client, loadEnvironment }} language="de" />);
     await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
     await user.click(await screen.findByRole("button", { name: /^Command Lab/ }));
     await user.click(screen.getByRole("button", { name: place }));
@@ -45,7 +45,7 @@ const world = (change: (world: FakeWorld) => void) => {
 describe("finding a table", () => {
     it("asks for solution, table and place, one after the other", async () => {
         const user = userEvent.setup();
-        render(<App host={{ ...createFakeHost(), loadEnvironment: () => Promise.resolve(null) }} locale="de" />);
+        render(<App host={{ ...createFakeHost(), loadEnvironment: () => Promise.resolve(null) }} language="de" />);
         expect(screen.getByRole("button", { name: /^Formular/ })).toBeDisabled();
         await user.type(await screen.findByRole("searchbox", { name: "Solution suchen" }), "CMDKIT");
         expect(screen.queryByRole("button", { name: /Default Solution/ })).toBeNull();
@@ -63,7 +63,7 @@ describe("finding a table", () => {
         render(
             <App
                 host={{ ...createFakeHost(), client: world(({ tables }) => (tables.solutioncomponents = [])), loadEnvironment: () => Promise.resolve(null) }}
-                locale="de"
+                language="de"
             />,
         );
         await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
@@ -550,7 +550,7 @@ describe("while loading and when something fails", () => {
     });
 
     it("works without the name of the environment", async () => {
-        render(<App host={{ ...createFakeHost(), loadEnvironment: () => Promise.reject(new Error("no connection")) }} locale="de" />);
+        render(<App host={{ ...createFakeHost(), loadEnvironment: () => Promise.reject(new Error("no connection")) }} language="de" />);
         expect(await screen.findByRole("button", { name: /^cmdkit_lab/ })).toBeVisible();
     });
 

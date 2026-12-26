@@ -2,21 +2,35 @@
 import { createStore } from "zustand/vanilla";
 import type { LocalStore } from "../core/ports";
 import { messageOf } from "../core/errors";
+import { within } from "./within";
 
 /** What only shows when the user wants it. Whatever a ribbon holds stays in it either way. */
 export const FEATURES = ["languages", "combining", "actions", "trial", "technicalNames", "classicButtons", "noAnswer"] as const;
 export type Feature = (typeof FEATURES)[number];
 
-const KEY = "settings";
+const KEYS = { features: "settings", language: "language" };
+
+/** The language the window starts in, as the user has left it. Null when they never picked one, or the computer does not tell: the window waits for this. */
+export async function startLanguage(localStore: LocalStore, timeLimitMs = 1_000): Promise<string | null> {
+    try {
+        const kept = await within(timeLimitMs, localStore.get(KEYS.language));
+        return typeof kept === "string" ? kept : null;
+    } catch {
+        return null;
+    }
+}
 
 export interface SettingsState {
     /** "all" also takes in what a later version adds. */
     features: "all" | readonly Feature[];
+    /** The one the window speaks. Null for the default. */
+    language: string | null;
     /** Why the computer does not keep the choice. */
     failure: string | null;
     load(): Promise<void>;
     show(features: SettingsState["features"]): void;
     toggle(feature: Feature): void;
+    speak(language: string): void;
 }
 
 export const isShown = ({ features }: Pick<SettingsState, "features">, feature: Feature) => features === "all" || features.includes(feature);
@@ -28,37 +42,47 @@ function featuresIn(kept: unknown): SettingsState["features"] {
     return Array.isArray(features) ? FEATURES.filter((feature) => features.includes(feature)) : [];
 }
 
-export function createSettingsStore(localStore: LocalStore) {
+export function createSettingsStore(localStore: LocalStore, language: string | null = null) {
     let saving = Promise.resolve();
     let isChosen = false;
-    return createStore<SettingsState>()((set, get) => ({
-        features: [],
-        failure: null,
-        async load() {
-            try {
-                const features = featuresIn(await localStore.get(KEY));
-                // The user may have been faster.
-                if (!isChosen) set({ features });
-            } catch (error) {
-                if (!isChosen) set({ failure: messageOf(error) });
-            }
-        },
-        show(features) {
-            isChosen = true;
-            set({ features });
+    return createStore<SettingsState>()((set, get) => {
+        const keep = (key: string, value: unknown) => {
             // One after the other, so that the last choice is the one that stays.
             saving = saving.then(async () => {
                 try {
-                    await localStore.set(KEY, { features });
+                    await localStore.set(key, value);
                     set({ failure: null });
                 } catch (error) {
                     set({ failure: messageOf(error) });
                 }
             });
-        },
-        toggle(feature) {
-            const features = FEATURES.filter((each) => isShown(get(), each) !== (each === feature));
-            get().show(features.length === FEATURES.length ? "all" : features);
-        },
-    }));
+        };
+        return {
+            features: [],
+            language,
+            failure: null,
+            async load() {
+                try {
+                    const features = featuresIn(await localStore.get(KEYS.features));
+                    // The user may have been faster.
+                    if (!isChosen) set({ features });
+                } catch (error) {
+                    if (!isChosen) set({ failure: messageOf(error) });
+                }
+            },
+            show(features) {
+                isChosen = true;
+                set({ features });
+                keep(KEYS.features, { features });
+            },
+            toggle(feature) {
+                const features = FEATURES.filter((each) => isShown(get(), each) !== (each === feature));
+                get().show(features.length === FEATURES.length ? "all" : features);
+            },
+            speak(language) {
+                set({ language });
+                keep(KEYS.language, language);
+            },
+        };
+    });
 }

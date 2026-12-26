@@ -25,10 +25,12 @@ export interface Trial {
     /** The functions its conditions ask, and those its click runs. */
     rules: string[];
     actions: string[];
+    /** The language the window speaks, so that the page speaks it too. */
+    language: string;
 }
 
 /** To be raised with every change of the page. An environment with a newer one keeps it. */
-const VERSION = 7;
+const VERSION = 8;
 const PAGE = "cmdkit_/open.html";
 const PAGE_ID = "5f0b3c0e-6a0f-4c0d-9a52-3f3a5f6f7a10";
 
@@ -77,10 +79,15 @@ export const appUrl = (environmentUrl: string, app: App, table: Pick<Table, "nam
     `${environmentUrl}/main.aspx?appid=${app.id}${isWholeApp(table.name) ? "" : `&pagetype=entitylist&etn=${table.name}`}`;
 
 /** The address at which the page runs the app for a trial. */
-export function trialUrl(environmentUrl: string, app: App, table: Pick<Table, "name">, { button, label, place, record, rules, actions }: Trial): string {
+export function trialUrl(
+    environmentUrl: string,
+    app: App,
+    table: Pick<Table, "name">,
+    { button, label, place, record, rules, actions, language }: Trial,
+): string {
     // The bar at the very top is on every page of the app.
     const list = { app: app.id, ...(!isWholeApp(table.name) && { table: table.name }), ...(record !== null && { record }) };
-    const data = { ...list, button, label, place, rules: rules.join(","), actions: actions.join(",") };
+    const data = { ...list, button, label, place, rules: rules.join(","), actions: actions.join(","), language };
     // Dataverse lets a page have no parameter but this one.
     return `${environmentUrl}/WebResources/${PAGE}?data=${encodeURIComponent(new URLSearchParams(data).toString())}`;
 }

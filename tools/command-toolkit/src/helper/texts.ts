@@ -1,4 +1,4 @@
-/** The texts of the page, in the language of the browser. */
+/** The texts of the page, in the languages of the tool. */
 const seconds = (ms: number, comma: string) => `${(ms / 1000).toFixed(ms < 100 ? 2 : 1).replace(".", comma)} s`;
 
 const en = {
@@ -150,4 +150,4 @@ const de: typeof en = {
 
 export type Texts = typeof en;
 export type Kind = keyof Texts["kinds"];
-export const textsFor = (language: string): Texts => (language.toLowerCase().startsWith("de") ? de : en);
+export const TEXTS = { en, de };
