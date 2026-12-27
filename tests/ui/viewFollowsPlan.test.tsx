@@ -2,7 +2,7 @@
  * The view while a plan is built. A new card grows once its table is read, which is after the view moved to it. jsdom has no layout, so
  * the test gives the canvas and the cards a size and reports new ones like the browser does.
  */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
@@ -59,16 +59,13 @@ async function twoCards() {
     }
     /** Pan and zoom, as the canvas draws them. */
     const view = () => container.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform ?? "";
-    /** Waits until the view stands still. */
+    /** The view once it stands still: it moves for 200ms. */
     const settled = async () => {
-        let last = "";
-        await waitFor(() => {
-            const now = view();
-            const still = now === last;
-            last = now;
-            expect(still).toBe(true);
-        });
-        return last;
+        for (let last = ""; last !== view();) {
+            last = view();
+            await act(() => new Promise((done) => setTimeout(done, 300)));
+        }
+        return view();
     };
     const grow = () => {
         cardHeight = 900;
@@ -79,10 +76,10 @@ async function twoCards() {
 
 describe("a new card that grows once its table is read", () => {
     it("is brought into view again", async () => {
-        const { view, settled, grow } = await twoCards();
+        const { settled, grow } = await twoCards();
         const before = await settled();
         grow();
-        await waitFor(() => expect(view()).not.toBe(before));
+        expect(await settled()).not.toBe(before);
         expect(Number(/scale\(([\d.]+)\)/.exec(await settled())?.[1])).toBeLessThan(1);
     });
 
@@ -93,7 +90,6 @@ describe("a new card that grows once its table is read", () => {
         await waitFor(() => expect(view()).not.toBe(before));
         const chosen = await settled();
         grow();
-        await new Promise((done) => setTimeout(done, 300));
-        expect(view()).toBe(chosen);
+        expect(await settled()).toBe(chosen);
     });
 });
