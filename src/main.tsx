@@ -9,6 +9,7 @@ import "./ui/theme/themes/studio-graphit.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserClipboard } from "./adapters/browser/browserClipboard";
+import { createBrowserLinkOpener } from "./adapters/browser/browserLinkOpener";
 import { createNoInvocation } from "./adapters/browser/noInvocation";
 import { createBrowserFileStore } from "./adapters/browser/browserFileStore";
 import { createBrowserPreferences } from "./adapters/browser/browserPreferences";
@@ -20,6 +21,7 @@ import { createPptbDataverseClient, createPptbDataverseWriter, hasPptbHost, pptb
 import { createPptbInvocation } from "./adapters/pptb/pptbInvocation";
 import { createPptbClipboard } from "./adapters/pptb/pptbClipboard";
 import { createPptbFileStore } from "./adapters/pptb/pptbFileStore";
+import { createPptbLinkOpener } from "./adapters/pptb/pptbLinkOpener";
 import { createPptbPreferences } from "./adapters/pptb/pptbPreferences";
 import { App } from "./ui/App";
 import { CATALOGS, chooseLocale } from "./ui/i18n";
@@ -48,6 +50,7 @@ async function start() {
     const writer = governor.writer(inPptb ? createPptbDataverseWriter(window.dataverseAPI) : demoWriter);
     const files = inPptb ? createPptbFileStore(window.toolboxAPI.fileSystem, CATALOGS[locale].fileDialogs) : createBrowserFileStore();
     const clipboard = inPptb ? createPptbClipboard(window.toolboxAPI.utils) : createBrowserClipboard();
+    const links = inPptb ? createPptbLinkOpener(window.toolboxAPI.utils) : createBrowserLinkOpener();
     const invocation = inPptb ? createPptbInvocation(window.toolboxAPI.invocation) : createNoInvocation();
     const hostMode = await pptbThemeMode();
     const root = document.getElementById("root");
@@ -60,6 +63,7 @@ async function start() {
                 invocation={invocation}
                 files={files}
                 clipboard={clipboard}
+                links={links}
                 preferences={preferences}
                 hostMode={hostMode}
                 locale={locale}

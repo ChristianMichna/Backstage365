@@ -13,6 +13,7 @@ import { App } from "../../src/ui/App";
 import { editCard } from "../support/inspector";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 import { pick } from "../support/pick";
 
 async function setup(openWith: string | null = null, writer = createFakeDataverseWriter()) {
@@ -27,6 +28,7 @@ async function setup(openWith: string | null = null, writer = createFakeDatavers
             locale="de"
             files={files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     await screen.findByRole("list", { name: "Tabellen" });
