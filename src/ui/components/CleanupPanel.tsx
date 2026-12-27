@@ -130,7 +130,8 @@ export function CleanupPanel({ plan, run, cleanup, environment, clipboard, table
                         {shown?.status === "finished" && (
                             <>
                                 <p>
-                                    {m.deleted(shown.result.deleted, shown.result.failed.length)} {shown.result.aborted && m.deleteAborted}
+                                    {m.deleted(shown.result.deleted, shown.result.failed.length)}{" "}
+                                    {shown.result.aborted ? m.deleteAborted(left) : left === 0 && m.deleteConfirmed}
                                 </p>
                                 {shown.result.failed.length > 0 && (
                                     <ul>

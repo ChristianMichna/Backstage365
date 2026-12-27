@@ -197,7 +197,7 @@ export function Dock({ store, plan, run, cleanup, environment, log, library, cli
                         </div>
                     )}
                 </div>
-                {/* Shown in full or not at all: a name cut to its first letters says nothing and would take the room of a tab. */}
+                {/* Goes as a whole where it does not fit beside the tabs: a name cut to its first letters says nothing and would take the room of a tab. */}
                 {contextName && (
                     <span className="dock-context">
                         <span title={contextName}>{contextName}</span>
@@ -230,6 +230,7 @@ export function Dock({ store, plan, run, cleanup, environment, log, library, cli
                     {tab === "run" && (
                         <RunPanel
                             run={run}
+                            log={log}
                             labels={labels}
                             onOpenCleanup={() => onTab("cleanup")}
                             onSelect={(nodeId) => plan.getState().select(nodeId)}

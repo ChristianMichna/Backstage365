@@ -65,7 +65,7 @@ function RunLogHead({ entry, open, onToggle }: { entry: RunLogEntry; open: boole
             <span>{m.time(new Date(entry.at))}</span>
             <span>{entry.environment?.name ?? m.unknownEnvironment}</span>
             <span>{m.created(entry.created)}</span>
-            {entry.deleted && <span className="runlog-deleted">{m.deleted[entry.deleted]}</span>}
+            {entry.deleted && <span>{m.deleted[entry.deleted]}</span>}
             {(problems.length > 0 || entry.outcome !== "done") && (
                 <span className="runlog-trouble">
                     <Icon name="alert" size={14} />
@@ -85,7 +85,7 @@ function RunLogBody({ entry, clipboard, links, tableName }: Omit<RunLogPanelProp
     );
     return (
         <div className="runlog-body">
-            {entry.deleted === "all" && <p className="runlog-note">{m.allDeleted}</p>}
+            {entry.deleted && <p className="runlog-note">{m.deletedNote[entry.deleted]}</p>}
             {entry.error && (
                 <p role="status" className="runlog-note">
                     <Icon name="alert" size={14} />

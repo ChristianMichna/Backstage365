@@ -598,8 +598,6 @@ export const en = {
         abort: "Abort run",
         interrupted: (reason: string) => `The run was interrupted: ${reason}`,
         failuresLabel: "Errors",
-        /** Shown once the user deleted them; the tab still lists what was created. */
-        recordsGone: "Records of this run were deleted in the Cleanup tab.",
         recentLabel: "Created last",
         perCardLabel: "Created per card",
         perCard: (created: number, planned: number) => (created === planned ? String(created) : `${created} of ${planned}`),
@@ -653,7 +651,10 @@ export const en = {
         created: (n: number) => `${n} created`,
         /** The tool deleted the records of the run afterwards. */
         deleted: { all: "since deleted", some: "partly deleted" },
-        allDeleted: "The records of this run were deleted in the Cleanup tab.",
+        deletedNote: {
+            all: "The records the tool created in this run were deleted in the Cleanup tab.",
+            some: "Some records of this run were deleted in the Cleanup tab.",
+        },
         failed: (n: number) => `${n} failed`,
         skipped: (n: number) => `${n} skipped`,
         interrupted: (reason: string) => `The run was interrupted: ${reason}`,
@@ -777,10 +778,10 @@ export const en = {
         environmentIs: "Environment",
         deleting: (done: number, total: number) => `${done} of ${total} deleted`,
         deleted: (deleted: number, failed: number) =>
-            failed === 0
-                ? `${deleted} ${plural(deleted, "record", "records")} deleted. Dataverse confirmed it.`
-                : `${deleted} deleted, ${failed} could not be deleted:`,
-        deleteAborted: "Stopped.",
+            failed === 0 ? `${deleted} ${plural(deleted, "record", "records")} deleted.` : `${deleted} deleted, ${failed} could not be deleted:`,
+        deleteConfirmed: "Dataverse confirmed it.",
+        /** `left` are the records of the run that are still there. */
+        deleteAborted: (left: number) => `Stopped, ${left} left.`,
         deleteFailedItem: (label: string, reason: string) => `${label}: ${reason}`,
         abortDelete: "Stop",
     },

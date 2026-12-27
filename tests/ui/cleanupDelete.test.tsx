@@ -70,7 +70,19 @@ describe("cleaning up from the tool", () => {
         // A record that is gone has no form to open.
         expect(runs.queryByTitle("Im Browser öffnen")).toBeNull();
         await user.click(screen.getByRole("tab", { name: "Lauf" }));
-        expect(screen.getByText("Datensätze dieses Laufs wurden im Reiter Aufräumen gelöscht.")).toBeTruthy();
+        expect(screen.getByText(/^Die Datensätze, .* wurden im Reiter Aufräumen gelöscht\.$/)).toBeTruthy();
+        expect(screen.queryByTitle("Im Browser öffnen")).toBeNull();
+    });
+
+    it("does not claim on the run that records are gone when Dataverse refused to delete them", async () => {
+        const { user, writer } = await setupAfterRun();
+        writer.failNext("account", "Principal user is missing prvDelete", "delete");
+        await user.click(screen.getByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ }));
+        await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
+        await screen.findByText(/^0 gelöscht, 1 konnten nicht gelöscht werden/);
+        await user.click(screen.getByRole("tab", { name: "Lauf" }));
+        expect(screen.queryByText(/im Reiter Aufräumen gelöscht/)).toBeNull();
+        expect(screen.getByTitle("Im Browser öffnen")).toBeTruthy();
     });
 
     it("creates the bulk-delete job after the confirmation and says where to follow it", async () => {

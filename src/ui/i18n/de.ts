@@ -574,7 +574,6 @@ export const de: Messages = {
         abort: "Lauf abbrechen",
         interrupted: (reason) => `Der Lauf wurde unterbrochen: ${reason}`,
         failuresLabel: "Fehler",
-        recordsGone: "Datensätze dieses Laufs wurden im Reiter Aufräumen gelöscht.",
         recentLabel: "Zuletzt angelegt",
         perCardLabel: "Angelegt je Karte",
         perCard: (created, planned) => (created === planned ? String(created) : `${created} von ${planned}`),
@@ -627,7 +626,10 @@ export const de: Messages = {
         unknownEnvironment: "Umgebung unbekannt",
         created: (n) => `${n} angelegt`,
         deleted: { all: "wieder gelöscht", some: "teilweise gelöscht" },
-        allDeleted: "Die Datensätze dieses Laufs wurden im Reiter Aufräumen gelöscht.",
+        deletedNote: {
+            all: "Die Datensätze, die das Tool in diesem Lauf angelegt hat, wurden im Reiter Aufräumen gelöscht.",
+            some: "Ein Teil der Datensätze dieses Laufs wurde im Reiter Aufräumen gelöscht.",
+        },
         failed: (n) => `${n} fehlgeschlagen`,
         skipped: (n) => `${n} übersprungen`,
         interrupted: (reason) => `Der Lauf wurde unterbrochen: ${reason}`,
@@ -751,9 +753,10 @@ export const de: Messages = {
         deleting: (done, total) => `${done} von ${total} gelöscht`,
         deleted: (deleted, failed) =>
             failed === 0
-                ? `${deleted} ${plural(deleted, "Datensatz", "Datensätze")} gelöscht. Dataverse hat es bestätigt.`
+                ? `${deleted} ${plural(deleted, "Datensatz", "Datensätze")} gelöscht.`
                 : `${deleted} gelöscht, ${failed} konnten nicht gelöscht werden:`,
-        deleteAborted: "Angehalten.",
+        deleteConfirmed: "Dataverse hat es bestätigt.",
+        deleteAborted: (left) => `Angehalten, ${left} noch da.`,
         deleteFailedItem: (label, reason) => `${label}: ${reason}`,
         abortDelete: "Anhalten",
     },
