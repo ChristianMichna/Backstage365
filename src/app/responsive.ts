@@ -13,9 +13,9 @@ const EXPLORER_FLYOUT_BELOW = 900;
 /** Below this window width the plan bar cannot sit in the header band between the brand and the right group: it gets a row of its own. */
 const HEADER_STACKED_BELOW = 1100;
 /** Below this width of the plan bar the numbers become icons and import and export move into the File menu. */
-const PLAN_BAR_COMPACT_BELOW = 1040;
-/** Below this width of the plan bar the Save button is an icon and the plan numbers live in the File menu only. */
-const PLAN_BAR_MINIMAL_BELOW = 640;
+const PLAN_BAR_COMPACT_BELOW = 1230;
+/** Below this width of the plan bar the Save button is an icon and of the plan numbers only the record count stays; the others are in the File menu. */
+const PLAN_BAR_MINIMAL_BELOW = 740;
 /** Window width from which the explorer and the inspector keep their full default width. */
 const FULL_SIZE_FROM = 1280;
 

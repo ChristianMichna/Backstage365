@@ -82,7 +82,7 @@ describe("data preview tab", () => {
         await add("Kontakt");
         await openPreview();
         const before = await rows("Kontakt");
-        await user.click(screen.getByRole("button", { name: "Neu würfeln" }));
+        await user.click(screen.getByRole("button", { name: "Neue Werte" }));
         expect(await rows("Kontakt")).not.toEqual(before);
     });
 });

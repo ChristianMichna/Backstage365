@@ -61,7 +61,7 @@ describe("the confirmation", () => {
         const dialog = await confirm();
         const cards = dialog.getByRole("button", { name: /^Kontakt/ });
         expect(before(cards, dialog.getByText(/reagiert Automatisierung/))).toBe(true);
-        expect(before(cards, dialog.getByText("Lauf-Präfix"))).toBe(true);
+        expect(before(cards, dialog.getByText("Namen beginnen mit"))).toBe(true);
         expect(foldedAway(dialog.getByText("Schätzung"))).toBe(true);
         expect(foldedAway(dialog.getByText("Als Benutzer ausführen (optional)"))).toBe(true);
         await user.click(dialog.getByText("Dauer, Last und Lauf als anderer Benutzer"));
@@ -93,7 +93,7 @@ describe("the cleanup tab", () => {
         expect(before(remove, screen.getByRole("button", { name: "Massenlöschauftrag anlegen" }))).toBe(true);
         const byHand = screen.getByText("Selbst in Dynamics 365 löschen");
         expect(before(remove, byHand)).toBe(true);
-        expect(foldedAway(screen.getByText(/Ein Massenlöschauftrag je Tabelle/))).toBe(true);
+        expect(foldedAway(screen.getByText(/Mit einem Massenlöschauftrag löscht Dataverse/))).toBe(true);
         await user.click(byHand);
         expect(within(screen.getByRole("list", { name: "Löschreihenfolge" })).getAllByRole("heading")).toHaveLength(2);
     });

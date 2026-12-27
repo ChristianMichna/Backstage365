@@ -578,7 +578,7 @@
         min-height: 0;
         background-color: var(--bg);
 
-        /* The dash of a "spread" link, on the canvas and in the legend, so the two cannot drift apart. */
+        /* The dash of an "in turn" link, on the canvas and in the legend, so the two cannot drift apart. */
         --link-dash: 7 5;
         --link-dots: 2 6;
         --link-dashdot: 9 4 2 4;
@@ -586,7 +586,7 @@
         /*
          * React Flow's stylesheet sits in its own, later layer and wins over rules of ours on its classes, so its look is
          * set through the variables it documents. Its dark default for links (#3e3e3e) is all but invisible on our canvas.
-         * Links are muted (spread) or accent-line (for each), accent-line on hover and on keyboard focus (`selected` is never set:
+         * Links are muted (in turn) or accent-line (for each), accent-line on hover and on keyboard focus (`selected` is never set:
          * the edges are controlled without onEdgesChange). The arrowheads are drawn once for the whole page and share
          * one colour. The grid is a measuring surface (see DESIGN.md) and stays faint.
          */
@@ -961,12 +961,12 @@
         font-size: 12px;
         color: var(--muted);
 
-        @container planbar (max-width: 540px) {
+        @container planbar (max-width: 500px) {
             display: none;
         }
     }
 
-    /* Edge-case values on or off: a toggle in the row, pressed state shown by the tint, never by colour alone (aria-pressed and the border). */
+    /* Extreme values on or off: a toggle in the row, pressed state shown by the tint, never by colour alone (aria-pressed and the border). */
     .planbar-edge {
         flex: none;
         min-height: 28px;
@@ -977,6 +977,10 @@
         color: var(--muted);
         font-size: 12px;
         cursor: pointer;
+
+        @container planbar (max-width: 540px) {
+            padding: 0 5px;
+        }
 
         &[aria-pressed="true"] {
             border-color: var(--accent);
@@ -1671,8 +1675,10 @@
         }
     }
 
-    /* "each" is solid like its link, "spread" dashed like its link: the shape tells them apart, not the colour. */
+    /* "each" is solid like its link, "in turn" dashed like its link: the shape tells them apart, not the colour. */
     .lookup-mode {
+        /* One piece: when the row is too narrow, the whole chip goes to the next line, not the end of its word or the card's name. */
+        display: inline-block;
         margin-left: 6px;
         padding: 0 8px;
         border: 1px solid var(--accent-line);
@@ -1698,7 +1704,7 @@
         font-size: 12px;
     }
 
-    /* The choice on a link between "for each" and "spread": two cards with a picture, and what the plan creates. */
+    /* The choice on a link between "for each" and "in turn": two cards with a picture, and what the plan creates. */
     .mode-choice {
         display: flex;
         flex-direction: column;
