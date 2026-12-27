@@ -144,7 +144,17 @@ describe("choosing for each or spread on the link", () => {
         const spread = within(group).getByRole<HTMLInputElement>("radio", { name: "3 × Anfrage insgesamt, Kontakt abwechselnd" });
         expect(each.checked).toBe(true);
         expect(spread.checked).toBe(false);
+        expect(within(group).getByText("Sie nutzen abwechselnd die 2 Datensätze von Kontakt.")).toBeTruthy();
         expect(within(inspector).getByRole("status").textContent).toContain("6 Datensätze");
+    });
+
+    it("does not speak of turns when there is only one record to use", async () => {
+        const { user, link } = await setup();
+        await user.click(await link());
+        const inspector = await screen.findByRole("complementary", { name: "Inspector" });
+        await user.click(within(inspector).getByRole("radio", { name: "1 × Anfrage insgesamt, Kontakt abwechselnd" }));
+        expect(within(inspector).getByText("Alle nutzen den einen Datensatz von Kontakt.")).toBeTruthy();
+        expect(within(await editCard(user, "Anfrage")).getByText(/Alle nutzen den einen Datensatz von Kontakt\./)).toBeTruthy();
     });
 
     it("switches to spread and back, and the canvas says the same", async () => {

@@ -89,7 +89,7 @@ describe("the lookup a card is created for each record of", () => {
                 .find((li) => li.textContent.startsWith(name));
         expect(row("Kunde")?.textContent).toContain("Legt 1 Datensatz für jeden Datensatz von Kunden an.");
         expect(row("Kunde")?.textContent).toContain("je");
-        expect(row("Ansprechpartner")?.textContent).toContain("Die Datensätze nutzen die 3 Datensätze von Makler der Reihe nach.");
+        expect(row("Ansprechpartner")?.textContent).toContain("Die Datensätze nutzen abwechselnd die 3 Datensätze von Makler.");
         expect(row("Ansprechpartner")?.textContent).toContain("abwechselnd");
 
         const kunde = await pickLink("Anfrage", "Kunden", "Kunde");

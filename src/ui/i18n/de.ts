@@ -120,7 +120,10 @@ export const de: Messages = {
             combined
                 ? `Legt ${count} ${recordNoun(count)} für jeden Datensatz von ${parent} an, in jeder Kombination mit den anderen „je“-Verweisen.`
                 : `Legt ${count} ${recordNoun(count)} für jeden Datensatz von ${parent} an.`,
-        helpSpread: (parent, total) => `Die Datensätze nutzen die ${total.toLocaleString("de-DE")} ${recordNoun(total)} von ${parent} der Reihe nach.`,
+        helpSpread: (parent, total) =>
+            total === 1
+                ? `Alle nutzen den einen Datensatz von ${parent}.`
+                : `Die Datensätze nutzen abwechselnd die ${total.toLocaleString("de-DE")} Datensätze von ${parent}.`,
         legendLabel: "Verweislinien",
         legendEach: "Je",
         legendEachText: "jeder Datensatz der Elternkarte bekommt eigene Kinder.",
@@ -167,7 +170,7 @@ export const de: Messages = {
         poolTitle:
             "Die ersten N passenden Datensätze bilden einen Pool: jeder Datensatz, der auf diese Karte zeigt, bekommt einen davon, der Reihe nach oder zufällig. 1 heißt nur der erste Treffer.",
         poolOrder: "Vergabe",
-        poolTurn: "Der Reihe nach",
+        poolTurn: "Abwechselnd",
         poolRandom: "Zufällig",
         existingPoolBadge: (size: number) => `Pool aus ${size}`,
         statusOnCard: (status: string) => `Status: ${status}`,
@@ -274,7 +277,7 @@ export const de: Messages = {
             spreadTitleOpen: (parent) => `${parent} abwechselnd`,
             spreadDetail: (parent, parents) =>
                 parents === 1
-                    ? `Sie nutzen alle den einen Datensatz von ${parent}.`
+                    ? `Alle nutzen den einen Datensatz von ${parent}.`
                     : `Sie nutzen abwechselnd die ${parents.toLocaleString("de-DE")} Datensätze von ${parent}.`,
             creates: "Erzeugt",
             recordCount: (n) => `${n.toLocaleString("de-DE")} ${recordNoun(n)}`,

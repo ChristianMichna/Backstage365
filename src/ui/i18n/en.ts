@@ -128,7 +128,10 @@ export const en = {
             combined
                 ? `Creates ${count} ${recordNoun(count)} for every record of ${parent}, in every combination with the other “for each” lookups.`
                 : `Creates ${count} ${recordNoun(count)} for every record of ${parent}.`,
-        helpSpread: (parent: string, total: number) => `Records take turns using the ${total.toLocaleString("en-US")} ${recordNoun(total)} of ${parent}.`,
+        helpSpread: (parent: string, total: number) =>
+            total === 1
+                ? `All records use the one record of ${parent}.`
+                : `Records take turns using the ${total.toLocaleString("en-US")} records of ${parent}.`,
         legendLabel: "Lookup links",
         legendEach: "For each",
         legendEachText: "every parent record gets its own child records.",

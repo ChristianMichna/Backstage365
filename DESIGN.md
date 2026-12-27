@@ -267,7 +267,7 @@ gaps cost 64px of canvas width. The narrowest free canvas in each step is: 548px
 | 900 to 1099    | 208            | rail + drawer  | as above                 |                         |
 | under 900      | rail + flyout  | rail + drawer  | as above                 |                         |
 
-- **Plan bar by its own width:** from 1200px the numbers read as a sentence and Save and Import are buttons, followed by one "Export" menu (the collection file, then the diagram as picture, Mermaid or text, after a line) and the Code menu. From 740px
+- **Plan bar by its own width:** from 1230px the numbers read as a sentence and Save and Import are buttons, followed by one "Export" menu (the collection file, then the diagram as picture, Mermaid or text, after a line) and the Code menu. From 740px
   ("compact") the numbers are icons with their words as tooltip (cards, links, records), Save keeps its icon and word, and Import
   and the exports move into a "File" menu ("Datei"; its last row repeats the numbers as a sentence). Under 740px ("minimal") Save is an
   icon button, the File menu a "⋯" button, and only the record count stays. The unsaved dot and the 1,000-record warning

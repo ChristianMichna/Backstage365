@@ -19,7 +19,7 @@ interface LinkModeChoiceProps {
     labels: Record<string, string>;
 }
 
-/** The records that go to each of the first parent records: `count` each, or the count shared out in turn. */
+/** The records that go to each of the first parent records: `count` each, or the whole count handed out in turn. */
 function shares(count: number, parents: number, perParent: boolean): number[] {
     return Array.from({ length: Math.min(parents, SHOWN_PARENTS) }, (_, i) =>
         perParent ? count : Math.floor(count / parents) + (i < count % parents ? 1 : 0),
@@ -45,8 +45,8 @@ function Picture({ shares: boxes, parent, parents, ghost }: { shares: readonly n
 }
 
 /**
- * The choice on a lookup link between "every parent record gets the card's count" (for each) and "the count is shared out
- * over the parent records" (spread), each with a picture and in plain words, and what the whole plan creates with it.
+ * The choice on a lookup link between "every parent record gets the card's count" (for each) and "the records of the card
+ * use the parent records in turn", each with a picture and in plain words, and what the whole plan creates with it.
  * The counts and pictures only say what is true: with other "for each" lookups on the card the count is per combination,
  * and with a scale factor the total of a spread card is a multiple of the count, so the words and pictures fall back to
  * what holds regardless (the result line always shows the real total).
