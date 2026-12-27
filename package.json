@@ -1,0 +1,22 @@
+{
+    "name": "d365-tools",
+    "private": true,
+    "license": "MIT",
+    "type": "module",
+    "engines": {
+        "node": ">=22.13"
+    },
+    "workspaces": [
+        "tools/*"
+    ],
+    "scripts": {
+        "skills:install": "npx --yes skills install --no-telemetry --agent claude-code",
+        "prepare": "lefthook install || true"
+    },
+    "devDependencies": {
+        "lefthook": "^2.3.3"
+    },
+    "overrides": {
+        "tar": "^8.1.9"
+    }
+}

@@ -71,9 +71,9 @@
         }
     ],
     "configurations": {
-        "repository": "https://github.com/ChristianMichna/D365-Plugin-Toolkit",
-        "readmeUrl": "https://raw.githubusercontent.com/ChristianMichna/D365-Plugin-Toolkit/refs/heads/main/README.md",
-        "website": "https://github.com/ChristianMichna/D365-Plugin-Toolkit"
+        "repository": "https://github.com/ChristianMichna/dataverse-testdata-designer",
+        "readmeUrl": "https://raw.githubusercontent.com/ChristianMichna/dataverse-testdata-designer/refs/heads/main/tools/plugin-toolkit/README.md",
+        "website": "https://github.com/ChristianMichna/dataverse-testdata-designer/tree/main/tools/plugin-toolkit"
     },
     "features": {
         "connections": 1,

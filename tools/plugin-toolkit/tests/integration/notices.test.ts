@@ -9,7 +9,7 @@ test("names the licence of everything that travels with the tool", () => {
     // React brings its scheduler along.
     for (const name of [...Object.keys(dependencies), "scheduler"]) {
         expect(notices).toContain(`\`${name}\``);
-        const copyright = /^Copyright.*/m.exec(read(`node_modules/${name}/LICENSE`))?.[0] ?? "no copyright";
+        const copyright = /^Copyright.*/m.exec(read(`../../node_modules/${name}/LICENSE`))?.[0] ?? "no copyright";
         // Those of the fonts go on with a list of their files.
         expect(notices).toContain(copyright.slice(0, 40));
     }

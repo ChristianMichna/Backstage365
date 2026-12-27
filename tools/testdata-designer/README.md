@@ -140,10 +140,9 @@ Set up a tool once, in the dashboard:
 
 ## Development
 
-Requirements: Node.js 22.12 or newer.
+Requirements: Node.js 22.13 or newer, and `npm ci` once in the root folder of the repository.
 
 ```bash
-npm install
 npm run dev     # dev server with a built-in demo environment, no Dataverse needed
 npm run check   # types, lint, styles, format, dead code, tests, build, manifest
 ```
@@ -188,7 +187,7 @@ actions `describe` and `check`. `start`, `shot` and `stop` (including removal of
 Not verified: `setup` as one run on a fresh container (its steps were run by hand), and a windowed `run`, which needs
 the confirmation click in the tool window.
 
-Contributors using Claude Code: see `CLAUDE.md`. Restore the third-party agent skills with `npm run skills:install`.
+Contributors using Claude Code: see `CLAUDE.md`. Restore the third-party agent skills with `npm run skills:install` in the root folder.
 
 ## License
 

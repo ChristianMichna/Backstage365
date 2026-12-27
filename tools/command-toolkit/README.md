@@ -185,7 +185,7 @@ A merge alone changes nothing for the team: a new version goes out when somebody
 
 ## Development
 
-Needs Node 22.13 or newer.
+Needs Node 22.13 or newer, and `npm ci` once in the root folder of the repository.
 
 | Task                                         | Command                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------ |

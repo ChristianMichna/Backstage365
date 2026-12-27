@@ -154,7 +154,7 @@ SDK for the helper, so `scripts/cloudflare-build.sh` gets it from Microsoft firs
 
 ## Development
 
-It needs Node 22 and the .NET SDK 8 or newer, on any system. Start with `npm ci` and `npm run helper`, because the window brings the built helper along.
+It needs Node 22 and the .NET SDK 8 or newer, on any system. Start with `npm ci` in the root folder of the repository and `npm run helper` here, because the window brings the built helper along.
 
 | Task                                 | Command                                                                                                                                                     |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |

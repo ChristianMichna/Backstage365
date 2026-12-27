@@ -73,9 +73,9 @@
         }
     ],
     "configurations": {
-        "repository": "https://github.com/ChristianMichna/D365-Command-Toolkit",
-        "readmeUrl": "https://raw.githubusercontent.com/ChristianMichna/D365-Command-Toolkit/refs/heads/main/README.md",
-        "website": "https://github.com/ChristianMichna/D365-Command-Toolkit"
+        "repository": "https://github.com/ChristianMichna/dataverse-testdata-designer",
+        "readmeUrl": "https://raw.githubusercontent.com/ChristianMichna/dataverse-testdata-designer/refs/heads/main/tools/command-toolkit/README.md",
+        "website": "https://github.com/ChristianMichna/dataverse-testdata-designer/tree/main/tools/command-toolkit"
     },
     "features": {
         "connections": 1,

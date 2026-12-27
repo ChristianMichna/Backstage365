@@ -19,7 +19,7 @@ Product truth is in `PRODUCT.md`, the visual system in `DESIGN.md`. Read them be
 | Check in the real PPTB without taking the screen | `npm run pptb -- launch\|targets\|snapshot\|shot` (CDP, see README "Checking in the real ToolBox")                                                    |
 | Dev server with the demo environment             | `npm run dev`                                                                                                                                         |
 | Build + PPTB manifest check                      | `npm run build && npm run validate`                                                                                                                   |
-| Restore third-party agent skills                 | `npm run skills:install`                                                                                                                              |
+| Restore third-party agent skills                 | `npm run skills:install` in the root folder                                                                                                           |
 
 ## Layers (enforced by eslint-plugin-boundaries)
 

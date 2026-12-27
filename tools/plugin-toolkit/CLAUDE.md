@@ -28,7 +28,7 @@ contract against a real environment.
   purpose, because only that rolls everything back.
 - `Local/` runs the sources of the helper on the computer of the user (.NET 8), so that a run can stop at a breakpoint. The window talks to it over JSON-RPC
   (`Rpc.cs`), and passes its calls on to the helper in the environment (`Calls.cs`), which takes everything back. PPTB starts it only as a public package of
-  nuget.org: `publish-local.yml` publishes it, only when the owner says so, because a version can never be changed or deleted there. Never put the SDK of
+  nuget.org: `publish-local.yml` in the public repository D365-Plugin-Toolkit publishes it, after `helper/` was copied there, only when the owner says so, because a version can never be changed or deleted there. Never put the SDK of
   Microsoft into it, its licence does not allow that. `PACKAGE.md` is what customers read about it, so keep it true.
 - `Samples/` are builds the way a user has them. A new kind of code gets a sample there first.
   `Samples/Corrected` is Sales after a correction, to compare two runs.
