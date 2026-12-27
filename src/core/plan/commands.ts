@@ -118,9 +118,12 @@ export function addParty(
     const existing = scenario.parties ?? [];
     if (existing.some((p) => p.from === link.from && p.to === link.to && p.column === link.column)) return { ok: false, error: "already-associated" };
     if (reaches(dependencies(scenario), to.id, from.id)) return { ok: false, error: "cycle" };
-    // A list with room for one party gets this card instead of the one it held, as a lookup does, and keeps how the records are joined.
-    const replaced = holdsOneParty(link.column) ? existing.find((p) => p.from === link.from && p.column === link.column) : undefined;
-    const next = replaced ? existing.map((p) => (p === replaced ? { ...p, to: link.to } : p)) : [...existing, { ...link, id: nextId("p", existing) }];
+    // A list with room for one party gets this card instead of what it held, as a lookup does, and keeps how the records are joined.
+    const held = holdsOneParty(link.column) ? existing.filter((p) => p.from === link.from && p.column === link.column) : [];
+    const [replaced] = held;
+    const next = replaced
+        ? existing.flatMap((p) => (p === replaced ? [{ ...p, to: link.to }] : held.includes(p) ? [] : [p]))
+        : [...existing, { ...link, id: nextId("p", existing) }];
     return { ok: true, scenario: withParties(scenario, next) };
 }
 

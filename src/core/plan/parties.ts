@@ -83,11 +83,15 @@ export interface PartyRow {
     candidates: PlanNode[];
 }
 
-/** The lists an activity card shows: the ones among `shown` (the columns the user put on the card), then the ones that hold a card without that. */
+/**
+ * The lists an activity card shows: the ones among `shown` (the columns the user put on the card) and the ones that hold a card.
+ * Always in the order of the table, whichever of the two a list is there for: taking a card out must not move the rows its lines start at.
+ */
 export function partyRows(scenario: Scenario, nodeId: string, tables: Readonly<Record<string, TableDetail>>, shown: readonly string[]): PartyRow[] {
     const lists = partyColumnsOf(tables[scenario.nodes.find((n) => n.id === nodeId)?.table ?? ""]);
     const linked = (scenario.parties ?? []).filter((p) => p.from === nodeId);
-    const columns = new Set([...shown.filter((c) => lists.some((l) => l.column === c)), ...linked.map((p) => p.column)]);
+    const onCard = lists.map((l) => l.column).filter((c) => shown.includes(c) || linked.some((p) => p.column === c));
+    const columns = new Set([...onCard, ...linked.map((p) => p.column)]);
     return [...columns].map((column) => {
         const list = lists.find((l) => l.column === column) ?? null;
         const links = linked.filter((p) => p.column === column);

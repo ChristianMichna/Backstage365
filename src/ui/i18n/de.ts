@@ -132,7 +132,7 @@ export const de: Messages = {
         portOut: (card) => `Verweisanfang von ${card}`,
         portLookup: (lookup) => `Anschluss des Verweises ${lookup}`,
         portList: (list) => `Anschluss der Liste ${list}`,
-        dropPortTitle: "Karte hier ablegen, um den Verweis zu belegen",
+        dropPortTitle: "Karte hier ablegen, um sie zu verknüpfen",
         dragPortTitle: "Auf eine Verweiszeile ziehen, um sie zu belegen",
         columnsLabel: "Spalten der Karte",
         addColumn: "Spalte hinzufügen",

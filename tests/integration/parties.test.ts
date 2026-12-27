@@ -283,6 +283,9 @@ describe("a list that holds one participant", () => {
         s = sender(s, "n2");
         const twice: Scenario = { ...s, parties: [...(s.parties ?? []), { id: "p9", from: "n1", to: "n3", column: "from", mode: "all" }] };
         expect(crowded(twice)).toHaveLength(1);
+        // A new sender takes the place of both.
+        const single = ok(addParty(addNode(twice, "account", { x: 0, y: 300 }).scenario, { from: "n1", to: "n4", column: "from", mode: "all" }, tables));
+        expect(single.parties?.filter((p) => p.column === "from").map((p) => p.to)).toEqual(["n4"]);
     });
 
     it("is found without listing the pairs of a link far above the limit", () => {
@@ -325,13 +328,14 @@ describe("plans in files", () => {
 describe("the lists on an activity card", () => {
     const row = (s: Scenario, column: string, shown: string[] = [column]) => partyRows(s, "n1", tables, shown).find((r) => r.column === column);
 
-    it("are the ones the user put there, in that order, then the ones that hold a card already", () => {
+    it("are the ones the user put there and the ones that hold a card already, always in the order of the table", () => {
         const s = plan(1, 1);
         expect(partyRows(s, "n1", tables, ["cc", "from"]).map((r) => [r.column, r.links.map((l) => l.to)])).toEqual([
             ["cc", []],
             ["from", []],
             ["to", ["n2"]],
         ]);
+        expect(partyRows(s, "n1", tables, ["to", "cc"]).map((r) => r.column)).toEqual(["cc", "to"]);
         // A lookup the user opened is none, and a card that is no activity has none.
         expect(partyRows(s, "n1", tables, ["regardingobjectid"]).map((r) => r.column)).toEqual(["to"]);
         expect(partyRows(s, "n2", tables, ["to"])).toEqual([]);

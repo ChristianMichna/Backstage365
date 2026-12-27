@@ -86,7 +86,8 @@ export function PartyItem({ plan, nodeId, row, labels, onFocusNext }: PartyItemP
                                     aria-label={t.remove(name, other)}
                                     title={t.remove(name, other)}
                                     onClick={() => {
-                                        onFocusNext(`[data-lookup="${column}"] button`);
+                                        // A list the environment does not know goes with its last card.
+                                        onFocusNext(`[data-lookup="${column}"] button, button.card-add-column`);
                                         state.removeParty(link.id);
                                     }}
                                 >

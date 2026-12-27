@@ -162,6 +162,21 @@ describe("a link drawn from card to card", () => {
         expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Ziel von Empfänger" }));
     });
 
+    it("leaves the rows of the card where they are when a card is taken out of one list", async () => {
+        const { user } = await setup();
+        for (const list of ["Kopie (CC)", "Empfänger"]) {
+            await draw(user, "Verweisanfang von E-Mail", "Verweisziel von Kontakt");
+            await user.click(await screen.findByRole("menuitem", { name: list }));
+        }
+        const rows = () =>
+            within(screen.getByRole("group", { name: "Karte E-Mail" }))
+                .getAllByRole("listitem")
+                .map((li) => li.textContent);
+        expect(rows()).toEqual(["Kopie (CC)→ Kontakt", "Empfänger→ Kontakt"]);
+        await user.click(within(await openList(user, "E-Mail")).getByRole("button", { name: "Empfänger mit Kontakt verknüpfen" }));
+        expect(rows()).toEqual(["Kopie (CC)→ Kontakt", "Empfängernicht verknüpft"]);
+    });
+
     it("does not ask where only a lookup fits", async () => {
         const { user } = await setup();
         await draw(user, "Verweisanfang von Anfrage", "Verweisziel von Kontakt");
