@@ -37,7 +37,7 @@ export function CreatedRecord({ name, table, id, environmentUrl, clipboard, link
             {id !== "" ? <code>{id}</code> : <span className="record-note">{m.noId}</span>}
         </>
     );
-    if (link === null) return <span className="record">{label}</span>;
+    if (link === null) return <div className="record">{label}</div>;
 
     const attempt = async (action: Promise<void>, failed: (reason: string) => string) => {
         setCopied(false);
@@ -52,28 +52,36 @@ export function CreatedRecord({ name, table, id, environmentUrl, clipboard, link
     };
     return (
         <>
-            {links ? (
-                <button type="button" className="record" title={m.open} onClick={() => void attempt(links.open(link), m.openFailed)}>
-                    {label}
+            <div className="record-row">
+                {links ? (
+                    <button type="button" className="record" title={m.open} onClick={() => void attempt(links.open(link), m.openFailed)}>
+                        {label}
+                    </button>
+                ) : (
+                    <div className="record">{label}</div>
+                )}
+                <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={m.copyLink(name)}
+                    title={copied ? m.copied : m.copyLink(name)}
+                    onClick={() => void attempt(clipboard.copyText(link), m.copyFailed).then(setCopied)}
+                >
+                    {/* The check mark takes the place of the icon, so nothing in the row moves under the pointer. */}
+                    <Icon name={copied ? "check" : "copy"} size={14} />
                 </button>
-            ) : (
-                <span className="record">{label}</span>
+                {copied && (
+                    <span role="status" className="visually-hidden">
+                        {m.copied}
+                    </span>
+                )}
+            </div>
+            {problem && (
+                <p role="alert" className="record-problem">
+                    <Icon name="alert" size={14} />
+                    {problem}
+                </p>
             )}
-            <button
-                type="button"
-                className="icon-btn"
-                aria-label={m.copyLink(name)}
-                title={m.copyLink(name)}
-                onClick={() => void attempt(clipboard.copyText(link), m.copyFailed).then(setCopied)}
-            >
-                <Icon name="copy" size={14} />
-            </button>
-            {copied && (
-                <span role="status" className="record-note">
-                    {m.copied}
-                </span>
-            )}
-            {problem && <span role="alert">{problem}</span>}
         </>
     );
 }

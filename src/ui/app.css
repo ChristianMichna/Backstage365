@@ -2208,21 +2208,24 @@
     }
 
     .run-log li {
+        padding: 2px 14px;
+        border-bottom: 1px solid var(--line-2);
+    }
+
+    .record-row {
         display: flex;
         align-items: center;
         gap: 12px;
-        min-height: 28px;
-        padding: 0 14px;
-        border-bottom: 1px solid var(--line-2);
     }
 
     /* A created record: name and id are one button that opens it, or plain text without a link. */
     .record {
         display: flex;
         flex: 0 1 auto;
-        align-items: baseline;
+        align-items: center;
         gap: 12px;
         min-width: 0;
+        min-height: 24px;
         padding: 0;
         border: 0;
         background: transparent;
@@ -2262,6 +2265,14 @@
 
     .record-note {
         color: var(--muted);
+    }
+
+    .record-problem {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        color: var(--danger-text);
     }
 
     .runlog {
@@ -2366,10 +2377,7 @@
         }
 
         & li {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            min-height: 28px;
+            padding: 2px 0;
         }
     }
 
