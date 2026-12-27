@@ -5,16 +5,13 @@ import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import { searchByName, type TableDetail } from "../../core/metadata";
 import type { PlanNode } from "../../core/plan";
-import { addColumn, cardModel, columnChoices, removeColumn, type ColumnChoice } from "../cardModel";
+import { addColumn, cardModel, columnChoices, MAX_NEW_CARDS, removeColumn, type ColumnChoice } from "../cardModel";
 import { Icon } from "../components/Icon";
 import { RequiredMark } from "../components/RequiredMark";
 import { typeLabel } from "../fieldFormat";
 import { useMessages } from "../i18n/useMessages";
 import { overlayHost } from "../overlayHost";
 import { LIST_HEIGHT, LIST_MARGIN, LIST_WIDTH, listPlace } from "./columnListPlace";
-
-/** A lookup that can point to more tables than this (a "regarding") offers no new cards: the row would become a list of tables. */
-const MAX_NEW_CARDS = 3;
 
 const NONE: readonly string[] = [];
 

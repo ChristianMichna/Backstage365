@@ -348,3 +348,18 @@ export function moveBeforeChild(scenario: Scenario, nodeId: string, childId: str
     const spot = { x: child.position.x - COLUMN_GAP - mine.width, y: child.position.y };
     return placeAt(scenario, nodeId, freePlaceBelow(scenario, nodeId, spot, mine, sizes));
 }
+
+/** How many columns the cards that were added without a place fill: two fit beside each other in a small window. */
+const SLOT_COLUMNS = 2;
+/** Where the first card lands. */
+const FIRST_SLOT: Position = { x: 40, y: 40 };
+
+/**
+ * Where a card lands that is added without a place: the columns are filled in turn, each from the top, below what stands there
+ * already. The columns are as far apart as linked cards are, so a link drawn later has room and does not move the card.
+ */
+export function freeSlot(scenario: Scenario, sizes?: CardSizes): Position {
+    const column = scenario.nodes.length % SLOT_COLUMNS;
+    const spot = { x: FIRST_SLOT.x + column * (CARD_WIDTH + COLUMN_GAP), y: FIRST_SLOT.y };
+    return freePlaceBelow(scenario, "", spot, { width: CARD_WIDTH, height: CARD_HEAD }, sizes);
+}

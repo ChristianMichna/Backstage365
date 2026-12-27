@@ -11,25 +11,38 @@ interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "v
     commitOnUnmount?: boolean;
     /** What the plan holds now. */
     value: string;
+    /**
+     * Drafts this accepts are committed after a short pause already, while the input keeps the focus, so the rest of the window
+     * shows them. The pause keeps "12" from passing through 1. Any other draft waits for blur or Enter.
+     */
+    commitWhile?: (text: string) => boolean;
     /** Called on blur or Enter when the text differs from `value`. */
     onCommit: (text: string) => void;
 }
+
+/** How long the user has to stop typing before a draft counts as finished. */
+const PAUSE_MS = 400;
 
 /**
  * An input that edits a draft and commits on blur or Enter, so typing "12" never passes through 1.
  * After a commit it always shows what the plan holds, so a refused or corrected value cannot linger.
  */
-export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, ...rest }: DraftInputProps) {
+export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, commitWhile, ...rest }: DraftInputProps) {
     const [draft, setDraft] = useState(value);
     const [shown, setShown] = useState(value);
     if (shown !== value) {
         setShown(value);
         setDraft(value);
     }
-    const latest = useRef({ draft, value, onCommit, commitOnUnmount });
+    const latest = useRef({ draft, value, onCommit, commitOnUnmount, commitWhile });
     useEffect(() => {
-        latest.current = { draft, value, onCommit, commitOnUnmount };
+        latest.current = { draft, value, onCommit, commitOnUnmount, commitWhile };
     });
+    useEffect(() => {
+        if (draft === value || !latest.current.commitWhile?.(draft)) return;
+        const timer = setTimeout(() => latest.current.onCommit(draft), PAUSE_MS);
+        return () => clearTimeout(timer);
+    }, [draft, value]);
     useEffect(
         () => () => {
             const { draft: unfinished, value: current, onCommit: commit, commitOnUnmount: wanted } = latest.current;

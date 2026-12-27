@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from "react";
 import { useStore } from "zustand";
 import { MANY_RECORDS_WARNING_THRESHOLD, MAX_SCALE, planWarnings, totalRecords, type Scenario } from "../../core/plan";
 import { Icon } from "./Icon";
@@ -15,6 +15,7 @@ import { useElementSize } from "../useElementSize";
 import { useUnsavedChanges } from "../useUnsavedChanges";
 import { DeriveDialog } from "./DeriveDialog";
 import { DraftInput } from "./DraftInput";
+import type { PlanStarters } from "./EmptyPlan";
 import { MenuButton } from "./MenuButton";
 import type { MenuItem } from "./MenuList";
 import type { Clipboard } from "../../core/ports";
@@ -35,6 +36,7 @@ export function PlanBar({
     catalog,
     displayName,
     clipboard,
+    startersRef,
 }: {
     store: PlanStore;
     library: LibraryStore;
@@ -43,6 +45,8 @@ export function PlanBar({
     catalog: readonly TableSummary[];
     displayName: (table: string) => string;
     clipboard: Clipboard;
+    /** Filled with the ways to start a plan that live here, so the empty canvas can offer them too. */
+    startersRef: RefObject<PlanStarters | null>;
 }) {
     const m = useMessages();
     const name = useStore(store, (s) => s.name);
@@ -105,6 +109,7 @@ export function PlanBar({
         dialog.current?.showModal();
         cancel.current?.focus();
     };
+    useImperativeHandle(startersRef, () => ({ derive: () => showDerive.current?.(), importFile: startImport }));
 
     return (
         <div ref={bar} className="planbar" data-tier={tier}>
@@ -117,6 +122,7 @@ export function PlanBar({
                     max={MAX_SCALE}
                     aria-label={m.planBar.scaleLabel}
                     value={String(scenario.scale ?? 1)}
+                    commitWhile={(text) => Number.isInteger(Number(text)) && Number(text) >= 1 && Number(text) <= MAX_SCALE}
                     onCommit={(text) => actions.setScale(Number(text))}
                 />
             </label>

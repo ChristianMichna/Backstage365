@@ -1,0 +1,82 @@
+/**
+ * Linking two cards without naming a column (a line drawn from card to card, a suggestion in the inspector): which lookups
+ * the store offers for the pair, and what it links when there is only one way. Read from the demo environment's metadata.
+ */
+import { describe, expect, it } from "vitest";
+import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import { createPlanStore } from "../../src/app/planStore";
+import { createTableDetails } from "../../src/app/tableDetails";
+import { en } from "../../src/ui/i18n/en";
+import { memoryFiles } from "../support/memoryFiles";
+
+async function plan(...tables: string[]) {
+    const store = createPlanStore(createTableDetails(createFakeDataverseClient()), memoryFiles(null).files, en.defaults);
+    for (const table of tables) await store.getState().addTable(table);
+    const offered = (from: string, to: string) =>
+        store
+            .getState()
+            .linkOptions(from, to)
+            .map((o) => `${o.from}.${o.column} -> ${o.to}`);
+    const links = () => store.getState().scenario.edges.map((e) => `${e.from}.${e.column} -> ${e.to}`);
+    return { store, offered, links };
+}
+
+describe("linking two cards", () => {
+    it("offers every free lookup of the first card, the required one first", async () => {
+        const { store, offered } = await plan("contact", "new_anfrage");
+        expect(offered("n2", "n1")).toEqual(["n2.new_kundeid -> n1", "n2.new_ansprechpartnerid -> n1", "n2.new_vermittlerid -> n1"]);
+        store.getState().connect("n2", "new_kundeid", "n1");
+        expect(offered("n2", "n1")).toEqual(["n2.new_ansprechpartnerid -> n1", "n2.new_vermittlerid -> n1"]);
+    });
+
+    it("links the other way round when only the other card has a lookup that fits", async () => {
+        const { store, offered, links } = await plan("contact", "new_anfrage");
+        expect(offered("n1", "n2")).toEqual(offered("n2", "n1"));
+        expect(store.getState().connectAny("n1", "n2")).toBe(true);
+        expect(links()).toEqual(["n2.new_kundeid -> n1"]);
+    });
+
+    it("offers nothing that would form a loop, for a card with itself or for tables without a lookup to each other", async () => {
+        const { store, offered } = await plan("account", "contact", "pricelevel");
+        expect(offered("n2", "n2")).toEqual([]);
+        expect(offered("n2", "n3").filter((o) => !o.includes("transactioncurrencyid"))).toEqual([]);
+        store.getState().connectAny("n2", "n1");
+        expect(offered("n1", "n2").every((o) => o.startsWith("n2."))).toBe(true);
+        expect(store.getState().connectAny("n2", "n2")).toBe(false);
+        expect(store.getState().problem?.code).toBe("no-free-lookup");
+    });
+
+    it("lets a card for an existing record only be pointed to", async () => {
+        const { store, offered } = await plan("contact", "new_anfrage");
+        store.getState().useExisting("n2", true);
+        expect(offered("n2", "n1")).toEqual([]);
+        store.getState().useExisting("n2", false);
+        store.getState().useExisting("n1", true);
+        expect(offered("n1", "n2")[0]).toBe("n2.new_kundeid -> n1");
+    });
+});
+
+describe("where a card lands that was added without a place", () => {
+    it("keeps room for a link between two columns, so linking does not move the card", async () => {
+        const { store } = await plan("account", "contact");
+        const [first, second] = store.getState().scenario.nodes.map((n) => n.position);
+        expect((second?.x ?? 0) - ((first?.x ?? 0) + 300)).toBeGreaterThanOrEqual(100);
+        store.getState().connectAny("n2", "n1");
+        expect(store.getState().scenario.nodes[1]?.position).toEqual(second);
+    });
+
+    it("never lands on another card, also when that one grew or an earlier one was removed", async () => {
+        const { store } = await plan("account", "contact");
+        store.getState().setCardSizes({ n1: { width: 300, height: 400 }, n2: { width: 300, height: 60 } });
+        await store.getState().addTable("lead");
+        store.getState().remove("n2");
+        await store.getState().addTable("task");
+        const [account, ...others] = store.getState().scenario.nodes;
+        for (const other of others) {
+            const besides = Math.abs(other.position.x - (account?.position.x ?? 0)) >= 300;
+            expect(besides || other.position.y >= (account?.position.y ?? 0) + 400).toBe(true);
+        }
+        const places = store.getState().scenario.nodes.map((n) => `${String(n.position.x)}/${String(n.position.y)}`);
+        expect(new Set(places).size).toBe(places.length);
+    });
+});

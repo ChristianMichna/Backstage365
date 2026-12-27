@@ -1,5 +1,5 @@
 export { collectionFileName, createCollection, safeFileName, parseCollection, readCollection, serializeCollection, type ImportError } from "./collection";
-export { estimateCardSize, moveBeforeChild, moveBesidePartner, tidyLayout, tidyUp, type CardSizes } from "./layout";
+export { estimateCardSize, freeSlot, moveBeforeChild, moveBesidePartner, tidyLayout, tidyUp, type CardSizes } from "./layout";
 export { canTakePart, MAX_PARTIES, participantsByRecord, partiesOf, partyChoices, partyColumnsOf, partyPairs, partyRelationshipOf } from "./parties";
 export { associationChoices, associationCount, associationPairs, associationsOf, MAX_ASSOCIATIONS } from "./associations";
 export {
@@ -11,8 +11,10 @@ export {
     brokenPlanRule,
     clearField,
     connect,
-    connectFirstFree,
     freeLookupTo,
+    hasLinks,
+    linkOptions,
+    type LinkOption,
     copyCards,
     disconnect,
     emptyScenario,

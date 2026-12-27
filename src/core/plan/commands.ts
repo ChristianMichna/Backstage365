@@ -405,28 +405,49 @@ export function connect(scenario: Scenario, edge: { from: string; column: string
 }
 
 /**
- * Connects `from` to `to` through the first lookup that can point to `to` and is still free.
- * Used when an edge is drawn on the canvas without naming a column.
+ * The lookups of card `from` a new link to a card of `targetTable` can go through: free, able to point to that table and
+ * settable when a record is created (not `createdby` and the like). Required lookups come first, because the card cannot
+ * run without them, then the others by name. None for a card that is an existing record.
  */
-export function connectFirstFree(scenario: Scenario, from: string, to: string, lookupsOfFrom: readonly LookupInfo[]): CommandResult {
-    const target = scenario.nodes.find((n) => n.id === to);
-    if (!target || !scenario.nodes.some((n) => n.id === from)) return { ok: false, error: "unknown-node" };
+function freeLookupsTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups">): LookupInfo[] {
+    if (scenario.nodes.find((n) => n.id === from)?.existing) return [];
     const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
-    const free = lookupsOfFrom.find((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === target.table));
-    if (!free) return { ok: false, error: "no-free-lookup" };
-    return connect(scenario, { from, column: free.column, to }, lookupsOfFrom);
+    const free = detail.lookups.filter((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === targetTable));
+    return [...free.filter(isLookupRequired), ...free.filter((l) => !isLookupRequired(l))];
+}
+
+/** The first of the lookups a new link of card `from` to a card of `targetTable` can go through; undefined when there is none. */
+export function freeLookupTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups">): LookupInfo | undefined {
+    return freeLookupsTo(scenario, from, targetTable, detail)[0];
+}
+
+/** True when the card is linked to another one in any way: a lookup, a many-to-many link or a list of participants. */
+export const hasLinks = (scenario: Scenario, nodeId: string): boolean =>
+    [...scenario.edges, ...(scenario.associations ?? []), ...(scenario.parties ?? [])].some((l) => l.from === nodeId || l.to === nodeId);
+
+/** One way to link two cards: the card that holds the lookup, the lookup, and the card it points to. */
+export interface LinkOption {
+    from: string;
+    column: string;
+    displayName: string;
+    to: string;
 }
 
 /**
- * The lookup of card `from` a new link to a card of `targetTable` goes through: one that is free, can point to that
- * table and can be set when a record is created (not `createdby` and the like). A required lookup wins, because the
- * card cannot run without it; otherwise the first by name. Undefined when there is none, or the card is an existing record.
+ * Every way to link two cards when no lookup is named: through a free lookup of the first card, or, when it has none that
+ * fits, through one of the second. A line drawn from the parent to the child means the same as one drawn from the child.
  */
-export function freeLookupTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups">): LookupInfo | undefined {
-    if (scenario.nodes.find((n) => n.id === from)?.existing) return undefined;
-    const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
-    const free = detail.lookups.filter((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === targetTable));
-    return free.find(isLookupRequired) ?? free[0];
+export function linkOptions(scenario: Scenario, first: string, second: string, tables: Readonly<Record<string, TableDetail>>): LinkOption[] {
+    const tableOf = (id: string) => scenario.nodes.find((n) => n.id === id)?.table ?? "";
+    const through = (from: string, to: string): LinkOption[] => {
+        const detail = tables[tableOf(from)];
+        if (!detail) return [];
+        return freeLookupsTo(scenario, from, tableOf(to), detail)
+            .filter((l) => connect(scenario, { from, column: l.column, to }, detail.lookups).ok)
+            .map((l) => ({ from, column: l.column, displayName: l.displayName, to }));
+    };
+    const direct = through(first, second);
+    return direct.length > 0 ? direct : through(second, first);
 }
 
 export function disconnect(scenario: Scenario, from: string, column: string): Scenario {

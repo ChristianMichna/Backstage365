@@ -53,7 +53,7 @@ describe("canvas", () => {
 
     it("adds a table dropped from the explorer", async () => {
         const { card } = await setup();
-        fireEvent.drop(screen.getByText(/Zieh eine Tabelle aus der Liste hierher/), {
+        fireEvent.drop(screen.getByText(/zieh sie hierher/), {
             clientX: 200,
             clientY: 150,
             dataTransfer: { getData: (type: string) => (type === "application/x-tdg-table" ? "account" : ""), types: ["application/x-tdg-table"] },
@@ -120,7 +120,7 @@ describe("canvas", () => {
         const rows = within(anfrage).getByRole("list", { name: "Spalten der Karte" });
         const row = within(rows).getAllByRole("listitem")[1] as HTMLElement;
         expect(row.textContent).toContain("Vermittler");
-        expect(within(row).getByText("Erst Karte hinzufügen: Kontakt")).toBeTruthy();
+        expect(within(row).getByRole("button", { name: "Vermittler mit einer neuen Karte Kontakt verknüpfen" })).toBeTruthy();
         expect(within(row).queryByRole("combobox")).toBeNull();
 
         // A table that the lookup cannot point to does not become a target; a fitting one does.
@@ -165,8 +165,8 @@ describe("canvas", () => {
         await add("Anfrage");
         const anfrage = await editCard(user, "Anfrage");
         await openLookup(user, anfrage, "Vermittler");
-        // No card fits yet, so the row has no dropdown; its close button takes the focus.
-        expect(document.activeElement).toBe(within(anfrage).getByRole("button", { name: "Spalte Vermittler entfernen" }));
+        // No card fits yet, so the row has no dropdown but the button that adds the card it needs.
+        expect(document.activeElement).toBe(within(anfrage).getByRole("button", { name: "Vermittler mit einer neuen Karte Kontakt verknüpfen" }));
         await user.click(within(anfrage).getByRole("button", { name: "Spalte Vermittler entfernen" }));
         expect(document.activeElement).toBe(within(anfrage).getByRole("combobox", { name: "Spalte hinzufügen" }));
     });

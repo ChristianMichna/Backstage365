@@ -22,6 +22,36 @@ function shiftAxis(low: number, high: number, size: number): number {
     return 0;
 }
 
+/** The rectangle around the cards, in flow coordinates. */
+function boundsOf(cards: readonly RevealCard[]) {
+    return {
+        left: Math.min(...cards.map((c) => c.x)),
+        top: Math.min(...cards.map((c) => c.y)),
+        right: Math.max(...cards.map((c) => c.x + (c.width ?? UNMEASURED_CARD.width))),
+        bottom: Math.max(...cards.map((c) => c.y + (c.height ?? UNMEASURED_CARD.height))),
+    };
+}
+
+/**
+ * The view that shows all of the cards in the middle of the free rectangle, at most in their real size and at least at
+ * `minZoom`. (React Flow's own fit centres in the whole canvas and only then moves out from under the panels.)
+ */
+export function fitCards(cards: readonly RevealCard[], area: { width: number; height: number; left: number; top: number }, minZoom: number) {
+    const { left, top, right, bottom } = boundsOf(cards);
+    const zoom = Math.max(minZoom, Math.min(1, (area.width - 2 * REVEAL_MARGIN) / (right - left), (area.height - 2 * REVEAL_MARGIN) / (bottom - top)));
+    return {
+        x: area.left + area.width / 2 - ((left + right) / 2) * zoom,
+        y: area.top + area.height / 2 - ((top + bottom) / 2) * zoom,
+        zoom,
+    };
+}
+
+/** True when all of the cards, with the margin around them, have room in a rectangle of this size at this zoom. */
+export function fitsAt(cards: readonly RevealCard[], zoom: number, area: { width: number; height: number }): boolean {
+    const { left, top, right, bottom } = boundsOf(cards);
+    return (right - left) * zoom + 2 * REVEAL_MARGIN <= area.width && (bottom - top) * zoom + 2 * REVEAL_MARGIN <= area.height;
+}
+
 /**
  * How far the view has to move (in screen pixels) so that all of `cards` are visible with some margin, given the
  * viewport (pan and zoom) and the free rectangle of the canvas: its size and, when panels cover the edges, where it
@@ -34,14 +64,11 @@ export function revealShift(
 ): { dx: number; dy: number } {
     if (cards.length === 0) return { dx: 0, dy: 0 };
     const { x, y, zoom } = viewport;
-    const boxes = cards.map((c) => {
-        const left = c.x * zoom + x - (area.left ?? 0);
-        const top = c.y * zoom + y - (area.top ?? 0);
-        return { left, top, right: left + (c.width ?? UNMEASURED_CARD.width) * zoom, bottom: top + (c.height ?? UNMEASURED_CARD.height) * zoom };
-    });
-    const left = Math.min(...boxes.map((b) => b.left));
-    const top = Math.min(...boxes.map((b) => b.top));
-    const right = Math.max(...boxes.map((b) => b.right));
-    const bottom = Math.max(...boxes.map((b) => b.bottom));
-    return { dx: shiftAxis(left, right, area.width), dy: shiftAxis(top, bottom, area.height) };
+    const bounds = boundsOf(cards);
+    const across = (value: number) => value * zoom + x - (area.left ?? 0);
+    const down = (value: number) => value * zoom + y - (area.top ?? 0);
+    return {
+        dx: shiftAxis(across(bounds.left), across(bounds.right), area.width),
+        dy: shiftAxis(down(bounds.top), down(bounds.bottom), area.height),
+    };
 }

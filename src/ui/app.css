@@ -752,16 +752,80 @@
 
     .stage-empty {
         position: absolute;
-        top: calc(var(--inset-top, 0px) + (100% - var(--inset-top, 0px) - var(--inset-bottom, 0px)) / 2);
+
+        /* The middle of the free rectangle above the canvas tools (a strip of 38px). */
+        top: calc(var(--inset-top, 0px) + (100% - var(--inset-top, 0px) - var(--inset-bottom, 0px) - 38px) / 2);
         left: calc(var(--inset-left, 0px) + (100% - var(--inset-left, 0px) - var(--inset-right, 0px)) / 2);
         z-index: 5;
-        max-width: 34ch;
-        padding: 14px 16px;
-        border: 1px dashed var(--line);
+        width: min(460px, 100% - var(--inset-left, 0px) - var(--inset-right, 0px) - 32px);
+        padding: 16px 20px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-card);
         background: var(--surface);
-        color: var(--muted);
-        text-align: center;
+        box-shadow: var(--shadow-card);
         transform: translate(-50%, -50%);
+
+        & h2 {
+            font-size: 14px;
+        }
+
+        & ol {
+            display: grid;
+            gap: 10px;
+            margin: 12px 0 16px;
+            padding: 0;
+            list-style: none;
+            counter-reset: step;
+        }
+
+        & li {
+            display: grid;
+            grid-template-columns: 24px minmax(0, 1fr);
+            column-gap: 12px;
+            counter-increment: step;
+        }
+
+        & li::before {
+            content: counter(step);
+            grid-row: span 2;
+            display: grid;
+            place-items: center;
+            width: 24px;
+            height: 24px;
+            border-radius: var(--radius-pill);
+            background: var(--accent-tint);
+            color: var(--accent-text);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        & li span {
+            color: var(--muted);
+        }
+    }
+
+    .stage-empty-starts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+
+        & .btn {
+            min-height: 28px;
+        }
+    }
+
+    /* Stands where the legend of the links will be, as long as there is no link. */
+    .link-hint {
+        max-width: 340px;
+        padding: 5px 12px;
+        border: 1px solid var(--accent-line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow-card);
+        font-size: 12px;
         pointer-events: none;
     }
 
@@ -1847,6 +1911,10 @@
         color: var(--muted);
     }
 
+    .inspector-body .inspector-section + .inspector-note {
+        padding-top: 0;
+    }
+
     .inspector-section {
         margin-top: 6px;
         color: var(--muted);
@@ -1854,6 +1922,53 @@
         font-weight: 600;
         letter-spacing: 0.07em;
         text-transform: uppercase;
+    }
+
+    .link-suggestions {
+        display: grid;
+        gap: 6px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--line-2);
+
+        & .inspector-note {
+            padding-top: 0;
+        }
+
+        & ul {
+            display: grid;
+            gap: 6px;
+        }
+
+        & .btn {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px 8px;
+            width: 100%;
+            padding: 6px 10px;
+            text-align: left;
+        }
+
+        & .link-column {
+            flex-basis: 100%;
+            padding-left: 22px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 400;
+        }
+    }
+
+    .new-targets {
+        display: flex;
+        flex-wrap: wrap;
+        grid-column: 2 / -1;
+        gap: 6px;
+
+        & .chip {
+            border-style: dashed;
+            border-color: var(--accent-line);
+            color: var(--accent-text);
+        }
     }
 
     .inspector-list {
@@ -1939,6 +2054,17 @@
         border-color: var(--accent);
     }
 
+    /* The ports of the card under the pointer and of the selected one stand out: this is where a link starts. */
+    .card:hover > .port,
+    .card.selected > .port {
+        width: 12px;
+        height: 12px;
+    }
+
+    .port:hover {
+        box-shadow: 0 0 0 4px var(--accent-tint);
+    }
+
     /* A lookup without a target is an open socket: a hollow port the user drags a card onto. */
     .card-lookup.open .port-lookup {
         width: 10px;
@@ -1980,10 +2106,11 @@
             background: var(--accent-tint);
         }
 
-        /* The whole card is the target, not only its small port. */
-        & .port-in {
+        /* The whole card is the target, not only its small ports. */
+        & > .port {
             top: 0 !important;
             right: 0 !important;
+            left: 0 !important;
             width: 100%;
             height: 100%;
             border: 0;
