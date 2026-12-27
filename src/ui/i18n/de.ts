@@ -121,8 +121,8 @@ export const de: Messages = {
         helpChangeLabel: (lookup) => `${lookup} ändern: je Datensatz oder abwechselnd`,
         helpEach: (count, parent, combined) =>
             combined
-                ? `Legt ${count} ${recordNoun(count)} für jeden Datensatz von ${parent} an, in jeder Kombination mit den anderen „je“-Verweisen.`
-                : `Legt ${count} ${recordNoun(count)} für jeden Datensatz von ${parent} an.`,
+                ? `Legt ${count.toLocaleString("de-DE")} ${recordNoun(count)} für jeden Datensatz von ${parent} an, in jeder Kombination mit den anderen „je“-Verweisen.`
+                : `Legt ${count.toLocaleString("de-DE")} ${recordNoun(count)} für jeden Datensatz von ${parent} an.`,
         helpSpread: (parent, total) =>
             total === 1
                 ? `Alle nutzen den einen Datensatz von ${parent}.`
@@ -137,7 +137,7 @@ export const de: Messages = {
         legendParty: "Nimmt teil",
         linkAs: (card, activity) => `${card} in ${activity} als …`,
         legendPartyText: "Datensätze einer Karte nehmen an einer Aktivität teil (Absender, Empfänger), als Strich-Punkt-Linie.",
-        edgeEach: (count) => (count === null ? "je" : `je ×${count}`),
+        edgeEach: (count) => (count === null ? "je" : `je ×${count.toLocaleString("de-DE")}`),
         edgeAria: (child, parent, lookup) => `Verweis ${child} → ${parent} (${lookup})`,
         associationAria: (a, b, relationship) => `N:N-Verknüpfung ${a} ↔ ${b} (${relationship})`,
         partyAria: (activity, participant, list) => `${participant} nimmt an ${activity} teil (${list})`,
@@ -183,9 +183,9 @@ export const de: Messages = {
         nameLabel: "Name der Sammlung",
         cardCount: (n) => `${n} ${plural(n, "Karte", "Karten")}`,
         linkCount: (n) => `${n} ${plural(n, "Verweis", "Verweise")}`,
-        recordCount: (n) => `${n} ${recordNoun(n)}`,
+        recordCount: (n) => `${n.toLocaleString("de-DE")} ${recordNoun(n)}`,
         size: (cards, links, records) =>
-            `${cards} ${plural(cards, "Karte", "Karten")} · ${links} ${plural(links, "Verweis", "Verweise")} · ${records} ${recordNoun(records)}`,
+            `${cards} ${plural(cards, "Karte", "Karten")} · ${links} ${plural(links, "Verweis", "Verweise")} · ${records.toLocaleString("de-DE")} ${recordNoun(records)}`,
         import: "Importieren",
         export: "Exportieren",
         exportCollection: "Als Sammlungsdatei speichern",
@@ -271,11 +271,11 @@ export const de: Messages = {
             removeParty: "Verknüpfung entfernen",
             sharedAncestor: (cards) => `Es werden nur Kombinationen angelegt, deren Datensätze zum selben Datensatz von ${listOf(cards)} gehören.`,
             question: (child, parent) => `Wie viele ${child} pro ${parent}?`,
-            eachTitle: (parent, count, child) => `Je ${parent}: ${count} × ${child}`,
+            eachTitle: (parent, count, child) => `Je ${parent}: ${count.toLocaleString("de-DE")} × ${child}`,
             eachDetail: (parent, count, child, parents) =>
-                `${count} × ${child} für jeden Datensatz von ${parent} (${parents.toLocaleString("de-DE")} im Plan).`,
+                `${count.toLocaleString("de-DE")} × ${child} für jeden Datensatz von ${parent} (${parents.toLocaleString("de-DE")} im Plan).`,
             eachDetailCombined: (parent, count, child) =>
-                `${count} × ${child} für jeden Datensatz von ${parent}, in jeder Kombination mit den anderen „je“-Verweisen.`,
+                `${count.toLocaleString("de-DE")} × ${child} für jeden Datensatz von ${parent}, in jeder Kombination mit den anderen „je“-Verweisen.`,
             spreadTitle: (count, child, parent) => `${count.toLocaleString("de-DE")} × ${child} insgesamt, ${parent} abwechselnd`,
             spreadTitleOpen: (parent) => `${parent} abwechselnd`,
             spreadDetail: (parent, parents) =>
@@ -511,7 +511,7 @@ export const de: Messages = {
         prefixCopyFailed: "Kopieren fehlgeschlagen",
         moreOptions: "Dauer, Last und Lauf als anderer Benutzer",
         confirmTitle: "Datensätze anlegen?",
-        confirmBody: (total) => ["In ", ` ${plural(total, "wird", "werden")} ${total} ${recordNoun(total)} angelegt.`],
+        confirmBody: (total) => ["In ", ` ${plural(total, "wird", "werden")} ${total.toLocaleString("de-DE")} ${recordNoun(total)} angelegt.`],
         automationWarning:
             "An diesen Tabellen reagiert Automatisierung, wenn Datensätze angelegt oder geändert werden. Sie kann sie ändern, verlangsamen oder ablehnen:",
         automationLine: (plugins, workflows, flows) =>

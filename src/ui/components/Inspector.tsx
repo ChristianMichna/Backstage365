@@ -123,6 +123,8 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
     const perParents = multipliers.map((e) => labels[e.to] ?? "");
     const totals = recordTotals(scenario);
     const cardNumber = node ? cardCount(scenario, node) : 0;
+    /** Why the card shows another number than the one typed here, or null when it does not. */
+    const whyScaled = node && cardNumber !== node.count ? m.countScaled(node.count, scenario.scale ?? 1, cardNumber) : null;
     const id = node?.id ?? "";
 
     // "nokey": React Flow ignores keys typed in inputs and selects; without it Backspace on a button in here would delete the selected card.
@@ -163,7 +165,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                         <div className="inspector-controls">
                             {!node.existing && (
                                 <>
-                                    <label className="inspector-row" title={perParents.length > 0 ? m.countPerTitle(perParents) : m.countTitle}>
+                                    <label className="inspector-row" title={perParents.length > 0 ? m.countPerTitle(perParents) : (whyScaled ?? m.countTitle)}>
                                         <span>{m.count}</span>
                                         <span className="inspector-count">
                                             <DraftInput
@@ -173,7 +175,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 min={MIN_COUNT}
                                                 max={MAX_COUNT}
                                                 value={String(node.count)}
-                                                aria-describedby={cardNumber === node.count ? countHint : `${countHint} ${scaledHint}`}
+                                                aria-describedby={whyScaled ? `${countHint} ${scaledHint}` : countHint}
                                                 commitWhile={(text) => clampCount(Number(text)) === Number(text)}
                                                 onCommit={(count) => {
                                                     state.setCount(id, Number(count));
@@ -186,9 +188,9 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                     <p id={countHint} className={clamped ? "inspector-hint alert" : "inspector-hint"} role={clamped ? "status" : undefined}>
                                         {clamped ? m.countClamped(clamped.entered, clamped.used) : m.countLimit(MIN_COUNT, MAX_COUNT)}
                                     </p>
-                                    {cardNumber !== node.count && (
+                                    {whyScaled && (
                                         <p id={scaledHint} className="inspector-hint">
-                                            {m.countScaled(node.count, scenario.scale ?? 1, cardNumber)}
+                                            {whyScaled}
                                         </p>
                                     )}
                                 </>

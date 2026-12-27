@@ -67,7 +67,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const perParents = forEach.map((e) => labels[e.to] ?? "");
     const count = cardCount(scenario, node);
     const fixedTitle = count === node.count ? m.countTitle : m.countScaled(node.count, scenario.scale ?? 1, count);
-    const perParent = perParents.length > 0;
+    const isPerParent = perParents.length > 0;
     const existingIds = new Set(scenario.nodes.filter((n) => n.existing).map((n) => n.id));
     const state = store.getState();
     // Dragging from a lookup row marks the cards that row may point to, dragging from a card the ones it can be linked to at all.
@@ -153,10 +153,10 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                                 <span className="card-count-unit">{node.existing.pool ? m.existingPoolBadge(node.existing.pool.size) : m.existingBadge}</span>
                             </span>
                         ) : (
-                            <span className="card-count-badge" title={perParent ? m.countPerTitle(perParents) : fixedTitle}>
+                            <span className="card-count-badge" title={isPerParent ? m.countPerTitle(perParents) : fixedTitle}>
                                 <span aria-hidden="true">×</span>
                                 <span className="card-count-value">{m.countValue(count)}</span>
-                                <span className="card-count-unit">{perParent ? m.countPer(perParents) : m.countTotal(count)}</span>
+                                <span className="card-count-unit">{isPerParent ? m.countPer(perParents) : m.countTotal(count)}</span>
                             </span>
                         )}
                     </div>
