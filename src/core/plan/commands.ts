@@ -345,7 +345,7 @@ export function connectFirstFree(scenario: Scenario, from: string, to: string, l
  * table and can be set when a record is created (not `createdby` and the like). A required lookup wins, because the
  * card cannot run without it; otherwise the first by name. Undefined when there is none, or the card is an existing record.
  */
-export function freeLookupTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups" | "columns">): LookupInfo | undefined {
+export function freeLookupTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups">): LookupInfo | undefined {
     if (scenario.nodes.find((n) => n.id === from)?.existing) return undefined;
     const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
     const free = detail.lookups.filter((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === targetTable));

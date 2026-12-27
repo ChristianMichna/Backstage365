@@ -98,6 +98,18 @@ describe("validation", () => {
         ]);
     });
 
+    it("does not ask for a required lookup that Dataverse fills itself", () => {
+        const anfrage = tables.new_anfrage;
+        if (!anfrage) throw new Error("new_anfrage is not loaded");
+        const filledByDataverse = {
+            ...tables,
+            new_anfrage: { ...anfrage, lookups: anfrage.lookups.map((l) => (l.column === "new_kundeid" ? { ...l, isValidForCreate: false } : l)) },
+        };
+        const s = build(["new_anfrage", 1]);
+        expect(validateScenario(s, tables, [])).toContainEqual({ nodeId: "n1", code: "required-lookup", column: "new_kundeid" });
+        expect(validateScenario(s, filledByDataverse, [])).toEqual([]);
+    });
+
     it("reports a pattern that leaves no room for the run prefix at the highest record number", () => {
         let s = build(["contact", 1], ["new_anfrage", 100]);
         s = link(s, "n2", "new_kundeid", "n1");

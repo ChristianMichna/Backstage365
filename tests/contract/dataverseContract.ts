@@ -69,6 +69,9 @@ export function describeDataverseContract(name: string, createClient: () => Prom
             const lastname = cols.find((c) => c.LogicalName === "lastname") as Json;
             expect(lastname.AttributeTypeName).toEqual({ Value: "StringType" });
             expect((lastname.RequiredLevel as Json).Value).toBe("ApplicationRequired");
+            // Dataverse fills the creating user itself: a lookup it will not take on create says so.
+            expect((cols.find((c) => c.LogicalName === "createdby") as Json).IsValidForCreate).toBe(false);
+            expect(lastname.IsValidForCreate).toBe(true);
             const helper = cols.find((c) => c.LogicalName === "parentcustomeridname") as Json;
             expect(helper.AttributeOf).toBe("parentcustomerid");
         });
