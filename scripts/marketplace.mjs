@@ -32,7 +32,7 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 function versionOfCommit(version) {
     if (!/\d$/.test(version)) throw new Error(`The version ${version} in package.json has to end in a number.`);
     // A build server may fetch only the newest commit. The count would start again at 1, and the ToolBox would offer no update.
-    if (git("rev-parse", "--is-shallow-repository") === "true") git("fetch", "--quiet", "--unshallow");
+    if (git("rev-parse", "--is-shallow-repository") === "true") git("fetch", "--quiet", "--unshallow", "origin");
     return version.replace(/\d+$/, git("rev-list", "--count", "HEAD"));
 }
 

@@ -110,7 +110,7 @@ of one of these tools before removes it. The VS Code extension of the ToolBox on
 Everything is on Cloudflare Workers (free plan):
 
 - Every tool has a worker with its files (`wrangler.jsonc`, `scripts/marketplace.mjs`). A merge alone changes nothing for the team: a new version goes out when
-  somebody starts a deployment, see below. The last number of the version counts the commits, so every newer commit is an update. To go from 0.2 to 0.3,
+  somebody starts a deployment, see below. The last number of the version counts the commits of `main`, so every newer commit is an update. To go from 0.2 to 0.3,
   change `version` in `package.json`.
 - The worker `pptb-marketplace` is the one address for all of them. It asks the worker of every tool and joins their lists (`scripts/pptb-marketplace/`).
 

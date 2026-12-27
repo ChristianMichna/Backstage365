@@ -99,6 +99,7 @@ describe("Building the files of the private marketplace", () => {
 
     it("gives every later commit a higher version, so the ToolBox offers the update, also after the version was raised by hand", () => {
         const root = builtTool();
+        // Enough to get from one digit to two.
         const versions = Array.from({ length: 10 }, () => {
             commit(root);
             publish(root);
@@ -120,6 +121,13 @@ describe("Building the files of the private marketplace", () => {
         publish(clone);
 
         expect(readRegistry(clone).tools[0]!.version).toBe("0.1.3");
+    });
+
+    it("refuses to build when the other commits cannot be fetched, because the count would be too low for an update", () => {
+        const clone = shallowClone(builtTool());
+        run("git", ["remote", "remove", "origin"], clone);
+
+        expect(() => publish(clone)).toThrow(/origin/);
     });
 
     it("gives the same commit the same version, so building it again offers no update", () => {
