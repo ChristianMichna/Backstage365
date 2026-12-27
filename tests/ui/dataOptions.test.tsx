@@ -41,7 +41,7 @@ async function setup() {
 describe("relative dates in a date field", () => {
     const openBirthdate = async (user: ReturnType<typeof userEvent.setup>) => {
         const inspector = await editCard(user, "Kontakt");
-        await pick(user, within(inspector).getByRole("combobox", { name: "Feld hinzufügen" }), "Geburtstag (birthdate)");
+        await pick(user, within(inspector).getByRole("combobox", { name: "Spalte hinzufügen" }), "Geburtstag (birthdate)");
         return within(inspector).getByLabelText<HTMLInputElement>("Wert für Geburtstag");
     };
 

@@ -104,35 +104,50 @@ describe("undo and redo", () => {
         expect(store.getState().past).toEqual([]);
     });
 
-    it("leaves the lookup rows the user opened as they are, also those opened after the step that is undone", async () => {
+    it("takes back a lookup put on a card, like any other column, and the one before it stays", async () => {
         const store = await setup();
         store.getState().showLookup("n2", "new_kundeid");
         store.getState().setCount("n2", 3);
         store.getState().showLookup("n2", "new_vermittlerid");
         store.getState().undo();
+        expect(store.getState().scenario.nodes[1]?.count).toBe(3);
+        expect(store.getState().shownLookups).toEqual({ n2: ["new_kundeid"] });
+        store.getState().undo();
         expect(store.getState().scenario.nodes[1]?.count).toBe(1);
-        expect(store.getState().shownLookups).toEqual({ n2: ["new_kundeid", "new_vermittlerid"] });
+        expect(store.getState().shownLookups).toEqual({ n2: ["new_kundeid"] });
+        store.getState().redo();
         store.getState().redo();
         expect(store.getState().shownLookups).toEqual({ n2: ["new_kundeid", "new_vermittlerid"] });
     });
 
-    it("drops the opened rows of a card that is gone, so a new card with the same id starts without them", async () => {
+    it("brings back a lookup without a target that was taken off, alone or with its card", async () => {
+        const store = await setup();
+        store.getState().showLookup("n2", "new_kundeid");
+        store.getState().hideLookup("n2", "new_kundeid");
+        expect(store.getState().shownLookups).toEqual({});
+        store.getState().undo();
+        expect(store.getState().shownLookups).toEqual({ n2: ["new_kundeid"] });
+        store.getState().remove("n2");
+        store.getState().undo();
+        expect(store.getState().shownLookups).toEqual({ n2: ["new_kundeid"] });
+    });
+
+    it("keeps no lookup of a card that is gone, so a new card with the same id starts without it", async () => {
         const store = await setup();
         store.getState().showLookup("n2", "new_kundeid");
         store.getState().undo();
+        store.getState().undo();
         expect(store.getState().scenario.nodes.map((n) => n.id)).toEqual(["n1"]);
-        expect(store.getState().shownLookups).toEqual({});
         await store.getState().addTable("new_anfrage");
         expect(store.getState().scenario.nodes.map((n) => n.id)).toEqual(["n1", "n2"]);
         expect(store.getState().shownLookups).toEqual({});
     });
 
-    it("makes closing an empty lookup row no step of the history", async () => {
+    it("makes no step of showing a lookup that is on the card already", async () => {
         const store = await setup();
         store.getState().showLookup("n2", "new_kundeid");
         const steps = store.getState().past.length;
-        store.getState().hideLookup("n2", "new_kundeid");
+        store.getState().showLookup("n2", "new_kundeid");
         expect(store.getState().past).toHaveLength(steps);
-        expect(store.getState().shownLookups).toEqual({});
     });
 });

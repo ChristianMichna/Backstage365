@@ -5,7 +5,7 @@ export const REVEAL_MARGIN = 24;
  * The size assumed for a card React Flow has not measured yet. A card that was just added has no `measured` size
  * until the first layout pass reported it, and the plan changes before that; a typical card size still brings it into view.
  */
-export const UNMEASURED_CARD = { width: 240, height: 120 };
+export const UNMEASURED_CARD = { width: 300, height: 120 };
 
 /** A card in flow coordinates; the size is missing while React Flow has not measured the card. */
 export interface RevealCard {

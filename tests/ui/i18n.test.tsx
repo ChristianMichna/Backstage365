@@ -57,7 +57,7 @@ describe("English", () => {
         const { user } = await setup("en");
         await user.click(await screen.findByRole("button", { name: "Add Contact to the canvas" }));
         await user.click(await screen.findByRole("button", { name: "Add Anfrage to the canvas" }));
-        await within(await screen.findByRole("complementary", { name: "Inspector" })).findByRole("combobox", { name: "Add lookup" });
+        await within(await screen.findByRole("complementary", { name: "Inspector" })).findByRole("combobox", { name: "Add column" });
         await user.click(screen.getByRole("tab", { name: /^Problems/ }));
         const list = screen.getByRole("list", { name: "Problems" });
         expect(within(list).getByRole("listitem").textContent).toContain("Anfrage: The required lookup “Kunde” is not set.");

@@ -122,9 +122,10 @@ describe("tidy up", () => {
     });
 
     it("does nothing behind an open menu and leaves the menu open", async () => {
-        const { user, positions } = await linkedPlan();
+        const { user, canvas, positions } = await linkedPlan();
         const before = await positions();
-        fireEvent.contextMenu(screen.getByRole("group", { name: "Karte Kontakt" }));
+        canvas().focus();
+        await user.keyboard("{Shift>}{F10}{/Shift}");
         await screen.findByRole("menu", { name: "Befehle der Fläche" });
         // Whether the focus is in the menu or somewhere else on the page.
         await user.keyboard("{Control>}{Shift>}l{/Shift}{/Control}");
@@ -155,10 +156,11 @@ describe("canvas menu", () => {
         expect(document.activeElement).toBe(canvas());
     });
 
-    it("opens with the context menu key on a card, and Escape returns to the card while Tab goes on from it", async () => {
+    it("opens with the context menu key on one of several selected cards, and Escape returns to the card while Tab goes on from it", async () => {
         const { user, add } = await setup();
         await add("Kontakt");
         await add("Anfrage");
+        await user.keyboard("{Control>}a{/Control}");
         focusCard("Kontakt");
         await user.keyboard("{ContextMenu}");
         expect(await screen.findByRole("menu", { name: "Befehle der Fläche" })).toBeTruthy();
@@ -176,9 +178,10 @@ describe("canvas menu", () => {
     });
 
     it("tidies from the menu, with the mouse", async () => {
-        const { user, positions } = await linkedPlan();
+        const { user, canvas, positions } = await linkedPlan();
         const before = await positions();
-        fireEvent.contextMenu(screen.getByRole("group", { name: "Karte Kontakt" }));
+        canvas().focus();
+        await user.keyboard("{Shift>}{F10}{/Shift}");
         await user.click(await screen.findByRole("menuitem", { name: /^Aufräumen/ }));
         expect(screen.queryByRole("menu")).toBeNull();
         expect(await positions()).not.toEqual(before);

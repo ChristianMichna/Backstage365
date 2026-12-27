@@ -39,7 +39,7 @@ async function setup(table: string) {
         return (JSON.parse(saved.at(-1)?.content ?? "") as Collection).scenarios[0]?.nodes[0]?.fields;
     };
     const valueOf = async (field: string, label: string) => {
-        await pick(user, await within(await editCard(user, table)).findByRole("combobox", { name: "Feld hinzufügen" }), field);
+        await pick(user, await within(await editCard(user, table)).findByRole("combobox", { name: "Spalte hinzufügen" }), field);
         return within(await editCard(user, table)).getByRole<HTMLInputElement>("textbox", { name: `Wert für ${label}` });
     };
     return { user, exported, valueOf, card: () => within(screen.getByRole("main", { name: "Plan" })).getByRole("group", { name: `Karte ${table}` }) };
@@ -114,7 +114,7 @@ describe("a multi-select column", () => {
         );
         await screen.findByRole("list", { name: "Tabellen" });
         await user.click(await screen.findByRole("button", { name: "Anfrage zur Fläche hinzufügen" }));
-        await pick(user, await within(await editCard(user, "Anfrage")).findByRole("combobox", { name: "Feld hinzufügen" }), "Interessen (new_interessen)");
+        await pick(user, await within(await editCard(user, "Anfrage")).findByRole("combobox", { name: "Spalte hinzufügen" }), "Interessen (new_interessen)");
         const box = within(await editCard(user, "Anfrage")).getByRole<HTMLInputElement>("textbox", { name: "Wert für Interessen" });
         await user.type(box, "Beratung; Schulung{Enter}");
         await user.click(screen.getByRole("button", { name: "Exportieren" }));

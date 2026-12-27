@@ -1056,7 +1056,245 @@
         }
     }
 
-    /* The columns of every record, one row each: lookups first, then the fields the user added. */
+    /* The button to the list of columns stands above the card, while the card is hovered, focused or the only selected one. It fits into the gap between two cards of a column (ROW_GAP). */
+    .card-columns {
+        position: absolute;
+        left: 0;
+        bottom: 100%;
+        padding: 0 32px 4px 0;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 120ms;
+
+        .card:hover > &,
+        .card:focus-within > &,
+        .react-flow__node:focus-visible &,
+        .card.alone > & {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        & button {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 26px;
+            padding: 0 10px 0 7px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-pill);
+            background: var(--surface);
+            color: var(--accent-text);
+            box-shadow: var(--shadow-card);
+            font: inherit;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+
+            &:hover,
+            &[aria-expanded="true"] {
+                background: var(--accent-tint);
+            }
+        }
+    }
+
+    .card-row-remove {
+        position: absolute;
+        top: 0;
+        right: 6px;
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--surface-2);
+        color: var(--muted);
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+
+        li:hover > & {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        &:hover {
+            background: var(--danger-tint);
+            color: var(--danger-text);
+        }
+    }
+
+    /* The list of a card's columns: a panel beside the card, over the other panels. */
+    .column-list {
+        position: fixed;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: var(--shadow-card);
+        font-size: 12px;
+    }
+
+    .column-list-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 10px 8px 14px;
+
+        & h2 {
+            min-width: 0;
+            font-family: var(--font-head);
+            font-size: 14px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .column-list-body {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+
+        & > .search {
+            flex: none;
+            margin: 0 10px 6px;
+        }
+
+        /* Enter in the search box ticks this one. */
+        &:has(> .search input:focus) .best {
+            background: var(--accent-tint);
+        }
+    }
+
+    .column-list-scroll {
+        min-height: 0;
+        padding: 0 6px 8px;
+        overflow-y: auto;
+
+        & h3 {
+            padding: 8px 8px 4px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+    }
+
+    .column-list-note {
+        padding: 8px 14px 14px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+    }
+
+    .column-choice {
+        /* A table can have a thousand columns; only the rows in sight are laid out. */
+        content-visibility: auto;
+        contain-intrinsic-height: auto 40px;
+
+        & label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 40px;
+            padding: 3px 8px;
+            border-radius: var(--radius);
+            cursor: pointer;
+
+            &:hover {
+                background: var(--surface-2);
+            }
+
+            &:has(input:focus-visible) {
+                outline: 2px solid var(--accent-line);
+                outline-offset: -2px;
+            }
+
+            &:has(input[aria-disabled="true"]) {
+                cursor: default;
+            }
+        }
+
+        & input {
+            flex: none;
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: var(--accent);
+            outline: none;
+            cursor: inherit;
+
+            &[aria-disabled="true"] {
+                opacity: 0.5;
+            }
+        }
+    }
+
+    .column-choice-name {
+        flex: 1;
+        min-width: 0;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .column-choice-logical {
+        display: block;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 400;
+    }
+
+    .column-choice-type {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        max-width: 50%;
+        color: var(--muted);
+        text-align: right;
+        overflow-wrap: anywhere;
+
+        & svg {
+            flex: none;
+        }
+
+        &.lookup {
+            color: var(--accent-text);
+        }
+    }
+
+    .best .column-choice-logical,
+    .best .column-choice-type {
+        color: var(--ink);
+    }
+
+    /* A lookup without a target: the cards it can point to, right under its row. */
+    .column-choice-link {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 0 8px 8px 34px;
+        color: var(--muted);
+
+        & .chip {
+            border-color: var(--accent-line);
+            color: var(--accent-text);
+
+            &.new {
+                border-style: dashed;
+            }
+
+            &:hover {
+                background: var(--accent-tint);
+            }
+        }
+    }
+
+    /* The columns of every record, one row each: lookups first, then the other columns the user added. */
     .card-rows {
         display: flex;
         flex-direction: column;

@@ -308,6 +308,20 @@ function parentsOf(scenario: Scenario, nodeId: string): string[] {
     return scenario.nodes.filter((n) => ids.has(n.id) && n.id !== nodeId).map((n) => n.id);
 }
 
+/** The spot at `spot` or the first free one below it, for a card of this size among the others. */
+function freePlaceBelow(scenario: Scenario, nodeId: string, spot: Position, size: CardSize, sizes: CardSizes | undefined): Position {
+    const others = scenario.nodes.filter((n) => n.id !== nodeId).map((n) => boxOf(n.position, sizeOf(scenario, n, sizes)));
+    const blockerAt = (y: number) => others.find((b) => overlaps(boxOf({ x: spot.x, y }, size), b, ROW_GAP / 2));
+    let y = spot.y;
+    for (let blocker = blockerAt(y); blocker; blocker = blockerAt(y)) y = blocker.bottom + ROW_GAP;
+    return { x: spot.x, y };
+}
+
+const placeAt = (scenario: Scenario, nodeId: string, position: Position): Scenario => ({
+    ...scenario,
+    nodes: scenario.nodes.map((n) => (n.id === nodeId ? { ...n, position } : n)),
+});
+
 /**
  * Moves a card that was just linked next to its partner (the card it points to now): one column right of its parents,
  * at the partner's height or the first free place below it. A card the user placed by hand, and one that already stands a
@@ -321,16 +335,16 @@ export function moveBesidePartner(scenario: Scenario, nodeId: string, partnerId:
     const parentsRight = Math.max(...parents.map((p) => p.position.x + sizeOf(scenario, p, sizes).width));
     const distance = node.position.x - parentsRight;
     if (distance >= NEAR_GAP.min && distance <= NEAR_GAP.max) return scenario;
+    const spot = { x: parentsRight + COLUMN_GAP, y: partner.position.y };
+    return placeAt(scenario, nodeId, freePlaceBelow(scenario, nodeId, spot, sizeOf(scenario, node, sizes), sizes));
+}
+
+/** Puts a card that was just added as a parent one column left of its child, at the child's height or the first free place below it. */
+export function moveBeforeChild(scenario: Scenario, nodeId: string, childId: string, sizes?: CardSizes): Scenario {
+    const node = scenario.nodes.find((n) => n.id === nodeId);
+    const child = scenario.nodes.find((n) => n.id === childId);
+    if (!node || !child) return scenario;
     const mine = sizeOf(scenario, node, sizes);
-    const x = parentsRight + COLUMN_GAP;
-    const others = scenario.nodes.filter((n) => n.id !== nodeId).map((n) => boxOf(n.position, sizeOf(scenario, n, sizes)));
-    let y = partner.position.y;
-    for (
-        let blocker = others.find((b) => overlaps(boxOf({ x, y }, mine), b, ROW_GAP / 2));
-        blocker;
-        blocker = others.find((b) => overlaps(boxOf({ x, y }, mine), b, ROW_GAP / 2))
-    ) {
-        y = blocker.bottom + ROW_GAP;
-    }
-    return { ...scenario, nodes: scenario.nodes.map((n) => (n.id === nodeId ? { ...n, position: { x, y } } : n)) };
+    const spot = { x: child.position.x - COLUMN_GAP - mine.width, y: child.position.y };
+    return placeAt(scenario, nodeId, freePlaceBelow(scenario, nodeId, spot, mine, sizes));
 }

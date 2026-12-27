@@ -26,6 +26,7 @@ import { useMessages } from "../i18n/useMessages";
 import { focusArea } from "../focusAreas";
 import { motionDuration } from "../motion";
 import { useCanvasMenuKey, useCardShortcuts, useDeleteShortcut, useTidyShortcut, useUndoShortcuts } from "./cardShortcuts";
+import { ColumnList } from "./ColumnList";
 import { associationEdges, associationIdOf } from "./associationEdges";
 import { partyEdges, partyIdOf } from "./partyEdges";
 import { LABEL_STEP, LANES } from "./linkLayout";
@@ -123,8 +124,27 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
     }, [onTidyReady, tidyAll]);
     // The canvas menu: where it opens and what had the focus, so that closing it with the keyboard gives the focus back.
     const [menu, setMenu] = useState<{ anchor: { kind: "point"; x: number; y: number }; host: Element; returnTo: HTMLElement | null } | null>(null);
+    // The list of one card's columns, beside the card.
+    const [columnsOf, setColumnsOf] = useState<{ nodeId: string; opener: HTMLElement } | null>(null);
+    const closeColumns = useCallback(() => setColumnsOf(null), []);
+    const toggleColumns = useCallback(
+        (nodeId: string, opener: HTMLElement) => {
+            store.getState().select(nodeId);
+            setColumnsOf((open) => (open?.nodeId === nodeId ? null : { nodeId, opener }));
+        },
+        [store],
+    );
     const openMenu = useCallback(
         (at: { x: number; y: number }, returnTo: HTMLElement | null) => {
+            // On one card the context menu is the list of its columns; several cards and a card without columns of its own get the canvas menu.
+            const card = returnTo?.closest<HTMLElement>(".react-flow__node");
+            const { selection, scenario } = store.getState();
+            const node = scenario.nodes.find((n) => n.id === card?.dataset.id);
+            if (card && node && !node.existing && !(selection.length > 1 && selection.includes(node.id))) {
+                store.getState().select(node.id);
+                setColumnsOf({ nodeId: node.id, opener: card });
+                return;
+            }
             // The menu is drawn inside the themed app (the page has no theme), like the menu button's.
             if (store.getState().scenario.nodes.length > 0) setMenu({ anchor: { kind: "point", ...at }, host: overlayHost(returnTo), returnTo });
         },
@@ -133,7 +153,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
     useCanvasMenuKey(openMenu);
     useUndoShortcuts(store);
     useDeleteShortcut(store);
-    useViewFollowsPlan(stage, scenario.nodes, revision, fitOptions, insets);
+    useViewFollowsPlan(stage, scenario.nodes, revision, fitOptions, insets, columnsOf?.nodeId ?? null);
     const selectedId = useStore(store, (s) => s.selected);
     const link = useStore(store, (s) => s.link);
     useRevealInFreeArea(stage, selectedId, insets, drawerOpen);
@@ -149,18 +169,25 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                 scenario.nodes.map((n) => ({
                     id: n.id,
                     // Must list everything `make` reads; a value missing here would leave the card showing stale data.
-                    inputs: [n, selection.includes(n.id), labels, store, live[n.id]],
+                    inputs: [n, selection.includes(n.id), labels, store, live[n.id], columnsOf?.nodeId === n.id, toggleColumns],
                     make: () => ({
                         id: n.id,
                         type: "table" as const,
                         position: n.position,
                         selected: selection.includes(n.id),
-                        data: { store, label: labels[n.id] ?? n.table, logicalName: n.table, labels },
+                        data: {
+                            store,
+                            label: labels[n.id] ?? n.table,
+                            logicalName: n.table,
+                            labels,
+                            columnsOpen: columnsOf?.nodeId === n.id,
+                            onColumns: toggleColumns,
+                        },
                         ...live[n.id],
                     }),
                 })),
             ),
-        [stableNodes, scenario, selection, labels, store, live],
+        [stableNodes, scenario, selection, labels, store, live, columnsOf, toggleColumns],
     );
     const onNodesChange = (changes: NodeChangeset<TableCardNode>) => {
         const next = changes.applyTo(nodes);
@@ -269,9 +296,10 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
             return null;
         });
     }, []);
-    const openContextMenu = (e: MouseEvent | ReactMouseEvent) => {
+    /** `within` names the element that gets the focus back: the canvas or the card. */
+    const openContextMenu = (e: MouseEvent | ReactMouseEvent, within: string) => {
         e.preventDefault();
-        openMenu({ x: e.clientX, y: e.clientY }, e.currentTarget instanceof Element ? e.currentTarget.closest<HTMLElement>("[data-area=canvas]") : null);
+        openMenu({ x: e.clientX, y: e.clientY }, e.target instanceof Element ? e.target.closest<HTMLElement>(within) : null);
     };
     const menuItems: MenuItem[] = [
         ...(canTidy ? [{ id: "tidy", label: m.tidyUp, detail: m.shortcutTidyUp, onSelect: () => tidy() }] : []),
@@ -298,11 +326,11 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
             onMouseLeave={() => {
                 mouse.current = null;
             }}
-            // A right click on the empty canvas or on a card opens the canvas menu (the keyboard does the same, see useCanvasMenuKey).
-            onPaneContextMenu={(e) => openContextMenu(e)}
+            // A right click on the empty canvas opens the canvas menu, on a card the list of its columns (the keyboard does the same, see useCanvasMenuKey).
+            onPaneContextMenu={(e) => openContextMenu(e, "[data-area=canvas]")}
             onNodeContextMenu={(e, node) => {
                 if (!selection.includes(node.id)) state.select(node.id);
-                openContextMenu(e);
+                openContextMenu(e, ".react-flow__node");
             }}
             onPaneClick={() => {
                 state.select(null);
@@ -403,6 +431,18 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                 <LinkLegend lookups={hasLookups} associations={hasAssociations} parties={hasParties} insets={insets} />
             )}
             <UndoNotice store={store} />
+            {columnsOf && (
+                <ColumnList
+                    key={columnsOf.nodeId}
+                    store={store}
+                    nodeId={columnsOf.nodeId}
+                    labels={labels}
+                    displayName={displayName}
+                    stage={stage}
+                    opener={columnsOf.opener}
+                    onClose={closeColumns}
+                />
+            )}
             {menu && <MenuList id={menuId} label={m.menuLabel} items={menuItems} anchor={menu.anchor} host={menu.host} onClose={closeMenu} />}
         </ReactFlow>
     );

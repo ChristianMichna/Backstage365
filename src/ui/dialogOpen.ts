@@ -1,6 +1,6 @@
-/** True while a dialog (a native modal or an ARIA dialog) is open: the keys then belong to the dialog, not to the canvas or the layout. */
+/** True while a modal dialog is open: the keys then belong to it, not to the canvas or the layout. The column list of a card is none, the plan stays usable. */
 export function dialogOpen(): boolean {
-    return document.querySelector("[role=dialog], dialog[open]") !== null;
+    return document.querySelector("dialog[open]") !== null;
 }
 
 /** True while a menu (the File menu, the canvas menu, the dock overflow menu) is open: the keys then belong to the menu. */

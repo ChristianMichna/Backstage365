@@ -145,3 +145,31 @@ describe("a card that gets linked", () => {
         expect(get().scenario.nodes[0]?.placedByHand).toBeUndefined();
     });
 });
+
+describe("a card added for a lookup", () => {
+    it("stands left of the card that points to it, clear of the other cards, and is one undo step together with the link", async () => {
+        const { get, pos } = await setup();
+        get().moveNodes({ n2: { x: 740, y: 40 }, n1: { x: 340, y: 40 }, n3: { x: 340, y: 160 } });
+        get().setSelection(["n2"]);
+        const before = get().scenario;
+        const steps = get().past.length;
+
+        await get().connectNew("n2", "new_kundeid", "contact");
+        const added = get().scenario.nodes.find((n) => !["n1", "n2", "n3"].includes(n.id));
+        expect(get().scenario.edges).toEqual([expect.objectContaining({ from: "n2", column: "new_kundeid", to: added?.id })]);
+        expect((added?.position.x ?? 0) + 300).toBeLessThan(pos("n2")?.x ?? 0);
+        expect(added?.position.y).toBeGreaterThan(pos("n3")?.y ?? 0);
+        expect(get().selection).toEqual(["n2"]);
+        expect(get().past).toHaveLength(steps + 1);
+
+        get().undo();
+        expect(get().scenario).toEqual(before);
+    });
+
+    it("adds nothing when the lookup cannot point to the table", async () => {
+        const { get } = await setup();
+        const before = get().scenario;
+        await get().connectNew("n2", "new_vermittlerid", "account");
+        expect(get().scenario).toBe(before);
+    });
+});

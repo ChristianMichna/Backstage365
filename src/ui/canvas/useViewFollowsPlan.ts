@@ -2,13 +2,15 @@ import { useReactFlow, type FitViewOptions } from "@xyflow/react";
 import { useEffect, useRef, type RefObject } from "react";
 import { freeArea, type Insets } from "../../app/floatingLayout";
 import { motionDuration } from "../motion";
+import { panWithList } from "./columnListPlace";
 import { revealShift } from "./revealShift";
 
 /**
  * Keeps the view where the user put it, except for two moments. The whole plan is shown when it is loaded, imported
  * (a new `revision`) or gets its first card. After that a new card is only panned into view with the zoom kept, so the
  * canvas never jumps under the cursor. Both use the free rectangle between the panels (`fitOptions` pads the fit by what
- * the panels cover; `insets` is read when a card is added, not watched). Must be used inside the React Flow provider.
+ * the panels cover; `insets` is read when a card is added, not watched). `listed` is the card whose column list is open: the
+ * view then moves only as far as the list can stay where it is beside that card. Must be used inside the React Flow provider.
  */
 export function useViewFollowsPlan(
     stage: RefObject<HTMLElement | null>,
@@ -16,12 +18,13 @@ export function useViewFollowsPlan(
     revision: number,
     fitOptions: () => FitViewOptions,
     insets: Insets,
+    listed: string | null,
 ) {
     const { fitView, setViewport, getViewport, getInternalNode } = useReactFlow();
-    const latest = useRef(insets);
+    const latest = useRef({ insets, listed });
     useEffect(() => {
-        latest.current = insets;
-    }, [insets]);
+        latest.current = { insets, listed };
+    }, [insets, listed]);
     const known = useRef<{ ids: ReadonlySet<string>; revision: number } | null>(null);
     useEffect(() => {
         const ids = new Set(nodes.map((n) => n.id));
@@ -36,7 +39,7 @@ export function useViewFollowsPlan(
         if (added.length === 0) return;
         const box = stage.current?.getBoundingClientRect();
         if (!box) return;
-        const area = freeArea(box, latest.current);
+        const area = freeArea(box, latest.current.insets);
         const { x, y, zoom } = getViewport();
         // The smallest shift that brings all of the new cards into view with some margin.
         const cards = added.flatMap((id) => {
@@ -45,7 +48,11 @@ export function useViewFollowsPlan(
                 ? [{ x: node.internals.positionAbsolute.x, y: node.internals.positionAbsolute.y, width: node.measured.width, height: node.measured.height }]
                 : [];
         });
-        const { dx, dy } = revealShift(cards, { x, y, zoom }, area);
+        const shift = revealShift(cards, { x, y, zoom }, area);
+        const beside = getInternalNode(latest.current.listed ?? "");
+        const right = beside && box.left + x + (beside.internals.positionAbsolute.x + (beside.measured.width ?? 0)) * zoom;
+        const dx = right === undefined ? shift.dx : panWithList(shift.dx, { right }, window.innerWidth);
+        const dy = shift.dy;
         if (dx !== 0 || dy !== 0) void setViewport({ x: x + dx, y: y + dy, zoom }, { duration: motionDuration(200) });
     }, [stage, nodes, revision, fitView, fitOptions, setViewport, getViewport, getInternalNode]);
 }

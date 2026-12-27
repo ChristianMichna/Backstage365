@@ -52,12 +52,12 @@ describe("card configuration", () => {
         expect(await card("Kunde")).toBeTruthy();
     });
 
-    it("marks required lookups with a word, shows long targets in a tooltip and says when a table has no lookups", async () => {
+    it("marks required lookups with a word and shows long targets in a tooltip", async () => {
         const { user, add } = await setup();
         await add("Kontakt");
         await add("Anfrage");
         const anfrage = await editCard(user, "Anfrage");
-        const lookups = within(anfrage).getByRole("list", { name: "Verweise" });
+        const lookups = within(anfrage).getByRole("list", { name: "Spalten der Karte" });
         const kunde = within(lookups)
             .getAllByRole("listitem")
             .find((li) => li.textContent.startsWith("Kunde"))!;
@@ -68,21 +68,16 @@ describe("card configuration", () => {
         expect(vermittler === undefined || within(vermittler).queryByText("Pflicht") === null).toBe(true);
         await bindLookup(user, anfrage, "Kunde", "Kontakt");
         expect(within(kunde).getByTitle("→ Kontakt")).toBeTruthy();
-
-        expect(within(anfrage).queryByText("Diese Tabelle hat keine Verweise.")).toBeNull();
-
-        await add("Team");
-        expect(await within(await editCard(user, "Team")).findByText("Diese Tabelle hat keine Verweise.")).toBeTruthy();
     });
 
     it("offers only lookups a record can be created with when adding a lookup", async () => {
         const { user, add } = await setup();
         await add("Anfrage");
         const anfrage = await editCard(user, "Anfrage");
-        await user.click(await within(anfrage).findByRole("combobox", { name: "Verweis hinzufügen" }));
-        expect(await screen.findByRole("option", { name: "Vermittler" })).toBeTruthy();
+        await user.click(await within(anfrage).findByRole("combobox", { name: "Spalte hinzufügen" }));
+        expect(await screen.findByRole("option", { name: "Vermittler (new_vermittlerid) → Kontakt" })).toBeTruthy();
         // Dataverse fills "Erstellt von" itself and ignores a value sent on create.
-        expect(screen.queryByRole("option", { name: "Erstellt von" })).toBeNull();
+        expect(screen.queryByRole("option", { name: /^Erstellt von/ })).toBeNull();
     });
 
     it("sets the status the records end in", async () => {
@@ -201,7 +196,7 @@ describe("card configuration", () => {
         expect(perParent.textContent).toBe("×4je Kontakt");
         // The card has no inputs; its columns have a heading of their own.
         expect(within(await card("Anfrage")).queryByRole("spinbutton")).toBeNull();
-        expect(within(await card("Anfrage")).getByRole("list", { name: "Verweise und Felder jedes Datensatzes" })).toBeTruthy();
+        expect(within(await card("Anfrage")).getByRole("list", { name: "Spalten jedes Datensatzes" })).toBeTruthy();
     });
 
     it("asks for a card in the inspector until one is selected, and follows the selection", async () => {
