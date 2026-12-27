@@ -1,5 +1,6 @@
 /** What an AI can do with the tool: one line for each action it can call, and more for those who open it. */
 import { useEffect, useRef, useState } from "react";
+import type { Clipboard } from "../../core/ports";
 import type { Messages } from "../i18n";
 import { useMessages } from "../i18n/useMessages";
 import { Icon } from "./Icon";
@@ -7,7 +8,7 @@ import { Icon } from "./Icon";
 type Action = keyof Messages["aiGuide"]["actions"];
 type Effect = keyof Messages["aiGuide"]["effects"];
 
-/** The actions of pptb.config.json in the order a user gets to know them, and what each does to the environment. */
+/** The actions of pptb.config.json in the order a user gets to know them, and whether each changes something. */
 const ACTIONS: [Action, Effect][] = [
     ["describe", "reads"],
     ["check", "reads"],
@@ -24,7 +25,7 @@ const TOOL_NAME = "dataverse-testdata-designer";
 const COPIED_NOTE_MS = 4000;
 
 interface Props {
-    copyText: (text: string) => Promise<void>;
+    copyText: Clipboard["copyText"];
 }
 
 export function AiGuide({ copyText }: Props) {

@@ -813,12 +813,12 @@ export const en = {
             },
             run: {
                 short: "Creates test data",
-                text: "Opens the plan in a new tab of the ToolBox. You start the run there, within five minutes.",
+                text: "Opens the plan in a new tab of the ToolBox. You start the run there. Your AI waits up to five minutes for the result.",
                 ask: ["Create two contacts with a task each, one of them completed."],
             },
             cleanup: {
                 short: "Deletes the test data of a run",
-                text: "Opens the run in a new tab of the ToolBox. Once you confirm there, Dataverse deletes the records in the background.",
+                text: "Opens the run in a new tab of the ToolBox. Once you confirm there, Dataverse deletes the records in the background. Your AI waits up to five minutes for you.",
                 ask: ["Delete the test data you have just created."],
             },
         },
@@ -833,8 +833,9 @@ export const en = {
             'Click "Connect" for Claude Desktop (needs Node.js) or Visual Studio Code.',
             'Restart Claude Desktop. In Visual Studio Code, press Ctrl+Shift+P, choose "MCP: List Servers" and start "pptb".',
         ],
-        claudeCode: 'Claude Code instead needs this command, with the "Auth Header Value" from the MCP page as TOKEN:',
-        privacy: "The provider of your AI gets names of tables and columns, ids of created records and error messages.",
+        claudeCode: 'For Claude Code, run this command instead of steps 2 and 3, with the "Auth Header Value" from the MCP page as TOKEN:',
+        privacy:
+            "The provider of your AI gets what the AI reads: names of tables, columns, choices and statuses, the planned values, ids of created records and error messages. PPTB also tells it the names and addresses of your connections.",
     },
 };
 

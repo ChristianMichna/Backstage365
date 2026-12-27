@@ -786,12 +786,12 @@ export const de: Messages = {
             },
             run: {
                 short: "Legt Testdaten an",
-                text: "Öffnet den Plan in einem neuen Tab der ToolBox. Dort startest du den Lauf, innerhalb von fünf Minuten.",
+                text: "Öffnet den Plan in einem neuen Tab der ToolBox. Dort startest du den Lauf. Deine KI wartet bis zu fünf Minuten auf das Ergebnis.",
                 ask: ["Leg zwei Kontakte mit je einer Aufgabe an, eine davon abgeschlossen."],
             },
             cleanup: {
                 short: "Löscht die Testdaten eines Laufs",
-                text: "Öffnet den Lauf in einem neuen Tab der ToolBox. Sobald du dort bestätigst, löscht Dataverse die Datensätze im Hintergrund.",
+                text: "Öffnet den Lauf in einem neuen Tab der ToolBox. Sobald du dort bestätigst, löscht Dataverse die Datensätze im Hintergrund. Deine KI wartet bis zu fünf Minuten auf dich.",
                 ask: ["Lösch die Testdaten, die du gerade angelegt hast."],
             },
         },
@@ -806,7 +806,8 @@ export const de: Messages = {
             "Klick bei Claude Desktop (braucht Node.js) oder Visual Studio Code auf „Connect“.",
             "Starte Claude Desktop neu. In Visual Studio Code drückst du Strg+Umschalt+P, wählst „MCP: List Servers“ und startest „pptb“.",
         ],
-        claudeCode: "Claude Code braucht stattdessen diesen Befehl, mit dem „Auth Header Value“ von der MCP-Seite als TOKEN:",
-        privacy: "Der Anbieter deiner KI bekommt Namen von Tabellen und Spalten, Ids angelegter Datensätze und Fehlermeldungen.",
+        claudeCode: "Für Claude Code führst du statt Schritt 2 und 3 diesen Befehl aus, mit dem „Auth Header Value“ von der MCP-Seite als TOKEN:",
+        privacy:
+            "Der Anbieter deiner KI bekommt, was die KI liest: Namen von Tabellen, Spalten, Auswahlwerten und Status, die geplanten Werte, Ids angelegter Datensätze und Fehlermeldungen. PPTB nennt ihm auch die Namen und Adressen deiner Verbindungen.",
     },
 };
