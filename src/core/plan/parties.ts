@@ -74,7 +74,7 @@ export function partyPairs(scenario: Scenario, party: Pick<PlanParty, "from" | "
 /** A list of an activity on its card. Unlike a lookup it can hold several cards. */
 export interface PartyRow {
     column: string;
-    /** Null when the environment does not know the list (an imported plan): it can only be taken off. */
+    /** Null when the metadata of the table is not there (yet) or does not know the list (an imported plan): it can only be taken off. */
     list: PartyColumn | null;
     links: PlanParty[];
     /** Every card that can be in the list, also the ones that are. */
@@ -85,7 +85,8 @@ export interface PartyRow {
 
 /**
  * The lists an activity card shows: the ones among `shown` (the columns the user put on the card) and the ones that hold a card.
- * Always in the order of the table, whichever of the two a list is there for: taking a card out must not move the rows its lines start at.
+ * In the order of the table, whichever of the two a list is there for, so that taking a card out moves no row; lists the metadata does not
+ * name (yet) come last.
  */
 export function partyRows(scenario: Scenario, nodeId: string, tables: Readonly<Record<string, TableDetail>>, shown: readonly string[]): PartyRow[] {
     const lists = partyColumnsOf(tables[scenario.nodes.find((n) => n.id === nodeId)?.table ?? ""]);

@@ -581,7 +581,7 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             removeParty(partyId) {
                 const party = get().scenario.parties?.find((p) => p.id === partyId);
                 if (!party) return;
-                // The list stays on the card, however it got there: taking the wrong card out is often followed by putting the right one in.
+                // A list of the table stays on the card, however it got there: taking the wrong card out is often followed by putting the right one in.
                 edit((s) => ({
                     scenario: removeParty(s.scenario, partyId),
                     shownLookups: withShown(s.shownLookups, party.from, party.column),

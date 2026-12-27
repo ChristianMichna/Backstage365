@@ -143,7 +143,7 @@ export const en = {
         portLookup: (lookup: string) => `Port of lookup ${lookup}`,
         portList: (list: string) => `Port of list ${list}`,
         dropPortTitle: "Drop a card here to link it",
-        dragPortTitle: "Drag onto a lookup row to bind it",
+        dragPortTitle: "Drag onto a row of another card to link it",
         columnsLabel: "Columns on the card",
         addColumn: "Add column",
         addColumnPlaceholder: "Add column …",

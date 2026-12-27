@@ -316,6 +316,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 plan={plan}
                                                 nodeId={id}
                                                 row={row}
+                                                unknown={table !== undefined && row.list === null}
                                                 labels={labels}
                                                 onFocusNext={(selector) => (focusNext.current = selector)}
                                             />

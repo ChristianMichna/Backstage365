@@ -2,13 +2,14 @@
  * Sender and recipients of an email: From, To, Cc and Bcc are columns of the card like all others, whose value is one card or
  * several. The participants are part of the exported plan and a line on the canvas shows them.
  */
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
-import type { Collection } from "../../src/core/plan";
+import { addNode, createCollection, emptyScenario, serializeCollection, type Collection } from "../../src/core/plan";
+import type { DataverseClient } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
 import { editCard } from "../support/inspector";
 import { bindLookup } from "../support/lookups";
@@ -18,13 +19,15 @@ import { memoryLinks } from "../support/memoryLinks";
 import { pick } from "../support/pick";
 import { installRemeasure } from "../support/remeasure";
 
-async function setup(tables = ["E-Mail", "Kontakt", "Anfrage"]) {
+/** `opens` are the files the user picks one after the other when importing. */
+async function setup(tables = ["E-Mail", "Kontakt", "Anfrage"], client: DataverseClient = createFakeDataverseClient(), opens: string[] = []) {
     const user = userEvent.setup();
     const { files, saved } = memoryFiles();
+    files.openText = () => Promise.resolve(opens.shift() ?? null);
     render(
         <App
             invocation={createNoInvocation()}
-            client={createFakeDataverseClient()}
+            client={client}
             writer={createFakeDataverseWriter()}
             hostMode="light"
             locale="de"
@@ -233,5 +236,68 @@ describe("participants of an email in the inspector", () => {
         expect(within(inspector).getByText("Kontakt nimmt an E-Mail teil")).toBeTruthy();
         await user.click(within(inspector).getByRole("button", { name: "Beteiligten entfernen" }));
         expect(await exported()).toBeUndefined();
+    });
+});
+
+describe("an opened plan", () => {
+    /** An email (n1) with the contact (n2) in the first list and the account (n3) in the second. */
+    const mail = (first: string, second: string): string => {
+        let s = emptyScenario();
+        for (const [i, table] of ["email", "contact", "account"].entries()) s = addNode(s, table, { x: i * 300, y: 0 }).scenario;
+        const parties = [first, second].map((column, i) => ({ id: `p${i + 1}`, from: "n1", to: `n${i + 2}`, column, mode: "all" as const }));
+        return serializeCollection(createCollection("Mails", [{ ...s, parties }]));
+    };
+    const importPlan = (user: UserEvent) => user.click(screen.getByRole("button", { name: "Importieren" }));
+    const line = (to: string, list: string) =>
+        within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: `Beteiligte E-Mail ← ${to} (${list})` });
+
+    it("draws the lines from the rows of their lists, also once the metadata has put the rows in order", async () => {
+        // jsdom has no layout: the rows of a card are 20 px high.
+        const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+            const row = this.closest("li");
+            const y = row?.parentElement && this.matches(".react-flow__handle") ? [...row.parentElement.children].indexOf(row) * 20 : 0;
+            return { width: 0, height: 0, x: 0, y, top: y, left: 0, right: 0, bottom: y, toJSON: () => ({}) };
+        });
+        onTestFinished(() => bounds.mockRestore());
+        const fake = createFakeDataverseClient();
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        const slow: DataverseClient = {
+            getEnvironment: () => fake.getEnvironment(),
+            getJson: async (url) => {
+                if (url.includes("'email'")) await gate;
+                return fake.getJson(url);
+            },
+        };
+        const { user } = await setup([], slow, [mail("to", "cc")]);
+        const startY = async (to: string, list: string) =>
+            Number(/^M\s*[-\d.]+[ ,]([-\d.]+)/.exec((await line(to, list)).querySelector("path")?.getAttribute("d") ?? "")?.[1]);
+        await importPlan(user);
+        expect((await startY("Firma", "cc")) - (await startY("Kontakt", "to"))).toBe(20);
+        // Nobody knows yet whether the environment has the lists, so nothing calls them unknown.
+        expect(within(await editCard(user, "E-Mail")).queryByText("unbekannt")).toBeNull();
+        release();
+        await line("Kontakt", "Empfänger");
+        await waitFor(async () => expect((await startY("Kontakt", "Empfänger")) - (await startY("Firma", "Kopie (CC)"))).toBe(20));
+    });
+
+    it("draws the lines of the next plan, whose card has other lists", async () => {
+        const { user } = await setup([], undefined, [mail("to", "cc"), mail("bcc", "from")]);
+        await importPlan(user);
+        await line("Kontakt", "Empfänger");
+        await importPlan(user);
+        await user.click(screen.getByRole("button", { name: "Verwerfen und importieren" }));
+        expect(await line("Kontakt", "Blindkopie (BCC)")).toBeTruthy();
+        expect(await line("Firma", "Absender")).toBeTruthy();
+    });
+
+    it("lets a list go that the environment does not know, and keeps the focus in the inspector", async () => {
+        const { user, exported } = await setup([], undefined, [mail("gone", "to")]);
+        await importPlan(user);
+        const inspector = await editCard(user, "E-Mail");
+        expect(await within(inspector).findByText("unbekannt")).toBeTruthy();
+        await user.click(within(inspector).getByRole("button", { name: "Kontakt aus gone entfernen" }));
+        expect(document.activeElement).toBe(within(inspector).getByRole("combobox", { name: "Spalte hinzufügen" }));
+        expect((await exported())?.map((p) => p.column)).toEqual(["to"]);
     });
 });

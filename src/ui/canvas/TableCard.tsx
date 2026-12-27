@@ -1,4 +1,5 @@
-import { Handle, Position, useConnection, type ConnectionState, type InternalNode, type Node, type NodeProps } from "@xyflow/react";
+import { Handle, Position, useConnection, useUpdateNodeInternals, type ConnectionState, type InternalNode, type Node, type NodeProps } from "@xyflow/react";
+import { useEffect } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import { multipliersOf } from "../../core/plan";
@@ -45,11 +46,17 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const alone = useStore(store, (s) => s.selection.length === 1 && s.selection[0] === id);
     const dragged = useConnection(draggedFrom);
     const node = scenario.nodes.find((n) => n.id === id);
-    if (!node) return null;
+    const model = node ? cardModel(scenario, node, tables, shown) : null;
+    // The canvas measures the ports of a card only when its size changes. Rows can also change places or make way for others at
+    // the same height (the metadata arrives, another plan is opened), and the lines would start at the old ones.
+    const updateNodeInternals = useUpdateNodeInternals();
+    const ports = [...(model?.rows ?? []), ...(model?.partyRows ?? [])].map((r) => r.column).join(" ");
+    useEffect(() => updateNodeInternals(id), [updateNodeInternals, id, ports]);
+    if (!node || !model) return null;
     const [dragType = "", dragNode = "", dragHandle = ""] = dragged.split("|");
     const dragFrom = dragged ? { type: dragType, nodeId: dragNode, handle: dragHandle } : null;
 
-    const { rows, partyRows, fieldRows, statuses } = cardModel(scenario, node, tables, shown);
+    const { rows, partyRows, fieldRows, statuses } = model;
     const existing = node.existing;
     const existingColumn = existing?.column ? table?.columns.find((c) => c.logicalName === existing.column) : undefined;
     const existingText = existingColumn && existing?.value != null ? settingText(existingColumn, { kind: "fixed", value: existing.value }, messages) : "";

@@ -9,6 +9,8 @@ interface PartyItemProps {
     /** The activity card. */
     nodeId: string;
     row: PartyRow;
+    /** The metadata of the table is there and does not name this list. */
+    unknown: boolean;
     /** Card labels by node id. */
     labels: Record<string, string>;
     /** Called before a change that can take the focused control away, with the selector of what gets the focus afterwards. */
@@ -18,7 +20,7 @@ interface PartyItemProps {
 const MODES: readonly PlanParty["mode"][] = ["all", "turn"];
 
 /** A list of participants (From, To, Cc …) among the columns of an activity card: a dropdown to put a card in it, and the cards it holds. */
-export function PartyItem({ plan, nodeId, row, labels, onFocusNext }: PartyItemProps) {
+export function PartyItem({ plan, nodeId, row, unknown, labels, onFocusNext }: PartyItemProps) {
     const messages = useMessages();
     const m = messages.card;
     const t = messages.parties;
@@ -47,7 +49,7 @@ export function PartyItem({ plan, nodeId, row, labels, onFocusNext }: PartyItemP
             ) : (
                 links.length === 0 && <span className="lookup-hint wrap">{m.needCard(t.who)}</span>
             )}
-            {list === null && (
+            {unknown && (
                 <span className="lookup-unknown" title={m.unknownLookupTitle}>
                     {m.unknownLookup}
                 </span>
