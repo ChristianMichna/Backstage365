@@ -68,7 +68,7 @@ export function CreatedRecord({ name, table, id, environmentUrl, clipboard, link
                     onClick={() => void attempt(clipboard.copyText(link), m.copyFailed).then(setCopied)}
                 >
                     {/* The check mark takes the place of the icon, so nothing in the row moves under the pointer. */}
-                    <Icon name={copied ? "check" : "link"} size={14} />
+                    <Icon name={copied ? "check" : "link"} size={16} />
                 </button>
                 {copied && (
                     <span role="status" className="visually-hidden">
