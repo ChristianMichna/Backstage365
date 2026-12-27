@@ -188,6 +188,8 @@ export interface PlanState {
     linkOptions(first: string, second: string): LinkOption[];
     /** Links two cards through the first of their `linkOptions`; without one the problem says why. */
     connectAny(from: string, to: string): boolean;
+    /** The user has read the problem. */
+    dismissProblem(): void;
     disconnect(from: string, column: string): void;
     /** Sets or clears (null) the value of one column of a card's records. */
     setField(nodeId: string, column: string, setting: FieldSetting | null): void;
@@ -532,6 +534,9 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             },
             linkOptions(first, second) {
                 return linkOptions(get().scenario, first, second, get().tables);
+            },
+            dismissProblem() {
+                set({ problem: null });
             },
             connectAny(from, to) {
                 const option = get().linkOptions(from, to)[0];

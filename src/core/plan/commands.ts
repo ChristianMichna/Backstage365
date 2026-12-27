@@ -451,20 +451,17 @@ function tries(scenario: Scenario, from: string, to: string, tables: Tables) {
     }));
 }
 
-/** The links card `from` can get to card `to`, one for each of its lookups that fits; the required ones first. */
-export function linksTo(scenario: Scenario, from: string, to: string, tables: Tables): LinkOption[] {
-    return tries(scenario, from, to, tables)
-        .filter((t) => t.result.ok)
-        .map(({ lookup }) => ({ from, column: lookup.column, displayName: lookup.displayName, required: isLookupRequired(lookup), to }));
-}
-
 /**
- * What a line drawn from the first card to the second can mean: a link through a lookup of the first card or, only when it has none
- * that fits, through one of the second. So the direction of the line counts where both ways are possible.
+ * Every way to link two cards when no lookup is named: through each free lookup of either card that fits the other one, those of the
+ * first card first and there the required ones first. Two tables can point to each other (an account has a primary contact, a contact
+ * has an account), and which of the two is meant changes what a run creates; so with more than one way the user is asked.
  */
 export function linkOptions(scenario: Scenario, first: string, second: string, tables: Tables): LinkOption[] {
-    const direct = linksTo(scenario, first, second, tables);
-    return direct.length > 0 ? direct : linksTo(scenario, second, first, tables);
+    const through = (from: string, to: string) =>
+        tries(scenario, from, to, tables)
+            .filter((t) => t.result.ok)
+            .map(({ lookup }) => ({ from, column: lookup.column, displayName: lookup.displayName, required: isLookupRequired(lookup), to }));
+    return [...through(first, second), ...through(second, first)];
 }
 
 /** Why two cards without `linkOptions` cannot be linked. */

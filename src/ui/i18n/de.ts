@@ -171,6 +171,7 @@ export const de: Messages = {
         statusOnCard: (status: string) => `Status: ${status}`,
     },
     planBar: {
+        dismiss: "Meldung schließen",
         nameLabel: "Name der Sammlung",
         cardCount: (n) => `${n} ${plural(n, "Karte", "Karten")}`,
         linkCount: (n) => `${n} ${plural(n, "Verweis", "Verweise")}`,

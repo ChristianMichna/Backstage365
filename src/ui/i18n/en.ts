@@ -181,6 +181,7 @@ export const en = {
         statusOnCard: (status: string) => `Status: ${status}`,
     },
     planBar: {
+        dismiss: "Close message",
         nameLabel: "Collection name",
         cardCount: (n: number) => `${n} ${plural(n, "card", "cards")}`,
         linkCount: (n: number) => `${n} ${plural(n, "link", "links")}`,

@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useStore } from "zustand";
 import { isScale, MANY_RECORDS_WARNING_THRESHOLD, MAX_SCALE, planWarnings, totalRecords, type Scenario } from "../../core/plan";
 import { Icon } from "./Icon";
@@ -169,9 +169,7 @@ export function PlanBar({
             )}
             <div className="planbar-messages">
                 {libraryProblem && (
-                    <p className="planbar-message" role="alert">
-                        {m.library.problems[libraryProblem.code](libraryProblem.detail)}
-                    </p>
+                    <Problem onDismiss={() => library.getState().dismissProblem()}>{m.library.problems[libraryProblem.code](libraryProblem.detail)}</Problem>
                 )}
                 {copiedFor === scenario && !problem && (
                     <p className="planbar-message" role="status">
@@ -179,10 +177,10 @@ export function PlanBar({
                     </p>
                 )}
                 {problem && (
-                    <p className="planbar-message" role="alert">
+                    <Problem onDismiss={() => actions.dismissProblem()}>
                         {m.planProblems[problem.code]}
                         {problem.detail && <code className="planbar-detail">{problem.detail}</code>}
-                    </p>
+                    </Problem>
                 )}
             </div>
             <div className="planbar-actions">
@@ -289,5 +287,18 @@ function Count({ icon, value, title }: { icon: "cards" | "link" | "records"; val
             <Icon name={icon} size={14} />
             {value}
         </span>
+    );
+}
+
+/** Something was refused or failed: said until it is out of date or the user closes it. */
+function Problem({ onDismiss, children }: { onDismiss: () => void; children: ReactNode }) {
+    const label = useMessages().planBar.dismiss;
+    return (
+        <div className="planbar-message dismissable">
+            <p role="alert">{children}</p>
+            <button type="button" className="icon-btn" aria-label={label} title={label} onClick={onDismiss}>
+                <Icon name="close" size={12} />
+            </button>
+        </div>
     );
 }

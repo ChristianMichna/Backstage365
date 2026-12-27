@@ -15,7 +15,6 @@ export {
     hasLinks,
     linkOptions,
     linkRefusal,
-    linksTo,
     isScale,
     type LinkOption,
     copyCards,

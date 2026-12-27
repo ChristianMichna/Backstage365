@@ -1053,6 +1053,17 @@
         color: var(--accent-text);
         font-size: 12px;
         font-weight: 600;
+
+        &.dismissable {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 4px 2px 12px;
+        }
+
+        & p {
+            margin: 0;
+        }
     }
 
     /* A dot (with the words as tooltip and for screen readers) instead of a phrase that would push the numbers aside. */
@@ -1998,7 +2009,7 @@
     .new-targets {
         display: flex;
         flex-wrap: wrap;
-        grid-column: 2 / -1;
+        grid-column: 2;
         gap: 6px;
 
         & .chip {

@@ -353,10 +353,12 @@ export function moveBeforeChild(scenario: Scenario, nodeId: string, childId: str
 const SLOT_COLUMNS = 2;
 /** Where the first card lands. */
 const FIRST_SLOT: Position = { x: 40, y: 40 };
+/** The room every card gets in its column, whatever its height is now: it grows when its metadata arrives and with every column the user adds. */
+const SLOT_HEIGHT = 148;
 
 /**
- * Where a card lands that is added without a place: below everything that stands in the shorter column. A gap further up stays free,
- * because the card grows once its required lookups show. The columns are as far apart as linked cards are, so a link drawn later has
+ * Where a card lands that is added without a place: below everything that stands in the shorter column, with room for that card to
+ * grow. A gap further up stays free, because the new card grows as well. The columns are as far apart as linked cards are, so a link drawn later has
  * room and does not move the card.
  */
 export function freeSlot(scenario: Scenario, sizes?: CardSizes): Position {
@@ -364,7 +366,7 @@ export function freeSlot(scenario: Scenario, sizes?: CardSizes): Position {
     const slots = Array.from({ length: SLOT_COLUMNS }, (_, column) => {
         const x = FIRST_SLOT.x + column * (CARD_WIDTH + COLUMN_GAP);
         const standing = boxes.filter((b) => b.left < x + CARD_WIDTH && b.right > x);
-        return { x, y: Math.max(FIRST_SLOT.y, ...standing.map((b) => b.bottom + ROW_GAP)) };
+        return { x, y: Math.max(FIRST_SLOT.y, ...standing.map((b) => Math.max(b.bottom, b.top + SLOT_HEIGHT) + ROW_GAP)) };
     });
     return slots.reduce((best, slot) => (slot.y < best.y ? slot : best));
 }

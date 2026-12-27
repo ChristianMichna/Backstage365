@@ -2,7 +2,7 @@
  * A line drawn from card to card: it links, asks which lookup, or says why not. jsdom has no layout, so the test says what lies
  * under the pointer; everything after that (React Flow's drag, the canvas, the plan) is the real thing.
  */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
@@ -64,11 +64,33 @@ function draw(from: Element, to: Element) {
 }
 
 describe("a line from card to card", () => {
-    it("links the two when one lookup fits", async () => {
-        await add("Firma", "Kontakt");
-        draw(start("Kontakt"), target("Firma"));
-        expect(await within(await card("Kontakt")).findByText(/→ Firma/)).toBeTruthy();
+    it("links the two when one lookup fits, whichever dot and card it starts from", async () => {
+        await add("Kontakt", "Verkaufschance");
+        draw(start("Verkaufschance"), target("Kontakt"));
+        expect(await within(await card("Verkaufschance")).findByText(/→ Kontakt/)).toBeTruthy();
         expect(screen.queryByRole("menu")).toBeNull();
+        await user.click(canvas().getByRole("button", { name: "Rückgängig" }));
+        expect(within(await card("Verkaufschance")).queryByText(/→ Kontakt/)).toBeNull();
+        draw(target("Kontakt"), start("Verkaufschance"));
+        expect(await within(await card("Verkaufschance")).findByText(/→ Kontakt/)).toBeTruthy();
+    });
+
+    it("asks which way round when each table has a lookup to the other, the same from both dots of the card", async () => {
+        await add("Firma", "Kontakt");
+        const ways = async () =>
+            within(await menu())
+                .getAllByRole("menuitem")
+                .map((w) => w.textContent)
+                .filter((t) => t.includes("→"));
+        draw(start("Kontakt"), target("Firma"));
+        const fromLeft = await ways();
+        expect(fromLeft[0]).toContain("Kontakt → Firma");
+        expect(fromLeft.at(-1)).toContain("Firma → Kontakt");
+        await user.keyboard("{Escape}");
+        draw(target("Kontakt"), await card("Firma"));
+        expect(await ways()).toEqual(fromLeft);
+        await user.click(within(await menu()).getAllByRole("menuitem", { name: /Kontakt → Firma/ })[0]!);
+        expect(await within(await card("Kontakt")).findByText(/→ Firma/)).toBeTruthy();
     });
 
     it("asks which lookup when several fit, the required one first, and takes the one picked", async () => {
@@ -90,12 +112,15 @@ describe("a line from card to card", () => {
         expect(within(await card("Anfrage")).queryByText(/→ Kontakt/)).toBeNull();
     });
 
-    it("says why when the two cannot be linked", async () => {
-        await add("Firma", "Kontakt");
-        draw(start("Kontakt"), target("Firma"));
-        await within(await card("Kontakt")).findByText(/→ Firma/);
-        draw(start("Firma"), await card("Kontakt"));
-        await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/würde einen Kreis bilden/));
+    it("says why when the two cannot be linked, instead of the hint, until the message is closed", async () => {
+        await add("Firma", "Kontakt", "Price List");
+        expect(await canvas().findByText(/Noch nicht verknüpft/)).toBeTruthy();
+        draw(start("Firma"), await card("Price List"));
+        expect((await screen.findByRole("alert")).textContent).toMatch(/keine.* freien Verweis|Keine der beiden Karten/);
+        expect(canvas().queryByText(/Noch nicht verknüpft/)).toBeNull();
+        await user.click(screen.getByRole("button", { name: "Meldung schließen" }));
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(canvas().getByText(/Noch nicht verknüpft/)).toBeTruthy();
     });
 
     it("asks as well when the line ends on a card for an existing record", async () => {

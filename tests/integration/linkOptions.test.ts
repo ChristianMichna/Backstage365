@@ -106,6 +106,18 @@ describe("where a card lands that was added without a place", () => {
         expect(new Set(places).size).toBe(places.length);
     });
 
+    it("leaves the cards above room to grow, also while their metadata is still on its way", async () => {
+        const store = createPlanStore(createTableDetails(createFakeDataverseClient()), memoryFiles(null).files, en.defaults);
+        await Promise.all(["salesorder", "account", "contact", "opportunity"].map((table) => store.getState().addTable(table)));
+        const places = store.getState().scenario.nodes.map((n) => n.position);
+        for (const a of places)
+            for (const b of places) {
+                if (a === b || Math.abs(a.x - b.x) >= 300) continue;
+                // A card with its head and four rows.
+                expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(160);
+            }
+    });
+
     it("leaves a gap alone that the card would outgrow once its required lookups show", async () => {
         const { store } = await plan("account", "contact", "lead", "task");
         store.getState().setCardSizes(Object.fromEntries(["n1", "n2", "n3", "n4"].map((id) => [id, { width: 300, height: 60 }])));
