@@ -50,7 +50,7 @@ const BOTTOM_STRIP = 38;
 const HINT_STRIP = 32;
 const edgeTypes = { link: LinkEdge };
 
-/** The lookup column a connection starts from; null for the card-level port, which takes the first free lookup that fits. */
+/** The lookup column a connection starts from; null for the card-level port, which stands for all of them (`linkOptions`). */
 const lookupColumnOf = (c: { sourceHandle?: string | null }) => (c.sourceHandle && c.sourceHandle !== "out" ? c.sourceHandle : null);
 
 interface CanvasProps {
@@ -334,9 +334,9 @@ function Flow({
     }, []);
     // A line drawn from card to card names no lookup. With one that fits it is taken; with several the user picks at the pointer.
     const [linkMenu, setLinkMenu] = useState<{ options: LinkOption[]; anchor: { kind: "point"; x: number; y: number }; host: Element } | null>(null);
-    const closeLinkMenu = useCallback(() => {
+    const closeLinkMenu = useCallback((restoreFocus: boolean) => {
         setLinkMenu(null);
-        focusArea("canvas");
+        if (restoreFocus) focusArea("canvas");
     }, []);
     const linkCards = (first: string, second: string) => {
         const options = state.linkOptions(first, second);
@@ -409,7 +409,8 @@ function Flow({
                 if (column !== null) state.connect(c.source, column, c.target);
                 else linkCards(c.source, c.target);
             }}
-            // A line let go over a card it cannot link: the plan says why, instead of the line just vanishing.
+            // A line let go beside the ports it could take, over a card: one for an existing record has no port to start a link from, so
+            // the link is made the other way round; two cards that cannot be linked say why, instead of the line just vanishing.
             onConnectEnd={(event, line) => {
                 if (line.isValid || !line.fromHandle || !(event instanceof MouseEvent)) return;
                 const over = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".react-flow__node")?.dataset.id;
@@ -417,7 +418,8 @@ function Flow({
                 if (!over || over === nodeId) return;
                 const column = type === "source" ? lookupColumnOf({ sourceHandle: handle }) : null;
                 if (column !== null) state.connect(nodeId, column, over);
-                else state.connectAny(nodeId, over);
+                else if (type === "source") linkCards(nodeId, over);
+                else linkCards(over, nodeId);
             }}
             // Programmatic moves come without an event.
             onMoveStart={(event) => {

@@ -18,6 +18,7 @@ import {
     type Position,
     type Scenario,
     type TargetStatus,
+    type PlanError,
 } from "./model";
 
 export const MIN_COUNT = 1;
@@ -254,9 +255,12 @@ export function setLocale(scenario: Scenario, locale: string): Scenario {
     return known === DEFAULT_LOCALE ? next : { ...next, locale: known };
 }
 
+/** True for a factor the plan takes. */
+export const isScale = (scale: number): boolean => Number.isInteger(scale) && scale >= 1 && scale <= MAX_SCALE;
+
 /** Sets the factor for the number of records; anything but a whole number from 1 to MAX_SCALE changes nothing. */
 export function setScale(scenario: Scenario, scale: number): Scenario {
-    if (!Number.isInteger(scale) || scale < 1 || scale > MAX_SCALE) return scenario;
+    if (!isScale(scale)) return scenario;
     const next = { ...scenario };
     delete next.scale;
     return scale === 1 ? next : { ...next, scale };
@@ -407,18 +411,17 @@ export function connect(scenario: Scenario, edge: { from: string; column: string
 /**
  * The lookups of card `from` a new link to a card of `targetTable` can go through: free, able to point to that table and
  * settable when a record is created (not `createdby` and the like). Required lookups come first, because the card cannot
- * run without them, then the others by name. None for a card that is an existing record.
+ * run without them, then the others by name.
  */
 function freeLookupsTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups">): LookupInfo[] {
-    if (scenario.nodes.find((n) => n.id === from)?.existing) return [];
     const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
     const free = detail.lookups.filter((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === targetTable));
     return [...free.filter(isLookupRequired), ...free.filter((l) => !isLookupRequired(l))];
 }
 
-/** The first of the lookups a new link of card `from` to a card of `targetTable` can go through; undefined when there is none. */
+/** The first of the lookups a new link of card `from` to a card of `targetTable` can go through; undefined when there is none and for an existing record. */
 export function freeLookupTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups">): LookupInfo | undefined {
-    return freeLookupsTo(scenario, from, targetTable, detail)[0];
+    return isExisting(scenario, from) ? undefined : freeLookupsTo(scenario, from, targetTable, detail)[0];
 }
 
 /** True when the card is linked to another one in any way: a lookup, a many-to-many link or a list of participants. */
@@ -434,21 +437,42 @@ export interface LinkOption {
     to: string;
 }
 
+type Tables = Readonly<Record<string, TableDetail>>;
+
+const tableOfCard = (scenario: Scenario, id: string) => scenario.nodes.find((n) => n.id === id)?.table ?? "";
+
+/** What becomes of a link from card `from` to card `to` through each of the lookups that are free for it. */
+function tries(scenario: Scenario, from: string, to: string, tables: Tables) {
+    const detail = tables[tableOfCard(scenario, from)];
+    if (!detail) return [];
+    return freeLookupsTo(scenario, from, tableOfCard(scenario, to), detail).map((lookup) => ({
+        lookup,
+        result: connect(scenario, { from, column: lookup.column, to }, detail.lookups),
+    }));
+}
+
+/** The links card `from` can get to card `to`, one for each of its lookups that fits; the required ones first. */
+export function linksTo(scenario: Scenario, from: string, to: string, tables: Tables): LinkOption[] {
+    return tries(scenario, from, to, tables)
+        .filter((t) => t.result.ok)
+        .map(({ lookup }) => ({ from, column: lookup.column, displayName: lookup.displayName, required: isLookupRequired(lookup), to }));
+}
+
 /**
- * Every way to link two cards when no lookup is named: through a free lookup of the first card, or, when it has none that
- * fits, through one of the second. A line drawn from the parent to the child means the same as one drawn from the child.
+ * What a line drawn from the first card to the second can mean: a link through a lookup of the first card or, only when it has none
+ * that fits, through one of the second. So the direction of the line counts where both ways are possible.
  */
-export function linkOptions(scenario: Scenario, first: string, second: string, tables: Readonly<Record<string, TableDetail>>): LinkOption[] {
-    const tableOf = (id: string) => scenario.nodes.find((n) => n.id === id)?.table ?? "";
-    const through = (from: string, to: string): LinkOption[] => {
-        const detail = tables[tableOf(from)];
-        if (!detail) return [];
-        return freeLookupsTo(scenario, from, tableOf(to), detail)
-            .filter((l) => connect(scenario, { from, column: l.column, to }, detail.lookups).ok)
-            .map((l) => ({ from, column: l.column, displayName: l.displayName, required: isLookupRequired(l), to }));
-    };
-    const direct = through(first, second);
-    return direct.length > 0 ? direct : through(second, first);
+export function linkOptions(scenario: Scenario, first: string, second: string, tables: Tables): LinkOption[] {
+    const direct = linksTo(scenario, first, second, tables);
+    return direct.length > 0 ? direct : linksTo(scenario, second, first, tables);
+}
+
+/** Why two cards without `linkOptions` cannot be linked. */
+export function linkRefusal(scenario: Scenario, first: string, second: string, tables: Tables): PlanError {
+    if (first === second) return "self-reference";
+    if ([first, second].some((id) => !tables[tableOfCard(scenario, id)])) return "metadata-missing";
+    for (const { result } of [...tries(scenario, first, second, tables), ...tries(scenario, second, first, tables)]) if (!result.ok) return result.error;
+    return "no-free-lookup";
 }
 
 export function disconnect(scenario: Scenario, from: string, column: string): Scenario {

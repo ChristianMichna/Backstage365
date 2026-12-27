@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
-import { hasLinks, linkOptions } from "../../core/plan";
+import { hasLinks, linksTo } from "../../core/plan";
 import { focusArea } from "../focusAreas";
 import { useMessages } from "../i18n/useMessages";
 import { Icon } from "./Icon";
@@ -18,7 +18,10 @@ export function LinkSuggestions({ plan, nodeId, labels }: { plan: PlanStore; nod
     const scenario = useStore(plan, (s) => s.scenario);
     const tables = useStore(plan, (s) => s.tables);
     const options = useMemo(
-        () => (hasLinks(scenario, nodeId) ? [] : scenario.nodes.flatMap((other) => linkOptions(scenario, nodeId, other.id, tables)).slice(0, LIMIT)),
+        () =>
+            hasLinks(scenario, nodeId)
+                ? []
+                : scenario.nodes.flatMap(({ id }) => [...linksTo(scenario, nodeId, id, tables), ...linksTo(scenario, id, nodeId, tables)]).slice(0, LIMIT),
         [scenario, tables, nodeId],
     );
     if (options.length === 0) return null;

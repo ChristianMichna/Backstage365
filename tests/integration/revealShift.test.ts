@@ -2,7 +2,7 @@
  * Panning a new card into view: the shift that keeps a card inside the canvas without moving the zoom.
  */
 import { describe, expect, it } from "vitest";
-import { REVEAL_MARGIN, revealShift, UNMEASURED_CARD } from "../../src/ui/canvas/revealShift";
+import { fitCards, fitsAt, REVEAL_MARGIN, revealShift, UNMEASURED_CARD } from "../../src/ui/canvas/revealShift";
 
 const area = { width: 1000, height: 600 };
 const home = { x: 0, y: 0, zoom: 1 };
@@ -43,5 +43,33 @@ describe("revealShift", () => {
         // Half of the assumed card would stick out; with a zero size it would only be the margin.
         expect(revealShift([{ x, y: 100 }], home, area).dx).toBe(area.width - REVEAL_MARGIN - (x + UNMEASURED_CARD.width));
         expect(revealShift([{ x: 100, y: area.height - 10 }], home, area).dy).toBe(area.height - REVEAL_MARGIN - (area.height - 10 + UNMEASURED_CARD.height));
+    });
+});
+
+describe("fitCards", () => {
+    /** The canvas under panels: the free rectangle starts at 300/100. */
+    const free = { left: 300, top: 100, width: 600, height: 400 };
+
+    it("puts the cards in the middle of the free rectangle, never bigger than they are", () => {
+        // The card's middle (300/150) lands on the middle of the rectangle (600/300).
+        expect(fitCards([{ x: 200, y: 100, width: 200, height: 100 }], free, 0.3)).toEqual({ x: 300, y: 150, zoom: 1 });
+    });
+
+    it("zooms out until all cards have their margin, and not below the smallest zoom", () => {
+        const row = [
+            { x: 0, y: 0, width: 200, height: 100 },
+            { x: 904, y: 0, width: 200, height: 100 },
+        ];
+        const { x, zoom } = fitCards(row, free, 0.3);
+        expect(zoom).toBeCloseTo(0.5);
+        expect(x).toBeCloseTo(free.left + REVEAL_MARGIN);
+        expect(fitCards([{ x: 0, y: 0, width: 9000, height: 100 }], free, 0.3).zoom).toBe(0.3);
+    });
+
+    it("says whether the cards have room at a zoom", () => {
+        const cards = [{ x: 0, y: 0, width: 1104, height: 100 }];
+        expect(fitsAt(cards, 0.5, free)).toBe(true);
+        expect(fitsAt(cards, 0.51, free)).toBe(false);
+        expect(fitsAt([{ x: 0, y: 0, width: 100, height: 705 }], 0.5, free)).toBe(false);
     });
 });

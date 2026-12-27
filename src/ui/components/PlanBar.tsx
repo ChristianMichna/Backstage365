@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from "react";
 import { useStore } from "zustand";
-import { MANY_RECORDS_WARNING_THRESHOLD, MAX_SCALE, planWarnings, totalRecords, type Scenario } from "../../core/plan";
+import { isScale, MANY_RECORDS_WARNING_THRESHOLD, MAX_SCALE, planWarnings, totalRecords, type Scenario } from "../../core/plan";
 import { Icon } from "./Icon";
 import type { DeriveStore } from "../../app/deriveStore";
 import type { LibraryStore } from "../../app/libraryStore";
@@ -122,7 +122,7 @@ export function PlanBar({
                     max={MAX_SCALE}
                     aria-label={m.planBar.scaleLabel}
                     value={String(scenario.scale ?? 1)}
-                    commitWhile={(text) => Number.isInteger(Number(text)) && Number(text) >= 1 && Number(text) <= MAX_SCALE}
+                    commitWhile={(text) => isScale(Number(text))}
                     onCommit={(text) => actions.setScale(Number(text))}
                 />
             </label>

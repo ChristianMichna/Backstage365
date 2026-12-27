@@ -21,6 +21,7 @@ import {
     emptyScenario,
     freeSlot,
     linkOptions,
+    linkRefusal,
     markExisting,
     moveBeforeChild,
     moveBesidePartner,
@@ -185,7 +186,7 @@ export interface PlanState {
     connectNew(from: string, column: string, table: string): Promise<void>;
     /** Every way to link the two cards when no lookup is named (see linkOptions in core); none while the metadata is missing. */
     linkOptions(first: string, second: string): LinkOption[];
-    /** Links two cards through the first of their `linkOptions`, as when a line is drawn from card to card. */
+    /** Links two cards through the first of their `linkOptions`; without one the problem says why. */
     connectAny(from: string, to: string): boolean;
     disconnect(from: string, column: string): void;
     /** Sets or clears (null) the value of one column of a card's records. */
@@ -535,8 +536,8 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             connectAny(from, to) {
                 const option = get().linkOptions(from, to)[0];
                 if (option) return get().connect(option.from, option.column, option.to);
-                // Nothing fits, or the table is not loaded yet: say which.
-                return applyWithTable(from, () => ({ ok: false, error: "no-free-lookup" }));
+                fail(linkRefusal(get().scenario, from, to, get().tables));
+                return false;
             },
             disconnect(from, column) {
                 change(disconnect(get().scenario, from, column));

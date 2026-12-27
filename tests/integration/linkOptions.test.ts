@@ -43,7 +43,33 @@ describe("linking two cards", () => {
         store.getState().connectAny("n2", "n1");
         expect(offered("n1", "n2").every((o) => o.startsWith("n2."))).toBe(true);
         expect(store.getState().connectAny("n2", "n2")).toBe(false);
-        expect(store.getState().problem?.code).toBe("no-free-lookup");
+        expect(store.getState().problem?.code).toBe("self-reference");
+    });
+
+    it("says why two cards cannot be linked", async () => {
+        const { store } = await plan("account", "contact", "new_anfrage", "pricelevel");
+        const refused = (from: string, to: string) => {
+            expect(store.getState().connectAny(from, to)).toBe(false);
+            return store.getState().problem?.code;
+        };
+        expect(refused("n1", "n4")).toBe("no-free-lookup");
+        store.getState().connect("n2", "parentcustomerid", "n1");
+        expect(refused("n1", "n2")).toBe("cycle");
+        store.getState().useExisting("n2", true);
+        store.getState().remove("n1");
+        store.getState().useExisting("n3", true);
+        expect(refused("n2", "n3")).toBe("existing-record");
+    });
+
+    it("does not claim that there is no lookup while a table of either card could not be read", async () => {
+        const details = createTableDetails(createFakeDataverseClient());
+        const get = details.get.bind(details);
+        details.get = (table) => (table === "new_anfrage" ? Promise.reject(new Error("offline")) : get(table));
+        const store = createPlanStore(details, memoryFiles(null).files, en.defaults);
+        await store.getState().addTable("contact");
+        await store.getState().addTable("new_anfrage");
+        expect(store.getState().connectAny("n1", "n2")).toBe(false);
+        expect(store.getState().problem?.code).toBe("metadata-missing");
     });
 
     it("lets a card for an existing record only be pointed to", async () => {
@@ -78,5 +104,16 @@ describe("where a card lands that was added without a place", () => {
         }
         const places = store.getState().scenario.nodes.map((n) => `${String(n.position.x)}/${String(n.position.y)}`);
         expect(new Set(places).size).toBe(places.length);
+    });
+
+    it("leaves a gap alone that the card would outgrow once its required lookups show", async () => {
+        const { store } = await plan("account", "contact", "lead", "task");
+        store.getState().setCardSizes(Object.fromEntries(["n1", "n2", "n3", "n4"].map((id) => [id, { width: 300, height: 60 }])));
+        store.getState().remove("n2");
+        await store.getState().addTable("salesorder");
+        const order = store.getState().scenario.nodes.at(-1);
+        const task = store.getState().scenario.nodes.find((n) => n.id === "n4");
+        const besides = Math.abs((order?.position.x ?? 0) - (task?.position.x ?? 0)) >= 300;
+        expect(besides || (order?.position.y ?? 0) >= (task?.position.y ?? 0) + 60).toBe(true);
     });
 });
