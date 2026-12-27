@@ -1,6 +1,6 @@
 /** Lets the user choose what a new condition asks for, and begins with something usual where there is such a thing. */
 import { useRef, useState } from "react";
-import type { SingleDemand } from "../../core/ribbon/conditionEditing";
+import type { DemandKind, SingleDemand } from "../../core/ribbon/conditionEditing";
 import type { BarLocation } from "../../core/ribbon/location";
 import { focusAround, focusOutside } from "../focusAround";
 import { useMessages } from "../i18n";
@@ -19,10 +19,9 @@ export interface Sources {
     scripts: Scripts;
 }
 
-type Kind = SingleDemand["kind"];
 /** What a new condition can ask for at each place. */
-export const KINDS: Record<BarLocation, Kind[]> = {
-    form: ["value", "formState", "privilege", "javascript"],
+export const KINDS: Record<BarLocation, DemandKind[]> = {
+    form: ["value", "formState", "recordPrivilege", "privilege", "javascript"],
     view: ["selection", "privilege", "javascript"],
     subgrid: ["selection", "privilege", "javascript"],
     // A privilege is one for a table, and there is none here.
@@ -31,18 +30,21 @@ export const KINDS: Record<BarLocation, Kind[]> = {
 
 /** These have nothing usual to begin with, so the user chooses first. */
 export type Asking = "value" | "formState" | "javascript";
+const isAsking = (kind: DemandKind): kind is Asking => kind === "value" || kind === "formState" || kind === "javascript";
 
-function firstDemand(kind: Exclude<Kind, Asking>, table: string): SingleDemand {
+function firstDemand(kind: Exclude<DemandKind, Asking>, table: string): SingleDemand {
     switch (kind) {
         case "selection":
             return { kind, minimum: 1, maximum: 1, inverted: false };
         case "privilege":
             return { kind, privilege: "Write", table, inverted: false };
+        case "recordPrivilege":
+            return { kind: "privilege", privilege: "Write", table: null, ofRecord: true, inverted: false };
     }
 }
 
 interface Props {
-    kinds: Kind[];
+    kinds: DemandKind[];
     sources: Sources;
     /** Tells what the fields are about while the user fills them in. */
     onAsk?: (asking: Asking) => void;
@@ -74,7 +76,7 @@ export function NewDemand({ kinds, sources: { table, location, columns, scripts 
             className="condition offer"
             onClick={(event) => {
                 focusAround(event);
-                if (kind === "selection" || kind === "privilege") return onNew(firstDemand(kind, table));
+                if (!isAsking(kind)) return onNew(firstDemand(kind, table));
                 setAsking(kind);
                 onAsk?.(kind);
             }}

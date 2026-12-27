@@ -24,7 +24,7 @@ const asked = (button: string) =>
         .map((each) => each.textContent.replace(/Spaltenwert.*/, ""));
 /** What the function gets, in its order. */
 const passed = () =>
-    within(details().getByRole("region", { name: "Übergibt" }))
+    within(details().getByRole("region", { name: "Parameter" }))
         .queryAllByRole("listitem")
         .map((each) => each.textContent);
 const openButton = (user: User, name: RegExp) => user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name }));
@@ -210,15 +210,15 @@ describe("a new condition", () => {
         const { user } = await openWindow(/^Formular/);
         await openButton(user, /^Zwei/);
         await addCondition(user, "Zwei", /^Eigenes JavaScript/);
-        await pickRow(user, "Datei", /^cmdkit_\/lab\.js/);
+        await pickRow(user, "Bibliothek", /^cmdkit_\/lab\.js/);
         expect(details().getByText(/^Die Bedingung trifft nur zu, wenn die Funktion wahr liefert/)).toBeVisible();
         // The button asks this one already. It can ask it again, because it may get something else.
         await pickRow(user, "Funktion", /^cmdkit\.canRun/);
         expect(conditions("Zwei").getAllByRole("button", { name: /^canRun/ })).toHaveLength(2);
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         expect(details().getByRole("heading", { name: "canRun" })).toBeVisible();
-        expect(passed()).toEqual(["Das Formular"]);
-        await click(user, "Wert 1 entfernen: Das Formular");
+        expect(passed()).toEqual(["formContext"]);
+        await click(user, "Parameter 1 entfernen: formContext");
         await pickRow(user, "Funktion", /^cmdkit\.hello/);
         expect(passed()).toEqual([]);
         expect(
@@ -229,18 +229,18 @@ describe("a new condition", () => {
         await user.click(undo());
         expect(choice("Funktion", "cmdkit.canRun")).toHaveAttribute("aria-pressed", "true");
         await pickRow(user, "Funktion", /^cmdkit\.hello/);
-        await click(user, "Andere Datei");
+        await click(user, "Andere Bibliothek");
         await user.click(undo());
         expect(choice("Funktion", "cmdkit.canRun")).toHaveAttribute("aria-pressed", "true");
         // What the function gets has nothing to do with the file.
-        await click(user, "Andere Datei");
-        await click(user, "Wert hinzufügen");
-        await pickRow(user, "Welcher Wert?", /^Das Formular/);
-        expect(details().getByRole("region", { name: "Datei" })).toBeVisible();
+        await click(user, "Andere Bibliothek");
+        await click(user, "Parameter hinzufügen");
+        await pickRow(user, "Welcher Parameter?", /^formContext/);
+        expect(details().getByRole("region", { name: "Bibliothek" })).toBeVisible();
 
         // One the tool does not find is there once the name is complete.
         await addCondition(user, "Zwei", /^Eigenes JavaScript/);
-        await pickRow(user, "Datei", /^cmdkit_\/lab\.js/);
+        await pickRow(user, "Bibliothek", /^cmdkit_\/lab\.js/);
         await user.type(details().getByRole("textbox", { name: "Name der Funktion" }), " {Enter}");
         expect(details().getByRole("textbox", { name: "Name der Funktion" })).toHaveFocus();
         await type(user, "Name der Funktion", "cmdkit.secret");
@@ -253,12 +253,21 @@ describe("a new condition", () => {
     it("can ask for a privilege of the user, for each one once", async () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: /^Zwei/ }));
-        await addCondition(user, "Zwei", /^Recht/);
+        await addCondition(user, "Zwei", /^Recht auf die Tabelle/);
         await user.click(choice("Benutzer darf", "löschen"));
-        await addCondition(user, "Zwei", /^Recht/);
+        await addCondition(user, "Zwei", /^Recht auf die Tabelle/);
         expect(conditions("Zwei").getByRole("button", { name: /^Benutzer darf löschen.*Recht auf cmdkit_lab/ })).toBeVisible();
-        await addCondition(user, "Zwei", /^Recht/);
+        await addCondition(user, "Zwei", /^Recht auf die Tabelle/);
         expect(conditions("Zwei").getAllByRole("button", { name: /^Benutzer darf ändern.*Recht auf cmdkit_lab/ })).toHaveLength(1);
+    });
+
+    it("can ask for a privilege on the record of the form", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await addCondition(user, "Eins & <Zwei>", /^Recht auf den Datensatz/);
+        await user.click(choice("Benutzer darf", "den Datensatz löschen"));
+        const both = conditions("Eins & <Zwei>");
+        expect(both.getByRole("button", { name: /^Benutzer darf den Datensatz löschen.*Recht auf den Datensatz/ })).toBeVisible();
+        expect(both.getByRole("button", { name: /^Benutzer darf ändern.*Recht auf cmdkit_lab/ })).toBeVisible();
     });
 });
 
@@ -318,7 +327,7 @@ describe("a condition other buttons have too", () => {
         await click(user, "„Oder“ und „Nicht“ einblenden");
         await click(user, "Oder eine andere Bedingung");
         await click(user, /^Eigenes JavaScript/);
-        await pickRow(user, "Datei", /lab\.js/);
+        await pickRow(user, "Bibliothek", /lab\.js/);
         await pickRow(user, "Funktion", /^cmdkit\.canRun/);
         expect(choice("Änderung gilt für", "Alle 2 Buttons")).toHaveAttribute("aria-pressed", "true");
         await click(user, "darf nicht zutreffen");
@@ -358,14 +367,14 @@ describe("for experts", () => {
 
         await click(user, "Oder eine andere Bedingung");
         await click(user, /^Eigenes JavaScript/);
-        await pickRow(user, "Datei", /lab\.js/);
+        await pickRow(user, "Bibliothek", /lab\.js/);
         await pickRow(user, "Funktion", /^cmdkit\.canRun/);
         expect(details().getByRole("heading", { name: "Datensatz ist neu oder canRun" })).toBeVisible();
         expect(alternatives()).toEqual(["Datensatz ist neu", "canRun"]);
         // A script may say yes.
         expect(reasons("F1")).toBeVisible();
         // The new one is open, and the other one a click away.
-        expect(details().getByRole("region", { name: "Übergibt" })).toBeVisible();
+        expect(details().getByRole("region", { name: "Parameter" })).toBeVisible();
         await click(user, "Datensatz ist neu");
         await user.click(choice("Formularstatus", "Datensatz ist inaktiv"));
         expect(alternatives()).toEqual(["Datensatz ist inaktiv", "canRun"]);
@@ -378,8 +387,8 @@ describe("for experts", () => {
 
         // A privilege and a script do not fit into one rule.
         await click(user, "Oder eine andere Bedingung");
-        expect(details().queryByRole("button", { name: /^Recht/ })).toBeNull();
-        expect(details().getByText(/Ein Recht lässt sich im Ribbon nicht mit JavaScript/)).toBeVisible();
+        expect(details().queryByRole("button", { name: /^Recht auf die Tabelle/ })).toBeNull();
+        expect(details().getByText(/Ein Recht auf die Tabelle lässt sich im Ribbon nicht mit JavaScript/)).toBeVisible();
         await click(user, "Oder eine andere Bedingung");
 
         // The one the user looks at stays open when another one goes.
@@ -389,7 +398,7 @@ describe("for experts", () => {
         await click(user, "canRun");
         await click(user, "„Datensatz ist inaktiv“ entfernen");
         expect(alternatives()).toEqual(["canRun", "Datensatz ist gespeichert"]);
-        expect(details().getByRole("region", { name: "Übergibt" })).toBeVisible();
+        expect(details().getByRole("region", { name: "Parameter" })).toBeVisible();
         await click(user, "„Datensatz ist gespeichert“ entfernen");
         expect(details().getByRole("heading", { name: "canRun" })).toBeVisible();
         expect(details().queryByRole("region", { name: "Eine davon genügt" })).toBeNull();
@@ -400,10 +409,10 @@ describe("for experts", () => {
 
     it("a second privilege starts like the first and can become another one", async () => {
         const { user } = await openWindow(/^Formular/);
-        await addCondition(user, "Eins & <Zwei>", /^Recht/);
+        await addCondition(user, "Eins & <Zwei>", /^Recht auf die Tabelle/);
         await click(user, "„Oder“ und „Nicht“ einblenden");
         await click(user, "Oder eine andere Bedingung");
-        await click(user, /^Recht/);
+        await click(user, /^Recht auf die Tabelle/);
         // Others may be about another table.
         const mayWrite = "Benutzer darf ändern (Recht auf cmdkit_lab)";
         expect(alternatives()).toEqual([mayWrite, mayWrite]);

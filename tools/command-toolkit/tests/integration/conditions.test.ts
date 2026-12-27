@@ -28,6 +28,7 @@ const CAN_RUN = {
     inverted: false,
 } satisfies Demand;
 const MAY_WRITE = { kind: "privilege", privilege: "Write", table: LAB.name, inverted: false } satisfies Demand;
+const MAY_WRITE_RECORD = { kind: "privilege", privilege: "Write", table: null, ofRecord: true, inverted: false } satisfies Demand;
 
 const not = <T extends SingleDemand>(demand: T): T => ({ ...demand, inverted: true });
 const either = (...of: SingleDemand[]): Demand => ({ kind: "anyOf", of });
@@ -50,6 +51,7 @@ describe("a new condition", () => {
         // The opposite of the same.
         ["form", R2, [not(EDITABLE), not(MAY_WRITE), not(BIG), { ...not(BIG), orUnknown: true }, not(CAN_RUN)]],
         ["form", R3, [either(NEW, BIG), either(NEW, not(MAY_WRITE)), either(not(CAN_RUN), BIG, SAVED)]],
+        ["form", R3, [MAY_WRITE_RECORD, not({ ...MAY_WRITE_RECORD, privilege: "Delete" }), either(MAY_WRITE_RECORD, BIG)]],
         ["view", V2, [either(ONE, CAN_RUN), not(ONE)]],
         ["view", V1, [ONE, { ...ONE, minimum: 2, maximum: null }, { ...MAY_WRITE, privilege: "AppendTo", table: "account" }]],
     ] as const)("on the %s arrives in the app the way the preview has shown it", async (location, button, demands) => {
@@ -366,11 +368,11 @@ describe("changing a condition", () => {
 
     it("is not offered for what the tool would have to simplify, nor for a rule of Microsoft", async () => {
         const two = '<FormStateRule State="Create" /><FormStateRule State="Existing" />';
-        // It asks about the record, while the tool only writes the one about the table.
-        const record = '<RecordPrivilegeRule PrivilegeType="Write" AppliesTo="PrimaryEntity" />';
+        // The app takes it for one about the record, while the tool only writes one about the table.
+        const table = '<EntityPrivilegeRule PrivilegeType="Write" />';
         const alone = await openLab();
         const enable = { type: "enable", id: "cmdkit.lab.R1.Enable" } as const;
-        for (const rule of [record, `<OrRule><Or>${record}</Or><Or><FormStateRule State="Create" /></Or></OrRule>`]) {
+        for (const rule of [table, `<OrRule><Or>${table}</Or><Or><FormStateRule State="Create" /></Or></OrRule>`]) {
             const ribbon = edited(alone.own(), enable.id, "<CustomRule.*</CustomRule>", rule);
             expect(demandIn(ribbon, enable)).toBeNull();
             expect(changeCondition(ribbon, R1, NEW, { name: enable }, "cmdkit", new Set())).toBeNull();

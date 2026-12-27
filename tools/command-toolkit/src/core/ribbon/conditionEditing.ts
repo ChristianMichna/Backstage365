@@ -41,6 +41,11 @@ export const FORM_STATE_DEMANDS = {
     inactive: inState("Disabled"),
 };
 
+/** What a demand is about. A privilege on the record takes another rule than the one on its table. */
+export type DemandKind = SingleDemand["kind"] | "recordPrivilege";
+const kindOf = (demand: SingleDemand): DemandKind => (demand.kind === "privilege" && demand.ofRecord ? "recordPrivilege" : demand.kind);
+export const kindsIn = (demand: Demand) => alternativesIn(demand).map(kindOf);
+
 /** "New" and "saved" are the opposite of each other. */
 export const isAboutNew = (demand: SingleDemand) => demand.kind === "formState" && demand.state === FORM_STATE_DEMANDS.new.state;
 
@@ -48,17 +53,18 @@ export const isAboutNew = (demand: SingleDemand) => demand.kind === "formState" 
  * Where each demand can stand, its usual place first. The schema decides that; the app looks at both types of rules whenever it draws the
  * bar, so the rest only keeps the ribbon tidy.
  */
-const KINDS: Record<SingleDemand["kind"], { types: Array<Condition["type"]>; name: string }> = {
+const KINDS: Record<DemandKind, { types: Array<Condition["type"]>; name: string }> = {
     formState: { types: ["display", "enable"], name: "FormState" },
     selection: { types: ["enable"], name: "Selection" },
     value: { types: ["enable", "display"], name: "Value" },
     privilege: { types: ["display"], name: "Privilege" },
+    recordPrivilege: { types: ["enable"], name: "Privilege" },
     javascript: { types: ["enable"], name: "Script" },
 };
-const nameOf = (demand: Demand) => (demand.kind === "anyOf" ? "AnyOf" : KINDS[demand.kind].name);
+const nameOf = (demand: Demand) => (demand.kind === "anyOf" ? "AnyOf" : KINDS[kindOf(demand)].name);
 
 /** The type of rule that can ask for all of it, if possible the one it has now. Null when there is none. */
-export function typeFor(kinds: Array<SingleDemand["kind"]>, now?: Condition["type"]): Condition["type"] | null {
+export function typeFor(kinds: DemandKind[], now?: Condition["type"]): Condition["type"] | null {
     const possible = (kinds[0] ? KINDS[kinds[0]].types : []).filter((type) => kinds.every((kind) => KINDS[kind].types.includes(type)));
     return possible.find((type) => type === now) ?? possible[0] ?? null;
 }
@@ -77,6 +83,7 @@ function ruleOf(demand: SingleDemand): { element: string; says: Record<string, s
         case "javascript":
             return { element: "CustomRule", says: { Library: libraryReference(demand.library), FunctionName: demand.functionName }, needs: {} };
         case "privilege":
+            if (demand.ofRecord) return { element: "RecordPrivilegeRule", says: { PrivilegeType: demand.privilege }, needs: { AppliesTo: "PrimaryEntity" } };
             return {
                 element: "EntityPrivilegeRule",
                 says: { PrivilegeType: demand.privilege, EntityName: demand.table },
@@ -131,7 +138,7 @@ function demandOfCheck(check: Check, rule: XmlElement): SingleDemand | null {
             return check;
         case "privilege":
             // How far it has to go stays as it is written.
-            return { kind: check.kind, privilege: check.privilege, table: check.table, inverted: check.inverted };
+            return { kind: check.kind, privilege: check.privilege, table: check.table, inverted: check.inverted, ...(check.ofRecord && { ofRecord: true }) };
         case "javascript":
             return { ...check, parameters: parametersOf(rule) };
         default:
@@ -139,7 +146,7 @@ function demandOfCheck(check: Check, rule: XmlElement): SingleDemand | null {
     }
 }
 
-/** Null for a rule the tool would write as another one, such as a privilege for the record instead of the table. */
+/** Null for a rule the tool would write as another one, such as a privilege on the table without a depth, which counts as one on the record. */
 function singleDemandIn(rule: XmlElement): SingleDemand | null {
     const [check] = checksOfXml(element("Or", {}, [rule]));
     const demand = check && demandOfCheck(check, rule);
@@ -239,8 +246,6 @@ export function addCondition(ribbon: OwnRibbon, button: ButtonName, name: Condit
     const added = withRule(ribbon, { type: name.type, about: demand ? nameOf(demand) : "Rule", rules, isModern: isForModern }, prefix, surroundings);
     return nameCondition(added.ribbon, button, added.name, surroundings);
 }
-
-const kindsIn = (demand: Demand) => alternativesIn(demand).map(({ kind }) => kind);
 
 /** Gives a button a new condition. Null when its command is not part of this ribbon, or when no rule can ask for all of it. */
 export function makeCondition(ribbon: OwnRibbon, button: ButtonName, demand: Demand, prefix: string, surroundings: Surroundings): Changed | null {

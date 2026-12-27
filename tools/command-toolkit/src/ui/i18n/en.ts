@@ -2,7 +2,7 @@ import type { Added } from "../../core/added";
 import type { ClosablePanel, PanelName } from "../../app/layoutStore";
 import type { Feature } from "../../app/settingsStore";
 import type { FilledIn, Fixed } from "../../core/ribbon/parameters";
-import type { SingleDemand } from "../../core/ribbon/conditionEditing";
+import type { DemandKind } from "../../core/ribbon/conditionEditing";
 import type { Problem } from "../../core/errors";
 import type { PublishStep } from "../../core/ribbon/publish";
 import type { Check, Condition } from "../../core/ribbon/conditions";
@@ -162,13 +162,14 @@ export interface Messages {
         kicker: (button: string) => string;
         title: string;
         new: string;
-        kinds: Record<SingleDemand["kind"], { title: string; hint: string }>;
+        kinds: Record<DemandKind, { title: string; hint: string }>;
         allMustHold: string;
         allMustHoldSimple: string;
         hint: string;
         own: string;
         microsofts: string;
-        usedBy: (count: number) => string;
+        /** The kinds of conditions Microsoft's buttons have. */
+        groups: Record<"formState" | "selection" | "table" | "record" | "other", string>;
     };
     conditionEditor: {
         rows: string;
@@ -651,13 +652,21 @@ export interface Messages {
         value: (column: string, value: string) => string;
         valueKind: string;
         script: string;
+        /** What a user with them may do, by their names without "prv". The ones every table has are about its records in general. */
         privileges: Named;
-        /** `depth` is one of `depths`. */
-        privilege: (name: string, depth: string | undefined) => string;
+        /** The ones about one record. */
+        recordPrivileges: Named;
+        /** @param action One of `privileges` or `recordPrivileges`.
+         * @param depth One of `depths`. */
+        privilege: (action: string, depth: string | undefined) => string;
+        /** One the tool has no words for. */
+        otherPrivilege: (name: string) => string;
         depths: Named;
         privilegeKind: (table: string | null) => string;
         recordPrivilegeKind: string;
-        tableProperty: (property: string, expected: boolean) => string;
+        /** One that no table has, e.g. to print. */
+        otherPrivilegeKind: string;
+        tableProperties: Named;
         tableName: (name: string) => string;
         tableKind: string;
         relationships: Named;
@@ -666,6 +675,10 @@ export interface Messages {
         feature: (name: string, on: boolean) => string;
         anyOf: string;
         other: string;
+        /** What rules ask that the tool cannot judge, by their type. */
+        otherRules: Named;
+        /** One the tool has no words for. */
+        otherRule: (type: string) => string;
         unexplained: string;
         formula: string;
     };
@@ -681,17 +694,17 @@ export const en: Messages = {
         findTable: "Find a table",
         pickSolution: "Pick a solution first.",
         noTables: "This solution has no tables.",
-        place: "Place",
+        place: "Location",
         placeHint: "Your buttons are there at once. The others follow a moment later.",
         pickTable: "Pick a table first.",
-        wholeApp: { name: "Whole app", hint: "not a table: the bar at the very top" },
+        wholeApp: { name: "Whole app", hint: "not a table: the global command bar at the very top" },
     },
     addTable: {
         open: "Add another table",
         title: "Add a table",
         search: "Search all tables",
         hint: "Only the table with its buttons goes into the solution, without columns, forms and views.",
-        none: "This solution already has all tables that can have own buttons.",
+        none: "This solution already has all tables that can have custom buttons.",
         add: "Add to the solution",
         adding: "Adding …",
         failed: (table) => `Not confirmed that ${table} is in the solution.`,
@@ -712,7 +725,7 @@ export const en: Messages = {
         features: {
             languages: { name: "Texts in several languages", hint: "Label and tooltip for each language", term: "LocLabels" },
             combining: { name: "“Or” and “not” in conditions", hint: "At least one of them is met, or exactly not", term: "OrRule, InvertResult" },
-            actions: { name: "Several actions per button", hint: "A click can also open addresses", term: "Actions, Url" },
+            actions: { name: "Several actions per button", hint: "A click can also open URLs", term: "Actions, Url" },
             trial: { name: "Trial run", hint: "Click the real button in the app without saving anything", term: "Debug" },
             technicalNames: { name: "Show technical names", hint: "Ids and sequence numbers next to the button", term: "Id, Sequence" },
             classicButtons: {
@@ -741,27 +754,27 @@ export const en: Messages = {
         takesTime: "This can take a minute or two. You can go on meanwhile. Publishing and trial runs work again afterwards.",
     },
     places: {
-        form: { name: "Form", hint: "Bar above a record" },
-        view: { name: "View", hint: "Bar above the list" },
-        top: { name: "Top bar", hint: "At the top right, on every page of every app" },
-        subgrid: { name: "Subgrid", hint: "Bar of a list inside a form" },
+        form: { name: "Form", hint: "Command bar of the main form" },
+        view: { name: "View", hint: "Command bar of the main grid" },
+        top: { name: "Global command bar", hint: "At the top right, on every page of every app" },
+        subgrid: { name: "Subgrid", hint: "Command bar of a subgrid" },
     },
     list: {
-        place: "Place",
-        own: "Own buttons",
-        ownCount: (count) => `${count} own`,
-        none: "No own buttons here",
+        place: "Location",
+        own: "Custom buttons",
+        ownCount: (count) => `${count} custom`,
+        none: "No custom buttons here",
         add: "New button",
         addMenu: "New menu",
         kindsToAdd: {
             modern: { name: "Modern", hint: "Published in seconds, also for one app only. A click calls one function." },
-            classic: { name: "Classic", hint: "Part of the ribbon, for every app. A click can call several functions or open an address." },
+            classic: { name: "Classic", hint: "Part of the ribbon, for every app. A click can call several functions or open a URL." },
         },
         menu: "Menu",
         isNew: "new",
         ofMicrosoft: "Microsoft",
         modern: "modern",
-        elsewhere: "Place not known",
+        elsewhere: "Location not known",
         forAllTables: "For all tables",
         changes: "More changes",
         withoutButton: (count) => `${count} not shown as a chain`,
@@ -830,7 +843,7 @@ export const en: Messages = {
         addCondition: "Add a condition",
         takeOver: "Take over from other buttons:",
         foreignCommand: "Command from elsewhere",
-        empty: "This place has no own buttons yet.",
+        empty: "There are no custom buttons here yet.",
     },
     conditionPicker: {
         kicker: (button) => `Condition for ${button}`,
@@ -840,7 +853,8 @@ export const en: Messages = {
             formState: { title: "Form state", hint: "New, saved or inactive" },
             value: { title: "Column value", hint: "For example: Status is “Active”" },
             selection: { title: "Selection", hint: "How many rows are selected" },
-            privilege: { title: "Privilege", hint: "What the user may do" },
+            recordPrivilege: { title: "Privilege on the record", hint: "What the user may do with the record on the form" },
+            privilege: { title: "Privilege on the table", hint: "What the user may do with this table" },
             javascript: { title: "Your own JavaScript", hint: "A function that returns true or false" },
         },
         allMustHold:
@@ -849,7 +863,13 @@ export const en: Messages = {
         hint: "Or take over one that other buttons in this bar have:",
         own: "From your buttons",
         microsofts: "From Microsoft",
-        usedBy: (count) => `used by ${count} ${count === 1 ? "button" : "buttons"}`,
+        groups: {
+            formState: "Form state",
+            selection: "Selection",
+            table: "Privileges on the table",
+            record: "Privileges on the record",
+            other: "Other privileges",
+        },
     },
     conditionEditor: {
         rows: "Selected rows",
@@ -887,7 +907,8 @@ export const en: Messages = {
         combineHint: "Should another condition be enough too? Or should the opposite count?",
         orElse: "Or another condition",
         orElseHint: "Then it is enough that one of them is met.",
-        orElseHintSome: "Then it is enough that one of them is met. The ribbon cannot combine a privilege with JavaScript or a selection.",
+        orElseHintSome:
+            "Then it is enough that one of them is met. The ribbon cannot combine a privilege on the table with JavaScript, a selection or a privilege on the record.",
         removeAlternative: (text) => `Remove “${text}”`,
         followsLater: "When somebody changes the value, the bar only follows after saving.",
         goesFor: "Change applies to",
@@ -899,66 +920,66 @@ export const en: Messages = {
         kicker: (button) => `On a click on ${button}`,
         title: "What a click does",
         kind: "What should happen?",
-        kinds: { javascript: "Call a function", url: "Open an address" },
+        kinds: { javascript: "Call a function", url: "Open a URL" },
         inTurn: "Happens in this order",
         inTurnHint: "The app does not wait: each action starts, even when the one before is still running or had an error.",
-        sameWindow: "All addresses open in the same window. Only the last one stays in sight.",
+        sameWindow: "All URLs open in the same window. Only the last one stays in sight.",
         earlier: (position, name) => `Move action ${position} up: ${name}`,
         remove: (position, name) => `Remove action ${position}: ${name}`,
         add: "Another action",
-        address: "Address",
+        address: "URL",
         addressHint: "Begins with https:// or, for a page of this environment, with /. It opens in a new window.",
-        noAddress: "The app cannot open this address. It has to begin with https://, http:// or / and must not contain spaces.",
+        noAddress: "The app cannot open this URL. It has to begin with https://, http:// or / and must not contain spaces.",
         other: (name) => `${name} belongs to the old Outlook client. You can only move or remove it.`,
-        moreHint: "Should the click do something else too, or open an address?",
-        modernHint: "A modern button calls one function. Only classic buttons can call several or open an address.",
+        moreHint: "Should the click do something else too, or open a URL?",
+        modernHint: "A modern button calls one function. Only classic buttons can call several or open a URL.",
         formula: "The click runs a Power Fx formula. It can only be changed in the command designer of Power Apps. A function you choose here takes its place.",
         forExperts: "You can change what this button does once you show more actions.",
     },
     functionPicker: {
-        file: "File",
-        findFile: "Find a file",
-        otherFile: "Another file",
+        file: "Library",
+        findFile: "Find a library",
+        otherFile: "Another library",
         functionName: "Function",
-        noneFound: "No function can be made out in this file. You can type the name.",
+        noneFound: "No function can be made out in this library. You can type the name.",
         typeName: "Name of the function",
     },
     parameters: {
-        title: "Passes",
-        nothing: "Nothing",
+        title: "Parameters",
+        nothing: "None",
         unread: "The tool cannot read what the function gets. It stays as it is until you add something here:",
-        add: "Add a value",
-        which: "Which value?",
-        find: "Find a value",
+        add: "Add a parameter",
+        which: "Which parameter?",
+        find: "Find a parameter",
         ownHint: "A fixed value of your own",
-        own: { StringParameter: "Text", IntParameter: "Number", DecimalParameter: "Number", BoolParameter: "Yes or no" },
+        own: { StringParameter: "Text", IntParameter: "Number", DecimalParameter: "Number", BoolParameter: "Yes/No" },
         yesNo: { true: "Yes", false: "No" },
-        earlier: (position, name) => `Move value ${position} up: ${name}`,
-        remove: (position, name) => `Remove value ${position}: ${name}`,
+        earlier: (position, name) => `Move parameter ${position} up: ${name}`,
+        remove: (position, name) => `Remove parameter ${position}: ${name}`,
         filledIn: {
             SelectedControlSelectedItemIds: "IDs of the selected rows",
-            SelectedControlSelectedItemReferences: "Selected rows with id, name and table",
+            SelectedControlSelectedItemReferences: "References to the selected rows (id, name, table)",
             SelectedControlSelectedItemCount: "Number of selected rows",
             FirstSelectedItemId: "ID of the first selected row",
-            SelectedControl: "The list",
+            SelectedControl: "gridContext",
             SelectedControlAllItemIds: "IDs of all rows shown",
-            SelectedControlAllItemReferences: "All rows shown with id, name and table",
+            SelectedControlAllItemReferences: "References to all rows shown (id, name, table)",
             SelectedControlAllItemCount: "Number of all rows shown",
             SelectedControlUnselectedItemIds: "IDs of the rows not selected",
-            SelectedControlUnselectedItemReferences: "Rows not selected with id, name and table",
+            SelectedControlUnselectedItemReferences: "References to the rows not selected (id, name, table)",
             SelectedControlUnselectedItemCount: "Number of rows not selected",
-            SelectedEntityTypeName: "Table of the list",
-            SelectedEntityTypeCode: "Number of the table of the list",
-            PrimaryControl: "The form",
+            SelectedEntityTypeName: "Logical name of the table in the list",
+            SelectedEntityTypeCode: "Type code of the table in the list",
+            PrimaryControl: "formContext",
             PrimaryControlId: "Nothing, only for old scripts",
             FirstPrimaryItemId: "ID of the record",
-            PrimaryItemIds: "ID of the record in a list",
-            PrimaryEntityTypeName: "Table of the record",
-            PrimaryEntityTypeCode: "Number of the table of the record",
-            CommandProperties: "Details about the button",
-            UserLcid: "Language of the user",
-            OrgLcid: "Language of the environment",
-            OrgName: "Technical name of the environment",
+            PrimaryItemIds: "ID of the record as an array",
+            PrimaryEntityTypeName: "Logical name of the table",
+            PrimaryEntityTypeCode: "Type code of the table",
+            CommandProperties: "Details about the clicked button",
+            UserLcid: "Language code of the user",
+            OrgLcid: "Language code of the environment",
+            OrgName: "Unique name of the environment",
         },
     },
     iconPicker: {
@@ -997,10 +1018,10 @@ export const en: Messages = {
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
         realRecord: "Real record",
         seenBy: (name) => `Seen by: ${name ?? "me"}`,
-        seenByHint: "Shows the bar with the rights of this user",
+        seenByHint: "Shows the bar with the privileges of this user",
         findUser: "Find a user",
         me: "Me",
-        rightsFailed: "The rights of the user did not load. The preview takes them as given.",
+        rightsFailed: "The privileges of the user did not load. The preview takes them as given.",
         recordHint: "Shows the bar for a real record of this table and its values",
         record: (name) => `Record: ${name}`,
         withoutRecord: "Without a real record",
@@ -1053,8 +1074,8 @@ export const en: Messages = {
         yes: "Met",
         no: "Not met",
         assumeHint: "The tool cannot know this. It depends on the user, the record or a script.",
-        may: (name) => (name === null ? "You have this right." : `${name} has this right.`),
-        mayNot: (name) => (name === null ? "You do not have this right." : `${name} does not have this right.`),
+        may: (name) => (name === null ? "You have this privilege." : `${name} has this privilege.`),
+        mayNot: (name) => (name === null ? "You do not have this privilege." : `${name} does not have this privilege.`),
         recordHint: "The app only knows a value whose column is on the form or in the view.",
         columnNowhere: {
             form: (column) => `“${column}” is on no form of this table, so the app never knows its value here.`,
@@ -1072,9 +1093,9 @@ export const en: Messages = {
         forExperts: "You can change this condition once you show “or” and “not”.",
         technicalNamesHint: "You can show technical names in the settings.",
         command: "Command",
-        library: "File",
+        library: "Library",
         functionName: "Function",
-        address: "Address",
+        address: "URL",
         notInBarHint:
             "The button is saved in Dataverse, but the app does not have it. It may be hidden, its command may be missing, or the app has not picked up the change.",
         hiddenBecause: "Not visible because",
@@ -1082,7 +1103,7 @@ export const en: Messages = {
             "As soon as a row is selected, the app hides every button without a rule about the selection. A rule “any number of rows” keeps it visible.",
         visibleNow: "Visible in this situation",
         allConditions: "Conditions",
-        texts: { LabelText: "Label", ToolTipTitle: "Tooltip", ToolTipDescription: "More text in the tooltip" },
+        texts: { LabelText: "Label", ToolTipTitle: "Tooltip title", ToolTipDescription: "Tooltip description" },
         language: "Language",
         noText: (language, instead) =>
             `The text is missing here. Whoever uses ${language} ${instead ? `reads “${instead}” in the app` : "may only see a technical name in the app"}.`,
@@ -1095,16 +1116,16 @@ export const en: Messages = {
         languageHint: "The list and the preview show the language you use the app in. A tooltip that you empty goes away in every language.",
         moreLanguages: (languages) => `This environment also has: ${languages}.`,
         inLanguage: (field, language) => `${field} (${language})`,
-        place: "Place in the bar",
-        placeAfter: (position, before) => `Place ${position}, after “${before}”`,
-        placeFirst: "Place 1, at the start",
-        firstAtTop: "Place 1, after “Help”",
+        place: "Position in the bar",
+        placeAfter: (position, before) => `Position ${position}, after “${before}”`,
+        placeFirst: "Position 1, at the start",
+        firstAtTop: "Position 1, after “Help”",
         toTheLeft: "To the left",
         toTheRight: "To the right",
         delete: "Delete button",
         menu: "Menu",
         entryOf: (menu) => `Entry in the menu “${menu}”`,
-        placeInMenu: "Place in the menu",
+        placeInMenu: "Position in the menu",
         placeOf: (position, count) => `${position} of ${count}`,
         up: "Up",
         down: "Down",
@@ -1162,13 +1183,13 @@ export const en: Messages = {
             displayRule: (id) => `There is no display rule “${id}”.`,
             label: (id) => `There is no text “${id}”.`,
             template: (id) => `There is no group template “${id}”.`,
-            place: (id) => `There is no place or button “${id}”.`,
+            place: (id) => `There is no location or button “${id}”.`,
             webResource: (id) => `There is no web resource “${id}”.`,
             file: (id) => `The app does not run “${id}”. It only takes web resources, with “$webresource:” in front of the name.`,
             function: (id) => `No script of this ribbon has the function “${id}”.`,
         },
         duplicate: (id) => `The id “${id}” is used twice.`,
-        tooEarly: (place, sequence) => `The place “${place}” is only there from sequence ${sequence} on. This action needs at least the same.`,
+        tooEarly: (place, sequence) => `The location “${place}” is only there from sequence ${sequence} on. This action needs at least the same.`,
         neededByTables: "Buttons of a table still use it, so it must stay.",
         unknownElement: (element, parent) => `<${element}> is not allowed inside <${parent}>.`,
         arrangement: (element) => `Something is missing inside <${element}>, or in the wrong order.`,
@@ -1189,7 +1210,7 @@ export const en: Messages = {
         onlyInApp: (app) => `Now only shows in ${app}`,
         deleted: "Deleted",
         changed: "Changed",
-        moved: "Another place",
+        moved: "Another position",
         version: "Your own version instead of Microsoft’s original",
         command: "Its own conditions and its own click",
         icon: "Another icon",
@@ -1282,7 +1303,7 @@ export const en: Messages = {
         ofWholeApp: {
             safetyHint:
                 "Takes 30 to 90 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Your buttons then show in every app. The solution takes along everything somebody has given to the whole app or to all tables.",
-            publish: { running: "Publishing the top bar", done: "Top bar published", hint: "For every app" },
+            publish: { running: "Publishing the global command bar", done: "Global command bar published", hint: "For every app" },
         },
         background: "Keep working",
         places: { environment: "Environment", solution: "Solution", app: "App" },
@@ -1361,7 +1382,7 @@ export const en: Messages = {
         starting: "Opening …",
         hint: "The app opens in your browser. You click the button there and see what it does. Nothing is saved.",
         withoutDraft: "You try what is published, without the changes in your draft.",
-        ownRights: (user) => `You try it with your own rights, not with those of ${user}.`,
+        ownRights: (user) => `You try it with your own privileges, not with those of ${user}.`,
         publishFirst: "The app does not have this button yet. Publish it first, then you can try it here.",
         notInItsApp: (app) => `Only the app “${app}” shows this button, and the table is not part of it.`,
         onlyDev: "You can only do this in a development environment, because it needs a helper page there.",
@@ -1416,7 +1437,7 @@ export const en: Messages = {
             busy: "Dataverse is installing or removing another solution and takes no second one meanwhile. Try again in a minute.",
             noTransactions:
                 "This version of the ToolBox cannot send all changes as one, which modern buttons need. Nothing was sent. Publish in the desktop app of the Power Platform ToolBox.",
-            noBar: "The app has no bar for this place.",
+            noBar: "The app has no bar for this location.",
         },
         retry: "Try again",
     },
@@ -1452,12 +1473,67 @@ export const en: Messages = {
             Share: "share",
             Append: "append",
             AppendTo: "append to",
+            ActivateBusinessProcessFlow: "activate business process flows",
+            AllowQuickCampaign: "create quick campaigns",
+            ApproveRejectEmailAddress: "approve email addresses",
+            AssignRole: "assign security roles",
+            BulkDelete: "delete in bulk",
+            BulkEdit: "edit several records at once",
+            CreateActivity: "create activities",
+            CreateConnection: "create connections",
+            DeleteRecordChangeHistory: "delete the audit history of a record",
+            DisableUser: "enable and disable users",
+            DocumentGeneration: "create documents from templates",
+            ExportToExcel: "export to Excel",
+            Flow: "run flows",
+            GoOffline: "go offline",
+            MailMerge: "use mail merge",
+            Merge: "merge records",
+            Print: "print",
+            PromoteToAdmin: "make users administrators",
+            PublishArticle: "publish articles",
+            PublishKnowledgeArticle: "publish knowledge articles",
+            PublishRSReport: "publish reports",
+            ReadAsyncOperation: "read system jobs",
+            ReparentTeam: "move teams to another business unit",
+            ReparentUser: "move users to another business unit",
+            RollupGoal: "recalculate goals",
+            SearchAvailability: "search for available times",
+            SyncToOutlook: "synchronize with Outlook",
+            WebMailMerge: "use mail merge on the web",
+            WorkflowExecution: "run workflows",
+            WriteCustomization: "change customizations",
+            WriteKnowledgeArticle: "edit knowledge articles",
         },
-        privilege: (name, depth) => (depth === undefined ? `User may ${name}` : `User may ${name} (${depth})`),
+        recordPrivileges: {
+            Create: "create the record",
+            Read: "read the record",
+            Write: "edit the record",
+            Delete: "delete the record",
+            Assign: "assign the record",
+            Share: "share the record",
+            Append: "append the record",
+            AppendTo: "append to the record",
+        },
+        privilege: (action, depth) => (depth === undefined ? `User may ${action}` : `User may ${action} (${depth})`),
+        otherPrivilege: (name) => `User has the privilege “${name}”`,
         depths: { Local: "in the business unit", Deep: "in the business unit and those below", Global: "in the whole organization" },
-        privilegeKind: (table) => (table ? `Privilege on ${table}` : "Privilege"),
-        recordPrivilegeKind: "Privilege on this record",
-        tableProperty: (property, expected) => `${property} is ${expected ? "on" : "off"}`,
+        privilegeKind: (table) => `Privilege on ${table ?? "the table"}`,
+        recordPrivilegeKind: "Privilege on the record",
+        otherPrivilegeKind: "Privilege",
+        tableProperties: {
+            WorksWithQueue: "Table works with queues",
+            HasStateCode: "Table has a status",
+            GridFiltersEnabled: "Table has filters in its lists",
+            IsConnectionsEnabled: "Table allows connections",
+            IsActivity: "Table is an activity",
+            HasActivities: "Table has activities",
+            HasNotes: "Table has notes",
+            DuplicateDetectionEnabled: "Table detects duplicates",
+            MailMergeEnabled: "Table allows mail merge",
+            IsBusinessProcessEnabled: "Table allows business process flows",
+            IsBPFEntity: "Table belongs to a business process flow",
+        },
         tableName: (name) => `Table is ${name}`,
         tableKind: "Table",
         relationships: { NoRelationship: "List without a relationship", OneToMany: "List of a 1:N relationship", ManyToMany: "List of an N:N relationship" },
@@ -1474,9 +1550,19 @@ export const en: Messages = {
             oldPage: "Is a page of the old web client",
         },
         appKind: "App",
-        feature: (name, on) => `Switch ${name} is ${on ? "on" : "off"}`,
+        feature: (name, on) => `Feature flag “${name}” is ${on ? "on" : "off"}`,
         anyOf: "One is enough",
         other: "Rule",
+        otherRules: {
+            Entity: "Depends on the table and the kind of page",
+            EntityProperty: "Depends on a property of the table",
+            FormEntityContext: "Depends on the table of the form",
+            OrganizationSetting: "Depends on a setting of the environment",
+            ReferencingAttributeRequired: "Depends on whether the lookup is required",
+            RelationshipType: "Depends on the type of the relationship",
+            Sku: "Depends on the edition of Dynamics 365",
+        },
+        otherRule: (type) => `Rule of the type “${type}”`,
         unexplained: "Not known here",
         formula: "Its Power Fx formula says yes",
     },

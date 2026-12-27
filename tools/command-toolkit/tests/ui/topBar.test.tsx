@@ -18,7 +18,7 @@ async function openTop(change?: (world: FakeWorld) => void) {
     await click(/^Ganze App/);
     // Its other bars belong to tables.
     expect(within(screen.getByRole("region", { name: "Ort" })).getAllByRole("button")).toHaveLength(1);
-    await click(/^Obere Leiste/);
+    await click(/^Globale Befehlsleiste/);
     await screen.findByRole("group", { name: "Leiste" });
     return { ...window, click };
 }
@@ -70,7 +70,7 @@ describe("the bar at the very top", () => {
         await user.click(await details().findByRole("button", { name: "cmdkit_/lab.js" }));
         await user.click(await details().findByRole("button", { name: "cmdkit.hello" }));
         // There is no form and no list to hand over.
-        expect(within(details().getByRole("region", { name: "Übergibt" })).queryByRole("listitem")).toBeNull();
+        expect(within(details().getByRole("region", { name: "Parameter" })).queryByRole("listitem")).toBeNull();
         await user.click(details().getByRole("button", { name: "Fertig" }));
 
         await click(/^Veröffentlichen/);

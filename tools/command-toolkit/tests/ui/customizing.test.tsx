@@ -58,7 +58,7 @@ it("offers to take away what the command asks for, but not what Dataverse adds t
     await user.click(press("Bearbeiten"));
     const card = () => within(screen.getByRole("article", { name: "Deactivate" }));
     const removal = () => details().queryByRole("button", { name: "Bedingung entfernen" });
-    await user.click(card().getByRole("button", { name: /HasStateCode/ }));
+    await user.click(card().getByRole("button", { name: /^Tabelle hat einen Status/ }));
     expect(removal()).toBeVisible();
     await user.click(card().getByRole("button", { name: /Läuft im Browser/ }));
     expect(removal()).toBeNull();

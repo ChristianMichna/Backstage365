@@ -10,7 +10,7 @@ import { LAB } from "../support/publishing";
 
 const HISTORY = "history|https://contoso.example|cmdkit_lab";
 /** The tooltip of a lab button says the same as its label, so it goes along. */
-const TEXTS = "Beschriftung, Tooltip, Weiterer Text im Tooltip";
+const TEXTS = "Beschriftung, Tooltip-Titel, Tooltip-Beschreibung";
 const APP_BEHIND = /^Die App hat den jetzigen Stand noch nicht bestätigt/;
 
 type Window = Awaited<ReturnType<typeof openWindow>>;

@@ -40,7 +40,7 @@ describe("before the publish", () => {
         await click(window, "Veröffentlichen 1");
         expect(await heading("1 Änderung")).toBeVisible();
         expect(screen.getByRole("button", { name: /^Uno & <Zwei>/ })).toHaveTextContent(
-            "Beschriftung, Tooltip, Weiterer Text im Tooltip: „Eins & <Zwei>“ ist jetzt „Uno & <Zwei>“",
+            "Beschriftung, Tooltip-Titel, Tooltip-Beschreibung: „Eins & <Zwei>“ ist jetzt „Uno & <Zwei>“",
         );
         const lines = rowsOf(LABEL_PART);
         expect(lines).toHaveLength(5);
@@ -163,7 +163,7 @@ describe("after the publish", () => {
         expect(await heading("Wird in Contoso veröffentlicht")).toBeVisible();
         await click(window, "Weiterarbeiten");
         expect(await screen.findByRole("button", { name: "Wird veröffentlicht …" })).toBeVisible();
-        await type(window.user, "Tooltip", "Neu{Enter}");
+        await type(window.user, "Tooltip-Titel", "Neu{Enter}");
         // The publish needs its helper solution.
         await click(window, "Einstellungen");
         expect(await screen.findByRole("button", { name: "Hilfs-Solution entfernen" })).toBeDisabled();

@@ -45,12 +45,12 @@ and takes proposals of an AI.
 - new buttons (`src/core/ribbon/commandEditing.ts`): label, the script function a click calls and what it gets (`parameters.ts`: values the app fills in and fixed ones, in any order), and conditions taken over from other
   buttons of the same bar. A command other buttons run too is copied first, so they keep theirs. The functions to pick from are read from the script itself
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
-  also be typed. Experts can let a click do several things and open addresses. The app starts them in their order and waits for none, and all addresses open in
+  also be typed. Experts can let a click do several things and open URLs. The app starts them in their order and waits for none, and all URLs open in
   the same new window.
 - texts in several languages (`src/core/languages.ts`): where the environment has more than one, experts choose the language they write in. A text without
   a language shows in all of them until somebody changes it in one. The window tells where a text is missing and what the app
   shows then: the text of another installed language,
-- conditions (`src/core/ribbon/conditionEditing.ts`): a new one asks for the state of the form, the value of a column, the number of selected rows, a privilege or a function of the user, and the tool picks
+- conditions (`src/core/ribbon/conditionEditing.ts`): a new one asks for the state of the form, the value of a column, the number of selected rows, a privilege on the table or on the record of the form, or a function of the user, and the tool picks
   the rule for it. Changing one that other buttons have too is only for this button, unless the user says otherwise. Rules of Microsoft never change.
   Experts can ask for the opposite, and for one of several conditions (`OrRule`). The tool picks the type of rule that the schema allows for all of them,
 - settings (`src/app/settingsStore.ts`): what only experts need stays out of the window until the user switches it on, one by one or all of it. The choice is
@@ -128,7 +128,7 @@ send modern ones. What exists can always be changed, whatever the settings say. 
 Modern commands stand among the other buttons, marked as such (`src/core/ribbon/modernCommands.ts`). Dataverse keeps each as a row of its own, and the tool
 reads those rows as if the ribbon had them, so everything that works for a button of the ribbon works for an own modern one too. What is different:
 
-- A modern button calls one function. Several functions, or an address, are for buttons of the ribbon only.
+- A modern button calls one function. Several functions, or a URL, are for buttons of the ribbon only.
 - The tool shows that a click or the visibility goes by a Power Fx formula, but writes none. "Open the command designer" leads from the click and the
   conditions of a modern button to Microsoft's designer, for the same bar and one app (`designerUrl` in `src/core/openApp.ts`). Microsoft documents no address
   for it, so a change there can break the link, and it is the one of the public cloud. A button made there is in the "Common Data Services Default Solution".

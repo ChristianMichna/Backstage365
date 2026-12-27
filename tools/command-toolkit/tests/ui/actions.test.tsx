@@ -29,16 +29,16 @@ describe("several actions of a button", () => {
 
         await click(user, "Weitere Aktion");
         expect(actions()).toEqual(["hello"]);
-        await click(user, /^Adresse öffnen/);
-        await user.type(details().getByRole("textbox", { name: "Adresse" }), "example.com");
+        await click(user, /^URL öffnen/);
+        await user.type(details().getByRole("textbox", { name: "URL" }), "example.com");
         await click(user, "Hinzufügen");
         expect(details().getByRole("alert")).toHaveTextContent(/muss mit https:\/\//);
-        await user.clear(details().getByRole("textbox", { name: "Adresse" }));
-        await user.type(details().getByRole("textbox", { name: "Adresse" }), "https://example.com{Enter}");
+        await user.clear(details().getByRole("textbox", { name: "URL" }));
+        await user.type(details().getByRole("textbox", { name: "URL" }), "https://example.com{Enter}");
         expect(actions()).toEqual(["hello", "https://example.com"]);
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         // The new one is open, and a wrong address does not take the place of the right one.
-        const address = details().getByRole("textbox", { name: "Adresse" });
+        const address = details().getByRole("textbox", { name: "URL" });
         await user.clear(address);
         await user.keyboard("example.com{Enter}");
         expect(details().getByRole("alert")).toHaveTextContent(/muss mit/);
@@ -67,7 +67,7 @@ describe("several actions of a button", () => {
         const { user } = await openWindow(/^Formular/, withAddresses);
         await user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^https/ }));
         await click(user, "Weitere Aktionen einblenden");
-        const address = () => details().getByRole("textbox", { name: "Adresse" });
+        const address = () => details().getByRole("textbox", { name: "URL" });
         await user.clear(address());
         await user.keyboard("a2.com");
         await click(user, "Aktion 2 nach oben: https://b.com");
@@ -93,6 +93,6 @@ describe("several actions of a button", () => {
         await click(user, "Aktion 2 entfernen: https://b.com");
         expect(details().queryByText(/Zu sehen bleibt nur die letzte/)).toBeNull();
         await click(user, "Aktion 2 entfernen: hello");
-        expect(details().getByRole("textbox", { name: "Adresse" })).toHaveValue("https://a.com");
+        expect(details().getByRole("textbox", { name: "URL" })).toHaveValue("https://a.com");
     });
 });

@@ -59,9 +59,9 @@ describe("the languages of a button", () => {
         // The label has two of the three languages, the tooltip is one for all.
         expect(await details().findByText("In dieser Umgebung gibt es auch: Französisch.")).toBeVisible();
         expect(details().getAllByText("Steht in allen Sprachen, auch nach einer Änderung.")).toHaveLength(2);
-        await type(user, "Tooltip", "Hilfe{Enter}");
+        await type(user, "Tooltip-Titel", "Hilfe{Enter}");
         await user.click(choice("Sprache", "Deutsch"));
-        expect(field("Tooltip")).toHaveValue("Hilfe");
+        expect(field("Tooltip-Titel")).toHaveValue("Hilfe");
         expect(details().getAllByText("Steht in allen Sprachen, auch nach einer Änderung.")).toHaveLength(2);
     });
 
@@ -111,7 +111,7 @@ describe("the languages of a button", () => {
         await open(user, /^Zwei/);
         expect(hint()).toBeNull();
         await type(user, "Beschriftung", "Two{Enter}");
-        expect(field("Tooltip")).toHaveValue("Zwei");
+        expect(field("Tooltip-Titel")).toHaveValue("Zwei");
     });
 
     it("keep their tooltips while the user begins one with a space", async () => {
@@ -123,13 +123,13 @@ describe("the languages of a button", () => {
             label.rdx = String(label.rdx).replace("</Titles>", '<Title description="Alt" languagecode="1031" /></Titles>');
         });
         await user.click(choice("Sprache", "Deutsch"));
-        await type(user, "Tooltip", " Hilfe{Enter}");
-        expect(field("Tooltip")).toHaveValue(" Hilfe");
+        await type(user, "Tooltip-Titel", " Hilfe{Enter}");
+        expect(field("Tooltip-Titel")).toHaveValue(" Hilfe");
         await user.click(choice("Sprache", "Englisch"));
-        expect(field("Tooltip")).toHaveValue("Zwei");
+        expect(field("Tooltip-Titel")).toHaveValue("Zwei");
         await user.click(undo());
         await user.click(choice("Sprache", "Deutsch"));
-        expect(field("Tooltip")).toHaveValue("Alt");
+        expect(field("Tooltip-Titel")).toHaveValue("Alt");
     });
 
     it("can be loaded again, and until then a change is for everybody", async () => {
@@ -141,11 +141,11 @@ describe("the languages of a button", () => {
         await user.click(screen.getByRole("button", { name: /^Experte/ }));
         await user.click(screen.getByRole("button", { name: "Fertig" }));
         const problem = within(details().getByRole("alert"));
-        await type(user, "Tooltip", "Hilfe{Enter}");
+        await type(user, "Tooltip-Titel", "Hilfe{Enter}");
         world.languages = [1033, 1031];
         await user.click(problem.getByRole("button", { name: "Nochmal versuchen" }));
         await user.click(await details().findByRole("button", { name: "Deutsch" }));
-        expect(field("Tooltip")).toHaveValue("Hilfe");
+        expect(field("Tooltip-Titel")).toHaveValue("Hilfe");
     });
 
     it("are no topic where there is only one", async () => {

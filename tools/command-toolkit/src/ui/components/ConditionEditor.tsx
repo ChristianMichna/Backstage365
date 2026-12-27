@@ -1,6 +1,15 @@
 /** What a condition asks for, the way the user can change it. */
 import { Fragment, useState } from "react";
-import { alternativesIn, demandFor, isAboutNew, typeFor, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
+import {
+    alternativesIn,
+    demandFor,
+    isAboutNew,
+    kindsIn,
+    typeFor,
+    type ConditionChange,
+    type Demand,
+    type SingleDemand,
+} from "../../core/ribbon/conditionEditing";
 import { PRIVILEGES } from "../../core/ribbon/conditions";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
@@ -73,7 +82,7 @@ function DemandField({ demand, sources, onChange }: { demand: SingleDemand; sour
                     name={m.mayDo}
                     look="wide"
                     of={PRIVILEGES.map((privilege) => ({
-                        text: checks.privileges[privilege] ?? privilege,
+                        text: (demand.ofRecord ? checks.recordPrivileges : checks.privileges)[privilege] ?? privilege,
                         isChosen: privilege === demand.privilege,
                         choose: () => onChange({ ...demand, privilege }),
                     }))}
@@ -120,7 +129,7 @@ function Alternatives({ of, chosen, onChoose, onRemove }: AlternativesProps) {
             <ol className="parameters">
                 {of.map((each, index) => {
                     const check = checkText(each, checks);
-                    const text = each.kind === "privilege" ? `${check} (${checks.privilegeKind(each.table)})` : check;
+                    const text = each.kind === "privilege" && !each.ofRecord ? `${check} (${checks.privilegeKind(each.table)})` : check;
                     return (
                         <li key={index}>
                             <button type="button" className="row" aria-pressed={index === chosen} onClick={() => onChoose(index)}>
@@ -147,7 +156,7 @@ interface OrElseProps {
 function OrElse({ alternatives, sources, isOpen, onToggle, onNew }: OrElseProps) {
     const { conditionEditor: m } = useMessages();
     const kinds = KINDS[sources.location];
-    const fitting = kinds.filter((kind) => typeFor([...alternatives.map((each) => each.kind), kind]));
+    const fitting = kinds.filter((kind) => typeFor([...alternatives.flatMap(kindsIn), kind]));
     return (
         <section className="editor" aria-label={m.orElse}>
             <button type="button" className="button" aria-expanded={isOpen} onClick={onToggle}>

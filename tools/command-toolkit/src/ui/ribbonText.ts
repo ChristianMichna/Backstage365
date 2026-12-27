@@ -2,7 +2,7 @@
 import type { RibbonProblem } from "../core/ribbon/check";
 import { isWholeApp } from "../core/ribbon/wholeApp";
 import type { Table } from "../core/solutions";
-import type { Check, Condition } from "../core/ribbon/conditions";
+import { PRIVILEGES, type Check, type Condition } from "../core/ribbon/conditions";
 import type { BarLocation } from "../core/ribbon/location";
 import type { Parameter } from "../core/ribbon/parameters";
 import type { HiddenReason } from "../core/ribbon/preview";
@@ -27,12 +27,12 @@ export const shortId = (id: string) => /([^.]+)(?:\.Button)?$/.exec(id)?.[1] ?? 
 /** The last part of a function's name says what it does; the full name stands in the details. */
 export const shortFunction = (name: string) => name.slice(name.lastIndexOf(".") + 1);
 
-/** What a function gets, e.g. "The form". For a fixed value its kind, e.g. "Text". */
+/** What a function gets, e.g. "formContext". For a fixed value its kind, e.g. "Text". */
 export function parameterName({ element, value }: Parameter, location: BarLocation | null, m: Messages["parameters"]): string {
     const own: Partial<Record<string, string>> = m.own;
     if (element !== "CrmParameter") return own[element] ?? element;
     const names: Partial<Record<string, string>> = m.filledIn;
-    // A view and a form get the same by both names.
+    // By both names, a view gets the gridContext and a form the formContext. Tried in a real app.
     if (location === "view" && value === "PrimaryControl") return m.filledIn.SelectedControl;
     if (location === "form" && value === "SelectedControl") return m.filledIn.PrimaryControl;
     return names[value] ?? value;
@@ -59,11 +59,12 @@ function plainText(check: Check, m: Messages["checks"]): ConditionText & Phrase 
         case "javascript":
             return { text: shortFunction(check.functionName), kind: m.script };
         case "privilege": {
-            const kind = check.ofRecord ? m.recordPrivilegeKind : m.privilegeKind(check.table);
-            return { text: m.privilege(m.privileges[check.privilege] ?? check.privilege, check.depth && m.depths[check.depth]), kind };
+            const kind = check.ofRecord ? m.recordPrivilegeKind : PRIVILEGES.includes(check.privilege) ? m.privilegeKind(check.table) : m.otherPrivilegeKind;
+            const action = (check.ofRecord ? m.recordPrivileges : m.privileges)[check.privilege];
+            return { text: action ? m.privilege(action, check.depth && m.depths[check.depth]) : m.otherPrivilege(check.privilege), kind };
         }
         case "tableProperty":
-            return { text: m.tableProperty(check.property, check.expected), kind: m.tableKind };
+            return { text: m.tableProperties[check.property] ?? check.property, kind: m.tableKind };
         case "tableName":
             return { text: m.tableName(check.name), kind: m.tableKind };
         case "relationship":
@@ -71,11 +72,14 @@ function plainText(check: Check, m: Messages["checks"]): ConditionText & Phrase 
         case "app":
             return { text: m.app[check.asks], kind: m.appKind };
         case "feature":
-            return { text: m.feature(check.name, check.expected), kind: m.appKind };
+            return { text: m.feature(check.name.replace(/^FCB\./, ""), check.expected), kind: m.appKind };
         case "anyOf":
             return { ...eitherOr(check.groups, m), kind: m.anyOf };
-        case "other":
-            return { text: check.name, kind: m.other };
+        case "other": {
+            // The ribbon calls it "SkuRule", the app "Sku".
+            const type = check.name.replace(/Rule$/, "");
+            return { text: m.otherRules[type] ?? m.otherRule(type), kind: m.other };
+        }
         case "formula":
             return { text: m.formula, kind: m.other };
         case "unexplained":
@@ -93,7 +97,9 @@ function join(parts: Phrase[], by: "and" | "or", m: Messages["checks"]): Phrase 
 function phraseOf(check: Check, m: Messages["checks"]): Phrase {
     if (check.kind === "formState" && check.state === "Create" && check.inverted) return { text: m.saved };
     const { text, by } = plainText(check, m);
-    return check.inverted ? { text: m.not(by ? `(${text})` : text), by: "not" } : { text, by };
+    // The text of a rule the tool cannot judge does not say what it asks, so it cannot say the opposite either.
+    const isOpposite = check.kind === "tableProperty" ? check.expected === check.inverted : check.kind !== "other" && check.inverted;
+    return isOpposite ? { text: m.not(by ? `(${text})` : text), by: "not" } : { text, by };
 }
 
 export const checkText = (check: Check, m: Messages["checks"]) => phraseOf(check, m).text;

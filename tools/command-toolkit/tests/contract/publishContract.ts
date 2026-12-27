@@ -190,6 +190,7 @@ export function describePublishContract(
                 draft = addCondition(draft, added, { type: "enable", id: "cmdkit.lab.R1.Enable" }, "cmdkit", surroundings);
                 draft = addCondition(draft, added, { type: "enable", id: rule }, "cmdkit", surroundings);
                 const append = { kind: "privilege", privilege: "Append", table, inverted: false } as const;
+                const onRecord = { kind: "privilege", privilege: "Write", table: null, ofRecord: true, inverted: false } as const;
                 const isBig = { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false, inverted: false } as const;
                 const script = { library: "cmdkit_/lab.js", functionName: "cmdkit.canRun", parameters: [...parameters], orUnknown: false };
                 const canRun = { kind: "javascript", ...script, inverted: false } as const;
@@ -201,6 +202,7 @@ export function describePublishContract(
                     not(canRun),
                     { kind: "anyOf", of: [FORM_STATE_DEMANDS.saved, not(append)] },
                     { kind: "anyOf", of: [FORM_STATE_DEMANDS.new, not({ ...isBig, orUnknown: true }), canRun] },
+                    ...(location === "form" ? [onRecord, { kind: "anyOf", of: [not(onRecord), isBig] } satisfies Demand] : []),
                 ];
                 for (const each of [demand, ...more]) draft = makeCondition(draft, added, each, "cmdkit", surroundings)!.ribbon;
             }
@@ -650,6 +652,7 @@ export function describePublishContract(
                 FORM_STATE_DEMANDS.saved,
                 { kind: "value", column: "cmdkit_kind", value: "2", orUnknown: false, inverted: false },
                 { kind: "privilege", privilege: "Append", table, inverted: false },
+                { kind: "privilege", privilege: "Write", table: null, ofRecord: true, inverted: false },
                 { kind: "javascript", ...script, parameters: [...EVERY_KIND], orUnknown: false, inverted: true },
             ];
             for (const demand of demands) draft = makeCondition(draft, button(single), demand, "cmdkit", surroundings)!.ribbon;

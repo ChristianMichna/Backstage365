@@ -26,14 +26,18 @@ describe("a new button", () => {
         const conditions = within(chain("Freigeben").getByRole("group", { name: "Erscheint, wenn" }));
         expect(conditions.getByText("Immer zu sehen")).toBeVisible();
         await user.click(conditions.getByRole("button", { name: "Bedingung hinzufügen" }));
-        await user.click(details().getByRole("button", { name: /^canRun.*benutzt von 3 Buttons/ }));
+        // Conditions that read the same show their ids.
+        const alike = details().getAllByRole("button", { name: /^canRun/ });
+        expect(alike.length).toBeGreaterThan(1);
+        expect(new Set(alike.map((each) => each.textContent)).size).toBe(alike.length);
+        await user.click(alike[0]!);
         expect(conditions.getByRole("button", { name: /^canRun/ })).toBeVisible();
 
         await user.click(chain("Freigeben").getByRole("button", { name: /Aktion wählen/ }));
         await user.click(await details().findByRole("button", { name: "cmdkit_/lab.js" }));
         await user.click(await details().findByRole("button", { name: "cmdkit.hello" }));
         expect(chain("Freigeben").getByRole("button", { name: /^hello/ })).toBeVisible();
-        expect(within(details().getByRole("region", { name: "Übergibt" })).getByRole("listitem")).toHaveTextContent("Das Formular");
+        expect(within(details().getByRole("region", { name: "Parameter" })).getByRole("listitem")).toHaveTextContent("formContext");
         expect(screen.queryByText(INCOMPLETE)).toBeNull();
         await user.click(details().getByRole("button", { name: "Fertig" }));
         expect(field("Beschriftung")).toHaveValue("Freigeben");
@@ -45,7 +49,7 @@ describe("a new button", () => {
         const { user } = await openWindow(/^Formular/);
         const click = async (name: string | RegExp) => user.click(await details().findByRole("button", { name }));
         await user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^hello/ }));
-        await click("Andere Datei");
+        await click("Andere Bibliothek");
         expect(panel()).toHaveFocus();
         await click("cmdkit_/lab.js");
         expect(panel()).toHaveFocus();
@@ -96,7 +100,9 @@ describe("the conditions a button can take over", () => {
                 .map((each) => each.textContent);
         expect(offered("Von deinen Buttons").join()).toMatch(/Genau 1 Zeile ausgewählt/);
         const microsofts = offered("Von Microsoft");
-        expect(microsofts.join()).toMatch(/Benutzer darf löschen/);
+        // Each kind has a place of its own, and privileges come in the usual order.
+        const privileges = offered("Rechte auf die Tabelle");
+        expect(privileges.map((each) => each.replace("Benutzer darf ", ""))).toEqual(["anlegen", "ändern", "löschen", "zuweisen", "freigeben", "anfügen an"]);
         // An own one says the same already.
         expect(microsofts.join()).not.toMatch(/Genau 1 Zeile ausgewählt/);
         expect(new Set(microsofts).size).toBe(microsofts.length);
@@ -122,11 +128,11 @@ describe("the function of a button", () => {
     const openFunction = async (user: Awaited<ReturnType<typeof openWindow>>["user"]) =>
         user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^hello/ }));
 
-    const passes = () => within(details().getByRole("region", { name: "Übergibt" }));
+    const passes = () => within(details().getByRole("region", { name: "Parameter" }));
     const click = (user: User, name: string) => user.click(details().getByRole("button", { name }));
     const add = async (user: User, name: RegExp) => {
-        await click(user, "Wert hinzufügen");
-        await user.click(within(details().getByRole("region", { name: "Welcher Wert?" })).getByRole("button", { name }));
+        await click(user, "Parameter hinzufügen");
+        await user.click(within(details().getByRole("region", { name: "Welcher Parameter?" })).getByRole("button", { name }));
     };
 
     it("can be changed, also what it gets", async () => {
@@ -135,8 +141,8 @@ describe("the function of a button", () => {
         expect(await details().findByRole("button", { name: "cmdkit.hello" })).toHaveAttribute("aria-pressed", "true");
         await user.click(details().getByRole("button", { name: "cmdkit.canRun" }));
         expect(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun.*lab\.js$/ })).toBeVisible();
-        await click(user, "Wert 1 entfernen: Das Formular");
-        expect(passes().getByText("Nichts")).toBeVisible();
+        await click(user, "Parameter 1 entfernen: formContext");
+        expect(passes().getByText("Keine")).toBeVisible();
 
         // A value of the user's own can be typed in right away.
         await add(user, /^Text/);
@@ -148,7 +154,7 @@ describe("the function of a button", () => {
         await user.keyboard("1,5{Enter}");
         await add(user, /^ID des Datensatzes/);
         expect(panel()).toHaveFocus();
-        await click(user, "Wert 3 nach oben: ID des Datensatzes");
+        await click(user, "Parameter 3 nach oben: ID des Datensatzes");
         const order = () => passes().getAllByRole("listitem");
         expect(order()[1]).toHaveTextContent("ID des Datensatzes");
         expect(within(order()[0]!).getByRole("textbox", { name: "Text" })).toHaveValue("freigeben");
@@ -161,7 +167,7 @@ describe("the function of a button", () => {
         await user.clear(field("Zahl"));
         await user.type(field("Zahl"), "1.000{Enter}");
         expect(field("Zahl")).toHaveValue("1.5");
-        await add(user, /^Ja oder Nein/);
+        await add(user, /^Ja\/Nein/);
         await user.click(passes().getByRole("button", { name: "Nein" }));
         expect(passes().getByRole("button", { name: "Nein" })).toHaveAttribute("aria-pressed", "true");
         await user.click(undo());
@@ -188,7 +194,7 @@ describe("the function of a button", () => {
         await openFunction(user);
         await add(user, /^Text/);
         await user.keyboard("a{Enter}");
-        await click(user, "Wert 2 entfernen: Text");
+        await click(user, "Parameter 2 entfernen: Text");
         await add(user, /^Text/);
         undo().focus();
         await user.keyboard("{Enter}{Enter}");
@@ -212,8 +218,8 @@ describe("the function of a button", () => {
             tables.webresourceset!.push({ name: "cmdkit_/bundle.js", webresourcetype: 3, content: btoa("load(function () {});"), dependencyxml: null });
         });
         await openFunction(user);
-        await user.click(details().getByRole("button", { name: "Andere Datei" }));
-        await user.type(await details().findByRole("searchbox", { name: "Datei suchen" }), "bundle");
+        await user.click(details().getByRole("button", { name: "Andere Bibliothek" }));
+        await user.type(await details().findByRole("searchbox", { name: "Bibliothek suchen" }), "bundle");
         await user.click(details().getByRole("button", { name: "cmdkit_/bundle.js" }));
         expect(await details().findByText(/lässt sich keine Funktion erkennen/)).toBeVisible();
         await user.type(details().getByRole("textbox", { name: "Name der Funktion" }), "app.approve{Enter}");

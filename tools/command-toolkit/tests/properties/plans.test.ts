@@ -34,7 +34,7 @@ const single = fc.oneof(
         orUnknown: fc.boolean(),
         inverted: fc.boolean(),
     }),
-    fc.record({ kind: fc.constant("privilege"), privilege: oneOf("Read", "Assign") }),
+    fc.record({ kind: fc.constant("privilege"), privilege: oneOf("Read", "Assign"), ofRecord: fc.boolean() }),
 );
 const demand = fc.oneof(single, fc.record({ kind: fc.constant("anyOf"), of: fc.array(single, { minLength: 2, maxLength: 3 }) }));
 const named = oneOf({ type: "enable", id: "cmdkit.lab.R3.Enable" }, { type: "display", id: "cmdkit.lab.NurAdmin" });

@@ -184,8 +184,8 @@ describe("an own modern button", () => {
         expect(details().getByText(text)).toBeVisible();
         await click(user, details(), "cmdkit.canRun");
         expect(details().getByText(text)).toBeVisible();
-        await click(user, details(), "Wert hinzufügen");
-        await click(user, details(), /^Das Formular/);
+        await click(user, details(), "Parameter hinzufügen");
+        await click(user, details(), /^formContext/);
         expect(details().queryByText(text)).toBeNull();
         await publishes(user);
         expect(rowIn(world, "M1").onclickeventjavascriptparameters).toBe('[{"type":5,"value":null}]');

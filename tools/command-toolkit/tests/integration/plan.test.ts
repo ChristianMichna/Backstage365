@@ -455,6 +455,35 @@ describe("a plan of an AI", () => {
         expect(forAll.find(R3)!.conditions).toMatchObject([{ id: "cmdkit.lab.R3.Enable" }, { ...state, checks: [{ kind: "anyOf" }], sharedWith: [F1] }]);
     });
 
+    it("tells a privilege on the record from one on the table", async () => {
+        connect();
+        const ofRecord = { kind: "privilege", privilege: "Write", table: null, ofRecord: true, inverted: false };
+        const report = await after([
+            { do: "addButton", name: "new", label: "New" },
+            { do: "addCondition", button: "new", condition: { kind: "privilege", privilege: "Write", ofRecord: true } },
+            { do: "addCondition", button: "new", condition: { kind: "privilege", privilege: "Write", table: "cmdkit_lab" } },
+        ]);
+        const [table, record] = report.find(report.newButtons.new)!.conditions!;
+        expect([table, record]).toMatchObject([
+            { type: "display", demand: { kind: "privilege", privilege: "Write", table: "cmdkit_lab" } },
+            { type: "enable", demand: ofRecord },
+        ]);
+        // What it reads is what it can write.
+        const again = await after([
+            { do: "addButton", name: "new", label: "New" },
+            { do: "addCondition", button: "new", condition: record!.demand },
+        ]);
+        expect(again.find(again.newButtons.new)!.conditions).toMatchObject([{ type: "enable", demand: ofRecord }]);
+        const { version } = await read({ table: "cmdkit_lab", bar: "view" });
+        const inView = [
+            { do: "addButton", name: "new", label: "New" },
+            { do: "addCondition", button: "new", condition: ofRecord },
+        ];
+        expect(await resultOf({ action: "check", ...TARGET, bar: "view", version, changes: inView })).toMatchObject({
+            problems: [{ problem: "Only a form has one record to ask about. Leave ofRecord out to ask about the table." }],
+        });
+    });
+
     it("keeps what it cannot check but the ribbon has already", async () => {
         const world = connect((world) => {
             const [script] = world.tables.webresourceset!.filter(({ name }) => name === "cmdkit_/lab.js");
@@ -691,6 +720,11 @@ describe("a plan that does not work", () => {
                 ],
             }),
             "One condition cannot ask for all of this. Use several, all of them must hold.",
+        ],
+        [
+            "a privilege on the record and on a table",
+            demand({ kind: "privilege", privilege: "Read", table: "cmdkit_lab", ofRecord: true }),
+            "condition is about a table or, with ofRecord, about the record. Leave one of them out.",
         ],
         [
             "selected rows on a form",

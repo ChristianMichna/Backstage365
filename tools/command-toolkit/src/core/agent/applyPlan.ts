@@ -21,6 +21,7 @@ import {
     demandIn,
     isOthersToo,
     makeCondition,
+    kindsIn,
     typeFor,
     type Demand,
     type SingleDemand,
@@ -310,12 +311,13 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
 
     function checkDemand(demand: Demand) {
         if (location === "top") alternativesIn(demand).forEach(checkAtTop);
+        if (location !== "form" && kindsIn(demand).includes("recordPrivilege"))
+            throw new PlanError("Only a form has one record to ask about. Leave ofRecord out to ask about the table.");
         if (alternativesIn(demand).every(neverHolds)) {
             const reason = location === "form" ? "A form has no selected rows" : "A view has no form";
             throw new PlanError(`${reason}, so this never holds there and the button would never show.`);
         }
-        if (!typeFor(alternativesIn(demand).map(({ kind }) => kind)))
-            throw new PlanError("One condition cannot ask for all of this. Use several, all of them must hold.");
+        if (!typeFor(kindsIn(demand))) throw new PlanError("One condition cannot ask for all of this. Use several, all of them must hold.");
     }
 
     function condition(draft: OwnRibbon, change: Extract<PlannedChange, { do: "addCondition" }>): OwnRibbon {

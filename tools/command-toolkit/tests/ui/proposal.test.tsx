@@ -46,7 +46,7 @@ it("shows a proposal for the very top the way the app draws it, and goes on ther
     const window = await openWindow(/^Formular/);
     const status = await propose(window, [{ do: "addButton", name: "new", label: "Hilfe holen" }], { bar: "top" });
     await window.user.click(await tile());
-    expect(await screen.findByText(/^Ganze App, Obere Leiste, /)).toBeVisible();
+    expect(await screen.findByText(/^Ganze App, Globale Befehlsleiste, /)).toBeVisible();
     // The app shows only the icons there.
     expect(within(await screen.findByRole("list", { name: "Danach" })).getByRole("listitem", { name: "Hilfe holen" })).toHaveTextContent(/^.?$/u);
     await window.user.click(await screen.findByRole("button", { name: "1 Änderung übernehmen" }));

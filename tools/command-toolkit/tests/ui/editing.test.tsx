@@ -10,7 +10,7 @@ describe("editing a button", () => {
         expect(undo()).toHaveAttribute("aria-disabled", "true");
         await type(user, "Beschriftung", "Genehmigen{Enter}");
         expect(field("Beschriftung")).toHaveFocus();
-        expect(field("Tooltip")).toHaveValue("Genehmigen");
+        expect(field("Tooltip-Titel")).toHaveValue("Genehmigen");
         // Languages are only for those who asked for them.
         expect(details().queryByRole("group", { name: "Sprache" })).toBeNull();
         expect(board()[0]).toBe("Genehmigen");
@@ -51,11 +51,11 @@ describe("editing a button", () => {
 
     it("takes over a text when the user goes on elsewhere, but not after Escape", async () => {
         const { user } = await openWindow(/^Formular/);
-        await type(user, "Tooltip", "Gibt frei");
+        await type(user, "Tooltip-Titel", "Gibt frei");
         await user.click(within(screen.getByRole("article", { name: "Zwei" })).getByRole("button", { name: /^Zwei/ }));
         expect(field("Beschriftung")).toHaveValue("Zwei");
         await user.click(within(screen.getByRole("article", { name: "Eins & <Zwei>" })).getByRole("button", { name: /^Eins/ }));
-        expect(field("Tooltip")).toHaveValue("Gibt frei");
+        expect(field("Tooltip-Titel")).toHaveValue("Gibt frei");
         await type(user, "Beschriftung", "Falsch{Escape}");
         expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
         expect(board()[0]).toBe("Eins & <Zwei>");
@@ -70,16 +70,16 @@ describe("editing a button", () => {
             const rdx = '<LocLabel Id="cmdkit.lab.R1.Tip"><Titles><Title description="Tipp" languagecode="1033" /></Titles></LocLabel>';
             rows.push({ ...label, diffid: "cmdkit.lab.R1.Tip", ribbondiffid: "00000000-0000-4000-8000-0000000000aa", rdx });
         });
-        await user.clear(field("Tooltip"));
-        expect(field("Tooltip")).toHaveFocus();
+        await user.clear(field("Tooltip-Titel"));
+        expect(field("Tooltip-Titel")).toHaveFocus();
         await user.keyboard("Neu");
-        expect(field("Tooltip")).toHaveValue("Neu");
+        expect(field("Tooltip-Titel")).toHaveValue("Neu");
         await user.keyboard("{Escape}");
-        expect(field("Tooltip")).toHaveValue("Tipp");
+        expect(field("Tooltip-Titel")).toHaveValue("Tipp");
         expect(undo()).toHaveAttribute("aria-disabled", "true");
-        await user.clear(field("Tooltip"));
+        await user.clear(field("Tooltip-Titel"));
         await user.keyboard("{Enter}");
-        expect(field("Tooltip")).toHaveValue("");
+        expect(field("Tooltip-Titel")).toHaveValue("");
         expect(undo()).toHaveAttribute("aria-disabled", "false");
     });
 
@@ -88,7 +88,7 @@ describe("editing a button", () => {
             const button = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.CustomAction")!;
             button.rdx = String(button.rdx).replace(/ToolTipTitle="[^"]*"/, 'ToolTipTitle=""');
         });
-        await type(user, "Tooltip", "Neu{Escape}");
+        await type(user, "Tooltip-Titel", "Neu{Escape}");
         expect(undo()).toHaveAttribute("aria-disabled", "true");
     });
 

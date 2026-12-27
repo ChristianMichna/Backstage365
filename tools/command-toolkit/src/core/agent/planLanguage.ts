@@ -91,7 +91,8 @@ const DEMANDS = {
     formState: { state: oneOf(...FORM_STATES), inverted: flag },
     selection: { minimum: count, maximum: optional(count), inverted: flag },
     value: { column: text, value: anyText, orUnknown: flag, inverted: flag },
-    privilege: { privilege: oneOf(...PRIVILEGES), table: optional(text), inverted: flag },
+    /** Without `ofRecord` it is about a table. */
+    privilege: { privilege: oneOf(...PRIVILEGES), table: optional(text), ofRecord: flag, inverted: flag },
     javascript: {
         library: text,
         functionName: text,
@@ -104,7 +105,11 @@ const singleDemand: Reader<SingleDemand> = (value, path) => {
     const demand = variants("kind", DEMANDS)(value, path);
     if (demand.kind === "selection" && demand.maximum !== null && demand.maximum < demand.minimum)
         throw new PlanError(`${path}.maximum must not be smaller than minimum.`);
-    return demand;
+    if (demand.kind !== "privilege") return demand;
+    const { ofRecord, ...privilege } = demand;
+    if (!ofRecord) return privilege;
+    if (demand.table !== null) throw new PlanError(`${path} is about a table or, with ofRecord, about the record. Leave one of them out.`);
+    return { ...privilege, ofRecord };
 };
 const demand: Reader<Demand> = (value, path) => {
     if (!isObject(value) || value.kind !== "anyOf") {
