@@ -14,6 +14,7 @@ import { App } from "../../src/ui/App";
 import { editCard, focusCard } from "../support/inspector";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 
 async function setup(client: DataverseClient = createFakeDataverseClient()) {
     const user = userEvent.setup();
@@ -27,6 +28,7 @@ async function setup(client: DataverseClient = createFakeDataverseClient()) {
             locale="de"
             files={files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     await screen.findByRole("list", { name: "Tabellen" });
@@ -106,6 +108,9 @@ describe("the column list of a card", () => {
                 .getAllByRole("checkbox")
                 .map((c) => c.closest("label")?.textContent),
         ).toEqual([expect.stringMatching(/^Besitzer/)]);
+        // Enter only puts columns on the card: a second one takes nothing off again.
+        await user.keyboard("{Enter}{Enter}");
+        expect(box(list, /^Besitzer/).checked).toBe(true);
         await user.clear(search(list));
         await user.keyboard("gibtesnicht{Enter}");
         expect(within(list).getByText("Keine Spalte passt zu „gibtesnicht“.")).toBeTruthy();
@@ -173,11 +178,14 @@ describe("the column list of a card", () => {
         const { user, add, card, openList, rowsOf } = await setup();
         await add("Kontakt");
         const list = await openList("Kontakt");
-        await user.click(box(list, /^Geburtstag/));
-        expect(await rowsOf("Kontakt")).toHaveLength(1);
-        await user.keyboard("{Control>}z{/Control}");
-        expect(await rowsOf("Kontakt")).toHaveLength(0);
-        expect(box(list, /^Geburtstag/).checked).toBe(false);
+        // A lookup and another column alike.
+        for (const name of [/^Geburtstag/, /parentcustomerid/]) {
+            await user.click(box(list, name));
+            expect(await rowsOf("Kontakt")).toHaveLength(1);
+            await user.keyboard("{Control>}z{/Control}");
+            expect(await rowsOf("Kontakt")).toHaveLength(0);
+            expect(box(list, name).checked).toBe(false);
+        }
 
         const node = (await card("Kontakt")).closest<HTMLElement>(".react-flow__node");
         act(() => node?.focus());

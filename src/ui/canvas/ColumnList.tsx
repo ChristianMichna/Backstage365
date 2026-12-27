@@ -1,5 +1,5 @@
 import { useInternalNode, useReactFlow, useViewport } from "@xyflow/react";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
@@ -137,8 +137,11 @@ interface ColumnsProps {
     displayName: (table: string) => string;
 }
 
-/** The search box and the columns. The arrow keys move between them; Enter in the search box ticks the first match. */
-function Columns({ store, node, table, labels, displayName }: ColumnsProps) {
+/**
+ * The search box and the columns. The arrow keys move between them; Enter in the search box ticks the first match that is
+ * not on the card yet. Kept as it is while the view moves, because a table can have a thousand columns.
+ */
+const Columns = memo(function Columns({ store, node, table, labels, displayName }: ColumnsProps) {
     const messages = useMessages();
     const m = messages.columnList;
     const scenario = useStore(store, (s) => s.scenario);
@@ -167,7 +170,7 @@ function Columns({ store, node, table, labels, displayName }: ColumnsProps) {
         void setViewport({ x: x - (now.x - node.position.x) * zoom, y: y - (now.y - node.position.y) * zoom, zoom });
         focusBox(c.name);
     };
-    const best = query.trim() === "" ? undefined : found.find((c) => !isLocked(c));
+    const best = query.trim() === "" ? undefined : found.find((c) => !c.onCard);
 
     const boxes = () => [...(root.current?.querySelectorAll<HTMLInputElement>("input[type=checkbox]") ?? [])];
     const onKeyDown = (event: KeyboardEvent) => {
@@ -177,14 +180,14 @@ function Columns({ store, node, table, labels, displayName }: ColumnsProps) {
         if (event.key === "ArrowDown") stops[Math.min(at + 1, stops.length - 1)]?.focus();
         else if (event.key === "ArrowUp") stops[Math.max(at - 1, 0)]?.focus();
         else if (event.key === "Enter" && at === 0) {
-            if (best) toggle(best);
+            if (best) addColumn(store, node.id, best);
             // The next word typed replaces this one.
             search.current?.select();
         } else return;
         event.preventDefault();
     };
     /** Binding a lookup takes the buttons away that did it; the focus goes to the lookup's box. */
-    const focusBox = (name: string) => root.current?.querySelector<HTMLInputElement>(`input[value="${CSS.escape(name)}"]`)?.focus();
+    const focusBox = (name: string) => root.current?.querySelector<HTMLInputElement>(`input[type=checkbox][value="${CSS.escape(name)}"]`)?.focus();
 
     const row = (c: ColumnChoice) => {
         const bound = c.row?.current;
@@ -277,4 +280,4 @@ function Columns({ store, node, table, labels, displayName }: ColumnsProps) {
             </div>
         </div>
     );
-}
+});

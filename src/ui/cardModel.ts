@@ -1,6 +1,7 @@
 /**
  * What a plan card is made of, worked out from the plan and the table's metadata: the lookup rows, the columns on
- * the card and the statuses to choose from. The card on the canvas shows it, the inspector edits it.
+ * the card and the statuses to choose from, plus the two commands that put a column on a card and take it off. The card on
+ * the canvas shows it, the inspector and the column list edit it.
  */
 import type { PlanStore } from "../app/planStore";
 import type { ColumnInfo, LookupInfo, TableDetail } from "../core/metadata";

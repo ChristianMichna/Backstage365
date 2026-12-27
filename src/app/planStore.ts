@@ -72,10 +72,10 @@ interface Clipboard {
 }
 
 /**
- * What undo restores: the plan. Names, selection and the lookup rows the user opened are not history (opening an empty
- * row is no step of its own, so restoring an older view of the rows could close one the user just opened).
+ * What undo restores: the plan and the lookups that stand on the cards without a target, because putting any column on a card or
+ * taking it off is a step. Names and the selection are not history.
  */
-type Snapshot = Scenario;
+type Snapshot = Pick<PlanState, "scenario" | "shownLookups">;
 
 /** How many steps undo can go back. */
 const HISTORY_LIMIT = 100;
@@ -294,29 +294,29 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
         function edit(update: (s: PlanState) => Partial<PlanState>): void {
             set((s) => {
                 const patch = update(s);
-                const changes = patch.scenario !== undefined && JSON.stringify(patch.scenario) !== JSON.stringify(s.scenario);
+                const { scenario, shownLookups } = s;
+                const differs = (next: unknown, now: unknown) => next !== undefined && JSON.stringify(next) !== JSON.stringify(now);
+                const changes = differs(patch.scenario, scenario) || differs(patch.shownLookups, shownLookups);
                 // A picked link that this change took off the plan is not picked any more.
                 const stale = patch.scenario !== undefined && patch.link === undefined && s.link !== null && !linkExists(patch.scenario, s.link);
                 const base: Partial<PlanState> = { removed: null, ...(stale ? { link: null } : {}), ...patch };
-                return changes ? { ...base, past: [...s.past, s.scenario].slice(-HISTORY_LIMIT), future: [] } : base;
+                return changes ? { ...base, past: [...s.past, { scenario, shownLookups }].slice(-HISTORY_LIMIT), future: [] } : base;
             });
         }
 
         /** Steps from one list of snapshots to the other: the state now goes onto `to`, the newest of `from` becomes current. */
         function step(from: "past" | "future", to: "past" | "future") {
             set((s) => {
-                const target = s[from][s[from].length - 1];
-                if (!target) return s;
+                const snapshot = s[from][s[from].length - 1];
+                if (!snapshot) return s;
+                const target = snapshot.scenario;
                 const known = new Set(s.scenario.nodes.map((n) => n.id));
                 const restored = target.nodes.map((n) => n.id).filter((id) => !known.has(id));
                 const still = s.selection.filter((id) => target.nodes.some((n) => n.id === id));
-                // The rows the user opened stay as they are, for the cards that are still there: ids are reused, so rows of a card that is gone must not move to a new one.
-                const stays = new Set(target.nodes.map((n) => n.id));
                 return {
-                    scenario: target,
-                    shownLookups: Object.fromEntries(Object.entries(s.shownLookups).filter(([id]) => stays.has(id))),
+                    ...snapshot,
                     [from]: s[from].slice(0, -1),
-                    [to]: [...s[to], s.scenario],
+                    [to]: [...s[to], { scenario: s.scenario, shownLookups: s.shownLookups }],
                     // Bringing a card back selects it, so the user sees what came back.
                     ...selectionOf(restored.length > 0 ? restored : still),
                     // A picked link stays picked while the step leaves it on the plan, so a change to it can be undone and redone in place.
@@ -502,9 +502,9 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 step("future", "past");
             },
             showLookup(nodeId, column) {
-                set((s) => {
+                edit((s) => {
                     const shown = s.shownLookups[nodeId] ?? [];
-                    return shown.includes(column) ? s : { shownLookups: { ...s.shownLookups, [nodeId]: [...shown, column] } };
+                    return shown.includes(column) ? {} : { shownLookups: { ...s.shownLookups, [nodeId]: [...shown, column] } };
                 });
             },
             hideLookup(nodeId, column) {

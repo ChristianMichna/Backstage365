@@ -581,7 +581,7 @@ export const de: Messages = {
                 "Ein Datensatz, auf den dieser zeigt, existiert nicht. Prüfe die Karte für den vorhandenen Datensatz und ob während des Laufs ein übergeordneter Datensatz gelöscht wurde.",
             required: "Eine Spalte, die einen Wert braucht, ist leer. Fülle sie auf der Karte und starte den Lauf neu.",
             plugin: "Eigene Logik auf dieser Tabelle (ein Plug-in oder eine Geschäftsregel) hat den Datensatz abgelehnt. Lies ihre Meldung, passe die Werte an oder überspringe eigene Plug-ins in der Bestätigung.",
-            value: "Ein Wert passt nicht in seine Spalte (Länge, Bereich, Option oder Format). Prüfe die Felder dieser Karte; vielleicht ist der Schalter für Grenzfälle in der Planleiste an.",
+            value: "Ein Wert passt nicht in seine Spalte (Länge, Bereich, Option oder Format). Prüfe die Spalten dieser Karte; vielleicht ist der Schalter für Grenzfälle in der Planleiste an.",
             status: "Der Zielstatus ist vom ersten Status aus nicht erreichbar. Wähle einen anderen Status auf der Karte oder prüfe die Statusübergänge der Tabelle.",
             throttle:
                 "Dataverse hat den Lauf gebremst, weil zu viele Anfragen kamen. Das Tool versucht es von selbst erneut; sind Datensätze trotzdem fehlgeschlagen, starte später neu.",
