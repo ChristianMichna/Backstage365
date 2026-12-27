@@ -85,6 +85,13 @@ describe("cards that are not linked", () => {
         expect(canvas().queryByText(hint)).toBeNull();
     });
 
+    it("offers every card a new one can be linked with, also when one of them fits several columns", async () => {
+        for (const name of ["Firma", "Kontakt", "E-Mail"]) await add(name);
+        const inspector = within(await editCard(user, "E-Mail"));
+        for (const card of ["Firma", "Kontakt"])
+            expect(await inspector.findByRole("button", { name: `Verknüpfen: E-Mail → ${card} (Empfänger)` })).toBeTruthy();
+    });
+
     it("stays quiet when the tables have no lookup to each other", async () => {
         await add("Price List");
         await add("Team");

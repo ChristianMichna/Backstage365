@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
-import { hasLinks, linkOptions } from "../../core/plan";
+import { hasLinks, linkOptions, type LinkOption } from "../../core/plan";
 import { focusArea } from "../focusAreas";
 import { useMessages } from "../i18n/useMessages";
 import { Icon } from "./Icon";
 
-/** Most suggestions shown; a big plan is linked on the canvas. */
+/** Most pairs of cards shown; a big plan is linked on the canvas. */
 const LIMIT = 6;
 
 /**
@@ -17,34 +17,45 @@ export function LinkSuggestions({ plan, nodeId, labels }: { plan: PlanStore; nod
     const m = useMessages().linkHints;
     const scenario = useStore(plan, (s) => s.scenario);
     const tables = useStore(plan, (s) => s.tables);
-    const options = useMemo(
-        () => (hasLinks(scenario, nodeId) ? [] : scenario.nodes.flatMap((other) => linkOptions(scenario, nodeId, other.id, tables)).slice(0, LIMIT)),
-        [scenario, tables, nodeId],
-    );
-    if (options.length === 0) return null;
+    /** The options by pair of cards: an email can point to one contact through half a dozen columns, which must not push the next card out. */
+    const pairs = useMemo(() => {
+        const byPair = new Map<string, LinkOption[]>();
+        if (hasLinks(scenario, nodeId)) return [];
+        for (const option of scenario.nodes.flatMap((other) => linkOptions(scenario, nodeId, other.id, tables))) {
+            const pair = `${option.from} ${option.to}`;
+            byPair.set(pair, [...(byPair.get(pair) ?? []), option]);
+        }
+        return [...byPair].slice(0, LIMIT);
+    }, [scenario, tables, nodeId]);
+    if (pairs.length === 0) return null;
     return (
         <section className="link-suggestions">
             <h3 className="inspector-section">{m.section}</h3>
             <p className="inspector-note">{m.notLinked}</p>
             <ul>
-                {options.map((o) => {
-                    const cards = `${labels[o.from] ?? ""} → ${labels[o.to] ?? ""}`;
+                {pairs.map(([pair, options]) => {
+                    const cards = `${labels[options[0]?.from ?? ""] ?? ""} → ${labels[options[0]?.to ?? ""] ?? ""}`;
                     return (
-                        <li key={`${o.from} ${o.column} ${o.to}`}>
-                            <button
-                                type="button"
-                                className="btn"
-                                aria-label={m.link(cards, o.displayName)}
-                                onClick={() => {
-                                    plan.getState().connect(o.from, o.column, o.to);
-                                    // The suggestions are gone with the first link; the focus stays in the inspector.
-                                    requestAnimationFrame(() => focusArea("inspector"));
-                                }}
-                            >
+                        <li key={pair}>
+                            <span className="link-cards">
                                 <Icon name="link" size={14} />
-                                <span>{cards}</span>
-                                <span className="link-column">{o.displayName}</span>
-                            </button>
+                                {cards}
+                            </span>
+                            {options.map((o) => (
+                                <button
+                                    key={o.column}
+                                    type="button"
+                                    className="btn"
+                                    aria-label={m.link(cards, o.displayName)}
+                                    onClick={() => {
+                                        plan.getState().connect(o.from, o.column, o.to);
+                                        // The suggestions are gone with the first link; the focus stays in the inspector.
+                                        requestAnimationFrame(() => focusArea("inspector"));
+                                    }}
+                                >
+                                    {o.displayName}
+                                </button>
+                            ))}
                         </li>
                     );
                 })}

@@ -283,7 +283,7 @@ export const de: Messages = {
     },
     linkHints: {
         section: "Verknüpfungen",
-        notLinked: "Diese Karte ist noch mit keiner anderen verknüpft.",
+        notLinked: "Diese Karte ist noch mit keiner anderen verknüpft. Wähle die Spalte, die sie verbindet:",
         link: (cards, lookup) => `Verknüpfen: ${cards} (${lookup})`,
         canvas: "Noch nicht verknüpft: Zieh vom Punkt am Rand einer Karte auf eine andere.",
         which: "Welcher Verweis verknüpft die beiden Karten?",
@@ -574,6 +574,7 @@ export const de: Messages = {
         abort: "Lauf abbrechen",
         interrupted: (reason) => `Der Lauf wurde unterbrochen: ${reason}`,
         failuresLabel: "Fehler",
+        recordsGone: "Datensätze dieses Laufs wurden im Reiter Aufräumen gelöscht.",
         recentLabel: "Zuletzt angelegt",
         perCardLabel: "Angelegt je Karte",
         perCard: (created, planned) => (created === planned ? String(created) : `${created} von ${planned}`),
@@ -625,6 +626,8 @@ export const de: Messages = {
         outcomes: { done: "Fertig", aborted: "Abgebrochen", error: "Unterbrochen" },
         unknownEnvironment: "Umgebung unbekannt",
         created: (n) => `${n} angelegt`,
+        deleted: { all: "wieder gelöscht", some: "teilweise gelöscht" },
+        allDeleted: "Die Datensätze dieses Laufs wurden im Reiter Aufräumen gelöscht.",
         failed: (n) => `${n} fehlgeschlagen`,
         skipped: (n) => `${n} übersprungen`,
         interrupted: (reason) => `Der Lauf wurde unterbrochen: ${reason}`,
@@ -748,7 +751,7 @@ export const de: Messages = {
         deleting: (done, total) => `${done} von ${total} gelöscht`,
         deleted: (deleted, failed) =>
             failed === 0
-                ? `${deleted} ${plural(deleted, "Datensatz", "Datensätze")} gelöscht.`
+                ? `${deleted} ${plural(deleted, "Datensatz", "Datensätze")} gelöscht. Dataverse hat es bestätigt.`
                 : `${deleted} gelöscht, ${failed} konnten nicht gelöscht werden:`,
         deleteAborted: "Angehalten.",
         deleteFailedItem: (label, reason) => `${label}: ${reason}`,

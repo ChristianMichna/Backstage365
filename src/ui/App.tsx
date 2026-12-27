@@ -84,7 +84,7 @@ export function App({
         const run = createRunStore(writer, plan, undefined, client);
         // The log follows the run store from here on, so it is created before the agent session that waits for it.
         const cleanup = createCleanupStore(writer, run);
-        const log = createRunLogStore({ preferences, client, run });
+        const log = createRunLogStore({ preferences, client, run, cleanup });
         const library = createLibraryStore({ preferences, plan, files, defaults: CATALOGS[initialLocale].defaults });
         return {
             library,

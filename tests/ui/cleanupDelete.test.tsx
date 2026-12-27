@@ -59,6 +59,20 @@ describe("cleaning up from the tool", () => {
         expect(screen.queryByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ })).toBeNull();
     });
 
+    it("says on the run and in the recent runs that the records are gone", async () => {
+        const { user } = await setupAfterRun();
+        await user.click(screen.getByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ }));
+        await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
+        await screen.findByText(/Dataverse hat es bestätigt/);
+        await user.click(screen.getByRole("tab", { name: /^Letzte Läufe/ }));
+        const runs = within(screen.getByRole("list", { name: "Letzte Läufe" }));
+        expect(runs.getByRole("button", { name: /wieder gelöscht/ })).toBeTruthy();
+        // A record that is gone has no form to open.
+        expect(runs.queryByTitle("Im Browser öffnen")).toBeNull();
+        await user.click(screen.getByRole("tab", { name: "Lauf" }));
+        expect(screen.getByText("Datensätze dieses Laufs wurden im Reiter Aufräumen gelöscht.")).toBeTruthy();
+    });
+
     it("creates the bulk-delete job after the confirmation and says where to follow it", async () => {
         const { user, writer } = await setupAfterRun();
         await user.click(screen.getByRole("button", { name: "Massenlöschauftrag anlegen" }));

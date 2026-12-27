@@ -298,7 +298,7 @@ export const en = {
     },
     linkHints: {
         section: "Links",
-        notLinked: "This card is not linked to another one yet.",
+        notLinked: "This card is not linked to another one yet. Pick the column that links them:",
         /** `cards` reads "Contact → Account". */
         link: (cards: string, lookup: string) => `Link: ${cards} (${lookup})`,
         /** On the canvas while no card is linked. */
@@ -598,6 +598,8 @@ export const en = {
         abort: "Abort run",
         interrupted: (reason: string) => `The run was interrupted: ${reason}`,
         failuresLabel: "Errors",
+        /** Shown once the user deleted them; the tab still lists what was created. */
+        recordsGone: "Records of this run were deleted in the Cleanup tab.",
         recentLabel: "Created last",
         perCardLabel: "Created per card",
         perCard: (created: number, planned: number) => (created === planned ? String(created) : `${created} of ${planned}`),
@@ -649,6 +651,9 @@ export const en = {
         outcomes: { done: "Done", aborted: "Aborted", error: "Interrupted" },
         unknownEnvironment: "Environment unknown",
         created: (n: number) => `${n} created`,
+        /** The tool deleted the records of the run afterwards. */
+        deleted: { all: "deleted again", some: "partly deleted" },
+        allDeleted: "The records of this run were deleted in the Cleanup tab.",
         failed: (n: number) => `${n} failed`,
         skipped: (n: number) => `${n} skipped`,
         interrupted: (reason: string) => `The run was interrupted: ${reason}`,
@@ -772,7 +777,9 @@ export const en = {
         environmentIs: "Environment",
         deleting: (done: number, total: number) => `${done} of ${total} deleted`,
         deleted: (deleted: number, failed: number) =>
-            failed === 0 ? `${deleted} ${plural(deleted, "record", "records")} deleted.` : `${deleted} deleted, ${failed} could not be deleted:`,
+            failed === 0
+                ? `${deleted} ${plural(deleted, "record", "records")} deleted. Dataverse confirmed it.`
+                : `${deleted} deleted, ${failed} could not be deleted:`,
         deleteAborted: "Stopped.",
         deleteFailedItem: (label: string, reason: string) => `${label}: ${reason}`,
         abortDelete: "Stop",

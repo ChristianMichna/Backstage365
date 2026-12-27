@@ -89,6 +89,7 @@ export function RunPanel({ run, labels, onOpenCleanup, onSelect, environment, cl
                         {m.interrupted(state.error)}
                     </p>
                 )}
+                {state.recordsGone && <p className="dock-note">{m.recordsGone}</p>}
                 {state.failures.length > 0 && (
                     <ul className="problems" aria-label={m.failuresLabel}>
                         {state.failures.map((event, index) => {
