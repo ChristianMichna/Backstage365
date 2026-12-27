@@ -4,7 +4,7 @@
  */
 import { isLookupRequired, type ColumnInfo, type LookupInfo, type TableDetail } from "../metadata";
 import { canFindBy, editableKind, fitsColumn, fitsSearchValue, statusChoices } from "./fields";
-import { canTakePart, partyColumnsOf } from "./parties";
+import { canTakePart, holdsOneParty, partyColumnsOf } from "./parties";
 import {
     DATA_LOCALES,
     DEFAULT_LOCALE,
@@ -118,7 +118,10 @@ export function addParty(
     const existing = scenario.parties ?? [];
     if (existing.some((p) => p.from === link.from && p.to === link.to && p.column === link.column)) return { ok: false, error: "already-associated" };
     if (reaches(dependencies(scenario), to.id, from.id)) return { ok: false, error: "cycle" };
-    return { ok: true, scenario: withParties(scenario, [...existing, { ...link, id: nextId("p", existing) }]) };
+    // A list with room for one party gets this card instead of the one it held, as a lookup does, and keeps how the records are joined.
+    const replaced = holdsOneParty(link.column) ? existing.find((p) => p.from === link.from && p.column === link.column) : undefined;
+    const next = replaced ? existing.map((p) => (p === replaced ? { ...p, to: link.to } : p)) : [...existing, { ...link, id: nextId("p", existing) }];
+    return { ok: true, scenario: withParties(scenario, next) };
 }
 
 /** Changes how the records of a party link are joined. */

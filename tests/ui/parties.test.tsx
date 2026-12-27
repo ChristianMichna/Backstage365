@@ -4,7 +4,7 @@
  */
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
@@ -66,7 +66,9 @@ describe("participants of an email in the column list", () => {
         expect(within(list).queryByRole("button", { name: "Empfänger mit Anfrage verknüpfen" })).toBeNull();
         await user.click(within(list).getByRole("button", { name: "Empfänger mit Kontakt verknüpfen" }));
         await user.click(within(list).getByRole("button", { name: "Empfänger mit Firma verknüpfen" }));
-        expect(document.activeElement).toBe(to);
+        // A linked card stays where it was in the list, pressed, so that a quick second click hits nothing else.
+        const contact = within(list).getByRole("button", { name: "Empfänger mit Kontakt verknüpfen" });
+        expect(contact.getAttribute("aria-pressed")).toBe("true");
         expect(cardRow(/^Empfänger/)).toBe("Empfänger→ Kontakt, Firma");
         expect(to.closest("li")?.textContent).toContain("→ Kontakt, Firma");
         expect((await exported())?.map((p) => [p.column, p.to, p.mode])).toEqual([
@@ -74,31 +76,73 @@ describe("participants of an email in the column list", () => {
             ["to", "n3", "all"],
         ]);
 
-        await user.click(within(await openList(user, "E-Mail")).getByRole("checkbox", { name: /^Empfänger/ }));
+        const again = await openList(user, "E-Mail");
+        await user.click(within(again).getByRole("button", { name: "Empfänger mit Kontakt verknüpfen" }));
+        expect(cardRow(/^Empfänger/)).toBe("Empfänger→ Firma");
+        await user.click(within(again).getByRole("checkbox", { name: /^Empfänger/ }));
         expect(cardRow(/^Empfänger/)).toBeUndefined();
         expect(await exported()).toBeUndefined();
     });
 
-    it("offers no second card for the sender, and a tick is an undo step", async () => {
+    it("takes one card for the sender, the next one replaces it, and each choice is an undo step", async () => {
         const { user } = await setup(["E-Mail", "Kontakt", "Firma"]);
         const list = await openList(user, "E-Mail");
-        const from = within(list).getByRole<HTMLInputElement>("checkbox", { name: /^Absender/ });
-        await user.click(from);
+        await user.click(within(list).getByRole("checkbox", { name: /^Absender/ }));
         await user.click(within(list).getByRole("button", { name: "Absender mit Kontakt verknüpfen" }));
-        expect(within(list).queryByRole("button", { name: /^Absender mit/ })).toBeNull();
+        await user.click(within(list).getByRole("button", { name: "Absender mit Firma verknüpfen" }));
+        expect(cardRow(/^Absender/)).toBe("Absender→ Firma");
         await user.keyboard("{Control>}z{/Control}");
-        expect(within(list).getByRole("button", { name: "Absender mit Firma verknüpfen" })).toBeTruthy();
-        await user.keyboard("{Control>}z{/Control}");
-        expect(from.checked).toBe(false);
+        expect(cardRow(/^Absender/)).toBe("Absender→ Kontakt");
+        await user.keyboard("{Control>}z{/Control}{Control>}z{/Control}");
+        expect(cardRow(/^Absender/)).toBeUndefined();
+    });
+
+    it("finds the lists by who can be in them", async () => {
+        const { user } = await setup(["E-Mail"]);
+        const list = await openList(user, "E-Mail");
+        await user.type(within(list).getByRole("textbox", { name: "Spalten suchen" }), "kontakt");
+        expect(within(list).getAllByRole("checkbox")).toHaveLength(4);
     });
 
     it("tells what to do when no card can take part yet, and the hint goes once there is one", async () => {
         const { user } = await setup(["E-Mail"]);
         const list = await openList(user, "E-Mail");
         await user.click(within(list).getByRole("checkbox", { name: /^Empfänger/ }));
-        expect(within(list).getByText(/Erst eine Karte für die Beteiligten hinzufügen/)).toBeTruthy();
+        expect(within(list).getByText("Erst Karte hinzufügen: Kontakt, Firma oder Benutzer")).toBeTruthy();
         await user.click(await screen.findByRole("button", { name: "Kontakt zur Fläche hinzufügen" }));
-        expect(within(await openList(user, "E-Mail")).queryByText(/Erst eine Karte für die Beteiligten/)).toBeNull();
+        expect(within(await openList(user, "E-Mail")).queryByText(/Erst Karte hinzufügen/)).toBeNull();
+    });
+});
+
+describe("a link drawn from card to card", () => {
+    // jsdom has no layout, so nothing is found at a point and React Flow takes the port that was clicked.
+    beforeEach(() => void (document.elementFromPoint = () => null));
+    afterEach(() => void Reflect.deleteProperty(document, "elementFromPoint"));
+
+    // Clicking one port and then another draws a link like dragging does.
+    const draw = async (user: UserEvent, from: string, to: string) => {
+        const canvas = within(screen.getByRole("main", { name: "Plan" }));
+        await user.click(canvas.getByRole("img", { name: from }));
+        await user.click(canvas.getByRole("img", { name: to }));
+    };
+
+    it.each([
+        ["Verweisanfang von E-Mail", "Verweisziel von Kontakt"],
+        ["Verweisanfang von Kontakt", "Verweisziel von E-Mail"],
+    ])("asks what the contact is in the email (%s to %s)", async (from, to) => {
+        const { user, exported } = await setup();
+        await draw(user, from, to);
+        const menu = await screen.findByRole("menu", { name: "Kontakt in E-Mail als …" });
+        expect(within(menu).getByText("Kontakt in E-Mail als …")).toBeTruthy();
+        await user.click(within(menu).getByRole("menuitem", { name: "Absender" }));
+        expect(await exported()).toMatchObject([{ from: "n1", to: "n2", column: "from" }]);
+    });
+
+    it("does not ask where a lookup fits", async () => {
+        const { user } = await setup();
+        await draw(user, "Verweisanfang von Anfrage", "Verweisziel von Kontakt");
+        expect(screen.queryByRole("menu")).toBeNull();
+        expect(within(screen.getByRole("main", { name: "Plan" })).getByText("→ Kontakt")).toBeTruthy();
     });
 });
 
@@ -112,6 +156,8 @@ describe("participants of an email in the inspector", () => {
         expect(await exported()).toEqual([{ id: "p1", from: "n1", to: "n2", column: "to", mode: "all" }]);
         // The same card can go in another list too.
         await bindLookup(user, await editCard(user, "E-Mail"), "Absender", "Kontakt");
+        // No further card fits, so the dropdown is gone; the focus is on how the records of the new card take part.
+        expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Welche Datensätze von Kontakt in Absender kommen" }));
         expect((await exported())?.map((p) => p.column)).toEqual(["to", "from"]);
 
         // One card out of the list leaves the column on the card, the column takes its cards with it.

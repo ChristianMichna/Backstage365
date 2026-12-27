@@ -72,7 +72,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const dropOn = (column: string) => (dragFrom?.type === "target" ? (state.canConnect(id, column, dragFrom.nodeId) ? " drop-ok" : " drop-no") : "");
 
     /** The port of a column that points to other cards: a link is made by dragging from it to a card, or the other way round. */
-    const rowPort = (column: string, name: string, empty: boolean) => (
+    const rowPort = (column: string, label: string, empty: boolean) => (
         <Handle
             type="source"
             position={Position.Left}
@@ -80,7 +80,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
             className="port port-lookup"
             title={empty ? m.dropPortTitle : undefined}
             role="img"
-            aria-label={m.portLookup(name)}
+            aria-label={label}
         />
     );
 
@@ -164,7 +164,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                         const edge = row.current;
                         return (
                             <li key={row.column} data-lookup={row.column} className={`card-lookup${edge ? "" : " open"}${dropOn(row.column)}`}>
-                                {rowPort(row.column, name, edge === null)}
+                                {rowPort(row.column, m.portLookup(name), edge === null)}
                                 <span className="field-name" title={name}>
                                     <span className="name-text">{name}</span>
                                     {row.required && <RequiredMark label={m.requiredTag} />}
@@ -189,7 +189,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                         const text = links.length > 0 ? `→ ${links.map((l) => labels[l.to] ?? "").join(", ")}` : m.lookupOpen;
                         return (
                             <li key={column} data-lookup={column} className={`card-lookup${links.length > 0 ? "" : " open"}${dropOn(column)}`}>
-                                {rowPort(column, name, links.length === 0)}
+                                {rowPort(column, m.portList(name), links.length === 0)}
                                 <span className="field-name" title={name}>
                                     <span className="name-text">{name}</span>
                                 </span>

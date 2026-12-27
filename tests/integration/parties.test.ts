@@ -22,6 +22,7 @@ import {
     parseCollection,
     partyColumnsOf,
     partyPairs,
+    partyLinkChoices,
     partyRows,
     pasteCards,
     removeNode,
@@ -354,6 +355,25 @@ describe("the lists on an activity card", () => {
         expect(row(s, "from")?.candidates).toHaveLength(2);
         s = ok(addParty(s, { from: "n1", to: "n2", column: "from", mode: "all" }, tables));
         expect(row(s, "from")?.candidates).toEqual([]);
+        // Another card takes the place of the first, as a lookup does.
+        s = ok(addParty(s, { from: "n1", to: "n3", column: "from", mode: "all" }, tables));
+        expect(row(s, "from")?.links.map((l) => l.to)).toEqual(["n3"]);
+        expect(row(s, "to")?.links.map((l) => l.to)).toEqual(["n2"]);
+    });
+
+    it("are what a link between two cards has to choose from, whichever way it was drawn", () => {
+        const s = addNode(plan(1, 1), "new_anfrage", { x: 300, y: 200 }).scenario;
+        const lists = { from: "n1", to: "n2", columns: ["bcc", "cc", "from"] };
+        const chosen = (source: string, target: string) => {
+            const link = partyLinkChoices(s, source, target, tables);
+            return link && { ...link, columns: link.columns.map((c) => c.column) };
+        };
+        // The contact is among the recipients already.
+        expect(chosen("n1", "n2")).toEqual(lists);
+        expect(chosen("n2", "n1")).toEqual(lists);
+        // A lookup is no question, and an inquiry takes part in nothing.
+        expect(chosen("n3", "n2")).toBeNull();
+        expect(chosen("n1", "n3")).toBeNull();
     });
 
     it("lose their cards when the column is taken off, the other lists do not", () => {

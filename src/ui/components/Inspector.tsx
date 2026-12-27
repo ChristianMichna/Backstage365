@@ -260,7 +260,10 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                                     label: labels[target.id] ?? target.table,
                                                                 })),
                                                             ]}
-                                                            onChange={(to) => state.connect(id, row.column, to)}
+                                                            onChange={(to) => {
+                                                                focusNext.current = `[data-lookup="${row.column}"] button`;
+                                                                state.connect(id, row.column, to);
+                                                            }}
                                                         />
                                                     ) : (
                                                         <span className="lookup-hint">
@@ -313,7 +316,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 nodeId={id}
                                                 row={row}
                                                 labels={labels}
-                                                onRemoved={(selector) => (focusNext.current = selector)}
+                                                onFocusNext={(selector) => (focusNext.current = selector)}
                                             />
                                         ))}
                                         {model.fieldRows.map(({ name, column }) => (
@@ -362,7 +365,8 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 label: m.columnOption(
                                                     c.displayName,
                                                     c.name,
-                                                    c.lookup && c.lookup.targets.map((target) => displayName(target.table)).join(", "),
+                                                    c.lookup?.targets.map((target) => displayName(target.table)).join(", ") ??
+                                                        (c.pointsToCards ? m.legendParty : null),
                                                 ),
                                             })),
                                         ]}

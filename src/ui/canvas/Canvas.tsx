@@ -15,7 +15,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import { useStore } from "zustand";
 import type { Insets } from "../../app/floatingLayout";
 import type { PlanStore } from "../../app/planStore";
-import { multipliersOf, partyColumnsOf, type PlanEdge, type PlanParty, type Position } from "../../core/plan";
+import { multipliersOf, partyColumnsOf, partyLinkChoices, type PlanEdge, type PlanParty, type Position } from "../../core/plan";
 import { cardLabels } from "../cardLabels";
 import { overlayHost } from "../overlayHost";
 import { TABLE_DRAG_TYPE } from "../components/Explorer";
@@ -123,7 +123,13 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
         return () => onTidyReady?.(null);
     }, [onTidyReady, tidyAll]);
     // The canvas menu: where it opens and what had the focus, so that closing it with the keyboard gives the focus back.
-    const [menu, setMenu] = useState<{ anchor: { kind: "point"; x: number; y: number }; host: Element; returnTo: HTMLElement | null } | null>(null);
+    // With `link` it asks what a link that was just drawn between two cards means instead.
+    const [menu, setMenu] = useState<{
+        anchor: { kind: "point"; x: number; y: number };
+        host: Element;
+        returnTo: HTMLElement | null;
+        link?: NonNullable<ReturnType<typeof partyLinkChoices>>;
+    } | null>(null);
     // The list of one card's columns, beside the card.
     const [columnsOf, setColumnsOf] = useState<{ nodeId: string; opener: HTMLElement } | null>(null);
     const closeColumns = useCallback(() => setColumnsOf(null), []);
@@ -261,7 +267,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                 ariaLabel: a ? card.associationAria(labels[a.from] ?? tableOf(a.from), labels[a.to] ?? tableOf(a.to), a.relationship) : undefined,
             };
         });
-        const parties = partyEdges(scenario, (p) => partyModes[p.mode]).map((edge) => {
+        const parties = partyEdges(scenario, (p) => (p.mode === "turn" ? partyModes.turn : undefined)).map((edge) => {
             const id = partyIdOf(edge.id);
             const p = scenario.parties?.find((o) => o.id === id);
             return {
@@ -301,6 +307,22 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
         e.preventDefault();
         openMenu({ x: e.clientX, y: e.clientY }, e.target instanceof Element ? e.target.closest<HTMLElement>(within) : null);
     };
+    /** A link drawn from card to card, without a column. For an activity and somebody who can take part in it the user says which column is meant. */
+    const linkCards = (source: string, target: string) => {
+        const choices = partyLinkChoices(scenario, source, target, tables);
+        if (!choices) {
+            state.connectAny(source, target);
+            return;
+        }
+        const activity = stage.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(choices.from)}"]`) ?? null;
+        const { left, bottom } = activity?.getBoundingClientRect() ?? { left: 0, bottom: 0 };
+        const { x, y } = mouse.current ?? { x: left, y: bottom };
+        setMenu({ anchor: { kind: "point", x, y }, host: overlayHost(activity), returnTo: activity, link: choices });
+    };
+    const linkItems = ({ from, to, columns }: NonNullable<ReturnType<typeof partyLinkChoices>>): MenuItem[] => [
+        { id: "question", label: card.linkAs(labels[to] ?? "", labels[from] ?? ""), note: true },
+        ...columns.map(({ column, displayName }) => ({ id: column, label: displayName, onSelect: () => void state.connect(from, column, to) })),
+    ];
     const menuItems: MenuItem[] = [
         ...(canTidy ? [{ id: "tidy", label: m.tidyUp, detail: m.shortcutTidyUp, onSelect: () => tidy() }] : []),
         ...(canTidy && selection.length > 1 ? [{ id: "tidy-selection", label: m.tidyUpSelection(selection.length), onSelect: () => tidy(selection) }] : []),
@@ -359,7 +381,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
             onConnect={(c) => {
                 const column = lookupColumnOf(c);
                 if (column !== null) state.connect(c.source, column, c.target);
-                else state.connectAny(c.source, c.target);
+                else linkCards(c.source, c.target);
             }}
             // Delete and Backspace are handled by useDeleteShortcut, which also stays out of dialogs.
             deleteKeyCode={null}
@@ -443,7 +465,16 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                     onClose={closeColumns}
                 />
             )}
-            {menu && <MenuList id={menuId} label={m.menuLabel} items={menuItems} anchor={menu.anchor} host={menu.host} onClose={closeMenu} />}
+            {menu && (
+                <MenuList
+                    id={menuId}
+                    label={menu.link ? card.linkAs(labels[menu.link.to] ?? "", labels[menu.link.from] ?? "") : m.menuLabel}
+                    items={menu.link ? linkItems(menu.link) : menuItems}
+                    anchor={menu.anchor}
+                    host={menu.host}
+                    onClose={closeMenu}
+                />
+            )}
         </ReactFlow>
     );
 }

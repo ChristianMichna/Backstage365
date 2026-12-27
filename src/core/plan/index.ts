@@ -1,6 +1,16 @@
 export { collectionFileName, createCollection, safeFileName, parseCollection, readCollection, serializeCollection, type ImportError } from "./collection";
 export { estimateCardSize, moveBeforeChild, moveBesidePartner, tidyLayout, tidyUp, type CardSizes } from "./layout";
-export { canTakePart, MAX_PARTIES, participantsByRecord, partyColumnsOf, partyPairs, partyRelationshipOf, partyRows, type PartyRow } from "./parties";
+export {
+    canTakePart,
+    MAX_PARTIES,
+    participantsByRecord,
+    partyColumnsOf,
+    partyPairs,
+    partyRelationshipOf,
+    partyLinkChoices,
+    partyRows,
+    type PartyRow,
+} from "./parties";
 export { associationChoices, associationCount, associationPairs, associationsOf, MAX_ASSOCIATIONS } from "./associations";
 export {
     addNode,

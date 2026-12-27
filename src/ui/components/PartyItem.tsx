@@ -11,14 +11,14 @@ interface PartyItemProps {
     row: PartyRow;
     /** Card labels by node id. */
     labels: Record<string, string>;
-    /** Called before something is taken off, with the selector of what gets the focus afterwards. */
-    onRemoved: (focusNext: string) => void;
+    /** Called before a change that can take the focused control away, with the selector of what gets the focus afterwards. */
+    onFocusNext: (selector: string) => void;
 }
 
 const MODES: readonly PlanParty["mode"][] = ["all", "turn"];
 
 /** A list of participants (From, To, Cc …) among the columns of an activity card: a dropdown to put a card in it, and the cards it holds. */
-export function PartyItem({ plan, nodeId, row, labels, onRemoved }: PartyItemProps) {
+export function PartyItem({ plan, nodeId, row, labels, onFocusNext }: PartyItemProps) {
     const messages = useMessages();
     const m = messages.card;
     const t = messages.parties;
@@ -27,7 +27,7 @@ export function PartyItem({ plan, nodeId, row, labels, onRemoved }: PartyItemPro
     const name = list?.displayName ?? column;
     return (
         <li data-lookup={column} className="inspector-item">
-            <span className="inspector-name" title={name}>
+            <span className={links.length > 0 && candidates.length === 0 ? "inspector-name wide" : "inspector-name"} title={name}>
                 {name}
             </span>
             {candidates.length > 0 ? (
@@ -39,10 +39,13 @@ export function PartyItem({ plan, nodeId, row, labels, onRemoved }: PartyItemPro
                         { value: "", label: links.length > 0 ? t.anotherCard : m.pickTargetPlaceholder },
                         ...candidates.map((card) => ({ value: card.id, label: labels[card.id] ?? card.table })),
                     ]}
-                    onChange={(to) => state.connect(nodeId, column, to)}
+                    onChange={(to) => {
+                        onFocusNext(`[data-lookup="${column}"] [role="combobox"]`);
+                        state.connect(nodeId, column, to);
+                    }}
                 />
             ) : (
-                links.length === 0 && <span className="lookup-hint wrap">{t.needCard}</span>
+                links.length === 0 && <span className="lookup-hint wrap">{m.needCard(t.who)}</span>
             )}
             {list === null && (
                 <span className="lookup-unknown" title={m.unknownLookupTitle}>
@@ -55,7 +58,7 @@ export function PartyItem({ plan, nodeId, row, labels, onRemoved }: PartyItemPro
                 aria-label={m.removeColumn(name)}
                 title={m.removeColumnTitle}
                 onClick={() => {
-                    onRemoved("button.card-add-column");
+                    onFocusNext("button.card-add-column");
                     state.hideLookup(nodeId, column);
                 }}
             >
@@ -83,7 +86,7 @@ export function PartyItem({ plan, nodeId, row, labels, onRemoved }: PartyItemPro
                                     aria-label={t.remove(name, other)}
                                     title={t.remove(name, other)}
                                     onClick={() => {
-                                        onRemoved(`[data-lookup="${column}"] button`);
+                                        onFocusNext(`[data-lookup="${column}"] button`);
                                         state.removeParty(link.id);
                                     }}
                                 >

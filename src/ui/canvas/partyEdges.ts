@@ -15,7 +15,7 @@ export const partyIdOf = (edgeId: string): string | null => (edgeId.startsWith(P
  * The participant links of a plan as canvas edges, drawn like a lookup: out of the port of the list on the activity card into the right
  * port of the card whose records take part, because that card is created first. A list that holds a card always has its row there.
  */
-export function partyEdges(scenario: Scenario, label: (party: PlanParty) => string): Edge[] {
+export function partyEdges(scenario: Scenario, label: (party: PlanParty) => string | undefined): Edge[] {
     const links = scenario.parties ?? [];
     const pairOf = (p: PlanParty) => [p.from, p.to].sort().join("|");
     return links.flatMap((party, index) => {

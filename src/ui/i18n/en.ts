@@ -124,6 +124,8 @@ export const en = {
         legendAssociation: "Many-to-many",
         legendAssociationText: "records of two cards are linked through a relationship of their own, in a dotted line.",
         legendParty: "Participants",
+        /** Asks which column a link between two cards is for; the columns follow (From, To, Cc …). */
+        linkAs: (card: string, activity: string) => `${card} in ${activity} as …`,
         legendPartyText: "records of a card take part in an activity (sender, recipients), in a dash-dot line.",
         /** The label of a link on the canvas; the lookup's name is on the card row the link starts at. */
         edgeEach: (count: number | null) => (count === null ? "for each" : `for each ×${count}`),
@@ -139,6 +141,7 @@ export const en = {
         portIn: (card: string) => `Link target of ${card}`,
         portOut: (card: string) => `Link start of ${card}`,
         portLookup: (lookup: string) => `Port of lookup ${lookup}`,
+        portList: (list: string) => `Port of list ${list}`,
         dropPortTitle: "Drop a card here to bind this lookup",
         dragPortTitle: "Drag onto a lookup row to bind it",
         columnsLabel: "Columns on the card",
@@ -285,8 +288,8 @@ export const en = {
         remove: (other: string) => `Remove link with ${other}`,
     },
     parties: {
-        /** Shown for a list of participants when no card of the plan can take part yet. */
-        needCard: "Add a card for the people who take part first (such as a Contact, an Account or a User)",
+        /** Who can be in a list of participants, for the hint that no card of the plan can yet. */
+        who: "Contact, Account or User",
         anotherCard: "Another card …",
         modeLabel: (list: string, other: string) => `Which records of ${other} go in ${list}`,
         modes: { all: "all in each", turn: "in turn" },

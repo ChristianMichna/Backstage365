@@ -157,7 +157,7 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
     const [first] = useState(() => new Set(choices.filter((c) => c.onCard).map((c) => c.name)));
     useEffect(() => search.current?.focus({ preventScroll: true }), []);
 
-    const targetsOf = (c: ColumnChoice) => c.lookup?.targets.map((t) => displayName(t.table)) ?? [];
+    const targetsOf = (c: ColumnChoice) => c.lookup?.targets.map((t) => displayName(t.table)) ?? (c.pointsToCards ? [messages.parties.who] : []);
     const found = searchByName(choices, query, (c) => [c.displayName, c.name, ...targetsOf(c)]);
     const isLocked = (c: ColumnChoice) => c.row?.required === true;
     const toggle = (c: ColumnChoice) => {
@@ -169,7 +169,7 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
         const now = store.getState().scenario.nodes.find((n) => n.id === node.id)?.position ?? node.position;
         const { x, y, zoom } = getViewport();
         void setViewport({ x: x - (now.x - node.position.x) * zoom, y: y - (now.y - node.position.y) * zoom, zoom });
-        focusBox(c.name);
+        if (c.lookup) focusBox(c.name);
     };
     // Never the next match when the first is on the card already: Enter pressed twice or held must not add columns nobody asked for.
     const best = query.trim() === "" || found[0]?.onCard ? undefined : found[0];
@@ -199,9 +199,9 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
                 : c.info
                   ? typeLabel(c.info, displayName, messages)
                   : targetsOf(c).join(", ");
-        // A lookup has one target; a list of participants takes more cards as long as some fit.
-        const candidates = (cards.length > 0 ? undefined : c.row?.candidates) ?? c.partyRow?.candidates ?? [];
-        const isOpen = c.pointsToCards && c.onCard && (cards.length === 0 || candidates.length > 0);
+        // A lookup is asked for its target until it has one. A list of participants can hold several cards, so its cards stay, the linked ones pressed.
+        const candidates = c.partyRow?.fitting ?? (cards.length > 0 ? [] : (c.row?.candidates ?? []));
+        const isOpen = (c.partyRow?.list ?? null) !== null || (c.row !== null && cards.length === 0);
         const targets = (c.lookup?.targets ?? []).map((t) => t.table);
         const newTables = targets.length <= MAX_NEW_CARDS ? targets : [];
         return (
@@ -230,18 +230,31 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
                 </label>
                 {isOpen && (
                     <div className="column-choice-link">
-                        <span aria-hidden="true">{m.linkTo}</span>
-                        {candidates.map((target) => (
-                            <button
-                                key={target.id}
-                                type="button"
-                                className="chip"
-                                aria-label={m.linkToCard(c.displayName, labels[target.id] ?? target.table)}
-                                onClick={() => link(c, target.id)}
-                            >
-                                {labels[target.id] ?? target.table}
-                            </button>
-                        ))}
+                        {candidates.length + newTables.length > 0 ? (
+                            <span aria-hidden="true">{m.linkTo}</span>
+                        ) : (
+                            <span>{messages.card.needCard(targetsOf(c).join(", "))}</span>
+                        )}
+                        {candidates.map((target) => {
+                            const party = c.partyRow?.links.find((l) => l.to === target.id);
+                            return (
+                                <button
+                                    key={target.id}
+                                    type="button"
+                                    className="chip"
+                                    aria-label={m.linkToCard(c.displayName, labels[target.id] ?? target.table)}
+                                    aria-pressed={c.partyRow ? party !== undefined : undefined}
+                                    // The second click of a double click would take the card off again, or hit what moved here.
+                                    onClick={(e) => {
+                                        if (e.detail > 1) return;
+                                        if (party) store.getState().removeParty(party.id);
+                                        else link(c, target.id);
+                                    }}
+                                >
+                                    {labels[target.id] ?? target.table}
+                                </button>
+                            );
+                        })}
                         {newTables.map((target) => (
                             <button
                                 key={target}
@@ -257,9 +270,6 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
                                 {m.newCard(displayName(target))}
                             </button>
                         ))}
-                        {candidates.length + newTables.length === 0 && (
-                            <span>{c.lookup ? messages.card.needCard(targetsOf(c).join(", ")) : messages.parties.needCard}</span>
-                        )}
                     </div>
                 )}
             </li>
