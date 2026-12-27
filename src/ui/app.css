@@ -169,6 +169,18 @@
         }
     }
 
+    /* The plan bar needs the room more than the word on this button. */
+    @media (width < 1440px) {
+        .settings-open span {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+
     .logo {
         display: flex;
         flex: none;
@@ -3410,6 +3422,162 @@
             background: var(--accent-ink);
             transform: translateX(16px);
         }
+    }
+
+    /* What an AI can do with the tool */
+    .ai-guide:modal {
+        width: min(1040px, calc(100vw - 32px));
+        max-height: calc(100vh - 32px);
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface);
+        color: var(--ink);
+        white-space: normal;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    .ai-guide::backdrop {
+        background: var(--scrim);
+    }
+
+    .ai-guide :is(h1, h2, h3, p, ol, ul) {
+        margin: 0;
+    }
+
+    .ai-guide h1 {
+        flex: 1;
+        font-size: 18px;
+    }
+
+    .ai-guide h2 {
+        font-size: 14px;
+    }
+
+    .ai-guide code {
+        font-family: var(--font-mono);
+        font-size: 12px;
+    }
+
+    /* Stays in sight, with the note that something was copied. */
+    .ai-head {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--line-2);
+        background: var(--surface);
+    }
+
+    .ai-head p {
+        color: var(--ok);
+    }
+
+    .ai-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        gap: 32px;
+        padding: 20px 24px 24px;
+    }
+
+    @media (width <= 800px) {
+        .ai-columns {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .ai-hint,
+    .ai-actions p {
+        color: var(--muted);
+    }
+
+    .ai-actions {
+        display: grid;
+        gap: 18px;
+        margin-top: 16px !important;
+        padding: 0;
+        list-style: none;
+    }
+
+    .ai-actions li {
+        display: grid;
+        gap: 6px;
+    }
+
+    .ai-actions h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+    }
+
+    .ai-effect {
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .ai-effect:not([data-effect="reads"]) {
+        background: var(--accent-tint);
+        color: var(--accent-text);
+    }
+
+    .ai-copy {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface-2);
+        color: var(--ink);
+        font: 400 13px/1.45 var(--font-sans);
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .ai-copy:hover {
+        border-color: var(--accent-line);
+    }
+
+    .ai-copy svg {
+        flex: none;
+        color: var(--muted);
+    }
+
+    .ai-command {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .ai-side,
+    .ai-side section {
+        display: grid;
+        align-content: start;
+        gap: 24px;
+    }
+
+    .ai-side section {
+        gap: 10px;
+    }
+
+    .ai-side :is(ol, ul) {
+        display: grid;
+        gap: 8px;
+        padding-left: 18px;
+    }
+
+    .ai-side ul {
+        list-style: disc;
     }
 
     .settings-note {

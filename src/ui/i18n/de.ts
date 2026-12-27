@@ -765,4 +765,57 @@ export const de: Messages = {
         deleteFailedItem: (label, reason) => `${label}: ${reason}`,
         abortDelete: "Anhalten",
     },
+    aiGuide: {
+        open: "Mit KI nutzen",
+        title: "Was eine KI mit dem Testdata Designer kann",
+        abilities: "Das kannst du fragen",
+        abilitiesHint: "Klick auf ein Beispiel, um es zu kopieren, und passe es an.",
+        copy: "Kopieren",
+        copied: "Kopiert. Füge es in den Chat mit deiner KI ein.",
+        copyFailed: "Das Kopieren hat nicht geklappt. Markiere den Text und drücke Strg+C.",
+        close: "Schließen",
+        effects: { reads: "Liest nur", confirm: "Du bestätigst" },
+        actions: {
+            describe: {
+                title: "Tabellen kennenlernen",
+                text: "Findet Tabellen und nennt ihre Spalten, Pflichtspalten, Lookups, Auswahlwerte und Status.",
+                ask: ["Welche Spalten braucht ein Kontakt, und welche Lookups hat er?"],
+            },
+            check: {
+                title: "Testdaten planen",
+                text: "Macht aus deiner Beschreibung einen Plan, prüft ihn gegen die Umgebung und zeigt die ersten Datensätze. Angelegt wird nichts.",
+                ask: ["Plane 20 Firmen mit je 3 Kontakten und deutschen Namen. Zeig mir die ersten Datensätze, aber leg noch nichts an."],
+            },
+            run: {
+                title: "Testdaten anlegen",
+                text: "Öffnet den Plan hier auf der Fläche. Die Datensätze entstehen erst, wenn du den Lauf startest.",
+                ask: [
+                    "Leg zwei Kontakte mit je einer Aufgabe an, eine davon abgeschlossen.",
+                    "Leg fünf Kontakte mit den längsten Namen und Sonderzeichen an, damit ich mein Formular testen kann.",
+                ],
+            },
+            cleanup: {
+                title: "Testdaten löschen",
+                text: "Öffnet hier einen Lauf, den sie angelegt hat. Gelöscht wird erst, wenn du bestätigst.",
+                ask: ["Lösch die Testdaten, die du gerade angelegt hast."],
+            },
+        },
+        connect: "KI einmal verbinden",
+        steps: (connection) => [
+            "Klick unten links in der ToolBox auf das MCP-Symbol und setz den Haken bei „Keep MCP Server Running“.",
+            "Klick unter „AI Clients“ bei Claude Desktop oder Visual Studio Code auf „Connect“.",
+            "Starte Claude Desktop neu. In Visual Studio Code führst du „MCP: List Servers“ aus und startest „pptb“.",
+            connection === null
+                ? "Stell deine Frage. Die KI will wissen, welche Verbindung der ToolBox sie nehmen soll."
+                : `Stell deine Frage. Will die KI die Verbindung wissen, wähle „${connection}“.`,
+        ],
+        claudeCode:
+            "Für Claude Code führst du statt Schritt 2 und 3 diesen Befehl aus. Für TOKEN setzt du den „Auth Header Value“ von der MCP-Seite der ToolBox ein.",
+        goodToKnow: "Gut zu wissen",
+        toolName: "Nimmt deine KI das falsche Tool, nenne ihr dieses:",
+        notes: [
+            "Solange die KI auf dich wartet, liegt ihr Plan in einem eigenen Tab der ToolBox.",
+            "Deine KI liest echte Daten der Umgebung, und die gehen an ihren Anbieter. Nimm eine, die deine Firma erlaubt.",
+        ],
+    },
 };

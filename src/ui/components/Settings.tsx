@@ -31,9 +31,9 @@ export function Settings({ locale, onLocale, dark, onDark, dataLocale, onDataLoc
 
     return (
         <>
-            <button type="button" className="btn" onClick={openDialog}>
+            <button type="button" className="btn settings-open" title={m.open} onClick={openDialog}>
                 <Icon name="settings" size={14} />
-                {m.open}
+                <span>{m.open}</span>
             </button>
             <dialog ref={dialog} className="confirm" aria-labelledby="settings-title" onClose={() => setOpen(false)}>
                 {open && (

@@ -101,8 +101,8 @@ stand in one list everywhere and are added and removed the same way (chosen 2026
 two sections). The saved artefact is a "collection" (DE "Sammlung"), what is on the canvas is the "plan". The card on the
 canvas is the overview and has no inputs.
 
-The header is a row of floating pills over the canvas: the brand, the plan bar, the environment chip, Settings and one primary
-action ("Start run", DE "Lauf starten"). The collection's name is not repeated there: it is only in the plan bar, where it is
+The header is a row of floating pills over the canvas: the brand, the plan bar, the environment chip, "Use with AI" (DE "Mit KI
+nutzen", an overview of what an AI can do here, the same in all tools of the family), Settings and one primary action ("Start run", DE "Lauf starten"). The collection's name is not repeated there: it is only in the plan bar, where it is
 edited.
 
 The themes are "Studio" (light, `studio.css`) and "Studio Graphit" (dark, `studio-graphit.css`, palette A of the dark
@@ -234,8 +234,8 @@ the link legend and the empty-canvas hint stand in the free rectangle's corners;
 around the cards) so that no card ends up under the tools or the legend. Dense lists use 28 to 36px rows. No text is smaller than 12px.
 
 The header band holds three pills: the brand on the left, the plan bar (with the AI banner under it) in the middle and the
-environment, Settings and Start run on the right. The plan bar fills what the other two leave (their widths are measured,
-`useHeaderReserve`). Under 1280px the brand shows only its mark (the name stays for screen readers). In a window under 1100px there is no room for that: the plan bar gets a row of its own under the
+environment, Use with AI, Settings and Start run on the right. The plan bar fills what the other two leave (their widths are measured,
+`useHeaderReserve`). Under 1440px Settings shows only its icon, under 1280px the brand only its mark (the names stay for screen readers). In a window under 1100px there is no room for that: the plan bar gets a row of its own under the
 band, as wide as the canvas column (52px more at the top of the free rectangle; `headerStacked` in `src/app/responsive.ts`).
 
 ## Elevation & Depth

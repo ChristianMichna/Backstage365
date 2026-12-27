@@ -790,6 +790,59 @@ export const en = {
         deleteFailedItem: (label: string, reason: string) => `${label}: ${reason}`,
         abortDelete: "Stop",
     },
+    aiGuide: {
+        open: "Use with AI",
+        title: "What an AI can do with the Testdata Designer",
+        abilities: "What you can ask",
+        abilitiesHint: "Click an example to copy it, and change it to what you need.",
+        copy: "Copy",
+        copied: "Copied. Paste it into the chat with your AI.",
+        copyFailed: "Copying did not work. Select the text and press Ctrl+C.",
+        close: "Close",
+        effects: { reads: "Only reads", confirm: "You confirm" },
+        /** By the name of the action in pptb.config.json. */
+        actions: {
+            describe: {
+                title: "Get to know tables",
+                text: "Finds tables and names their columns, required columns, lookups, choices and statuses.",
+                ask: ["Which columns does a contact need, and which lookups does it have?"],
+            },
+            check: {
+                title: "Plan test data",
+                text: "Turns your description into a plan, checks it against the environment and shows the first records. Nothing is created.",
+                ask: ["Plan 20 accounts with 3 contacts each and German names. Show me the first records, but do not create anything yet."],
+            },
+            run: {
+                title: "Create test data",
+                text: "Opens the plan here on the canvas. The records are only created once you start the run.",
+                ask: [
+                    "Create two contacts with a task each, one of them completed.",
+                    "Create five contacts with the longest names and special characters, so that I can test my form.",
+                ],
+            },
+            cleanup: {
+                title: "Delete test data",
+                text: "Opens a run it has created here. The records are only deleted once you confirm.",
+                ask: ["Delete the test data you have just created."],
+            },
+        },
+        connect: "Connect your AI once",
+        steps: (connection: string | null) => [
+            'Click the MCP icon at the bottom left of the ToolBox and tick "Keep MCP Server Running".',
+            'Under "AI Clients", click "Connect" for Claude Desktop or Visual Studio Code.',
+            'Restart Claude Desktop. In Visual Studio Code, run "MCP: List Servers" and start "pptb".',
+            connection === null
+                ? "Ask your question. The AI wants to know which connection of the ToolBox to use."
+                : `Ask your question. When the AI wants to know the connection, choose "${connection}".`,
+        ],
+        claudeCode: 'For Claude Code, run this command instead of steps 2 and 3. For TOKEN, put in the "Auth Header Value" from the MCP page of the ToolBox.',
+        goodToKnow: "Good to know",
+        toolName: "If your AI takes the wrong tool, name this one:",
+        notes: [
+            "While the AI waits for you, its plan is in a tab of its own in the ToolBox.",
+            "Your AI reads real data of the environment, and that goes to its provider. Use one your company allows.",
+        ],
+    },
 };
 
 export type Messages = typeof en;
