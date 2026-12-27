@@ -29,6 +29,8 @@ interface Props {
     /** Whether a publish of this table is running, and its state on the way. */
     isPublishing: boolean;
     onLoad: () => void;
+    /** Back to the buttons. */
+    onLeave: () => void;
     /** Rejects when the file cannot be written. */
     onExport: (number: number, ribbon: OwnRibbon) => Promise<unknown>;
     onOpenAsDraft: (ribbon: OwnRibbon) => void;
@@ -71,7 +73,7 @@ function OldBar({ state, table, current, ribbon, isAppBehind }: Pick<EntryProps,
     );
 }
 
-interface EntryProps extends Omit<Props, "history" | "isPublishing" | "onLoad"> {
+interface EntryProps extends Omit<Props, "history" | "isPublishing" | "onLoad" | "onLeave"> {
     entry: HistoryEntry;
     ribbon: OwnRibbon;
     /** Whether the environment got the current state with it. An older one may hold the same. */
@@ -183,7 +185,7 @@ function Entry({ entry, ribbon, isCurrent, isAppBehind, state, table, current, d
     );
 }
 
-export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) {
+export function HistoryView({ history, isPublishing, onLoad, onLeave, ...props }: Props) {
     const m = useMessages();
     const { table, current, draft } = props;
     const [picked, setPicked] = useState<number | null>(null);
@@ -215,6 +217,10 @@ export function HistoryView({ history, isPublishing, onLoad, ...props }: Props) 
     return (
         <main className="workspace">
             <nav className="panel side history" aria-label={m.history.of(tableText(table, m))}>
+                <button type="button" className="button" onClick={onLeave}>
+                    <Icon name="left" />
+                    {m.history.back}
+                </button>
                 <h1>{m.history.of(tableText(table, m))}</h1>
                 <LoadState of={history} what={m.history.failed} onRetry={onLoad} />
                 {history.status === "ready" && !entries.length && <p className="hint">{m.history.none}</p>}

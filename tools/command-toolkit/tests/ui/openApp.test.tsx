@@ -19,7 +19,7 @@ async function published(change?: (world: FakeWorld) => void, stage = "Dev") {
     const environment = { name: "Contoso", url: "https://contoso.example", stage };
     const window = await openWindow(/^Formular/, change, () => Promise.resolve(environment));
     await type(window.user, "Beschriftung", "Uno{Enter}");
-    await click(window, "Veröffentlichen 1");
+    await click(window, "Prüfen und veröffentlichen 1");
     await click(window, "In Contoso veröffentlichen");
     await screen.findByRole("heading", { level: 1, name: /^Angekommen/ });
     return window;
@@ -29,6 +29,7 @@ describe("seeing the published buttons in the app", () => {
     it.each(["Dev", "Production"])("opens the list of the table at once in an environment of the stage %s, and brings nothing into it", async (stage) => {
         const window = await published(undefined, stage);
         const execute = vi.spyOn(window.fake.actions, "execute");
+        await window.user.click(screen.getByText("Zeigt die App noch die alte Leiste?"));
         expect(screen.getByText(/Zeigt dein Browser noch die alte Leiste, lösche dort die Websitedaten/)).toBeVisible();
         await click(window, "In der App ansehen");
         await vi.waitFor(() => expect(window.opened).toEqual([listIn()]));
@@ -50,7 +51,7 @@ describe("seeing the published buttons in the app", () => {
         expect(await question()).toHaveFocus();
         await click(window, "Weiterarbeiten");
         await type(window.user, "Beschriftung", "Due{Enter}");
-        await click(window, "Veröffentlichen 1");
+        await click(window, "Prüfen und veröffentlichen 1");
         await click(window, "In Contoso veröffentlichen");
         await screen.findByRole("heading", { level: 1, name: /^Angekommen/ });
         expect(isAsked()).toBe(false);

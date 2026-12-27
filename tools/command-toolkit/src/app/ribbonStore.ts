@@ -136,7 +136,8 @@ export interface RibbonState extends Slots {
     leaveOwnVersion(button: ButtonName, isShown: boolean): void;
     /** Whether a button that comes back this way keeps what the user has changed at it. */
     keepsChanges: (button: ButtonName) => boolean;
-    deleteButton(button: ButtonName): void;
+    /** @returns The draft without the button. */
+    deleteButton(button: ButtonName): OwnRibbon | null;
     /** Lets the app show a modern command somebody has switched off. */
     switchOn: (button: ButtonName) => void;
     /** Hides a button or menu entry of Microsoft or an installed solution for everybody, unless it belongs to another bar. */
@@ -620,7 +621,10 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const [draft, base] = [draftOf(get()), basis()];
                 return draft !== null && base !== null && keepsChanges(draft, button, base);
             },
-            deleteButton: (button) => edit((draft) => deleteButton(draft, button, get().surroundings)),
+            deleteButton(button) {
+                edit((draft) => deleteButton(draft, button, get().surroundings));
+                return draftOf(get());
+            },
             switchOn: (button) => edit((draft) => switchOn(draft, button)),
             hide(id) {
                 const { own, location, solution, surroundings } = get();

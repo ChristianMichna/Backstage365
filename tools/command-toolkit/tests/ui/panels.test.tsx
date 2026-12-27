@@ -54,7 +54,7 @@ describe("the edge of a panel", () => {
         const { user } = await openWindow(/^Formular/);
         await user.click(card("Zwei"));
         await user.keyboard("{Delete}");
-        await user.click(button(/^Veröffentlichen/));
+        await user.click(button(/^Prüfen und veröffentlichen/));
         const changes = screen.getByRole("separator", { name: "Breite der Liste" });
         changes.focus();
         const usual = Number(changes.getAttribute("aria-valuenow"));

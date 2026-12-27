@@ -91,7 +91,7 @@ describe("the own buttons as chains", () => {
     it("says for a closed chain why its button is missing", async () => {
         await open(/^Formular/);
         expect(await screen.findByRole("article", { name: "F1" })).toBeVisible();
-        expect(chain("F1").getByRole("button", { name: "Erscheint, wenn: trifft nicht zu: Datensatz ist neu" })).toBeVisible();
+        expect(chain("F1").getByRole("button", { name: "Erscheint, wenn: Trifft nicht zu: Datensatz ist neu" })).toBeVisible();
         expect(chain("F2").getByText("gerade zu sehen")).toBeVisible();
     });
 
@@ -452,7 +452,7 @@ describe("an own button in a menu of Microsoft", () => {
         expect(chain("V3").getByText("gerade nicht zu sehen")).toBeVisible();
         expect(preview().getByRole("button", { name: "V3 das Menü „Export to Excel“ ist nicht zu sehen" })).toBeVisible();
         await user.click(chain("V3").getByRole("button", { name: /^V3/ }));
-        expect(chain("V3").getByText("das Menü „Export to Excel“ ist nicht zu sehen")).toBeVisible();
+        expect(chain("V3").getByText("Das Menü „Export to Excel“ ist nicht zu sehen")).toBeVisible();
     });
 });
 

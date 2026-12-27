@@ -19,7 +19,7 @@ describe("a button of Microsoft", () => {
         // It keeps its place in the list, so that the user finds it again.
         expect(others().getByRole("button", { name: /^Delete\s*aus$/ })).toHaveAttribute("aria-pressed", "true");
 
-        await user.click(screen.getByRole("button", { name: /^Veröffentlichen/ }));
+        await user.click(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ }));
         const [change] = within(screen.getByRole("navigation")).getAllByRole("button");
         expect(change).toHaveTextContent(/^DeleteFür alle ausgeblendet$/);
         await user.click(screen.getByRole("button", { name: "Zurück zum Entwurf" }));
@@ -33,7 +33,7 @@ describe("a button of Microsoft", () => {
         await user.click(others().getByRole("button", { name: /^Delete\s*aus$/ }));
         await user.click(details().getByRole("button", { name: "Wieder einblenden" }));
         expect(bar()).toContain("Delete");
-        expect(screen.getByRole("button", { name: /^Veröffentlichen/ })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ })).toBeDisabled();
     });
 
     it("that was hidden before comes back to its place", async () => {
@@ -44,7 +44,7 @@ describe("a button of Microsoft", () => {
         // Back again, there is nothing to publish.
         await user.click(details().getByRole("button", { name: "Für alle ausblenden" }));
         expect(bar()).not.toContain("Save & Close");
-        expect(screen.getByRole("button", { name: /^Veröffentlichen/ })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ })).toBeDisabled();
     });
 
     it("nobody knows the look of can be shown again as well", async () => {
@@ -103,7 +103,7 @@ describe("a menu of Microsoft", () => {
         const [again] = appEntries().getAllByRole("button", { name: /wieder einblenden$/ });
         await user.click(again!);
         expect(appEntries().queryByRole("button", { name: /wieder einblenden$/ })).toBeNull();
-        expect(screen.getByRole("button", { name: /^Veröffentlichen/ })).toBeEnabled();
+        expect(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ })).toBeEnabled();
     });
 
     it("shows an entry of its own next to the ones of the app", async () => {

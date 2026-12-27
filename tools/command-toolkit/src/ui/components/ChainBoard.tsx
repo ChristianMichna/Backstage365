@@ -1,7 +1,8 @@
 /** The own buttons as chains: button, conditions, click. Only the selected chain is open, the others say the one thing that matters. */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { entriesIn, type BarControl } from "../../core/ribbon/appBar";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
+import type { Finding } from "../../core/ribbon/check";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { Offer } from "../../core/ribbon/offers";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
@@ -9,7 +10,18 @@ import type { Action } from "../../core/ribbon/ownChains";
 import { conditionText, reasonText, recordText, screenAt, shortFunction } from "../ribbonText";
 import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
-import { boardRows, canStandIn, canAct, canHaveConditions, type BoardRow, type ChainState, type ConditionState, type Selection } from "../workspace";
+import {
+    boardRows,
+    canStandIn,
+    canAct,
+    canHaveConditions,
+    findingsOf,
+    lackOf,
+    type BoardRow,
+    type ChainState,
+    type ConditionState,
+    type Selection,
+} from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { OfferButton } from "./ConditionPicker";
 import { Icon } from "./Icon";
@@ -54,11 +66,14 @@ function ConditionButton({ state, location, selected, onSelect }: ConditionButto
     );
 }
 
+/** A reason that stands alone. */
+const asSentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** What a closed chain says about its conditions. */
 function briefText({ chain, status, visibility, conditions }: ChainState, barLoading: boolean, m: Messages): string {
     if (status === "missing") return m.chain.notInBarBrief;
     if (status === "unknown") return barLoading ? m.chain.needsBar : m.chain.needsUnknown;
-    if (!visibility.visible) return reasonText(visibility.reason, m);
+    if (!visibility.visible) return asSentence(reasonText(visibility.reason, m));
     if (conditions.length) return m.chain.allMet;
     // The app hides a button without conditions as soon as a row is selected.
     if (chain.button.location === "form" || chain.button.location === "top") return m.chain.noConditions;
@@ -124,7 +139,7 @@ function Conditions({
                 );
             })}
             {conditions.length > 0 && !visibility.visible && visibility.reason.kind !== "condition" && chain.status === "hidden" && (
-                <p className="notice">{reasonText(visibility.reason, m)}</p>
+                <p className="notice">{asSentence(reasonText(visibility.reason, m))}</p>
             )}
             {canTake && (
                 <>
@@ -287,6 +302,11 @@ interface Props {
     canHide: (id: string) => boolean;
     /** Whether the user wants to try buttons in the app. */
     canTry: boolean;
+    /** The label of the button the user has just deleted. */
+    deleted: string | null;
+    findings: Finding[];
+    /** Stands there instead of the chains when there are none. */
+    empty: ReactNode;
 }
 
 /** The lines that lead from a menu to its entries. */
@@ -378,6 +398,9 @@ export function ChainBoard({
     onHide,
     onShowAgain,
     canTry,
+    deleted,
+    findings,
+    empty,
 }: Props) {
     const m = useMessages();
     const [onlySelected, setOnlySelected] = useState(false);
@@ -398,6 +421,8 @@ export function ChainBoard({
         return row.kind === "add" && selected.some(({ chain }) => chain.button.menu?.includes(row.list)) ? [{ ...row, rails: [false] }] : [];
     };
     const shown = isFocused ? rows.flatMap(focused) : rows;
+    const everyChain = chains.map(({ chain }) => chain);
+    const lack = selected[0] ? lackOf(selected[0].chain, everyChain) : null;
     /** The buttons of the bar that can go into a menu. */
     const inBar = rows.flatMap((row) => {
         if (row.kind !== "chain" || row.rails.length) return [];
@@ -408,7 +433,14 @@ export function ChainBoard({
         <div className="board">
             {!isReadOnly && (
                 <div className="board-tools">
-                    <button type="button" className="button" aria-disabled={!onUndo} onClick={() => onUndo?.()}>
+                    <button
+                        type="button"
+                        className="button"
+                        aria-disabled={!onUndo}
+                        aria-keyshortcuts="Control+Z"
+                        title={m.chain.undoWithKey}
+                        onClick={() => onUndo?.()}
+                    >
                         <Icon name="undo" size={16} />
                         {m.chain.undo}
                     </button>
@@ -426,10 +458,12 @@ export function ChainBoard({
                         <Icon name={removal?.icon ?? "trash"} size={16} />
                         {removal?.text ?? m.details.delete}
                     </button>
-                    <button type="button" className="button" aria-pressed={onlySelected} onClick={() => setOnlySelected(!onlySelected)}>
-                        <Icon name="focus" size={16} />
-                        {m.chain.onlySelected}
-                    </button>
+                    {chains.length > 0 && (
+                        <button type="button" className="button" aria-pressed={onlySelected} onClick={() => setOnlySelected(!onlySelected)}>
+                            <Icon name="focus" size={16} />
+                            {m.chain.onlySelected}
+                        </button>
+                    )}
                     {canTry && openButton && !openButton.menu && (
                         <button
                             type="button"
@@ -441,19 +475,20 @@ export function ChainBoard({
                             {m.trial.open}
                         </button>
                     )}
-                    {selected.some(({ chain }) => canAct(chain) && !chain.actions.length) && <span className="chip">{m.chain.incomplete}</span>}
-                    {rows.some((row) => row.kind === "chain" && selected.includes(row.chain) && row.chain.chain.button.menu?.length && !row.entries) && (
-                        <span className="chip">{m.chain.emptyMenu}</span>
-                    )}
+                    <span role="status">{deleted !== null && <span className="chip done">{m.chain.deleted(deleted)}</span>}</span>
+                    {/* Right after a delete the next button is selected. What it lacks would read like a consequence. */}
+                    {deleted === null && openButton && lack && <span className="chip">{m.publish.unfinished(openButton.label, m.chain[lack])}</span>}
                 </div>
             )}
-            {!chains.length && <p className="hint">{m.chain.empty}</p>}
+            {!chains.length && empty}
             <div className="chains">
-                <div className="chain-heads" aria-hidden="true">
-                    <span>{m.chain.button}</span>
-                    <span>{m.chain.appearsWhen}</span>
-                    <span>{m.chain.onClick}</span>
-                </div>
+                {chains.length > 0 && (
+                    <div className="chain-heads" aria-hidden="true">
+                        <span>{m.chain.button}</span>
+                        <span>{m.chain.appearsWhen}</span>
+                        <span>{m.chain.onClick}</span>
+                    </div>
+                )}
                 {shown.map((row, index) => {
                     const { rails } = row;
                     const isOpener = (shown[index + 1]?.rails.length ?? 0) > rails.length;
@@ -523,6 +558,7 @@ export function ChainBoard({
                     const list = button.menu?.at(-1);
                     const open = button.id === selection?.button;
                     const mark = marks?.get(button.id);
+                    const problems = findingsOf(each.chain, findings).length;
                     const off = each.status === "hidden" || each.status === "missing";
                     return (
                         <article
@@ -548,6 +584,7 @@ export function ChainBoard({
                                 <span className="pills">
                                     <span className={`pill ${each.status}`}>{button.isOff ? m.chain.isOff : statusText(each, barLoading, m.chain)}</span>
                                     {button.modern && <span className="pill">{m.list.modern}</span>}
+                                    {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
                                 </span>
                                 {mark && <span className="pill mark">{m.proposal.marks[mark]}</span>}
                             </button>

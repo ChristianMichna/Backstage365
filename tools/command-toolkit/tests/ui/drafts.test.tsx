@@ -17,7 +17,7 @@ it("goes on with the draft of the last window, and says from when it is", async 
         /^Hier geht es mit deinem Entwurf vom \d+\.\d+\.\d+, \d+:\d+ weiter\. Er ist noch nicht veröffentlicht\.$/,
     );
     expect(field("Beschriftung")).toHaveValue("Uno");
-    expect(screen.getByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Prüfen und veröffentlichen 1" })).toBeEnabled();
     await user.click(undo());
     expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
     expect(screen.queryByRole("status", { name: "Entwurf" })).not.toBeInTheDocument();

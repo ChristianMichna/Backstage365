@@ -2,14 +2,14 @@
 import { useId, useMemo } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
 import { groupChanges } from "../../core/ribbon/changeGroups";
-import { ownChains } from "../../core/ribbon/ownChains";
+import { ownChains, type Chain } from "../../core/ribbon/ownChains";
 import type { Environment } from "../../core/ports";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { isWholeApp } from "../../core/ribbon/wholeApp";
 import { groupText, partText } from "../changeText";
 import { useMessages } from "../i18n";
 import { problemText } from "../ribbonText";
-import { canAct } from "../workspace";
+import { lackOf } from "../workspace";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 import { Splitter } from "./Splitter";
@@ -29,6 +29,14 @@ interface Props {
     onBack: () => void;
 }
 
+/** The buttons without an action, and the menus without an entry. */
+const unfinishedIn = (chains: Chain[]) =>
+    chains.flatMap((chain) => {
+        const { id, label } = chain.button;
+        const lack = lackOf(chain, chains);
+        return lack ? [{ id, label, lack }] : [];
+    });
+
 export function ChangesView({ state, before, draft, environment, isInDoubt, onConnect, onPublish, onBack }: Props) {
     const m = useMessages();
     const prefix = useId();
@@ -40,13 +48,9 @@ export function ChangesView({ state, before, draft, environment, isInDoubt, onCo
     const problems = findings.status === "ready" ? findings.value.filter((finding) => finding.blocks) : [];
     const isSound = findings.status === "ready" && !problems.length;
     const changed = new Set(groups.flatMap(({ button, facts }) => [button?.id, ...facts.map((fact) => fact.button.id)]));
-    // It breaks nothing, but nobody means to publish it like that.
-    const unfinished = chains.flatMap((chain) => {
-        const { id, label, menu } = chain.button;
-        if (!changed.has(id)) return [];
-        if (menu?.length && !buttons.some(({ list }) => list !== null && menu.includes(list))) return [m.publish.unfinished(label, m.chain.emptyMenu)];
-        return canAct(chain) && !chain.actions.length ? [m.publish.unfinished(label, m.chain.incomplete)] : [];
-    });
+    const wasUnfinished = useMemo(() => new Set(unfinishedIn(ownChains(before, null)).map(({ id }) => id)), [before]);
+    // It breaks nothing, but nobody means to publish it like that. Those that are live like that already are no news.
+    const unfinished = unfinishedIn(chains).filter(({ id }) => changed.has(id) && !wasUnfinished.has(id));
 
     return (
         <main className="workspace">
@@ -94,9 +98,9 @@ export function ChangesView({ state, before, draft, environment, isInDoubt, onCo
                                 <span className="more">{problemText(problem, m)}</span>
                             </p>
                         ))}
-                        {unfinished.map((text) => (
-                            <p key={text} className="notice">
-                                {text}
+                        {unfinished.map(({ id, label, lack }) => (
+                            <p key={id} className="notice">
+                                {m.publish.unfinished(label, m.chain[lack])}
                             </p>
                         ))}
                     </section>

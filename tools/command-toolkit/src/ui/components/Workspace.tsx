@@ -34,6 +34,7 @@ import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { useIsClosed, useLayout } from "../layout";
 import { useDeleteKey } from "../useDeleteKey";
+import { useUndoKey } from "../useUndoKey";
 import { useIsNarrow } from "../useIsNarrow";
 import { usePanelKeys } from "../usePanelKeys";
 import {
@@ -42,6 +43,7 @@ import {
     conditionStates,
     findingsOf,
     findingsOn,
+    lackOf,
     canChangeCommand,
     openMenus,
     placeIn,
@@ -51,6 +53,7 @@ import {
     onlyAppOf,
 } from "../workspace";
 import { ActionPicker } from "./ActionPicker";
+import type { Adding } from "./AddButton";
 import { CommandDesigner } from "./CommandDesigner";
 import { ButtonEditor, IconField, PlaceField } from "./ButtonEditor";
 import { TEXT_ATTRIBUTES } from "./TextsField";
@@ -59,6 +62,7 @@ import { ConditionEditor, isCombined } from "./ConditionEditor";
 import { ConditionPicker } from "./ConditionPicker";
 import { ConditionDetails, DoneButton, Findings, OtherButtonDetails, OwnButtonDetails, Panel } from "./Details";
 import { DetailsPanel } from "./DetailsPanel";
+import { EmptyBar } from "./EmptyBar";
 import { IconPicker } from "./IconPicker";
 import { LoadState } from "./LoadState";
 import { PreviewDock, situationsAt } from "./PreviewDock";
@@ -314,14 +318,20 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const place = beside === undefined ? null : ({ beside, side: "after" } as const);
         pickNew(state.addButton(kind === "menu" ? m.list.addMenu : m.list.add, place, kind, isModern));
     };
+    const adding: Adding = {
+        onAdd: state.surroundings && add,
+        addable: [...(canAddModern && location !== "top" ? (["modern"] as const) : []), ...(canAddClassic || location === "top" ? (["classic"] as const) : [])],
+    };
     const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));
 
+    /** What the user has deleted last, and the draft that came of it. */
+    const [deleted, setDeleted] = useState<{ label: string; draft: OwnRibbon | null } | null>(null);
     /** Goes on with the next button, like any list. */
     const deleteOwn = (button: OwnButton) => {
         const isGone = ({ chain }: (typeof chains)[number]) => [chain, ...ownMenusOf(chain, everyChain)].some((each) => each.button.id === button.id);
         const index = chains.findIndex(({ chain }) => chain.button.id === button.id);
         const next = chains.slice(index).find((each) => !isGone(each)) ?? chains[index - 1];
-        state.deleteButton(button);
+        setDeleted({ label: button.label, draft: state.deleteButton(button) });
         setPicked(next ? { button: next.chain.button.id } : null);
         setIsOpen(false);
     };
@@ -378,6 +388,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         if (!isDrawerOpen || (!choosing && !selection?.condition)) center.current?.focus();
         removal.run();
     });
+    useUndoKey(main, () => state.edits && state.undo());
     usePanelKeys(main, (area) => {
         if (area !== "details" || !isNarrow) togglePanel(area);
         else if (isDrawerOpen) close();
@@ -648,6 +659,11 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     findings={findingsOf(chain.chain, findings)}
                     onSwitchOn={button.isOff ? () => state.switchOn(button) : null}
                     canChooseApp={canChooseApp(chain.chain)}
+                    onChooseAction={
+                        state.surroundings && lackOf(chain.chain, everyChain) === "incomplete"
+                            ? () => setPicked({ button: button.id, choosing: "action" })
+                            : null
+                    }
                 >
                     {ribbon && editor(ribbon, chain.chain)}
                 </OwnButtonDetails>
@@ -713,11 +729,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     void state.selectLocation(next);
                 }}
                 onSelect={find}
-                onAdd={state.surroundings && add}
-                addable={[
-                    ...(canAddModern && location !== "top" ? (["modern"] as const) : []),
-                    ...(canAddClassic || location === "top" ? (["classic"] as const) : []),
-                ]}
+                {...adding}
                 onShowAgain={ribbon && state.showAgain}
                 canShowAgain={canShowAgain}
                 added={added}
@@ -775,6 +787,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         onSelect={(next) => (next.condition && next.condition === selection?.condition ? setIsOpen(true) : open(next))}
                         onUndo={state.edits && (() => state.undo())}
                         removal={removal}
+                        // Only while it is the last thing that has changed.
+                        deleted={state.edits && state.edits.draft === deleted?.draft ? deleted.label : null}
+                        findings={findings}
+                        empty={<EmptyBar canCustomize={location !== "top"} {...adding} />}
                         canEdit={state.surroundings !== null}
                         offers={offers.own}
                         onTake={take}

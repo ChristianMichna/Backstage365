@@ -247,6 +247,7 @@ export function OwnButtonDetails({
     findings,
     onSwitchOn,
     canChooseApp,
+    onChooseAction,
     children,
 }: {
     state: ChainState;
@@ -255,6 +256,8 @@ export function OwnButtonDetails({
     onSwitchOn: (() => void) | null;
     /** Whether the user can still say which apps show it. */
     canChooseApp: boolean;
+    /** Leads to what a click does. Null once it does something, and while nobody can choose it. */
+    onChooseAction: (() => void) | null;
     /** What the user can change. */
     children: ReactNode;
 }) {
@@ -278,6 +281,22 @@ export function OwnButtonDetails({
                 status === "missing" && <p className="notice">{m.details.notInBarHint}</p>
             )}
             {status === "hidden" && <HiddenNotice visibility={visibility} />}
+            {onChooseAction && (
+                <button
+                    type="button"
+                    className="condition offer"
+                    onClick={(event) => {
+                        focusAround(event);
+                        onChooseAction();
+                    }}
+                >
+                    <Icon name="bolt" />
+                    <span className="row-text wrap">
+                        <span>{m.chain.whatHappens}</span>
+                        <span className="secondary">{m.chain.pickAction}</span>
+                    </span>
+                </button>
+            )}
             {children}
             <Actions of={chain.actions} location={chain.button.location} />
             <TechnicalNames

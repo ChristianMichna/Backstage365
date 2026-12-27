@@ -35,6 +35,13 @@ export const canHaveConditions = (chain: Chain) =>
 /** Whether the user can choose what a click does. A click on a menu only opens it. */
 export const canAct = (chain: Chain) => canChangeCommand(chain) && !chain.button.menu;
 
+/** What a button still needs to be of use: a menu an entry, any other one an action. */
+export function lackOf(chain: Chain, chains: Chain[]): "emptyMenu" | "incomplete" | null {
+    const { menu } = chain.button;
+    if (menu?.length) return chains.some(({ button }) => button.list !== null && menu.includes(button.list)) ? null : "emptyMenu";
+    return canAct(chain) && !chain.actions.length ? "incomplete" : null;
+}
+
 /** The columns whose values some checks ask for. */
 export function columnsIn(checks: Check[]): string[] {
     const all = checks.flatMap((check) => (check.kind === "value" ? [check.column] : check.kind === "anyOf" ? check.groups.flatMap(columnsIn) : []));

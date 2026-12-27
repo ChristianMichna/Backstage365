@@ -1,6 +1,5 @@
 /** The places of the table and the buttons of the open one. */
-import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
-import type { NewButton } from "../../core/ribbon/commandEditing";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Finding } from "../../core/ribbon/check";
 import { belongsTo, type BarLocation } from "../../core/ribbon/location";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
@@ -11,6 +10,7 @@ import { useMessages } from "../i18n";
 import { useIsClosed } from "../layout";
 import { problemText, shortId } from "../ribbonText";
 import { boardRows, findingsOf, type ChainState, type Selection } from "../workspace";
+import { AddButton, type Adding } from "./AddButton";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon } from "./Icon";
 import { PanelToggle } from "./PanelToggle";
@@ -21,7 +21,7 @@ interface OtherChange extends RibbonPart {
     hides: string | null;
 }
 
-interface Props {
+interface Props extends Adding {
     /** The bars of the table. */
     bars: readonly BarLocation[];
     location: BarLocation;
@@ -35,10 +35,6 @@ interface Props {
     selection: Selection | null;
     onLocation: (location: BarLocation) => void;
     onSelect: (selection: Selection) => void;
-    /** Null while no button can be added. */
-    onAdd: ((wanted: Pick<NewButton, "kind" | "isModern">) => void) | null;
-    /** The kinds of commands the user can add. With more than one the list asks. */
-    addable: ReadonlyArray<"modern" | "classic">;
     /** Null while nothing can change. */
     onShowAgain: ((id: string) => void) | null;
     /** Not for an entry that waits for the original of its menu. */
@@ -71,6 +67,8 @@ function Row({
     problems?: number;
 } & Pick<Props, "selection" | "onSelect">) {
     const m = useMessages();
+    // Below the name, which needs the whole width.
+    const notes = [note, isNew && m.list.isNew, isTaken && m.list.ofMicrosoft, isModern && m.list.modern].filter(Boolean);
     return (
         <button
             type="button"
@@ -81,12 +79,9 @@ function Row({
         >
             {!depth && <ButtonIcon icon={icon} />}
             <span className="row-text">
-                <span>{label}</span>
-                {note && <span className="secondary">{note}</span>}
+                <span title={label}>{label}</span>
+                {notes.length > 0 && <span className="secondary">{notes.join(", ")}</span>}
             </span>
-            {isModern && <span className="pill">{m.list.modern}</span>}
-            {isNew && <span className="pill">{m.list.isNew}</span>}
-            {isTaken && <span className="pill">{m.list.ofMicrosoft}</span>}
             {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
             {off && <Icon name="hidden" />}
         </button>
@@ -123,41 +118,6 @@ export function SideList({ bars, location, own, onLocation, ...props }: Props) {
             </div>
             {own && <Lists {...own} {...props} bars={bars} />}
         </nav>
-    );
-}
-
-function AddButton({ kind, addable, onAdd }: { kind: NewButton["kind"] } & Pick<Props, "addable" | "onAdd">) {
-    const { list: m } = useMessages();
-    const [isAsking, setIsAsking] = useState(false);
-    const add = (command: Props["addable"][number]) => {
-        setIsAsking(false);
-        onAdd?.({ kind, isModern: command === "modern" });
-    };
-    const [only, ...others] = addable;
-    const name = kind === "menu" ? m.addMenu : m.add;
-    return (
-        <>
-            <button
-                type="button"
-                className="row add"
-                disabled={!onAdd}
-                aria-expanded={others.length ? isAsking : undefined}
-                onClick={() => (others.length ? setIsAsking(!isAsking) : only && add(only))}
-            >
-                <Icon name="plus" />
-                {name}
-            </button>
-            {isAsking && (
-                <div className="kinds" role="group" aria-label={name}>
-                    {addable.map((command) => (
-                        <button key={command} type="button" className="kind" onClick={() => add(command)}>
-                            <strong>{m.kindsToAdd[command].name}</strong>
-                            <span className="hint">{m.kindsToAdd[command].hint}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
-        </>
     );
 }
 

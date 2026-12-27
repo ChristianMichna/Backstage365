@@ -113,6 +113,9 @@ export interface Messages {
         onClick: string;
         onlySelected: string;
         undo: string;
+        undoWithKey: string;
+        /** After the user has deleted something, beside the button that undoes it. */
+        deleted: (label: string) => string;
         removeAction: string;
         /** Names the key that does the same. */
         withKey: (text: string) => string;
@@ -157,6 +160,7 @@ export interface Messages {
         takeOver: string;
         foreignCommand: string;
         empty: string;
+        emptyHint: string;
     };
     conditionPicker: {
         kicker: (button: string) => string;
@@ -491,6 +495,7 @@ export interface Messages {
     history: {
         open: string;
         of: (table: string) => string;
+        back: string;
         none: string;
         failed: string;
         original: string;
@@ -535,6 +540,8 @@ export interface Messages {
     };
     publish: {
         open: string;
+        /** Leads to the changes, from where they can be sent. */
+        review: string;
         running: string;
         seeResult: string;
         checked: string;
@@ -628,6 +635,7 @@ export interface Messages {
         notInApp: (table: string) => string;
         /** After a publish. Measured: a reload is not enough, it takes both the service worker and the local storage. */
         oldBar: string;
+        oldBarTitle: string;
     };
     iconMissing: string;
     /** For a button of Microsoft that gets its own icon back, which no other table has. */
@@ -803,6 +811,8 @@ export const en: Messages = {
         onClick: "On click",
         onlySelected: "Selected button only",
         undo: "Undo",
+        undoWithKey: "Undo (Ctrl+Z)",
+        deleted: (label) => `“${label}” is deleted in your draft.`,
         removeAction: "Remove action",
         withKey: (text) => `${text} (Del)`,
         visible: "visible now",
@@ -826,7 +836,7 @@ export const en: Messages = {
         addEntry: "Entry",
         addInto: (menu) => `More entries for “${menu}”`,
         newEntry: "New entry",
-        emptyMenu: "Still empty: no entry",
+        emptyMenu: "no entry yet",
         takeInTitle: "What goes into the menu?",
         takeInHint: "Take in buttons you have. Their conditions and functions come along.",
         takeIn: "Existing button",
@@ -837,13 +847,14 @@ export const en: Messages = {
         allMet: "All are met",
         met: (met, all) => `${met} of ${all}`,
         noAction: "Does nothing",
-        incomplete: "Not complete yet: no action",
+        incomplete: "no action yet",
         whatHappens: "What should happen?",
         pickAction: "Choose an action",
         addCondition: "Add a condition",
-        takeOver: "Take over from other buttons:",
+        takeOver: "Add one that other buttons have:",
         foreignCommand: "Command from elsewhere",
         empty: "There are no custom buttons here yet.",
+        emptyHint: "Or click a button of Microsoft in the list or in the preview. You can edit, move or hide it.",
     },
     conditionPicker: {
         kicker: (button) => `Condition for ${button}`,
@@ -1139,7 +1150,7 @@ export const en: Messages = {
         unmet: (condition) => `not met: ${condition}`,
         ignoresSelection: "no rule about the selection",
         menu: (label) => `the menu “${label}” is not visible`,
-        emptyMenu: "the app has no entry in it",
+        emptyMenu: "no entries in it",
         hiddenForAll: "hidden for everybody",
     },
     drafts: {
@@ -1235,6 +1246,7 @@ export const en: Messages = {
     history: {
         open: "History",
         of: (table) => `History of ${table}`,
+        back: "Back to the buttons",
         none: "There are no earlier states yet. The tool keeps the first one before it publishes something for the first time.",
         failed: "The history cannot be read.",
         original: "Original before the first change",
@@ -1276,13 +1288,14 @@ export const en: Messages = {
     },
     publish: {
         open: "Publish",
+        review: "Review and publish",
         running: "Publishing …",
         seeResult: "See the result",
         checked: "Checked",
         checks: { schema: "The XML follows the schema", references: "Everything it points to exists", ids: "No id is used twice" },
         problems: "This cannot be published",
         unfinished: (button, what) => `“${button}”: ${what}`,
-        safety: "The current state is kept first",
+        safety: "The current state is backed up first",
         safetyHint:
             "Takes 30 to 60 seconds, for modern buttons only a few. If somebody else has changed the buttons since you loaded them, nothing is sent. Other open changes to the table, for example to forms, get published as well.",
         back: "Back to the draft",
@@ -1417,6 +1430,7 @@ export const en: Messages = {
         which: "Which app?",
         notInApp: (table) => `No app holds ${table}. You can still look at its bar in any of them.`,
         oldBar: "If your browser still shows the old bar, clear the site data there: F12, Application, Storage.",
+        oldBarTitle: "Does the app still show the old bar?",
     },
     iconMissing: "The icon could not be loaded",
     iconUnknown: "The original icon. It shows again once this is published.",

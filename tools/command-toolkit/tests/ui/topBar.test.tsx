@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { board, choice, details, field, openWindow, type } from "../support/openWindow";
 
+const own = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
 const inBar = () => within(screen.getByRole("group", { name: "Leiste" }));
 const names = () =>
     inBar()
@@ -32,11 +33,11 @@ describe("the bar at the very top", () => {
         await click("Einstellungen");
         await user.click(screen.getByRole("switch", { name: "Probelauf" }));
         await click("Fertig");
-        await click("Neuer Button");
+        await user.click(own().getByRole("button", { name: "Neuer Button" }));
         await user.keyboard("Favoriten{Enter}");
         await click("Ausprobieren");
         expect(details().getByText(/Veröffentliche ihn zuerst/)).toBeVisible();
-        await click(/^Veröffentlichen/);
+        await click(/^Prüfen und veröffentlichen/);
         await click("In Contoso veröffentlichen");
         await screen.findByRole("heading", { level: 1, name: /^Angekommen/ });
         await click("Weiterarbeiten");
@@ -58,7 +59,7 @@ describe("the bar at the very top", () => {
         expect(screen.queryByRole("group", { name: "Situation" })).toBeNull();
         expect(screen.getByRole("img", { name: "Hilfe" })).toBeVisible();
 
-        await click("Neuer Button");
+        await user.click(own().getByRole("button", { name: "Neuer Button" }));
         await user.keyboard("Favoriten{Enter}");
         // The app shows no labels here, only the icon.
         expect(names()).toEqual(["Favoriten"]);
@@ -73,7 +74,7 @@ describe("the bar at the very top", () => {
         expect(within(details().getByRole("region", { name: "Parameter" })).queryByRole("listitem")).toBeNull();
         await user.click(details().getByRole("button", { name: "Fertig" }));
 
-        await click(/^Veröffentlichen/);
+        await click(/^Prüfen und veröffentlichen/);
         expect(screen.getByText(/Danach zeigt jede App deine Buttons/)).toBeVisible();
         await click("In Contoso veröffentlichen");
         expect(await screen.findByRole("heading", { level: 1, name: /^Angekommen/ })).toBeVisible();
@@ -106,8 +107,8 @@ describe("the bar at the very top", () => {
     });
 
     it("offers the icons as the app draws them there", async () => {
-        const { user, click } = await openTop();
-        await click("Neuer Button");
+        const { user } = await openTop();
+        await user.click(own().getByRole("button", { name: "Neuer Button" }));
         await user.click(details().getByRole("button", { name: "Symbol ändern" }));
         await user.click(choice("Woher", "Von Microsoft"));
         const icons = within(details().getByRole("group", { name: "Symbole" }));

@@ -115,6 +115,9 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
                     onHide={() => {}}
                     onShowAgain={() => {}}
                     canTry={false}
+                    deleted={null}
+                    findings={[]}
+                    empty={<p className="hint">{m.chain.empty}</p>}
                 />
             )}
             <section className="panel before-after">

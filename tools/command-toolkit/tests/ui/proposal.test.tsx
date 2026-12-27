@@ -82,12 +82,12 @@ it("shows what an AI proposes while the window is open, and takes over what the 
     expect(labelsIn("Danach")).not.toContain("Neuling");
     await user.click(screen.getByRole("button", { name: "3 Änderungen übernehmen" }));
 
-    expect(await screen.findByRole("button", { name: "Veröffentlichen 2" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Prüfen und veröffentlichen 2" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Vorschlag deiner KI" })).not.toBeInTheDocument();
     await expect.poll(bar).toEqual(expect.arrayContaining(["Three"]));
     expect(await status()).toBe("accepted");
     await user.click(screen.getByRole("button", { name: "Rückgängig" }));
-    expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Prüfen und veröffentlichen" })).toBeDisabled();
 });
 
 it("lists what a change does to another button once the user leaves something out", async () => {
@@ -168,7 +168,7 @@ it("leaves everything as it is when the user decides later or against it", async
     await user.click(screen.getByRole("button", { name: "Verwerfen" }));
     expect(await screen.findByRole("group", { name: "Leiste" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Vorschlag deiner KI" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Prüfen und veröffentlichen" })).toBeDisabled();
     expect(await status()).toBe("discarded");
 });
 

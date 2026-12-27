@@ -18,7 +18,7 @@ const inMenu = (name: string) =>
 const rowIn = ({ tables }: FakeWorld, key: string) => tables.appactions!.find(({ name }) => name === `cmdkit.mod.${key}`)!;
 
 async function publishes(user: User) {
-    await click(user, screen, /^Veröffentlichen/);
+    await click(user, screen, /^Prüfen und veröffentlichen/);
     await click(user, screen, "In Contoso veröffentlichen");
     expect(await screen.findByRole("heading", { level: 1, name: /^Angekommen/ })).toBeVisible();
 }
@@ -52,7 +52,7 @@ describe("an own modern button", () => {
 
     it("has a menu that takes modern buttons and new entries, and no classic ones", async () => {
         const { user } = await openWindow(/^Formular/);
-        await click(user, own(), /^Modern D1\s*Menü\s*modern$/);
+        await click(user, own(), /^Modern D1\s*Menü, modern$/);
         expect(inMenu("Modern D1")).toEqual(["Modern K1", "Modern K2"]);
         const below = within(screen.getByRole("group", { name: "Weitere Einträge für „Modern D1“" }));
         await click(user, below, "Vorhandener Button");
@@ -85,7 +85,7 @@ describe("an own modern button", () => {
         await type(user, "Beschriftung", "Genehmigen{Enter}");
         // The user of the demo reads the app in English.
         expect(bar()).toContain("Modern M1 drei");
-        await click(user, screen, /^Veröffentlichen/);
+        await click(user, screen, /^Prüfen und veröffentlichen/);
         await click(user, screen, "In Contoso veröffentlichen");
         expect(await screen.findByRole("heading", { level: 1, name: "Veröffentlicht, in deiner Sprache auch in der App gesehen" })).toBeVisible();
         expect(screen.getByText(/^Die Leiste zeigt deine Änderungen in deiner Sprache/)).toBeVisible();
@@ -304,7 +304,7 @@ describe("Power Fx formulas", () => {
         await expect.poll(() => opened).toHaveLength(1);
         expect(details().queryByRole("button", { name: "Leiste neu laden" })).toBeNull();
         Object.assign(rowIn(world, "M1"), FORMULA);
-        await click(user, screen, /^Veröffentlichen/);
+        await click(user, screen, /^Prüfen und veröffentlichen/);
         await click(user, screen, "In Contoso veröffentlichen");
         expect(await screen.findByRole("heading", { level: 1, name: /^Nichts gesendet/ })).toBeVisible();
         expect(rowIn(world, "M1")).toMatchObject(FORMULA);
@@ -322,7 +322,7 @@ it("a modern button of an installed solution is explained, but does not change",
     const { user } = await openWindow(/^Formular/, (world) => {
         for (const key of ["D1", "G1", "K1", "K2"]) rowIn(world, key).ismanaged = true;
     });
-    await click(user, others(), /^Modern D1\s*Menü\s*modern$/);
+    await click(user, others(), /^Modern D1\s*Menü, modern$/);
     expect(details().getByText("Ein moderner Button. Jede App zeigt ihn.")).toBeVisible();
     expect(details().getByText("Er gehört zu einer installierten Solution oder zu allen Tabellen und lässt sich hier nicht ändern.")).toBeVisible();
     expect(details().queryByRole("button", { name: "Für alle ausblenden" })).toBeNull();

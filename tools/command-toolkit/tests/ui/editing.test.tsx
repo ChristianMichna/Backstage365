@@ -29,7 +29,7 @@ describe("editing a button", () => {
         expect(field("Beschriftung")).toHaveFocus();
         expect(board()[0]).toBe("Genehmigen");
         expect(bar()).toContain("Genehmigen");
-        expect(screen.getByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Prüfen und veröffentlichen 1" })).toBeEnabled();
         await user.click(undo());
         expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
         expect(undo()).toHaveAttribute("aria-disabled", "true");

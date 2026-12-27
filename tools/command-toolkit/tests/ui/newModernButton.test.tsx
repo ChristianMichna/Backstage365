@@ -33,7 +33,7 @@ async function calls(user: User, label: string) {
     await click(user, details(), "Fertig");
 }
 async function publishes(user: User) {
-    await click(user, screen, /^Veröffentlichen/);
+    await click(user, screen, /^Prüfen und veröffentlichen/);
     await click(user, screen, "In Contoso veröffentlichen");
     expect(await screen.findByRole("heading", { level: 1, name: /^Angekommen/ })).toBeVisible();
     await click(user, screen, "Weiterarbeiten");
@@ -43,7 +43,7 @@ describe("a new button", () => {
     it("is a modern one without a question, and comes after the picked one", async () => {
         const { user } = await openWindow(/^Formular/);
         await add(user, "Neuer Button", "Freigeben");
-        expect(own().getByRole("button", { name: /^Freigeben\s*modern\s*neu/ })).toBeVisible();
+        expect(own().getByRole("button", { name: /^Freigeben\s*neu, modern/ })).toBeVisible();
         expect(bar()[bar().indexOf("Eins & <Zwei>") + 1]).toBe("Freigeben");
     });
 
@@ -56,7 +56,7 @@ describe("a new button", () => {
         await click(user, details(), `Nur ${SALES}`);
         expect(apps().chosen).toBe(`Nur ${SALES}`);
         await calls(user, "Freigeben");
-        await click(user, screen, /^Veröffentlichen/);
+        await click(user, screen, /^Prüfen und veröffentlichen/);
         // Nobody can change it afterwards, so the last look before names it.
         expect(await screen.findByText(`Neu, nur in ${SALES}`)).toBeVisible();
         await click(user, screen, "Zurück zum Entwurf");
@@ -128,7 +128,7 @@ describe("a new button", () => {
         await click(user, details(), "Neuer Eintrag");
         await user.keyboard("Vertrag{Enter}");
         expect(details().getByText(`Ein moderner Button. Nur die App „${LAB_APP}“ zeigt ihn.`)).toBeVisible();
-        await click(user, screen, /^Veröffentlichen/);
+        await click(user, screen, /^Prüfen und veröffentlichen/);
         expect(await screen.findByText("Neu")).toBeVisible();
         expect(screen.queryByText(/jeder App/)).toBeNull();
     });
@@ -150,7 +150,7 @@ describe("a new button", () => {
         expect(kinds.map((kind) => kind.textContent)).toEqual([expect.stringMatching(/^Modern/), expect.stringMatching(/^Klassisch/)]);
         await user.click(kinds[0]!);
         await user.keyboard("Ablehnen{Enter}");
-        expect(own().getByRole("button", { name: /^Ablehnen\s*modern\s*neu/ })).toBeVisible();
+        expect(own().getByRole("button", { name: /^Ablehnen\s*neu, modern/ })).toBeVisible();
     });
 
     it("is a classic one where the host cannot send modern ones", async () => {

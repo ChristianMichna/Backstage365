@@ -5,7 +5,7 @@ import { addClassic, bar, board, details, field, openWindow, undo } from "../sup
 const list = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
 const chain = (name: string) => within(screen.getByRole("article", { name }));
 const panel = () => screen.getByRole("complementary", { name: "Details" });
-const INCOMPLETE = "Noch unvollständig: Aktion fehlt";
+const INCOMPLETE = /noch keine Aktion$/;
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 async function addButton(user: User, label = "Freigeben") {
@@ -19,7 +19,7 @@ describe("a new button", () => {
         await addButton(user);
         // Typing went right into the label.
         expect(field("Beschriftung")).toHaveValue("Freigeben");
-        expect(list().getByRole("button", { name: /^Freigeben\s*modern\s*neu/ })).toHaveAttribute("aria-pressed", "true");
+        expect(list().getByRole("button", { name: /^Freigeben\s*neu, modern/ })).toHaveAttribute("aria-pressed", "true");
         expect(bar().slice(bar().indexOf("Eins & <Zwei>"))[1]).toBe("Freigeben");
         expect(screen.getByText(INCOMPLETE)).toBeVisible();
 
@@ -174,7 +174,7 @@ describe("the function of a button", () => {
         expect(passes().getByRole("button", { name: "Ja" })).toHaveAttribute("aria-pressed", "true");
         await click(user, "Fertig");
         expect(details().getByText('"freigeben", ID des Datensatzes, 1.5, Ja')).toBeVisible();
-        await user.click(screen.getByRole("button", { name: /^Veröffentlichen/ }));
+        await user.click(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ }));
         expect(await screen.findByText('Ein Klick ruft canRun("freigeben", ID des Datensatzes, 1.5, Ja) auf')).toBeVisible();
     });
 

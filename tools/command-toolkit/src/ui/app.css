@@ -343,6 +343,10 @@ button[aria-disabled="true"] {
     white-space: normal;
 }
 
+.segments.vertical .row-text {
+    white-space: normal;
+}
+
 .segments button {
     display: flex;
     align-items: center;
@@ -720,6 +724,24 @@ summary {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+}
+
+.empty-bar {
+    display: grid;
+    gap: 12px;
+    max-width: 420px;
+    margin: 32px auto 0;
+    text-align: center;
+    text-wrap: balance;
+    justify-items: center;
+}
+
+.empty-bar .row.add {
+    width: auto;
+    min-height: 40px;
+    padding-inline: 18px;
+    background: var(--accent-fill);
+    color: var(--text-strong);
 }
 
 .chains {
@@ -1276,6 +1298,7 @@ summary {
 
 .chip {
     max-width: 340px;
+    min-height: 24px;
     padding: 4px 10px;
     border-radius: 999px;
     background: var(--warn-surface);
@@ -1284,6 +1307,11 @@ summary {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.chip.done {
+    background: var(--accent-surface);
+    color: var(--accent-text);
 }
 
 .chip span {
@@ -1780,6 +1808,11 @@ summary {
     flex-basis: var(--history-size, 380px);
     gap: 4px;
     padding: 18px;
+}
+
+.history > .button {
+    align-self: flex-start;
+    margin-bottom: 14px;
 }
 
 .history h1 {
@@ -2422,8 +2455,7 @@ button.version:hover {
     }
 
     /* There is no room for both, and the name matters more. */
-    .side .count,
-    .side .row > .pill:not(.missing) {
+    .side .count {
         display: none;
     }
 

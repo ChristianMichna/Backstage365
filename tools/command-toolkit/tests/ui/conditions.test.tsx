@@ -32,9 +32,9 @@ const openButton = (user: User, name: RegExp) => user.click(within(screen.getByR
 describe("a new condition", () => {
     it("is not mixed up with those of other buttons, which only wait to be taken over", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
-        const offers = conditions("V1").getByRole("group", { name: "Von anderen Buttons übernehmen:" });
+        const offers = conditions("V1").getByRole("group", { name: "Eine nehmen, die andere Buttons haben:" });
         await user.click(within(offers).getByRole("button", { name: /^canRun/ }));
-        expect(conditions("V1").queryByRole("group", { name: "Von anderen Buttons übernehmen:" })).toBeNull();
+        expect(conditions("V1").queryByRole("group", { name: "Eine nehmen, die andere Buttons haben:" })).toBeNull();
         expect(within(conditions("V1").getByRole("group", { name: "Gerade möglich" })).getByRole("button", { name: /^canRun/ })).toBeVisible();
     });
 

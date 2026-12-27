@@ -19,7 +19,8 @@ const heading = (name: string | RegExp) => screen.findByRole("heading", { level:
 const versions = () =>
     within(screen.getByRole("navigation", { name: "Verlauf von Command Lab" }))
         .getAllByRole("button")
-        .map((button) => button.textContent);
+        .map((button) => button.textContent)
+        .filter((text) => text !== "Zurück zu den Buttons");
 /** What going back would change, line by line. */
 const effects = () =>
     within(screen.getByRole("list", { name: "Was sich ändert, wenn du zurückgehst" }))
@@ -34,7 +35,7 @@ const labelRow = ({ world }: Window) => world.tables.ribbondiffs!.find(({ diffid
 
 async function publishLabel(window: Window, label: string) {
     await type(window.user, "Beschriftung", `${label}{Enter}`);
-    await click(window, "Veröffentlichen 1");
+    await click(window, "Prüfen und veröffentlichen 1");
     await click(window, "In Contoso veröffentlichen");
 }
 /** The window after one publish: the first button is called "Uno" now. */
@@ -58,7 +59,7 @@ describe("the history of a table", () => {
         const window = await published();
         await click(window, "Neuer Button");
         await window.user.keyboard("Freigeben{Enter}");
-        await click(window, "Veröffentlichen 1");
+        await click(window, "Prüfen und veröffentlichen 1");
         await click(window, "In Contoso veröffentlichen");
         await click(window, "Weiterarbeiten");
         await click(window, "Verlauf");
@@ -198,7 +199,7 @@ describe("the history of a table", () => {
         await window.user.click(undo());
         await click(window, "Neuer Button");
         await window.user.keyboard("Freigeben{Enter}");
-        await click(window, "Veröffentlichen 1");
+        await click(window, "Prüfen und veröffentlichen 1");
         await click(window, "In Contoso veröffentlichen");
         await click(window, "Weiterarbeiten");
         await click(window, "Verlauf");
@@ -219,7 +220,7 @@ describe("the history of a table", () => {
         vi.spyOn(actions, "execute").mockImplementation((name, parameters) => held.then(() => execute(name, parameters)));
         const answer = window.hold("GetClientMetadata");
         await type(window.user, "Beschriftung", "Due{Enter}");
-        await click(window, "Veröffentlichen 1");
+        await click(window, "Prüfen und veröffentlichen 1");
         await click(window, "In Contoso veröffentlichen");
         await click(window, "Weiterarbeiten");
         await click(window, "Verlauf");
@@ -275,10 +276,10 @@ describe("the history of a table", () => {
             await click(window, /^Formular/);
         };
         await openTable(/^Account/);
-        await click(window, "Neuer Button");
+        await window.user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name: "Neuer Button" }));
         await window.user.keyboard("Freigeben{Enter}");
         Object.assign(window.fake.actions, { transact: () => new Promise(() => {}) });
-        await click(window, "Veröffentlichen 1");
+        await click(window, "Prüfen und veröffentlichen 1");
         await click(window, "In Contoso veröffentlichen");
         await click(window, "Weiterarbeiten");
         await openTable(/^Command Lab/);
@@ -313,7 +314,7 @@ describe("the history of a table", () => {
         await click(window, "Zurück zum Entwurf");
         await screen.findByRole("group", { name: "Leiste" });
         await window.user.click(undo());
-        await click(window, /^Veröffentlichen/);
+        await click(window, /^Prüfen und veröffentlichen/);
         await click(window, "In Contoso veröffentlichen");
         await click(window, "Weiterarbeiten");
         await click(window, "Verlauf");

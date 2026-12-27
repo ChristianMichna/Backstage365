@@ -5,7 +5,7 @@ import { bar, details, openWindow, undo } from "../support/openWindow";
 const others = () => within(screen.getByRole("region", { name: "Andere Buttons" }));
 const own = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
 const press = (name: string | RegExp) => details().getByRole("button", { name });
-const publish = () => screen.getByRole("button", { name: /^Veröffentlichen/ });
+const publish = () => screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ });
 
 /** The window with "Deactivate" of the form, one place further left. */
 async function openMoved() {

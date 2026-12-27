@@ -244,10 +244,15 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                     <RibbonDiff before={result.base} after={result.current} names={{ before: m.conflict.before, after: m.conflict.after }} />
                 )}
                 {canLook && (
-                    <p className="hint">
-                        {isWholeApp(table.name) ? messages.openApp.whereAtTop : messages.openApp.where(table.displayName)} {messages.openApp.oldBar}{" "}
-                        {m.othersHint}
-                    </p>
+                    <div className="hint">
+                        <p>{isWholeApp(table.name) ? messages.openApp.whereAtTop : messages.openApp.where(table.displayName)}</p>
+                        <details>
+                            <summary>{messages.openApp.oldBarTitle}</summary>
+                            <p>
+                                {messages.openApp.oldBar} {m.othersHint}
+                            </p>
+                        </details>
+                    </div>
                 )}
                 <OpenApp {...openApp} />
                 <footer>

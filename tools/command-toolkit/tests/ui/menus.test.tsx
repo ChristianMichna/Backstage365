@@ -27,12 +27,12 @@ async function withMenu() {
 describe("a new menu", () => {
     it("takes in buttons of the bar and gets new entries", async () => {
         const { user } = await withMenu();
-        expect(screen.getByText("Noch leer: Eintrag fehlt")).toBeVisible();
+        expect(screen.getByText(/noch kein Eintrag$/)).toBeVisible();
         expect(chain("Dokumente").getByText("Ersten Eintrag anlegen")).toBeVisible();
-        expect(chain("Dokumente").getByText("die App hat keinen Eintrag darin")).toBeVisible();
+        expect(chain("Dokumente").getByText("Keine Einträge darin")).toBeVisible();
         // The app shows no menu without entries.
         expect(bar()).not.toContain("Dokumente");
-        expect(screen.getByRole("button", { name: "Dokumente die App hat keinen Eintrag darin" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Dokumente keine Einträge darin" })).toBeVisible();
         expect(takeIn().queryByRole("button", { name: "Dokumente" })).toBeNull();
 
         await click(user, takeIn(), "Zwei");
@@ -90,7 +90,7 @@ describe("the board", () => {
         await click(user, screen, /^Hauptansicht/);
         await addClassic(user, "Neues Menü");
         await user.keyboard("Dokumente{Enter}");
-        expect(screen.getByText("Noch leer: Eintrag fehlt")).toBeVisible();
+        expect(screen.getByText(/noch kein Eintrag$/)).toBeVisible();
         await click(user, screen, "Nur ausgewählten Button");
         await click(user, takeIn(), "V1");
         await click(user, screen, "Nur ausgewählten Button");
@@ -163,8 +163,8 @@ describe("a menu whose entries the app does not have", () => {
         expect(result.kind).toBe("written");
         const { user } = await openWindow(/^Formular/, (demo) => Object.assign(demo, world));
         await click(user, list(), /^Menu/);
-        expect(chain("Menu").getByText("die App hat keinen Eintrag darin")).toBeVisible();
-        expect(screen.queryByText("Noch leer: Eintrag fehlt")).toBeNull();
+        expect(chain("Menu").getByText("Keine Einträge darin")).toBeVisible();
+        expect(screen.queryByText(/noch kein Eintrag$/)).toBeNull();
     });
 });
 

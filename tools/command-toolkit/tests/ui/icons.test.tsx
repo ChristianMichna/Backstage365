@@ -163,7 +163,7 @@ describe("the icon of a button of Microsoft", () => {
         expect(screen.queryByRole("article", { name: "Delete" })).toBeNull();
         expect(screen.queryByRole("region", { name: "Weitere Änderungen" })).toBeNull();
 
-        await user.click(screen.getByRole("button", { name: /^Veröffentlichen/ }));
+        await user.click(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ }));
         const [change] = within(screen.getByRole("navigation")).getAllByRole("button");
         expect(change).toHaveTextContent(/^DeleteAnderes Symbol$/);
         await user.click(screen.getByRole("button", { name: "Zurück zum Entwurf" }));
@@ -172,7 +172,7 @@ describe("the icon of a button of Microsoft", () => {
         await user.click(details().getByRole("button", { name: "Symbol ändern" }));
         await user.click(details().getByRole("button", { name: "Original von Microsoft" }));
         expect(pictureOfDelete()).toBe(before);
-        expect(screen.getByRole("button", { name: /^Veröffentlichen/ })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ })).toBeDisabled();
     });
 
     it("can be a picture of the user", async () => {

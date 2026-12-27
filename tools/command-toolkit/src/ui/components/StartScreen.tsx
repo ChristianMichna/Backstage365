@@ -74,6 +74,30 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                         key={`${solution?.id}|${mode}`}
                         isFresh={mode === "back"}
                         title={m.start.tables}
+                        footer={
+                            <>
+                                {solution && tables.status === "ready" && solution.name !== EVERYTHING && (
+                                    <button type="button" className="button" onClick={() => setMode("add")}>
+                                        <Icon name="plus" />
+                                        {m.addTable.open}
+                                    </button>
+                                )}
+                                {solution && tables.status === "ready" && (
+                                    <button
+                                        type="button"
+                                        className="row whole-app"
+                                        aria-pressed={picked !== null && isWholeApp(picked.name)}
+                                        onClick={() => setPicked(WHOLE_APP)}
+                                    >
+                                        <Icon name="top" size={18} />
+                                        <span className="row-text wrap">
+                                            <span>{m.start.wholeApp.name}</span>
+                                            <span className="secondary">{m.start.wholeApp.hint}</span>
+                                        </span>
+                                    </button>
+                                )}
+                            </>
+                        }
                         search={m.start.findTable}
                         entries={rowsOf(tables).map((each) => ({
                             key: each.name,
@@ -88,26 +112,6 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                             <LoadState of={tables} onRetry={() => void state.selectSolution(solution)} />
                         ) : (
                             <p className="hint">{m.start.pickSolution}</p>
-                        )}
-                        {solution && tables.status === "ready" && solution.name !== EVERYTHING && (
-                            <button type="button" className="button" onClick={() => setMode("add")}>
-                                <Icon name="plus" />
-                                {m.addTable.open}
-                            </button>
-                        )}
-                        {solution && tables.status === "ready" && (
-                            <button
-                                type="button"
-                                className="row whole-app"
-                                aria-pressed={picked !== null && isWholeApp(picked.name)}
-                                onClick={() => setPicked(WHOLE_APP)}
-                            >
-                                <Icon name="top" size={18} />
-                                <span className="row-text wrap">
-                                    <span>{m.start.wholeApp.name}</span>
-                                    <span className="secondary">{m.start.wholeApp.hint}</span>
-                                </span>
-                            </button>
                         )}
                     </PickList>
                 )}

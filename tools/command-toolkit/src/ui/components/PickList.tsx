@@ -19,10 +19,12 @@ interface Props {
     /** The user has just come here and will want to search. */
     isFresh?: boolean;
     children: ReactNode;
+    /** What else there is to choose, below the list. */
+    footer?: ReactNode;
 }
 
 /** A list with a search field that also finds technical names. */
-export function PickList({ title, search, entries, isFresh, children }: Props) {
+export function PickList({ title, search, entries, isFresh, children, footer }: Props) {
     const { pickList: m } = useMessages();
     const [text, setText] = useState("");
     const found = entries.filter((entry) => `${entry.name}\n${entry.technicalName}`.toLowerCase().includes(text.trim().toLowerCase()));
@@ -51,6 +53,7 @@ export function PickList({ title, search, entries, isFresh, children }: Props) {
                 ))}
             </div>
             {found.length > MOST && <p className="hint">{m.more(found.length - MOST)}</p>}
+            {footer}
         </section>
     );
 }

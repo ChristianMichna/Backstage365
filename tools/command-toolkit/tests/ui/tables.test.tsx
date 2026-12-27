@@ -12,7 +12,7 @@ const openAdding = async (user: User) => {
 };
 const pick = async (user: User, table: RegExp) => user.click(await column("Tabelle aufnehmen").findByRole("button", { name: table }));
 const publish = async (user: User) => {
-    await user.click(button(/^Veröffentlichen/));
+    await user.click(button(/^Prüfen und veröffentlichen/));
     await user.click(await screen.findByRole("button", { name: "In Contoso veröffentlichen" }));
 };
 /** For what must not happen: everything the fake still has to answer is there by then. */
@@ -34,7 +34,7 @@ describe("a table the solution does not have", () => {
         expect(await screen.findByRole("region", { name: "Tabelle" })).toBeVisible();
         expect(column("Tabelle").getByRole("button", { name: /^Account/ })).toHaveAttribute("aria-pressed", "true");
         await user.click(button(/^Formular/));
-        await user.click(await screen.findByRole("button", { name: "Neuer Button" }));
+        await user.click(await column("Eigene Buttons").findByRole("button", { name: "Neuer Button" }));
         await type(user, "Beschriftung", "Anrufen{Enter}");
         await publish(user);
         expect(await screen.findByRole("heading", { name: /^Angekommen/ })).toBeVisible();

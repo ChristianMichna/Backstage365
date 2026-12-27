@@ -226,6 +226,7 @@ export function App({ host, language }: Props) {
                     isPublishing={isPublishing && isSent}
                     onLoad={() => void publisher.loadHistory(table)}
                     onExport={(number, ribbon) => host.saveFile(`${table.name}-${number}.xml`, ribbonText(ribbon))}
+                    onLeave={() => setPage("ribbon")}
                     onOpenAsDraft={(ribbon) => {
                         state.replaceDraft(ribbon);
                         setPage("ribbon");
@@ -351,7 +352,7 @@ export function App({ host, language }: Props) {
                     )}
                     {table && (page === "ribbon" || page === "history") && !publishing && (
                         <button type="button" className="tile primary" disabled={!changes && !isInDoubt} onClick={() => show("publish")}>
-                            {m.publish.open} {changes > 0 && <span className="counter">{changes}</span>}
+                            {m.publish.review} {changes > 0 && <span className="counter">{changes}</span>}
                         </button>
                     )}
                 </header>

@@ -20,7 +20,8 @@ export function BarStrip({ buttons, markOf, isAtTop = false, name }: Props) {
     return (
         <div className={isAtTop ? "bar expanded at-top" : "bar expanded"}>
             {isAtTop && <AppHeader />}
-            <ul className="bar-buttons" aria-label={name ?? m.preview.bar}>
+            {/* It scrolls, and nothing in it takes the focus. */}
+            <ul className="bar-buttons" tabIndex={0} aria-label={name ?? m.preview.bar}>
                 {buttons.flatMap(({ control: { id, icon, label, menu }, visibility }) =>
                     visibility.visible ? (
                         <li key={id} className={markOf(id)} {...(isAtTop && { "aria-label": label, title: label })}>

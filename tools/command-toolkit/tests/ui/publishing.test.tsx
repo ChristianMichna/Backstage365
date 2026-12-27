@@ -25,7 +25,7 @@ async function renamed(change?: (world: FakeWorld) => void) {
     return window;
 }
 const send = async (window: Window) => {
-    await click(window, /^Veröffentlichen/);
+    await click(window, /^Prüfen und veröffentlichen/);
     await click(window, "In Contoso veröffentlichen");
 };
 /** Somebody else changes a text in the environment. */
@@ -37,7 +37,7 @@ const meddle = ({ world }: Window, id: string, from: string, to: string) => {
 describe("before the publish", () => {
     it("shows the changes in words and in the XML", async () => {
         const window = await renamed();
-        await click(window, "Veröffentlichen 1");
+        await click(window, "Prüfen und veröffentlichen 1");
         expect(await heading("1 Änderung")).toBeVisible();
         expect(screen.getByRole("button", { name: /^Uno & <Zwei>/ })).toHaveTextContent(
             "Beschriftung, Tooltip-Titel, Tooltip-Beschreibung: „Eins & <Zwei>“ ist jetzt „Uno & <Zwei>“",
@@ -63,11 +63,11 @@ describe("before the publish", () => {
 
     it("names a new button that does nothing yet, and lets the user discard everything and take that back", async () => {
         const window = await openWindow(/^Formular/);
-        expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Prüfen und veröffentlichen" })).toBeDisabled();
         await click(window, "Neuer Button");
         await window.user.keyboard("Freigeben{Enter}");
-        await click(window, "Veröffentlichen 1");
-        expect(region("Geprüft").getByText("„Freigeben“: Noch unvollständig: Aktion fehlt")).toBeVisible();
+        await click(window, "Prüfen und veröffentlichen 1");
+        expect(region("Geprüft").getByText("„Freigeben“: noch keine Aktion")).toBeVisible();
         await click(window, "Alles verwerfen");
         expect(screen.getByText(/^Es gibt nichts zu veröffentlichen/)).toBeVisible();
         expect(screen.getByRole("button", { name: "In Contoso veröffentlichen" })).toBeDisabled();
@@ -81,7 +81,7 @@ describe("before the publish", () => {
     it("says why nothing can be sent while the connection is not known, and asks again", async () => {
         const window = await openWindow(/^Formular/, undefined, () => Promise.reject(new Error("no connection")));
         await type(window.user, "Beschriftung", "Uno{Enter}");
-        await click(window, "Veröffentlichen 1");
+        await click(window, "Prüfen und veröffentlichen 1");
         expect(screen.getByRole("alert")).toHaveTextContent("Das Tool weiß nicht, mit welcher Umgebung es verbunden ist.");
         expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
         await click(window, "Nochmal versuchen");
@@ -94,7 +94,7 @@ describe("before the publish", () => {
             const row = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R3.CustomAction")!;
             row.rdx = String(row.rdx).replace("cmdkit.lab.R3.Command", "cmdkit.lab.Gone");
         });
-        await click(window, "Veröffentlichen 1");
+        await click(window, "Prüfen und veröffentlichen 1");
         const problems = region("Geprüft");
         expect(problems.getByText(/Drei \(CustomAction\)/)).toHaveTextContent("Den Command „cmdkit.lab.Gone“ gibt es nicht.");
         expect(problems.queryByText("Alle Verweise sind vorhanden")).toBeNull();
@@ -119,7 +119,7 @@ describe("after the publish", () => {
         await click(window, "In Contoso veröffentlichen");
         expect(await heading(/^Angekommen/)).toBeVisible();
         await click(window, "Weiterarbeiten");
-        expect(await screen.findByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+        expect(await screen.findByRole("button", { name: "Prüfen und veröffentlichen" })).toBeDisabled();
         await screen.findByRole("group", { name: "Leiste" });
         expect(bar()).toContain("Eins & <Zwei>");
     });
@@ -143,7 +143,7 @@ describe("after the publish", () => {
         expect(screen.getByRole("alert")).toHaveTextContent("The import was refused.");
         execute.mockRestore();
         await click(window, "Zurück zum Entwurf");
-        expect(await screen.findByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
+        expect(await screen.findByRole("button", { name: "Prüfen und veröffentlichen 1" })).toBeEnabled();
     });
 
     it("lets the user go on working, and calls them back to the result", async () => {
@@ -172,7 +172,7 @@ describe("after the publish", () => {
         await click(window, "Ergebnis ansehen");
         expect(await heading(/^Angekommen/)).toBeVisible();
         await click(window, "Weiterarbeiten");
-        expect(await screen.findByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
+        expect(await screen.findByRole("button", { name: "Prüfen und veröffentlichen 1" })).toBeEnabled();
     });
 
     it("says where to publish modern buttons when this ToolBox cannot send them all at once", async () => {
@@ -206,7 +206,7 @@ describe("when somebody else has published", () => {
         await screen.findByRole("group", { name: "Leiste" });
         await vi.waitFor(() => expect(screen.getByRole("article", { name: "Tre" })).toBeVisible());
         expect(screen.getByRole("article", { name: "Uno & <Zwei>" })).toBeVisible();
-        expect(screen.getByRole("button", { name: "Veröffentlichen 1" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Prüfen und veröffentlichen 1" })).toBeEnabled();
     });
 
     it("offers to bring the old state back when a publish broke off and the user has taken the change back", async () => {
@@ -225,7 +225,7 @@ describe("when somebody else has published", () => {
         await arrive();
         await screen.findByRole("group", { name: "Leiste" });
         await window.user.click(undo());
-        await click(window, "Veröffentlichen");
+        await click(window, "Prüfen und veröffentlichen");
         expect(screen.getByText(/was er gesendet hat, kann aktiv sein/)).toBeVisible();
         expect(screen.queryByText(/^Es gibt nichts zu veröffentlichen/)).toBeNull();
         await click(window, "In Contoso veröffentlichen");
@@ -233,12 +233,12 @@ describe("when somebody else has published", () => {
         expect(window.world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!.rdx).toContain("Eins");
         expect(screen.queryByRole("button", { name: "Zurück zum Stand davor" })).toBeNull();
         await click(window, "Weiterarbeiten");
-        expect(await screen.findByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+        expect(await screen.findByRole("button", { name: "Prüfen und veröffentlichen" })).toBeDisabled();
     });
 
     it.each([
-        ["", "Veröffentlichen"],
-        ["and changed once more", "Veröffentlichen 1"],
+        ["", "Prüfen und veröffentlichen"],
+        ["and changed once more", "Prüfen und veröffentlichen 1"],
     ])("does not blame them for the own change that has arrived %s", async (again, left) => {
         const window = await renamed();
         const { actions } = window.fake;
@@ -260,7 +260,7 @@ describe("when somebody else has published", () => {
         await click(window, "Ergebnis ansehen");
         expect(await heading("Die Umgebung hat einen anderen Stand als dein Entwurf")).toBeVisible();
         await click(window, "Zurück zum Entwurf");
-        await click(window, "Veröffentlichen 1");
+        await click(window, "Prüfen und veröffentlichen 1");
         await click(window, "In Contoso veröffentlichen");
         expect(await heading("Nichts gesendet: Jemand anderes hat veröffentlicht")).toBeVisible();
         expect(screen.getAllByRole("table")).toHaveLength(1);
@@ -297,6 +297,6 @@ describe("when somebody else has published", () => {
         expect(screen.queryByRole("button", { name: "Meine Änderungen daraufsetzen" })).toBeNull();
         await click(window, "Meine Änderungen verwerfen");
         expect(await screen.findByRole("article", { name: "One & <Zwei>" })).toBeVisible();
-        expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Prüfen und veröffentlichen" })).toBeDisabled();
     });
 });

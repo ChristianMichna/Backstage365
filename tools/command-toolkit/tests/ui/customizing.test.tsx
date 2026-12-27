@@ -47,7 +47,7 @@ describe("a button of Microsoft", () => {
         expect(card().getByText("Was soll passieren?")).toBeVisible();
         await user.click(undo());
         expect(card().getByText("deactivatePrimaryRecord")).toBeVisible();
-        await user.click(screen.getByRole("button", { name: /^Veröffentlichen/ }));
+        await user.click(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ }));
         expect(await screen.findByText("Eigene Version statt des Originals von Microsoft")).toBeVisible();
         expect(screen.getByText("Eigene Bedingungen und eigener Klick")).toBeVisible();
     });
