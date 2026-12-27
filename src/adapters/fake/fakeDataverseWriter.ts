@@ -38,6 +38,8 @@ export interface FakeDataverseWriter extends DataverseWriter {
     readonly bulkDeleteJobs: Array<{ name: string; startAt: string; queries: Array<{ table: string; column: string; beginsWith: string }> }>;
     /** Created records by id. */
     readonly records: Map<string, FakeRecord>;
+    /** The parties written with an activity, by the activity's id: the mask of the list, the table and the id of the record that takes part. */
+    readonly parties: Map<string, Array<{ mask: number; table: string; id: string }>>;
     /** Every request in the order it arrived, rejected ones included. */
     readonly requests: FakeRequest[];
     /**
@@ -83,6 +85,7 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
         for (const row of rows) seeded.set(String(row[idColumn]), table);
     }
     const requests: FakeRequest[] = [];
+    const parties: FakeDataverseWriter["parties"] = new Map();
     const associations: AssociationRequest[] = [];
     const bulkDeleteJobs: FakeDataverseWriter["bulkDeleteJobs"] = [];
     const failures: Array<{ table: string; message: string; method: FakeRequest["method"] }> = [];
@@ -140,9 +143,34 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
         }
     }
 
+    /** The property of a table that carries the parties of an activity (`email_activity_parties`), or undefined for a table that has none. */
+    const partyProperty = (table: string): string | undefined => {
+        const nav = env.relationships.find(
+            (r) => r.ReferencingEntity === "activityparty" && r.ReferencedEntity === table,
+        )?.ReferencedEntityNavigationPropertyName;
+        return typeof nav === "string" ? nav : undefined;
+    };
+
+    /** The parties of a create request: rows of activityparty that bind the record taking part and say which list it is in. */
+    function checkParties(key: string, value: unknown): Array<{ mask: number; table: string; id: string }> {
+        if (!Array.isArray(value)) throw new Error(`The property '${key}' must hold a list of activityparty rows.`);
+        return value.map((row: Json) => {
+            const [bind, ...others] = Object.keys(row).filter((k) => k.endsWith(BIND));
+            if (!bind || others.length > 0) throw new Error(`Each row of '${key}' needs exactly one partyid binding.`);
+            checkBinding("activityparty", bind, row[bind]);
+            if (typeof row.participationtypemask !== "number") throw new Error(`Each row of '${key}' needs a participationtypemask.`);
+            const id = /\(([0-9a-f-]{36})\)$/.exec(String(row[bind]))?.[1] ?? "";
+            return { mask: row.participationtypemask, table: tableOf(id) ?? "", id };
+        });
+    }
+
     function checkValues(table: string, values: Json) {
         const known = new Map(attributes(table).map((a) => [a.LogicalName, a]));
         for (const [key, value] of Object.entries(values)) {
+            if (key === partyProperty(table)) {
+                checkParties(key, value);
+                continue;
+            }
             if (key.endsWith(BIND)) {
                 checkBinding(table, key, value);
                 continue;
@@ -204,7 +232,10 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
     function insert(table: string, values: Json): string {
         const state = checkNew(table, values);
         const id = `00000000-0000-4000-8000-${String(++counter).padStart(12, "0")}`;
-        records.set(id, { table, values, state, reason: typeof values.statuscode === "number" ? values.statuscode : defaultReason(table, state) });
+        const property = partyProperty(table);
+        const own = Object.fromEntries(Object.entries(values).filter(([key]) => key !== property));
+        if (property !== undefined && property in values) parties.set(id, checkParties(property, values[property]));
+        records.set(id, { table, values: own, state, reason: typeof values.statuscode === "number" ? values.statuscode : defaultReason(table, state) });
         return id;
     }
 
@@ -288,6 +319,7 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
 
     return {
         records,
+        parties,
         requests,
         associations,
         row(table, id) {
@@ -328,6 +360,10 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
                 rejected.set(JSON.stringify(bodies[0]), (error as Error).message);
                 throw error;
             }
+            // CreateMultiple takes no activity parties (it does not take an email at all): they go with a single create.
+            const property = partyProperty(table);
+            if (property !== undefined && bodies.some((values) => property in values))
+                throw new Error(`The 'CreateMultiple' method does not support entities of type '${table}' with activity parties.`);
             // One transaction: every record is checked before any is created.
             for (const values of bodies) checkNew(table, values);
             return bodies.map((values) => insert(table, values));
@@ -362,6 +398,13 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
             );
             if (pointing) throw new Error(`The record cannot be deleted: a ${pointing[1].table} record still refers to it.`);
             records.delete(id);
+            // The parties of an activity go with it, and a record that took part in an activity leaves its list.
+            parties.delete(id);
+            for (const [activity, list] of parties)
+                parties.set(
+                    activity,
+                    list.filter((p) => p.id !== id),
+                );
             // The rows of a many-to-many relationship go with either record.
             associations.splice(0, associations.length, ...associations.filter((a) => a.id !== id && a.otherId !== id));
         },

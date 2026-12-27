@@ -7,6 +7,7 @@ import { addableOf, cardModel, findableColumns } from "../cardModel";
 import { useMessages } from "../i18n/useMessages";
 import { useCollapseFocus } from "../useCollapseFocus";
 import { Associations } from "./Associations";
+import { Parties } from "./Parties";
 import { DraftInput } from "./DraftInput";
 import { FieldValue } from "./FieldValue";
 import { Icon } from "./Icon";
@@ -378,6 +379,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                 )}
                             </>
                         )}
+                        <Parties plan={plan} nodeId={id} labels={labels} />
                         <Associations plan={plan} nodeId={id} labels={labels} />
                     </div>
                 )}

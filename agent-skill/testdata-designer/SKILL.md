@@ -17,7 +17,10 @@ everything, and custom tables differ between environments.
 - `describe` with `tables: ["contact", "account"]` (at most 8) lists the settable columns with type, required flag,
   limits and options, the lookups with their target tables, the statuses and the many-to-many relationships.
   Add `columns: "address"` to narrow a table with many columns.
-- Use the lookups from the answer for `edges` and the relationships for `associations`. A column that is not listed
+- Use the lookups from the answer for `edges` and the relationships for `associations`. An activity (email, appointment,
+  phone call) lists `parties`: the participant lists such as `from`, `to`, `cc`. Put the records of a card that can take
+  part (`canTakePart`: contact, account, user …) into one with `parties: [{ from: <email card>, to: <card>, column: "to" }]`.
+  The sender is the list `from`, never a lookup like `emailsender`, which Dataverse ignores. A column that is not listed
   cannot be filled.
 
 ## 2. Check: a plan costs nothing until it runs

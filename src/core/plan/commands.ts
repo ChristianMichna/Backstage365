@@ -4,6 +4,7 @@
  */
 import { isLookupRequired, type ColumnInfo, type LookupInfo, type TableDetail } from "../metadata";
 import { canFindBy, editableKind, fitsColumn, fitsSearchValue, statusChoices } from "./fields";
+import { canTakePart, partyColumnsOf } from "./parties";
 import {
     DATA_LOCALES,
     DEFAULT_LOCALE,
@@ -13,6 +14,7 @@ import {
     type PlanAssociation,
     type PlanEdge,
     type PlanNode,
+    type PlanParty,
     type Position,
     type Scenario,
     type TargetStatus,
@@ -71,9 +73,67 @@ export function removeNode(scenario: Scenario, nodeId: string): Scenario {
             scenario.nodes,
         ),
     };
-    return withAssociations(
-        next,
-        (scenario.associations ?? []).filter((a) => a.from !== nodeId && a.to !== nodeId),
+    return withParties(
+        withAssociations(
+            next,
+            (scenario.associations ?? []).filter((a) => a.from !== nodeId && a.to !== nodeId),
+        ),
+        (scenario.parties ?? []).filter((p) => p.from !== nodeId && p.to !== nodeId),
+    );
+}
+
+/** The scenario with these parties; none means the field is absent, like in a file. */
+function withParties(scenario: Scenario, parties: PlanParty[]): Scenario {
+    const rest: Scenario = { ...scenario };
+    delete rest.parties;
+    return parties.length > 0 ? { ...rest, parties } : rest;
+}
+
+/** What a card must wait for: the cards its lookups point to, and the cards whose records take part in it. */
+function dependencies(scenario: Scenario, edges: readonly PlanEdge[] = scenario.edges): Array<{ from: string; to: string }> {
+    return [...edges, ...(scenario.parties ?? [])];
+}
+
+/**
+ * Puts the records of the card `to` into a list of the activity card `from` (the recipients of an email, its sender, the
+ * attendees of an appointment). The column must be a list of the activity that Dataverse takes on create, and the card's table
+ * one that can take part. The participants are created first, so a link that would make the activity a parent of its own
+ * participant is refused.
+ */
+export function addParty(
+    scenario: Scenario,
+    link: { from: string; to: string; column: string; mode: PlanParty["mode"] },
+    tables: Readonly<Record<string, TableDetail>>,
+): CommandResult {
+    const from = scenario.nodes.find((n) => n.id === link.from);
+    const to = scenario.nodes.find((n) => n.id === link.to);
+    if (!from || !to) return { ok: false, error: "unknown-node" };
+    if (from.id === to.id) return { ok: false, error: "self-reference" };
+    if (from.existing) return { ok: false, error: "existing-record" };
+    const detail = tables[from.table];
+    const other = tables[to.table];
+    if (!detail || !other) return { ok: false, error: "metadata-missing" };
+    if (!partyColumnsOf(detail).some((c) => c.column === link.column)) return { ok: false, error: "not-a-party-column" };
+    if (!canTakePart(other)) return { ok: false, error: "wrong-target" };
+    const existing = scenario.parties ?? [];
+    if (existing.some((p) => p.from === link.from && p.to === link.to && p.column === link.column)) return { ok: false, error: "already-associated" };
+    if (reaches(dependencies(scenario), to.id, from.id)) return { ok: false, error: "cycle" };
+    return { ok: true, scenario: withParties(scenario, [...existing, { ...link, id: nextId("p", existing) }]) };
+}
+
+/** Changes how the records of a party link are joined. */
+export function setPartyMode(scenario: Scenario, partyId: string, mode: PlanParty["mode"]): Scenario {
+    return withParties(
+        scenario,
+        (scenario.parties ?? []).map((p) => (p.id === partyId ? { ...p, mode } : p)),
+    );
+}
+
+/** Takes a card out of an activity's list. */
+export function removeParty(scenario: Scenario, partyId: string): Scenario {
+    return withParties(
+        scenario,
+        (scenario.parties ?? []).filter((p) => p.id !== partyId),
     );
 }
 
@@ -242,7 +302,7 @@ export function setStatus(scenario: Scenario, nodeId: string, status: TargetStat
 }
 
 /** True when `start` can already reach `goal` by following edges from → to. */
-function reaches(edges: readonly PlanEdge[], start: string, goal: string): boolean {
+function reaches(edges: ReadonlyArray<{ from: string; to: string }>, start: string, goal: string): boolean {
     const seen = new Set<string>();
     const stack = [start];
     while (stack.length) {
@@ -284,6 +344,22 @@ export function brokenPlanRule(scenario: Scenario): string | null {
         if (linked.has(key)) return `association ${a.id} links the same two nodes through ${a.relationship} again`;
         linked.add(key);
     }
+    const listed = new Set<string>();
+    for (const p of scenario.parties ?? []) {
+        if (p.from === p.to) return `party ${p.id} takes part in its own node`;
+        if (scenario.nodes.find((n) => n.id === p.from)?.existing) return `node ${p.from} stands for an existing record, so it takes no parties`;
+        const key = `${p.from}|${p.to}|${p.column}`;
+        if (listed.has(key)) return `party ${p.id} puts the same node in ${p.column} again`;
+        listed.add(key);
+        if (
+            reaches(
+                dependencies(scenario).filter((d) => d !== p),
+                p.to,
+                p.from,
+            )
+        )
+            return `party ${p.id} closes a cycle`;
+    }
     return null;
 }
 
@@ -306,7 +382,7 @@ export function connect(scenario: Scenario, edge: { from: string; column: string
     if (!lookup.targets.some((t) => t.table === to.table)) return { ok: false, error: "wrong-target" };
 
     const others = scenario.edges.filter((e) => !(e.from === from.id && e.column === edge.column));
-    if (reaches(others, to.id, from.id)) return { ok: false, error: "cycle" };
+    if (reaches(dependencies(scenario, others), to.id, from.id)) return { ok: false, error: "cycle" };
 
     // A new lookup multiplies only on a card that has no other lookup to a card creating records yet: the choice the user made
     // for that card (a lookup ticked, or none) stays, so binding one more lookup never changes the card's count.
@@ -430,6 +506,8 @@ export interface CardClip {
     edges: PlanEdge[];
     /** Every many-to-many link that has a copied card on one side, also those to cards that were not copied. */
     associations?: Array<PlanAssociation & { fromTable: string; toTable: string }>;
+    /** Every party link that starts at a copied activity, also those to cards that were not copied. */
+    parties?: Array<PlanParty & { toTable: string }>;
 }
 
 /** Takes the cards with these ids and the edges that start at them. Ids that no card has are ignored. */
@@ -440,7 +518,13 @@ export function copyCards(scenario: Scenario, nodeIds: readonly string[]): CardC
     const associations = (scenario.associations ?? [])
         .filter((a) => copied.has(a.from) || copied.has(a.to))
         .map((a) => ({ ...a, fromTable: tableOf(a.from), toTable: tableOf(a.to) }));
-    return { nodes, edges: scenario.edges.filter((e) => copied.has(e.from)), ...(associations.length > 0 ? { associations } : {}) };
+    const parties = (scenario.parties ?? []).filter((p) => copied.has(p.from)).map((p) => ({ ...p, toTable: tableOf(p.to) }));
+    return {
+        nodes,
+        edges: scenario.edges.filter((e) => copied.has(e.from)),
+        ...(associations.length > 0 ? { associations } : {}),
+        ...(parties.length > 0 ? { parties } : {}),
+    };
 }
 
 /**
@@ -485,6 +569,13 @@ export function pasteCards(scenario: Scenario, clip: CardClip, offset: Position)
         if (!survives(link.from, fromTable) || !survives(link.to, toTable)) continue;
         associations.push({ ...link, id: nextId("a", associations), from: renamed.get(link.from) ?? link.from, to: renamed.get(link.to) ?? link.to });
     }
+    // A copied activity keeps its participants: the copies of copied cards, or the cards that are still there.
+    const parties = [...(scenario.parties ?? [])];
+    for (const { toTable, ...link } of clip.parties ?? []) {
+        const from = renamed.get(link.from);
+        if (from === undefined || !survives(link.to, toTable)) continue;
+        parties.push({ ...link, id: nextId("p", parties), from, to: renamed.get(link.to) ?? link.to });
+    }
     const pasted: Scenario = { ...scenario, nodes: allNodes, edges: keepPerParent(wished, edges, allNodes) };
-    return { scenario: withAssociations(pasted, associations), copies };
+    return { scenario: withParties(withAssociations(pasted, associations), parties), copies };
 }

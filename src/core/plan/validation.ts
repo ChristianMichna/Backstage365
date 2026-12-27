@@ -18,7 +18,8 @@ import {
 } from "./fields";
 import { associationCount, MAX_ASSOCIATIONS } from "./associations";
 import { prefixColumn, PREFIX_LENGTH } from "./identifier";
-import type { ExistingRecord, FieldSetting, PlanAssociation, PlanNode, Scenario } from "./model";
+import type { ExistingRecord, FieldSetting, PlanAssociation, PlanNode, PlanParty, Scenario } from "./model";
+import { canTakePart, MAX_PARTIES, partyColumnsOf, partyCount } from "./parties";
 import { recordTotals } from "./planner";
 import { MAX_RECORDS_PER_CARD } from "./structure";
 
@@ -39,7 +40,10 @@ export type IssueCode =
     | "existing-incomplete"
     | "bad-reference"
     | "unknown-relationship"
-    | "too-many-associations";
+    | "too-many-associations"
+    | "unknown-party-column"
+    | "party-target"
+    | "too-many-parties";
 
 export interface Issue {
     nodeId: string;
@@ -146,7 +150,24 @@ export function validateScenario(scenario: Scenario, tables: Readonly<Record<str
         if (detail) return nodeIssues(scenario, node, detail, totals.get(node.id) ?? 0, tables);
         return failedTables.includes(node.table) ? [{ nodeId: node.id, code: "metadata-failed", column: null }] : [];
     });
-    return [...cards, ...(scenario.associations ?? []).flatMap((a) => associationIssues(scenario, a, tables))];
+    return [
+        ...cards,
+        ...(scenario.associations ?? []).flatMap((a) => associationIssues(scenario, a, tables)),
+        ...(scenario.parties ?? []).flatMap((p) => partyIssues(scenario, p, tables)),
+    ];
+}
+
+/** A party link needs a list of the activity that Dataverse takes on create, a card whose table can take part, and a size a create request can hold. */
+function partyIssues(scenario: Scenario, party: PlanParty, tables: Readonly<Record<string, TableDetail>>): Issue[] {
+    const from = scenario.nodes.find((n) => n.id === party.from);
+    const to = scenario.nodes.find((n) => n.id === party.to);
+    const detail = from && tables[from.table];
+    if (!from || !to || !detail) return [];
+    const issue = (code: IssueCode): Issue[] => [{ nodeId: from.id, code, column: party.column }];
+    if (!partyColumnsOf(detail).some((c) => c.column === party.column)) return issue("unknown-party-column");
+    const other = tables[to.table];
+    if (other && !canTakePart(other)) return issue("party-target");
+    return partyCount(scenario, party) > MAX_PARTIES ? issue("too-many-parties") : [];
 }
 
 /** A link needs a relationship of the `from` table that reaches the table of the `to` card, and a size a run can do. */

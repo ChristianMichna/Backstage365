@@ -35,6 +35,7 @@ const words: DiagramWords = {
     linkTurn: "der Reihe nach",
     linkSentence: (child, parent, column, mode) => `${child} zeigt über ${column} auf ${parent} (${mode})`,
     associationSentence: (from, to, relationship, mode) => `${from} und ${to} sind über ${relationship} verknüpft (${mode})`,
+    partySentence: (activity, participant, list, mode) => `${participant} nimmt an ${activity} teil, in ${list} (${mode})`,
 };
 const palette: DiagramPalette = { background: "#fff", surface: "#eee", line: "#999", ink: "#111", muted: "#666", accent: "#c30" };
 
@@ -128,6 +129,16 @@ describe("the plan as a diagram", () => {
         expect(toMermaid(diagram, words)).toContain('    c1 <-.->|"new_a_b, der Reihe nach"| c2');
         expect(toSvg(diagram, words, palette)).toContain('stroke-dasharray="6 4"');
         expect(toDescription(diagram, words)).toContain("- Firma und Kontakt sind über new_a_b verknüpft (der Reihe nach)");
+    });
+
+    it("shows the participants of an activity as a dashed arrow to the card that takes part, and as a sentence", () => {
+        const diagram = { ...buildDiagram(plan(), names), links: [], parties: [{ from: "n1", to: "n2", list: "Empfänger", mode: "all" as const }] };
+        expect(toMermaid(diagram, words)).toContain('    c1 -.->|"Empfänger, alle"| c2');
+        expect(toSvg(diagram, words, palette)).toContain("Empfänger, alle");
+        expect(toDescription(diagram, words)).toContain("- Kontakt nimmt an Firma teil, in Empfänger (alle)");
+        // The plan's links are read with the user's name of the list.
+        const scenario: Scenario = { ...plan(), parties: [{ id: "p1", from: "n1", to: "n2", column: "to", mode: "turn" }] };
+        expect(buildDiagram(scenario, names).parties).toEqual([{ from: "n1", to: "n2", list: "to", mode: "turn" }]);
     });
 
     describe("the geometry of a join", () => {

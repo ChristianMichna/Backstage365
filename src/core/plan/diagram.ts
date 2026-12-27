@@ -34,11 +34,22 @@ interface DiagramAssociation {
     mode: "all" | "turn";
 }
 
+interface DiagramParty {
+    /** The activity. */
+    from: string;
+    /** The card whose records take part. */
+    to: string;
+    /** The list of the activity, in the user's words (Recipient, Cc …). */
+    list: string;
+    mode: "all" | "turn";
+}
+
 export interface Diagram {
     name: string;
     cards: DiagramCard[];
     links: DiagramLink[];
     associations: DiagramAssociation[];
+    parties: DiagramParty[];
 }
 
 /** How the user's words for things are looked up; the plan holds logical names and ids. */
@@ -61,6 +72,8 @@ export interface DiagramWords {
     /** "{child} points to {parent} through {column}" in a sentence. */
     linkSentence(child: string, parent: string, column: string, mode: string): string;
     associationSentence(from: string, to: string, relationship: string, mode: string): string;
+    /** "{participant} takes part in {activity} as {list}" in a sentence. */
+    partySentence(activity: string, participant: string, list: string, mode: string): string;
 }
 
 export function buildDiagram(scenario: Scenario, names: DiagramNames): Diagram {
@@ -79,11 +92,13 @@ export function buildDiagram(scenario: Scenario, names: DiagramNames): Diagram {
         })),
         links: scenario.edges.map((e) => ({ from: e.from, to: e.to, column: names.column(e.from, e.column), mode: e.mode })),
         associations: (scenario.associations ?? []).map((a) => ({ from: a.from, to: a.to, relationship: a.relationship, mode: a.mode })),
+        parties: (scenario.parties ?? []).map((p) => ({ from: p.from, to: p.to, list: names.column(p.from, p.column), mode: p.mode })),
     };
 }
 
 const modeWord = (mode: DiagramLink["mode"], words: DiagramWords) => (mode === "perParent" ? words.forEach : words.spreadAcross);
 const associationWord = (mode: DiagramAssociation["mode"], words: DiagramWords) => (mode === "all" ? words.linkAll : words.linkTurn);
+const partyWord = (mode: DiagramParty["mode"], words: DiagramWords) => (mode === "all" ? words.linkAll : words.linkTurn);
 
 /** The text of a card: its label, the records, and what is special about it. */
 function cardLines(card: DiagramCard, words: DiagramWords): string[] {
@@ -104,6 +119,7 @@ export function toMermaid(diagram: Diagram, words: DiagramWords): string {
     };
     for (const link of diagram.links) arrow(link.from, link.to, `${link.column}, ${modeWord(link.mode, words)}`, "-->");
     for (const a of diagram.associations) arrow(a.from, a.to, `${a.relationship}, ${associationWord(a.mode, words)}`, "<-.->");
+    for (const p of diagram.parties) arrow(p.from, p.to, `${p.list}, ${partyWord(p.mode, words)}`, "-.->");
     return `${lines.join("\n")}\n`;
 }
 
@@ -118,6 +134,7 @@ export function toDescription(diagram: Diagram, words: DiagramWords): string {
         "",
         ...diagram.links.map((l) => `- ${words.linkSentence(name(l.from), name(l.to), l.column, modeWord(l.mode, words))}`),
         ...diagram.associations.map((a) => `- ${words.associationSentence(name(a.from), name(a.to), a.relationship, associationWord(a.mode, words))}`),
+        ...diagram.parties.map((p) => `- ${words.partySentence(name(p.from), name(p.to), p.list, partyWord(p.mode, words))}`),
     ]
         .join("\n")
         .trim()
@@ -179,6 +196,7 @@ export function toSvg(diagram: Diagram, words: DiagramWords, palette: DiagramPal
     const joins = [
         ...diagram.links.map((l) => ({ from: l.from, to: l.to, label: `${l.column}, ${modeWord(l.mode, words)}`, dashed: false })),
         ...diagram.associations.map((a) => ({ from: a.from, to: a.to, label: `${a.relationship}, ${associationWord(a.mode, words)}`, dashed: true })),
+        ...diagram.parties.map((p) => ({ from: p.from, to: p.to, label: `${p.list}, ${partyWord(p.mode, words)}`, dashed: true })),
     ];
     const pairKey = (j: { from: string; to: string }) => [j.from, j.to].sort().join("|");
     const sameCards = (j: { from: string; to: string }) => joins.filter((o) => pairKey(o) === pairKey(j));

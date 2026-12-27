@@ -56,9 +56,15 @@ export function estimateRun(scenario: Scenario, tables: Readonly<Record<string, 
     let creates = 0;
     let statusRequests = 0;
     for (const level of buildPlan(scenario)) {
-        const byTable = new Map<string, number>();
-        for (const step of level) byTable.set(step.table, (byTable.get(step.table) ?? 0) + step.total);
-        for (const records of byTable.values()) creates += write(records, batchSize);
+        // An activity with participants is sent alone: Dataverse takes the parties of a record only in its own create request.
+        const byTable = new Map<string, { batched: number; alone: number }>();
+        for (const step of level) {
+            const sums = byTable.get(step.table) ?? { batched: 0, alone: 0 };
+            if ((scenario.parties ?? []).some((p) => p.from === step.nodeId)) sums.alone += step.total;
+            else sums.batched += step.total;
+            byTable.set(step.table, sums);
+        }
+        for (const { batched, alone } of byTable.values()) creates += write(batched, batchSize) + write(alone, 1);
         for (const step of level) {
             const node = scenario.nodes.find((n) => n.id === step.nodeId);
             const detail = tables[step.table];

@@ -3,7 +3,7 @@
  * satisfies `Messages`, so the compiler names every text a new translation is still missing.
  * Texts with values are functions. Wording that needs a plural form decides it inside the language.
  */
-import { MAX_ASSOCIATIONS, MAX_RECORDS_PER_CARD, RUN_PREFIX_START, type IssueCode } from "../../core/plan";
+import { MAX_ASSOCIATIONS, MAX_PARTIES, MAX_RECORDS_PER_CARD, RUN_PREFIX_START, type IssueCode } from "../../core/plan";
 import type { PlanProblem } from "../../app/planStore";
 
 const plural = (n: number, one: string, other: string) => (n === 1 ? one : other);
@@ -124,10 +124,13 @@ export const en = {
         legendSpreadText: "child records take turns using the parent records.",
         legendAssociation: "Many-to-many",
         legendAssociationText: "records of two cards are linked through a relationship of their own, in a dotted line.",
+        legendParty: "Participants",
+        legendPartyText: "records of a card take part in an activity (sender, recipients), in a dash-dot line.",
         /** The label of a link on the canvas; the lookup's name is on the card row the link starts at. */
         edgeEach: (count: number | null) => (count === null ? "for each" : `for each ×${count}`),
         edgeAria: (child: string, parent: string, lookup: string) => `Link ${child} → ${parent} (${lookup})`,
         associationAria: (a: string, b: string, relationship: string) => `Many-to-many link ${a} ↔ ${b} (${relationship})`,
+        partyAria: (activity: string, participant: string, list: string) => `Participants ${activity} ← ${participant} (${list})`,
         edgeSpread: "spread",
         unlink: (lookup: string) => `Remove lookup ${lookup}`,
         unlinkTitle: "Remove lookup",
@@ -209,6 +212,8 @@ export const en = {
             linkAll: "all with all",
             linkTurn: "in turn",
             linkSentence: (child: string, parent: string, column: string, mode: string) => `${child} points to ${parent} through ${column} (${mode})`,
+            partySentence: (activity: string, participant: string, list: string, mode: string) =>
+                `${participant} takes part in ${activity} as ${list} (${mode})`,
             associationSentence: (from: string, to: string, relationship: string, mode: string) =>
                 `${from} and ${to} are linked through ${relationship} (${mode})`,
         },
@@ -237,8 +242,10 @@ export const en = {
         link: {
             lookup: (child: string, parent: string) => `${child} → ${parent}`,
             association: (a: string, b: string) => `${a} ↔ ${b}`,
+            party: (activity: string, participant: string) => `${participant} takes part in ${activity}`,
             removeLookup: "Remove link",
             removeAssociation: "Remove link",
+            removeParty: "Remove participant",
             sharedAncestor: (cards: readonly string[]) => `Only combinations whose records belong to the same ${listOf(cards)} record are created.`,
             question: (child: string, parent: string) => `How many ${child} per ${parent}?`,
             eachTitle: (parent: string, count: number, child: string) => `Every ${parent} gets ${count} × ${child}`,
@@ -264,6 +271,16 @@ export const en = {
         modeLabel: (other: string) => `How the records are linked with ${other}`,
         modes: { all: "each with each", turn: "in turn" },
         remove: (other: string) => `Remove link with ${other}`,
+    },
+    parties: {
+        section: "Sender and recipients",
+        add: "Add participant",
+        addPlaceholder: "+ Add participant …",
+        /** One entry of the add list: the list of the activity (To, Cc …) and the card whose records go in it. */
+        choice: (list: string, other: string) => `${list}: ${other}`,
+        modeLabel: (list: string, other: string) => `Which records of ${other} go in ${list}`,
+        modes: { all: "all of them in every record", turn: "one each, in turn" },
+        remove: (list: string, other: string) => `Remove ${other} from ${list}`,
     },
     palette: {
         title: "Command palette",
@@ -405,6 +422,11 @@ export const en = {
             "unknown-relationship": (c) => `The many-to-many relationship “${c}” does not exist for these two tables in this environment.`,
             "too-many-associations": (c) =>
                 `The link “${c}” would join more than ${MAX_ASSOCIATIONS.toLocaleString("en")} pairs of records. Lower a count or let the records take turns.`,
+            "unknown-party-column": (c) => `The list “${c}” does not exist on this activity in this environment, or Dataverse does not take it on create.`,
+            "party-target": (c) =>
+                `The records of this card cannot take part in “${c}”: only accounts, contacts, users and the like can take part in an activity.`,
+            "too-many-parties": (c) =>
+                `The list “${c}” would get more than ${MAX_PARTIES.toLocaleString("en")} parties. Lower a count or let the records take turns.`,
             "bad-reference": (c) =>
                 `“${c}” uses a value of a parent record that does not exist: the lookup must be bound on this card, and the parent must fill that column.`,
             "too-many-records": () =>
@@ -416,6 +438,7 @@ export const en = {
         "metadata-missing": "The metadata of this table is not loaded.",
         "not-a-lookup": "This column is not a lookup.",
         "not-settable": "Dataverse fills this lookup itself; it cannot be set when a record is created.",
+        "not-a-party-column": "This column is not a list of participants that Dataverse takes when the activity is created.",
         "wrong-target": "This lookup cannot point to this table.",
         "self-reference": "A card cannot point to itself.",
         cycle: "This connection would form a loop. Parents are created before their children.",
@@ -427,7 +450,7 @@ export const en = {
         "existing-record": "A card for an existing record has no values, status or lookups of its own.",
         "not-existing-record": "This card does not stand for an existing record.",
         "no-relationship": "These two tables have no many-to-many relationship with this name.",
-        "already-associated": "These two cards are already linked through this relationship.",
+        "already-associated": "These two cards are already linked this way.",
         "has-lookups": "Unbind the lookups of this card first: an existing record keeps the lookups it has.",
         "invalid-json": "The file is not valid JSON.",
         "wrong-format": "The file is not a testdata collection.",

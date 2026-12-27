@@ -37,9 +37,13 @@ async function find(client: DataverseClient, detail: TableDetail, existing: Exis
     return (answer.value ?? []).flatMap((row) => (typeof row[idColumn] === "string" ? [row[idColumn]] : []));
 }
 
-/** The cards for existing records that something points to, by a lookup or a many-to-many link; the others are not looked up. */
+/** The cards for existing records that something points to, by a lookup, a many-to-many link or a party list; the others are not looked up. */
 export function existingCardsInUse(scenario: Scenario): PlanNode[] {
-    const used = new Set([...scenario.edges.map((e) => e.to), ...(scenario.associations ?? []).flatMap((a) => [a.from, a.to])]);
+    const used = new Set([
+        ...scenario.edges.map((e) => e.to),
+        ...(scenario.associations ?? []).flatMap((a) => [a.from, a.to]),
+        ...(scenario.parties ?? []).map((p) => p.to),
+    ]);
     return scenario.nodes.filter((n) => n.existing && used.has(n.id));
 }
 

@@ -4,7 +4,7 @@
  * columns since a plan binds them with edges.
  */
 import { isLookupRequired, isRequired, loadTableCatalog, loadTableDetail, searchTables, type ColumnInfo, type TableDetail } from "../metadata";
-import { editableKind, statusChoices } from "../plan";
+import { canTakePart, editableKind, partyColumnsOf, statusChoices } from "../plan";
 import type { DataverseClient } from "../ports";
 
 const DEFAULT_TABLE_LIMIT = 25;
@@ -94,6 +94,10 @@ interface TableDescription {
     lookups: LookupDescription[];
     /** Many-to-many relationships: a plan links cards of this table and the other table through the relationship (see associations). */
     manyToMany: Array<{ relationship: string; otherTable: string }>;
+    /** The participant lists of an activity (from, to, cc …): a plan puts the records of other cards in them with `parties`. Empty for a table that is no activity. */
+    parties: Array<{ column: string; displayName: string }>;
+    /** True when records of this table can take part in an activity (a contact can be the recipient of an email). */
+    canTakePart: boolean;
     statuses: StatusDescription[];
 }
 
@@ -158,6 +162,8 @@ function describeTable(detail: TableDetail, columnFilter: string | undefined): T
                 targets: l.targets.map((t) => t.table),
             })),
         manyToMany: detail.manyToMany.map(({ relationship, otherTable }) => ({ relationship, otherTable })),
+        parties: partyColumnsOf(detail).map(({ column, displayName }) => ({ column, displayName })),
+        canTakePart: canTakePart(detail),
         statuses: statusChoices(detail.columns).map(({ state, stateLabel, reason, reasonLabel }) => ({ state, stateLabel, reason, reasonLabel })),
     };
 }

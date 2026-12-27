@@ -8,6 +8,7 @@ import { estimateRun, resolveExistingRecords, type RunEstimate } from "../run";
 import {
     buildPlan,
     MAX_ASSOCIATIONS,
+    MAX_PARTIES,
     MAX_RECORDS_PER_CARD,
     RUN_ID_LENGTH,
     runPrefix,
@@ -75,6 +76,10 @@ const PROBLEM_TEXT: Record<IssueCode, (table: string, column: string) => string>
         `"${t}" has no many-to-many relationship "${c}" to the table of the other card. Describe the table to see its relationships.`,
     "too-many-associations": (t, c) =>
         `The link "${c}" from "${t}" would join more than ${String(MAX_ASSOCIATIONS)} pairs of records. Lower a count or use mode "turn".`,
+    "unknown-party-column": (t, c) =>
+        `"${c}" is not a list of participants of "${t}" that Dataverse takes on create (describe the table to see its "parties"). The sender is the list "from", not a lookup.`,
+    "party-target": (t, c) => `Records of a card of that table cannot take part in "${c}" of "${t}": only accounts, contacts, users and the like can.`,
+    "too-many-parties": (t, c) => `The list "${c}" of "${t}" would get more than ${String(MAX_PARTIES)} parties. Lower a count or use mode "turn".`,
     "no-prefix-column": (t) => `"${t}" has no writable text column for the run prefix.`,
     "prefix-too-long": (_t, c) => `The value for "${c}" is too long to leave room for the run prefix ${runPrefix("X".repeat(RUN_ID_LENGTH))}.`,
     "existing-incomplete": (t) => `The card of "${t}" stands for an existing record but names no column and value to find it.`,

@@ -72,6 +72,15 @@ const tables = [
         objectTypeCode: 4212,
     }),
     entityDefinition({
+        logicalName: "email",
+        displayName: "E-Mail",
+        entitySetName: "emails",
+        primaryId: "activityid",
+        primaryName: "subject",
+        activity: true,
+        objectTypeCode: 4202,
+    }),
+    entityDefinition({
         logicalName: "annotation",
         displayName: "Notiz",
         entitySetName: "annotations",
@@ -372,6 +381,17 @@ const attributes: Record<string, Raw[]> = {
         A.entityName("regardingobjecttypecode", "regardingobjectid"),
         A.helperName("regardingobjectidname", "regardingobjectid"),
     ],
+    email: [
+        A.id("activityid", "E-Mail"),
+        A.text("subject", "Betreff", 200, { primaryName: true, required: "ApplicationRequired" }),
+        A.memo("description", "Beschreibung", 2000),
+        A.partyList("from", "Absender"),
+        A.partyList("to", "Empfänger"),
+        A.partyList("cc", "Kopie (CC)"),
+        A.partyList("bcc", "Blindkopie (BCC)"),
+        // Filled by Dataverse from the sender party; listed so that a value sent for it is refused as it is live.
+        A.lookup("emailsender", "Absender", ["account", "contact", "systemuser"], { create: false, update: false }),
+    ],
     annotation: [
         A.id("annotationid", "Notiz"),
         A.text("subject", "Titel", 500, { primaryName: true }),
@@ -456,6 +476,38 @@ const relationships: Raw[] = [
         referencingNav: "createdby",
         referencedNav: "lk_contact_createdby",
     }),
+    // The parties of an activity: a row of activityparty points to the activity and to the record that takes part.
+    rel({
+        schemaName: "email_activity_parties",
+        referencingEntity: "activityparty",
+        referencingAttribute: "activityid",
+        referencedEntity: "email",
+        referencedAttribute: "activityid",
+        referencingNav: "activityid_email",
+        referencedNav: "email_activity_parties",
+    }),
+    ...["account", "contact", "systemuser"].map((party) =>
+        rel({
+            schemaName: `${party}_activity_parties`,
+            referencingEntity: "activityparty",
+            referencingAttribute: "partyid",
+            referencedEntity: party,
+            referencedAttribute: `${party}id`,
+            referencingNav: `partyid_${party}`,
+            referencedNav: `${party}_activity_parties`,
+        }),
+    ),
+    ...["account", "contact", "systemuser"].map((target) =>
+        rel({
+            schemaName: `email_sender_${target}`,
+            referencingEntity: "email",
+            referencingAttribute: "emailsender",
+            referencedEntity: target,
+            referencedAttribute: `${target}id`,
+            referencingNav: `emailsender_${target}`,
+            referencedNav: `email_sender_${target}`,
+        }),
+    ),
     // Custom lookups: the navigation property follows the lookup's SchemaName, not its logical name.
     rel({
         schemaName: "lk_new_anfrage_createdby",

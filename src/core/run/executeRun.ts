@@ -11,13 +11,23 @@
  */
 import { previewRun, type PreviewRecord } from "../generate";
 import type { TableDetail } from "../metadata";
-import { associationPairs, buildPlan, INITIAL_STATE, prefixColumn, runPrefix, type PlanAssociation, type PlanNode, type Scenario } from "../plan";
+import {
+    associationPairs,
+    buildPlan,
+    INITIAL_STATE,
+    participantsByRecord,
+    prefixColumn,
+    runPrefix,
+    type PlanAssociation,
+    type PlanNode,
+    type Scenario,
+} from "../plan";
 import { messageOf } from "../errors";
 import type { DataverseClient, DataverseWriter, RequestHeaders } from "../ports";
 import { BATCH_SIZE, batchOrSingles, inGroups, inParallel, PARALLEL_REQUESTS, type GivenUp, type Outcome } from "./batching";
 import { moveToStatus } from "./moveToStatus";
 import { resolveExistingRecords } from "./existing";
-import { lookupBinding, statusOnCreate, webApiValues } from "./requestBody";
+import { lookupBinding, partyBinding, statusOnCreate, webApiValues } from "./requestBody";
 
 interface RecordRef {
     nodeId: string;
@@ -133,6 +143,21 @@ export async function executeRun(
         return out;
     }
 
+    // The participants of every activity record, by the record's key: the parties go in its create request.
+    const participants = participantsByRecord(scenario);
+
+    /** The parties of a record as the property that carries them, or null when a participant was not created. */
+    function parties(record: PreviewRecord): Record<string, unknown[]> | null {
+        const out: Record<string, unknown[]> = {};
+        for (const { party, number } of participants.get(record.nodeId)?.get(record.number) ?? []) {
+            const participantId = ids.get(recordKey({ nodeId: party.to, number }));
+            if (!participantId) return null;
+            const { property, row } = partyBinding(scenario, tables, party);
+            (out[property] ??= []).push(row(participantId));
+        }
+        return out;
+    }
+
     const givenUp: GivenUp = new Set();
     const { createMany } = writer;
 
@@ -143,6 +168,8 @@ export async function executeRun(
         detail: TableDetail;
         ref: RecordRef;
         body: Record<string, unknown>;
+        /** The body carries parties: Dataverse does not take those in a batch, so the record is sent alone. */
+        withParties: boolean;
     }
 
     /** The item for a record, or the event that ends it before anything is sent (a parent failed, or no way to bind it). */
@@ -154,8 +181,10 @@ export async function executeRun(
         const ref = { nodeId: record.nodeId, number: record.number, name: prefix ? String(record.values[prefix]) : null };
         try {
             const links = bindings(node, record);
-            if (!links) return { event: { ...ref, outcome: "skipped" } };
-            return { item: { record, node, detail, ref, body: { ...webApiValues(record.values, detail), ...links, ...statusOnCreate(node) } } };
+            const participating = parties(record);
+            if (!links || !participating) return { event: { ...ref, outcome: "skipped" } };
+            const body = { ...webApiValues(record.values, detail), ...links, ...participating, ...statusOnCreate(node) };
+            return { item: { record, node, detail, ref, body, withParties: Object.keys(participating).length > 0 } };
         } catch (error) {
             return { event: { ...ref, outcome: "failed", message: messageOf(error) } };
         }
@@ -172,13 +201,14 @@ export async function executeRun(
             givenUp,
             signal: options.signal,
             batch:
-                createMany &&
-                ((group) =>
-                    createMany(
-                        table,
-                        group.map((i) => i.body),
-                        options.headers,
-                    )),
+                createMany && !fresh.some((item) => item.withParties)
+                    ? (group) =>
+                          createMany(
+                              table,
+                              group.map((i) => i.body),
+                              options.headers,
+                          )
+                    : undefined,
             single: (item) => writer.create(table, item.body, options.headers),
         });
         // A host that answers without the id (the record exists) must not look like a created record: its children could not be linked.

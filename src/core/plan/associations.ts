@@ -20,7 +20,7 @@ function recordsOf(scenario: Scenario, nodeId: string, totals: ReadonlyMap<strin
 }
 
 /** How many pairs an association joins, without listing them. */
-export function associationCount(scenario: Scenario, association: PlanAssociation): number {
+export function associationCount(scenario: Scenario, association: Pick<PlanAssociation, "from" | "to" | "mode">): number {
     const totals = recordTotals(scenario);
     const from = recordsOf(scenario, association.from, totals);
     const to = recordsOf(scenario, association.to, totals);
@@ -28,7 +28,7 @@ export function associationCount(scenario: Scenario, association: PlanAssociatio
 }
 
 /** The pairs an association joins, in the order the run associates them. */
-export function associationPairs(scenario: Scenario, association: PlanAssociation): AssociationPair[] {
+export function associationPairs(scenario: Scenario, association: Pick<PlanAssociation, "from" | "to" | "mode">): AssociationPair[] {
     const totals = recordTotals(scenario);
     const from = recordsOf(scenario, association.from, totals);
     const to = recordsOf(scenario, association.to, totals);

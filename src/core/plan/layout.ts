@@ -75,6 +75,8 @@ function linksOf(scenario: Scenario, ids: ReadonlySet<string>): Link[] {
     const wanted: Link[] = [
         ...scenario.edges.map((e) => ({ parent: e.to, child: e.from })),
         ...(scenario.associations ?? []).map((a) => ({ parent: a.from, child: a.to })),
+        // The participants of an activity are created first, so they stand left of it.
+        ...(scenario.parties ?? []).map((p) => ({ parent: p.to, child: p.from })),
     ];
     const children = new Map<string, Set<string>>();
     const reaches = (from: string, target: string, seen = new Set<string>()): boolean => {
@@ -301,6 +303,7 @@ function parentsOf(scenario: Scenario, nodeId: string): string[] {
     const ids = new Set([
         ...scenario.edges.filter((e) => e.from === nodeId).map((e) => e.to),
         ...(scenario.associations ?? []).filter((a) => a.to === nodeId).map((a) => a.from),
+        ...(scenario.parties ?? []).filter((p) => p.from === nodeId).map((p) => p.to),
     ]);
     return scenario.nodes.filter((n) => ids.has(n.id) && n.id !== nodeId).map((n) => n.id);
 }

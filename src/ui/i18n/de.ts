@@ -1,5 +1,5 @@
 import type { Messages } from "./en";
-import { MAX_ASSOCIATIONS, MAX_RECORDS_PER_CARD, RUN_PREFIX_START } from "../../core/plan";
+import { MAX_ASSOCIATIONS, MAX_PARTIES, MAX_RECORDS_PER_CARD, RUN_PREFIX_START } from "../../core/plan";
 
 const plural = (n: number, one: string, other: string) => (n === 1 ? one : other);
 
@@ -116,9 +116,12 @@ export const de: Messages = {
         legendSpreadText: "die Kinder nutzen die Datensätze der Elternkarte der Reihe nach.",
         legendAssociation: "Mehrfach-Verknüpfung",
         legendAssociationText: "Datensätze zweier Karten sind über eine eigene Beziehung verknüpft, als gepunktete Linie.",
+        legendParty: "Beteiligte",
+        legendPartyText: "Datensätze einer Karte nehmen an einer Aktivität teil (Absender, Empfänger), als Strich-Punkt-Linie.",
         edgeEach: (count) => (count === null ? "je" : `je ×${count}`),
         edgeAria: (child, parent, lookup) => `Verweis ${child} → ${parent} (${lookup})`,
         associationAria: (a, b, relationship) => `N:N-Verknüpfung ${a} ↔ ${b} (${relationship})`,
+        partyAria: (activity, participant, list) => `Beteiligte ${activity} ← ${participant} (${list})`,
         edgeSpread: "verteilt",
         unlink: (lookup) => `Verweis ${lookup} lösen`,
         unlinkTitle: "Verweis lösen",
@@ -199,6 +202,7 @@ export const de: Messages = {
             linkAll: "alle mit allen",
             linkTurn: "der Reihe nach",
             linkSentence: (child, parent, column, mode) => `${child} zeigt über ${column} auf ${parent} (${mode})`,
+            partySentence: (activity, participant, list, mode) => `${participant} nimmt an ${activity} teil, in ${list} (${mode})`,
             associationSentence: (from, to, relationship, mode) => `${from} und ${to} sind über ${relationship} verknüpft (${mode})`,
         },
     },
@@ -225,8 +229,10 @@ export const de: Messages = {
         link: {
             lookup: (child, parent) => `${child} → ${parent}`,
             association: (a, b) => `${a} ↔ ${b}`,
+            party: (activity, participant) => `${participant} nimmt an ${activity} teil`,
             removeLookup: "Verweis entfernen",
             removeAssociation: "Verknüpfung entfernen",
+            removeParty: "Beteiligten entfernen",
             sharedAncestor: (cards) => `Es werden nur Kombinationen angelegt, deren Datensätze zum selben Datensatz von ${listOf(cards)} gehören.`,
             question: (child, parent) => `Wie viele ${child} pro ${parent}?`,
             eachTitle: (parent, count, child) => `Je ${parent}: ${count} × ${child}`,
@@ -252,6 +258,15 @@ export const de: Messages = {
         modeLabel: (other) => `Art der Verknüpfung mit ${other}`,
         modes: { all: "jeder mit jedem", turn: "abwechselnd" },
         remove: (other) => `Verknüpfung mit ${other} entfernen`,
+    },
+    parties: {
+        section: "Absender und Empfänger",
+        add: "Beteiligten hinzufügen",
+        addPlaceholder: "+ Beteiligten hinzufügen …",
+        choice: (list, other) => `${list}: ${other}`,
+        modeLabel: (list, other) => `Welche Datensätze von ${other} in ${list} kommen`,
+        modes: { all: "alle in jedem Datensatz", turn: "je einer, abwechselnd" },
+        remove: (list, other) => `${other} aus ${list} entfernen`,
     },
     palette: {
         title: "Befehlspalette",
@@ -390,6 +405,12 @@ export const de: Messages = {
             "unknown-relationship": (c) => `Die N:N-Beziehung „${c}“ gibt es für diese beiden Tabellen in dieser Umgebung nicht.`,
             "too-many-associations": (c) =>
                 `Die Verknüpfung „${c}“ würde mehr als ${MAX_ASSOCIATIONS.toLocaleString("de")} Paare von Datensätzen verbinden. Senke eine Anzahl oder lass die Datensätze abwechselnd verknüpfen.`,
+            "unknown-party-column": (c) =>
+                `Die Liste „${c}“ gibt es bei dieser Aktivität in dieser Umgebung nicht, oder Dataverse nimmt sie beim Anlegen nicht an.`,
+            "party-target": (c) =>
+                `Die Datensätze dieser Karte können nicht an „${c}“ teilnehmen: An einer Aktivität nehmen nur Firmen, Kontakte, Benutzer und Ähnliches teil.`,
+            "too-many-parties": (c) =>
+                `Die Liste „${c}“ bekäme mehr als ${MAX_PARTIES.toLocaleString("de")} Beteiligte. Senke eine Anzahl oder lass die Datensätze abwechselnd teilnehmen.`,
             "bad-reference": (c) =>
                 `„${c}“ nutzt einen Wert eines übergeordneten Datensatzes, den es nicht gibt: Der Verweis muss an dieser Karte gebunden sein und der übergeordnete Datensatz muss diese Spalte füllen.`,
             "too-many-records": () =>
@@ -401,6 +422,7 @@ export const de: Messages = {
         "metadata-missing": "Die Metadaten dieser Tabelle sind nicht geladen.",
         "not-a-lookup": "Diese Spalte ist kein Verweis.",
         "not-settable": "Diesen Verweis füllt Dataverse selbst; er lässt sich beim Anlegen nicht setzen.",
+        "not-a-party-column": "Diese Spalte ist keine Liste von Beteiligten, die Dataverse beim Anlegen der Aktivität annimmt.",
         "wrong-target": "Dieser Verweis kann nicht auf diese Tabelle zeigen.",
         "self-reference": "Eine Karte kann nicht auf sich selbst verweisen.",
         cycle: "Diese Verbindung würde einen Kreis bilden. Eltern werden vor ihren Kindern angelegt.",
@@ -412,7 +434,7 @@ export const de: Messages = {
         "existing-record": "Eine Karte für einen vorhandenen Datensatz hat keine eigenen Werte, keinen Status und keine Verweise.",
         "not-existing-record": "Diese Karte steht nicht für einen vorhandenen Datensatz.",
         "no-relationship": "Diese beiden Tabellen haben keine N:N-Beziehung mit diesem Namen.",
-        "already-associated": "Diese beiden Karten sind über diese Beziehung bereits verknüpft.",
+        "already-associated": "Diese beiden Karten sind auf diese Weise bereits verknüpft.",
         "has-lookups": "Löse zuerst die Verweise dieser Karte: ein vorhandener Datensatz behält seine Verweise.",
         "invalid-json": "Die Datei ist kein gültiges JSON.",
         "wrong-format": "Die Datei ist keine Testdata-Sammlung.",
