@@ -50,7 +50,7 @@ describe("run", () => {
         const { user, startButton } = await setup();
         expect(startButton().getAttribute("aria-disabled")).toBe("true");
         expect(startButton().getAttribute("aria-describedby")).toBeTruthy();
-        expect(screen.getByRole("tooltip").textContent).toBe("Noch keine Karten.");
+        expect(screen.getByRole("tooltip").textContent).toBe("Füge zuerst eine Tabelle hinzu.");
         await user.click(startButton());
         expect(screen.queryByRole("dialog")).toBeNull();
     });
@@ -213,7 +213,7 @@ describe("run", () => {
         expect(bar.getAttribute("max")).toBe("3");
         const created = within(screen.getByRole("list", { name: "Zuletzt angelegt" })).getAllByRole("listitem");
         expect(created).toHaveLength(3);
-        for (const item of created) expect(item.textContent).toMatch(/^TDG-[2-9A-HJ-NP-Z]{5}-/);
+        for (const item of created) expect(item.textContent).toMatch(/^Kontakt.*TDG-[2-9A-HJ-NP-Z]{5}-/);
         expect(screen.getByRole("status").getAttribute("aria-live")).toBe("polite");
     });
 

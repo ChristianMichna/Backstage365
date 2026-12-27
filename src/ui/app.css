@@ -629,7 +629,7 @@
         & .react-flow__edge-text {
             fill: var(--muted);
             font-family: var(--font-mono);
-            font-size: 11px;
+            font-size: 12px;
         }
 
         & .react-flow__edge-textbg {
@@ -637,9 +637,22 @@
         }
     }
 
+    /* The tools and the legend share the bottom of the free rectangle; where it is too narrow for both, the legend stands above the tools. */
+    .stage-foot {
+        display: flex;
+        flex-wrap: wrap-reverse;
+        gap: 6px 8px;
+        align-items: center;
+        pointer-events: none;
+
+        & > * {
+            pointer-events: auto;
+        }
+    }
+
     /* What the two kinds of link mean. A sample line and a word each, so it holds without colour; one row, in a corner the cards rarely reach. */
     .link-legend {
-        margin: 8px;
+        margin-left: auto;
         border-radius: var(--radius);
         box-shadow: var(--shadow-card);
         padding: 4px 10px;
@@ -693,7 +706,6 @@
 
     .stage-tools {
         display: flex;
-        margin: 8px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
         background: var(--surface);
@@ -890,6 +902,7 @@
 
     .planbar {
         position: relative;
+        container: planbar / inline-size;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -940,6 +953,16 @@
             background: var(--bg);
             color: var(--ink);
             font: inherit;
+        }
+    }
+
+    .planbar-scale-word {
+        font-family: var(--font-sans);
+        font-size: 12px;
+        color: var(--muted);
+
+        @container planbar (max-width: 540px) {
+            display: none;
         }
     }
 
@@ -1362,7 +1385,7 @@
         display: block;
         color: var(--muted);
         font-family: var(--font-mono);
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 400;
     }
 
@@ -1657,7 +1680,7 @@
         background: var(--accent-tint);
         color: var(--accent-text);
         font-family: var(--font-mono);
-        font-size: 11px;
+        font-size: 12px;
 
         &.spread {
             border-color: var(--muted);
@@ -1760,7 +1783,7 @@
 
         & .mode-parent-name {
             flex-basis: 100%;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -1770,7 +1793,7 @@
 
     .mode-rest {
         align-self: center;
-        font-size: 11px;
+        font-size: 12px;
         color: var(--muted);
     }
 
@@ -1817,7 +1840,7 @@
     .lookup-unknown {
         color: var(--accent-text);
         font-family: var(--font-mono);
-        font-size: 11px;
+        font-size: 12px;
     }
 
     .card-add {
@@ -1975,7 +1998,7 @@
     .inspector-section {
         margin-top: 6px;
         color: var(--muted);
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         letter-spacing: 0.07em;
         text-transform: uppercase;
@@ -2226,6 +2249,11 @@
         &:has(.table-row[aria-pressed="true"]) {
             background: var(--accent-tint);
             box-shadow: inset 2px 0 0 var(--accent);
+
+            /* The muted grey is too weak on the tint. */
+            & .logical {
+                color: var(--ink);
+            }
         }
 
         /* Always there, quiet; the accent marks the row that is hovered, focused or selected. */
@@ -2420,19 +2448,34 @@
         margin-left: 4px;
     }
 
+    /* The name stands in a box that wraps and shows one line only: when it does not fit beside the tabs, it wraps out of sight as a whole. */
     .dock-context {
-        /* Gives way to the tabs: a shrink factor far above the tabs' one makes it shrink first, down to a few letters. */
-        flex: 0 1000 auto;
-        max-width: 140px;
-        min-width: 40px;
-        margin-left: auto;
+        display: flex;
+        flex: 1 1 0;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         align-self: center;
+        min-width: 0;
+        height: 20px;
         padding: 0 8px;
-        font-size: 12px;
-        font-weight: 600;
-        white-space: nowrap;
         overflow: hidden;
-        text-overflow: ellipsis;
+
+        &::before {
+            content: "";
+            width: 1px;
+            height: 20px;
+        }
+
+        & > span {
+            flex: none;
+            max-width: 200px;
+            overflow: hidden;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 20px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
     }
 
     .dock-body {
@@ -2466,8 +2509,8 @@
 
     .cleanup-scope {
         display: flex;
-        gap: 14px;
-        margin-left: auto;
+        flex-wrap: wrap;
+        gap: 4px 14px;
 
         & label {
             display: inline-flex;
@@ -2577,12 +2620,37 @@
         margin-left: auto;
     }
 
+    .run-cards {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        margin: 0;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line-2);
+        list-style: none;
+
+        & li {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        & strong {
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
     .read-back {
-        padding-bottom: 12px;
+        padding: 10px 14px 12px;
         overflow-x: auto;
 
+        & > p {
+            max-width: 75ch;
+            margin: 0 0 6px;
+        }
+
         & table {
-            margin: 4px 12px 8px;
+            margin: 4px 0 8px;
             width: auto;
         }
 
@@ -2596,6 +2664,13 @@
             padding: 2px 16px 2px 0;
             text-align: left;
         }
+    }
+
+    .read-back-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 6px;
     }
 
     .run-start {
@@ -2623,44 +2698,52 @@
         display: block;
     }
 
+    .cleanup-tool {
+        display: grid;
+        gap: 8px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line-2);
+    }
+
     .cleanup-direct {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
-        padding: 6px 12px;
     }
 
-    .cleanup-status {
-        padding: 0 12px;
-
-        & p {
-            margin: 4px 0;
-        }
+    .cleanup-status p {
+        margin: 4px 0;
     }
 
     .cleanup-scope-note {
-        padding: 6px 14px;
-        border-bottom: 1px solid var(--line-2);
-        font-family: var(--font-mono);
+        margin: 0;
         font-size: 12px;
         color: var(--muted);
     }
 
+    .cleanup-manual > summary {
+        padding: 10px 14px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .cleanup-manual-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 14px;
+
+        & p {
+            margin: 0;
+        }
+    }
+
     .cleanup-help {
-        padding: 6px 14px;
-        border-bottom: 1px solid var(--line-2);
-
-        & summary {
-            cursor: pointer;
-            font-weight: 600;
-        }
-
-        & ol {
-            margin: 6px 0 0;
-            padding-left: 20px;
-            color: var(--muted);
-        }
+        margin: 6px 14px 10px;
+        padding-left: 20px;
+        color: var(--muted);
     }
 
     .inspector-hint {
@@ -2706,6 +2789,15 @@
             color: var(--muted);
             white-space: nowrap;
         }
+    }
+
+    .record-card {
+        flex: none;
+        width: 14ch;
+        overflow: hidden;
+        color: var(--muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     /* One name column, so the ids line up across rows. */
@@ -3021,7 +3113,7 @@
         padding: 8px 12px 3px;
         color: var(--muted);
         font-family: var(--font-head);
-        font-size: 11px;
+        font-size: 12px;
         letter-spacing: 0.08em;
         text-transform: uppercase;
     }
@@ -3037,6 +3129,11 @@
         &.on {
             border-left-color: var(--accent);
             background: var(--accent-tint);
+
+            /* The muted grey is too weak on the tint. */
+            & .palette-detail {
+                color: var(--ink);
+            }
         }
     }
 
@@ -3152,6 +3249,15 @@
         }
     }
 
+    .confirm-more {
+        margin-top: 10px;
+
+        & summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+    }
+
     .confirm-skip {
         display: grid;
         gap: 2px;
@@ -3197,7 +3303,7 @@
         padding: 0;
         list-style: none;
         border-top: 1px solid var(--line-2);
-        max-height: min(50vh, 360px);
+        max-height: min(34vh, 260px);
         overflow-y: auto;
 
         & > li {
@@ -3334,9 +3440,14 @@
         }
     }
 
+    /* Stays in sight when the dialog scrolls. */
     .confirm-actions {
+        position: sticky;
+        bottom: -20px;
         display: flex;
-        margin-top: 16px;
+        margin: 8px -20px -20px;
+        padding: 12px 20px 20px;
+        background: var(--surface);
         justify-content: flex-end;
         gap: 8px;
     }

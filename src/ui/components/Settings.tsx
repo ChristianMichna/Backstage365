@@ -53,6 +53,7 @@ export function Settings({ locale, onLocale, dark, onDark, dataLocale, onDataLoc
                                 {m.dataLanguage}
                             </span>
                             <Select
+                                className="field-input"
                                 label={m.dataLanguage}
                                 value={dataLocale}
                                 options={DATA_LOCALES.map((code) => ({ value: code, label: m.dataLocales[code] }))}

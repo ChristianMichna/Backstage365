@@ -32,16 +32,16 @@ export function ReadBack({ run, labels }: ReadBackProps) {
     const busy = reading.status === "reading";
     return (
         <section className="read-back" aria-label={m.label}>
-            <div className="dock-filters">
-                <span>{m.intro}</span>
+            <p>{m.intro}</p>
+            <div className="read-back-actions">
                 <button type="button" className="btn" disabled={busy} onClick={() => void run.getState().readComputed(false)}>
                     {m.read}
                 </button>
                 <button type="button" className="btn" disabled={busy} onClick={() => void run.getState().readComputed(true)}>
                     {m.recalculate}
                 </button>
-                <span className="muted">{m.recalculateTitle}</span>
             </div>
+            <p className="muted">{m.recalculateTitle}</p>
             <p role="status">{reading.status === "reading" ? m.reading : ""}</p>
             {reading.status === "done" && (
                 <>

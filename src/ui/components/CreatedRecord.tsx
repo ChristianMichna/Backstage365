@@ -6,6 +6,8 @@ import { Icon } from "./Icon";
 
 interface CreatedRecordProps {
     name: string;
+    /** The card it was created for, where the list holds the records of several cards. */
+    card?: string;
     /** The table, and below where the record was created: without either there is no link. */
     table: string | undefined;
     id: string;
@@ -18,7 +20,7 @@ interface CreatedRecordProps {
 const COPIED_NOTE_MS = 4000;
 
 /** A record a run created: a click opens its form in the browser of the connection, the button beside it copies the link for another browser profile. */
-export function CreatedRecord({ name, table, id, environmentUrl, clipboard, links }: CreatedRecordProps) {
+export function CreatedRecord({ name, card, table, id, environmentUrl, clipboard, links }: CreatedRecordProps) {
     const m = useMessages().record;
     const [copied, setCopied] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -32,6 +34,7 @@ export function CreatedRecord({ name, table, id, environmentUrl, clipboard, link
     const link = environmentUrl !== null && table && id !== "" ? recordLink(environmentUrl, table, id) : null;
     const label = (
         <>
+            {card !== undefined && <span className="record-card">{card}</span>}
             <span className="record-name">{name}</span>
             {id !== "" ? <code>{id}</code> : <span className="record-note">{m.noId}</span>}
         </>

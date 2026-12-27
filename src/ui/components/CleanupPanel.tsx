@@ -20,8 +20,8 @@ interface CleanupPanelProps {
 }
 
 /**
- * The cleanup tab: one FetchXML per table for a D365 bulk-delete job, in the order the jobs
- * should run. The tool deletes only after a confirmation: the records of the last run, or through one bulk-delete job.
+ * The cleanup tab. First what the tool does itself, after a confirmation: delete the records of the last run, or create one bulk-delete
+ * job. Folded away below it the way by hand: one FetchXML per table for a D365 bulk-delete job, in the order the jobs should run.
  */
 export function CleanupPanel({ plan, run, cleanup, environment, clipboard, tableName }: CleanupPanelProps) {
     const m = useMessages().cleanup;
@@ -88,64 +88,94 @@ export function CleanupPanel({ plan, run, cleanup, environment, clipboard, table
 
     return (
         <>
-            <div className="dock-filters">
-                <span>{m.intro}</span>
-                <button type="button" className="btn" aria-label={m.copyAllLabel} onClick={copyAll}>
-                    {copiedAll === null ? m.copyAll : copiedAll ? m.copied : m.copyFailed}
-                </button>
-                {lastRunId && (
-                    <div className="cleanup-scope" role="radiogroup" aria-label={m.scopeLabel}>
-                        <label>
-                            <input type="radio" name="cleanup-scope" checked={!allRuns} onChange={() => setAllRuns(false)} />
-                            {m.lastRun(lastRunId)}
-                        </label>
-                        <label>
-                            <input type="radio" name="cleanup-scope" checked={allRuns} onChange={() => setAllRuns(true)} />
-                            {m.allRuns}
-                        </label>
-                    </div>
-                )}
-            </div>
-            <div className="cleanup-direct">
-                <span className="label">{m.directTitle}</span>
-                <button
-                    type="button"
-                    className="btn"
-                    onClick={() => ask("job")}
-                    disabled={queries.length === 0 || job.status === "creating" || runStatus === "running"}
-                >
-                    {m.createJob}
-                </button>
-                {ofLastRun && left > 0 && runStatus === "finished" && (
-                    <button type="button" className="btn" onClick={() => ask("delete")} disabled={shown?.status === "running"}>
-                        {m.deleteRun}
-                    </button>
-                )}
-                {shown?.status === "running" && (
-                    <button type="button" className="btn" onClick={() => cleanup.getState().abortDelete()}>
-                        {m.abortDelete}
-                    </button>
-                )}
-            </div>
-            <div role="status" className="cleanup-status">
-                {job.status === "created" && <p>{m.jobCreated(job.name)}</p>}
-                {job.status === "failed" && <p role="alert">{m.jobFailed(job.error)}</p>}
-                {shown?.status === "running" && <p>{m.deleting(shown.deleted + shown.failed, shown.total)}</p>}
-                {shown?.status === "finished" && (
-                    <>
-                        <p>
-                            {m.deleted(shown.result.deleted, shown.result.failed.length)} {shown.result.aborted && m.deleteAborted}
-                        </p>
-                        {shown.result.failed.length > 0 && (
-                            <ul>
-                                {shown.result.failed.slice(0, 20).map((f) => (
-                                    <li key={f.id}>{m.deleteFailedItem(`${tableName(f.table)} ${f.id}`, f.message)}</li>
-                                ))}
-                            </ul>
+            <div className="fields-scroll">
+                <section className="cleanup-tool" aria-label={m.directTitle}>
+                    {lastRunId && (
+                        <div className="cleanup-scope" role="radiogroup" aria-label={m.scopeLabel}>
+                            <label>
+                                <input type="radio" name="cleanup-scope" checked={!allRuns} onChange={() => setAllRuns(false)} />
+                                {m.lastRun(lastRunId)}
+                            </label>
+                            <label>
+                                <input type="radio" name="cleanup-scope" checked={allRuns} onChange={() => setAllRuns(true)} />
+                                {m.allRuns}
+                            </label>
+                        </div>
+                    )}
+                    <p className="cleanup-scope-note">{ofLastRun ? m.scopeRun(runPrefixPattern(lastRunId)) : m.scopeAll(runPrefixPattern(null))}</p>
+                    <div className="cleanup-direct">
+                        {ofLastRun && left > 0 && runStatus === "finished" && (
+                            <button type="button" className="btn primary" onClick={() => ask("delete")} disabled={shown?.status === "running"}>
+                                {m.deleteRun(left)}
+                            </button>
                         )}
-                    </>
-                )}
-                {shown?.status === "failed" && <p role="alert">{shown.error}</p>}
+                        <button
+                            type="button"
+                            className="btn"
+                            onClick={() => ask("job")}
+                            disabled={queries.length === 0 || job.status === "creating" || runStatus === "running"}
+                        >
+                            {m.createJob}
+                        </button>
+                        {shown?.status === "running" && (
+                            <button type="button" className="btn" onClick={() => cleanup.getState().abortDelete()}>
+                                {m.abortDelete}
+                            </button>
+                        )}
+                    </div>
+                    <div role="status" className="cleanup-status">
+                        {job.status === "created" && <p>{m.jobCreated(job.name)}</p>}
+                        {job.status === "failed" && <p role="alert">{m.jobFailed(job.error)}</p>}
+                        {shown?.status === "running" && <p>{m.deleting(shown.deleted + shown.failed, shown.total)}</p>}
+                        {shown?.status === "finished" && (
+                            <>
+                                <p>
+                                    {m.deleted(shown.result.deleted, shown.result.failed.length)} {shown.result.aborted && m.deleteAborted}
+                                </p>
+                                {shown.result.failed.length > 0 && (
+                                    <ul>
+                                        {shown.result.failed.slice(0, 20).map((f) => (
+                                            <li key={f.id}>{m.deleteFailedItem(`${tableName(f.table)} ${f.id}`, f.message)}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </>
+                        )}
+                        {shown?.status === "failed" && <p role="alert">{shown.error}</p>}
+                    </div>
+                </section>
+                <details className="cleanup-manual">
+                    <summary>{m.manualTitle}</summary>
+                    <div className="cleanup-manual-head">
+                        <p>{m.intro}</p>
+                        <button type="button" className="btn" aria-label={m.copyAllLabel} onClick={copyAll}>
+                            {copiedAll === null ? m.copyAll : copiedAll ? m.copied : m.copyFailed}
+                        </button>
+                    </div>
+                    <ol className="cleanup-help">
+                        {m.help.map((step) => (
+                            <li key={step}>{step}</li>
+                        ))}
+                    </ol>
+                    <ol className="cleanup-steps" aria-label={m.orderLabel}>
+                        {queries.map((q, index) => (
+                            <li key={q.table}>
+                                <div className="cleanup-head">
+                                    <h3>
+                                        {index + 1}. {tableName(q.table)}
+                                    </h3>
+                                    <code>
+                                        {q.table} · {q.column}
+                                    </code>
+                                    <button type="button" className="btn" aria-label={m.copyQuery(tableName(q.table))} onClick={() => copyQuery(q.fetchXml)}>
+                                        {copyLabel(q.fetchXml)}
+                                    </button>
+                                </div>
+                                <pre>{q.fetchXml}</pre>
+                            </li>
+                        ))}
+                    </ol>
+                </details>
             </div>
             <dialog ref={dialog} className="confirm" aria-labelledby="cleanup-confirm-title" onClose={onClose}>
                 {pending && (
@@ -172,33 +202,6 @@ export function CleanupPanel({ plan, run, cleanup, environment, clipboard, table
                     </>
                 )}
             </dialog>
-            <p className="cleanup-scope-note">{ofLastRun ? m.scopeRun(runPrefixPattern(lastRunId)) : m.scopeAll(runPrefixPattern(null))}</p>
-            <details className="cleanup-help">
-                <summary>{m.helpTitle}</summary>
-                <ol>
-                    {m.help.map((step) => (
-                        <li key={step}>{step}</li>
-                    ))}
-                </ol>
-            </details>
-            <ol className="cleanup-steps fields-scroll" aria-label={m.orderLabel}>
-                {queries.map((q, index) => (
-                    <li key={q.table}>
-                        <div className="cleanup-head">
-                            <h3>
-                                {index + 1}. {tableName(q.table)}
-                            </h3>
-                            <code>
-                                {q.table} · {q.column}
-                            </code>
-                            <button type="button" className="btn" aria-label={m.copyQuery(tableName(q.table))} onClick={() => copyQuery(q.fetchXml)}>
-                                {copyLabel(q.fetchXml)}
-                            </button>
-                        </div>
-                        <pre>{q.fetchXml}</pre>
-                    </li>
-                ))}
-            </ol>
         </>
     );
 }

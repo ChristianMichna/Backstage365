@@ -35,7 +35,7 @@ const LISTED_RECORDS = 100;
 
 /**
  * "Start run" and the confirmation before anything is written: which environment, how many
- * records per card (an alias comes with its table). A card expands to the names of its records.
+ * records per card (an alias comes with its table), then what may get in the way; what most runs do not need is folded away. A card expands to the names of its records.
  * Cancel gets the focus when the dialog opens, so Enter alone never writes to an environment.
  */
 export function RunButton({ plan, run, environment, labels, displayName, problems, loaded, clipboard, onStarted, onShowProblems }: RunButtonProps) {
@@ -134,106 +134,10 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                             <strong>{environment?.name}</strong>
                             {after}
                         </p>
-                        {manyRecords && (
-                            <p className="confirm-warning">
-                                <Icon name="alert" size={14} />
-                                <span>{m.run.manyRecords(total, MANY_RECORDS_WARNING_THRESHOLD)}</span>
-                            </p>
-                        )}
-                        {estimate && (
-                            <div className="confirm-estimate" role="group" aria-labelledby={estimateLabel}>
-                                <span id={estimateLabel} className="label">
-                                    {m.run.estimateLabel}
-                                </span>
-                                <ul>
-                                    <li>
-                                        {m.run.estimateRequests(
-                                            estimate.requests.total,
-                                            estimate.requests.reads,
-                                            estimate.requests.creates,
-                                            estimate.requests.statusSteps,
-                                            estimate.requests.links,
-                                        )}
-                                    </li>
-                                    <li>{m.run.estimateTime(estimate.seconds)}</li>
-                                    <li>{m.run.estimateAllowance(estimate.limitShare, REQUESTS_PER_WINDOW)}</li>
-                                    <li>{m.run.estimateStorage(estimate.storageBytes)}</li>
-                                </ul>
-                                <span className="confirm-hint">{m.run.estimateHint}</span>
-                            </div>
-                        )}
-                        {automation && automation.tables.length > 0 && (
-                            <div className="confirm-warning confirm-automation">
-                                <Icon name="alert" size={14} />
-                                <div>
-                                    <p>{m.run.automationWarning}</p>
-                                    <ul>
-                                        {automation.tables.map((t) => (
-                                            <li key={t.table}>
-                                                {displayName(t.table)}: {m.run.automationLine(t.plugins.length, t.workflows.length, t.flows.length)}
-                                                <span className="confirm-hint"> ({[...t.plugins, ...t.workflows, ...t.flows].join(", ")})</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    {automation.tables.some((t) => t.plugins.length > 0) && (
-                                        <div className="confirm-skip">
-                                            <label>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={skipPlugins}
-                                                    aria-describedby={skipHint}
-                                                    onChange={(e) => setSkipPlugins(e.target.checked)}
-                                                />
-                                                {m.run.skipPlugins}
-                                            </label>
-                                            <span id={skipHint} className="confirm-hint">
-                                                {m.run.skipPluginsHint}
-                                            </span>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                        {automation === null && <p className="confirm-hint">{m.run.automationChecking}</p>}
-                        {automation?.incomplete && <p className="confirm-hint">{m.run.automationIncomplete}</p>}
                         <p className="confirm-env">
                             {environment?.stage && <span className="env-stage">{environment.stage}</span>}
                             <code className="confirm-url">{environment?.url}</code>
                         </p>
-                        <div className="confirm-prefix">
-                            <span className="label">{m.run.prefixLabel}</span>
-                            <code>{prefix}</code>
-                            <button
-                                type="button"
-                                className="btn"
-                                onClick={() =>
-                                    void clipboard.copyText(prefix).then(
-                                        () => setPrefixCopy("copied"),
-                                        () => setPrefixCopy("failed"),
-                                    )
-                                }
-                            >
-                                {prefixCopy === "copied" ? m.run.prefixCopied : prefixCopy === "failed" ? m.run.prefixCopyFailed : m.run.copyPrefix}
-                            </button>
-                            <span className="confirm-hint">{m.run.prefixHint}</span>
-                        </div>
-                        <div className="confirm-runas">
-                            <label>
-                                <span className="label">{m.run.runAsLabel}</span>
-                                <input
-                                    type="text"
-                                    className="field-input"
-                                    autoComplete="off"
-                                    spellCheck={false}
-                                    value={runAs}
-                                    aria-describedby={runAsHint}
-                                    onChange={(e) => setRunAs(e.target.value)}
-                                />
-                            </label>
-                            <span id={runAsHint} className="confirm-hint">
-                                {m.run.runAsHint}
-                            </span>
-                        </div>
                         <ul className="confirm-cards">
                             {scenario.nodes.map((n) => {
                                 const count = totals.get(n.id) ?? 0;
@@ -269,6 +173,105 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                                 );
                             })}
                         </ul>
+                        {manyRecords && (
+                            <p className="confirm-warning">
+                                <Icon name="alert" size={14} />
+                                <span>{m.run.manyRecords(total, MANY_RECORDS_WARNING_THRESHOLD)}</span>
+                            </p>
+                        )}
+                        {automation && automation.tables.length > 0 && (
+                            <div className="confirm-warning confirm-automation">
+                                <Icon name="alert" size={14} />
+                                <div>
+                                    <p>{m.run.automationWarning}</p>
+                                    <ul>
+                                        {automation.tables.map((t) => (
+                                            <li key={t.table}>
+                                                {displayName(t.table)}: {m.run.automationLine(t.plugins.length, t.workflows.length, t.flows.length)}
+                                                <span className="confirm-hint"> ({[...t.plugins, ...t.workflows, ...t.flows].join(", ")})</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    {automation.tables.some((t) => t.plugins.length > 0) && (
+                                        <div className="confirm-skip">
+                                            <label>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={skipPlugins}
+                                                    aria-describedby={skipHint}
+                                                    onChange={(e) => setSkipPlugins(e.target.checked)}
+                                                />
+                                                {m.run.skipPlugins}
+                                            </label>
+                                            <span id={skipHint} className="confirm-hint">
+                                                {m.run.skipPluginsHint}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                        {automation === null && <p className="confirm-hint">{m.run.automationChecking}</p>}
+                        {automation?.incomplete && <p className="confirm-hint">{m.run.automationIncomplete}</p>}
+                        <div className="confirm-prefix">
+                            <span className="label">{m.run.prefixLabel}</span>
+                            <code>{prefix}</code>
+                            <button
+                                type="button"
+                                className="btn"
+                                onClick={() =>
+                                    void clipboard.copyText(prefix).then(
+                                        () => setPrefixCopy("copied"),
+                                        () => setPrefixCopy("failed"),
+                                    )
+                                }
+                            >
+                                {prefixCopy === "copied" ? m.run.prefixCopied : prefixCopy === "failed" ? m.run.prefixCopyFailed : m.run.copyPrefix}
+                            </button>
+                            <span className="confirm-hint">{m.run.prefixHint}</span>
+                        </div>
+                        <details className="confirm-more">
+                            <summary>{m.run.moreOptions}</summary>
+                            {estimate && (
+                                <div className="confirm-estimate" role="group" aria-labelledby={estimateLabel}>
+                                    <span id={estimateLabel} className="label">
+                                        {m.run.estimateLabel}
+                                    </span>
+                                    <ul>
+                                        <li>
+                                            {m.run.estimateRequests(
+                                                estimate.requests.total,
+                                                estimate.requests.reads,
+                                                estimate.requests.creates,
+                                                estimate.requests.statusSteps,
+                                                estimate.requests.links,
+                                            )}
+                                        </li>
+                                        <li>{m.run.estimateTime(estimate.seconds)}</li>
+                                        <li>{m.run.estimateAllowance(estimate.limitShare, REQUESTS_PER_WINDOW)}</li>
+                                        <li>{m.run.estimateStorage(estimate.storageBytes)}</li>
+                                    </ul>
+                                    <span className="confirm-hint">{m.run.estimateHint}</span>
+                                </div>
+                            )}
+                            <div className="confirm-runas">
+                                <label>
+                                    <span className="label">{m.run.runAsLabel}</span>
+                                    <input
+                                        type="text"
+                                        className="field-input"
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        value={runAs}
+                                        aria-describedby={runAsHint}
+                                        onChange={(e) => setRunAs(e.target.value)}
+                                    />
+                                </label>
+                                <span id={runAsHint} className="confirm-hint">
+                                    {m.run.runAsHint}
+                                </span>
+                            </div>
+                        </details>
                         <div className="confirm-actions">
                             <button ref={cancel} type="button" className="btn" onClick={() => dialog.current?.close("")}>
                                 {m.run.cancel}

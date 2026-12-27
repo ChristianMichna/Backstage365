@@ -13,10 +13,10 @@ export interface LinkQuestion {
 }
 
 /** The column (a lookup or a list of participants) a port stands for; null for the ports of the card itself, which stand for all of them (`linkOptions`). */
-const lookupColumnOf = (handle: string | null | undefined) => (handle && handle !== "out" && handle !== "in" ? handle : null);
+const columnOf = (handle: string | null | undefined) => (handle && handle !== "out" && handle !== "in" ? handle : null);
 
 /**
- * The card in sight at a point of the window (none where a panel covers the canvas) and the lookup row of it the point is on. A card that
+ * The card in sight at a point of the window (none where a panel covers the canvas) and the row of it the point is on. A card that
  * takes a line lays a port over its rows, so the row is looked for in the layers below, but only in that card.
  */
 function cardAt({ clientX, clientY }: { clientX: number; clientY: number }) {
@@ -43,19 +43,21 @@ export function useDrawnLink(store: PlanStore, stage: RefObject<HTMLElement | nu
         if (restoreFocus) focusArea("canvas");
     }, []);
     const start = useRef<{ card: string; column: string | null } | null>(null);
-    /** What React Flow connected, set just before the end of the line is reported: the other card, or "done" when the ports named the lookup. */
-    const connected = useRef<{ card: string } | "done" | null>(null);
+    /** What React Flow connected, set just before the end of the line is reported: the other card, and the link when a port names the column. */
+    const connected = useRef<{ card: string; link: { from: string; column: string; to: string } | null } | null>(null);
 
     const handlers = useMemo(() => {
         const state = store.getState();
         const onStart: OnConnectStart = (_, { nodeId, handleId }) => {
-            start.current = nodeId === null ? null : { card: nodeId, column: lookupColumnOf(handleId) };
+            start.current = nodeId === null ? null : { card: nodeId, column: columnOf(handleId) };
             connected.current = null;
         };
         const onConnect: OnConnect = ({ source, sourceHandle, target }) => {
-            const column = lookupColumnOf(sourceHandle);
-            if (column !== null) state.connect(source, column, target);
-            connected.current = column !== null ? "done" : { card: start.current?.card === source ? target : source };
+            const column = columnOf(sourceHandle);
+            connected.current = {
+                card: start.current?.card === source ? target : source,
+                link: column === null ? null : { from: source, column, to: target },
+            };
         };
         const linkCards = (first: string, second: string, at: { clientX: number; clientY: number }, otherRow: boolean) => {
             const options = state.linkOptions(first, second);
@@ -70,7 +72,13 @@ export function useDrawnLink(store: PlanStore, stage: RefObject<HTMLElement | nu
             start.current = null;
             connected.current = null;
             const point = "changedTouches" in event ? event.changedTouches[0] : event;
-            if (!from || !point || made === "done") return;
+            // React Flow also takes a port near the pointer, which may be hidden behind the panel the line ended on.
+            const top = point && document.elementFromPoint(point.clientX, point.clientY);
+            if (!from || !point || (top && !stage.current?.contains(top))) return;
+            if (made?.link) {
+                state.connect(made.link.from, made.link.column, made.link.to);
+                return;
+            }
             const over = cardAt(point);
             const card = made?.card ?? over.card;
             if (!card || card === from.card) return;
@@ -84,7 +92,7 @@ export function useDrawnLink(store: PlanStore, stage: RefObject<HTMLElement | nu
         return {
             // While a line is drawn, cards that cannot take it (wrong table, cycle) step back.
             isValidConnection: (c: { source: string; sourceHandle?: string | null; target: string }) => {
-                const column = lookupColumnOf(c.sourceHandle);
+                const column = columnOf(c.sourceHandle);
                 return column === null ? state.linkOptions(c.source, c.target).length > 0 : state.canConnect(c.source, column, c.target);
             },
             onConnectStart: onStart,
