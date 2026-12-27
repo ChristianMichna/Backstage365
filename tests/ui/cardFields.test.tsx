@@ -38,7 +38,7 @@ async function setup() {
         return (JSON.parse(saved.at(-1)?.content ?? "") as Collection).scenarios[0]?.nodes[0];
     };
     const addField = async (name: string, field: string) =>
-        pick(user, await within(await editCard(user, name)).findByRole("combobox", { name: "Feld hinzufügen" }), field);
+        pick(user, await within(await editCard(user, name)).findByRole("combobox", { name: "Spalte hinzufügen" }), field);
     return { user, add, card, exported, addField };
 }
 
@@ -47,9 +47,9 @@ describe("fields on a card", () => {
         const { user, add, card, exported } = await setup();
         await add("Kontakt");
         const inspector = await editCard(user, "Kontakt");
-        await within(inspector).findByRole("combobox", { name: "Feld hinzufügen" });
-        expect(within(inspector).queryByRole("list", { name: "Felder der Karte" })).toBeNull();
-        expect(within(await card("Kontakt")).queryByRole("list", { name: "Verweise und Felder jedes Datensatzes" })).toBeNull();
+        await within(inspector).findByRole("combobox", { name: "Spalte hinzufügen" });
+        expect(within(inspector).queryByRole("list", { name: "Spalten der Karte" })).toBeNull();
+        expect(within(await card("Kontakt")).queryByRole("list", { name: "Spalten jedes Datensatzes" })).toBeNull();
         expect((await exported())?.fields).toEqual({});
     });
 
@@ -58,7 +58,7 @@ describe("fields on a card", () => {
         await add("Kontakt");
         await addField("Kontakt", "Beschreibung (description)");
 
-        const rows = within(await editCard(user, "Kontakt")).getByRole("list", { name: "Felder der Karte" });
+        const rows = within(await editCard(user, "Kontakt")).getByRole("list", { name: "Spalten der Karte" });
         const value = within(rows).getByRole<HTMLInputElement>("textbox", { name: "Wert für Beschreibung" });
         expect(value.placeholder).toBe("automatisch");
         expect((await exported())?.fields).toEqual({ description: { kind: "generated" } });
@@ -76,12 +76,13 @@ describe("fields on a card", () => {
         const { user, add, addField } = await setup();
         await add("Kontakt");
         await addField("Kontakt", "Beschreibung (description)");
-        await user.click(within(await editCard(user, "Kontakt")).getByRole("combobox", { name: "Feld hinzufügen" }));
+        await user.click(within(await editCard(user, "Kontakt")).getByRole("combobox", { name: "Spalte hinzufügen" }));
         const names = screen.getAllByRole("option").map((o) => o.textContent);
         expect(names).not.toContain("Beschreibung (description)");
         expect(names).toContain("Geburtstag (birthdate)");
-        // Lookups are added as lookups, the status on the card, ids and read-only columns are not set by hand.
-        expect(names.join("|")).not.toMatch(/parentcustomerid|statuscode|contactid|fullname/);
+        // A lookup is a column like any other; the status has its own place, ids and read-only columns are not set by hand.
+        expect(names.join("|")).toMatch(/\(parentcustomerid\) → /);
+        expect(names.join("|")).not.toMatch(/statuscode|contactid|fullname/);
     });
 
     it("keeps card and fields tab in step in both directions", async () => {
@@ -103,7 +104,7 @@ describe("fields on a card", () => {
 
         // A value typed in the tab puts the column on the card too.
         await user.type(within(table).getByRole("textbox", { name: "Wert für Vorname" }), "Anna{Enter}");
-        expect(within(within(await editCard(user, "Kontakt")).getByRole("list", { name: "Felder der Karte" })).getAllByRole("listitem")).toHaveLength(2);
+        expect(within(within(await editCard(user, "Kontakt")).getByRole("list", { name: "Spalten der Karte" })).getAllByRole("listitem")).toHaveLength(2);
         expect((await exported())?.fields).toEqual({
             birthdate: { kind: "fixed", value: "1990-05-17" },
             firstname: { kind: "fixed", value: "Anna" },
@@ -115,7 +116,7 @@ describe("fields on a card", () => {
         await add("Kontakt");
         await addField("Kontakt", "Beschreibung (description)");
         await addField("Kontakt", "Geburtstag (birthdate)");
-        await user.click(within(await editCard(user, "Kontakt")).getByRole("button", { name: "Feld Beschreibung entfernen" }));
+        await user.click(within(await editCard(user, "Kontakt")).getByRole("button", { name: "Spalte Beschreibung entfernen" }));
         expect((await exported())?.fields).toEqual({ birthdate: { kind: "generated" } });
     });
 
@@ -125,8 +126,8 @@ describe("fields on a card", () => {
         await addField("Kontakt", "Beschreibung (description)");
         expect(document.activeElement).toBe(within(await editCard(user, "Kontakt")).getByRole("textbox", { name: "Wert für Beschreibung" }));
 
-        await user.click(within(await editCard(user, "Kontakt")).getByRole("button", { name: "Feld Beschreibung entfernen" }));
-        expect(document.activeElement).toBe(within(await editCard(user, "Kontakt")).getByRole("combobox", { name: "Feld hinzufügen" }));
+        await user.click(within(await editCard(user, "Kontakt")).getByRole("button", { name: "Spalte Beschreibung entfernen" }));
+        expect(document.activeElement).toBe(within(await editCard(user, "Kontakt")).getByRole("combobox", { name: "Spalte hinzufügen" }));
     });
 
     it("shows every column the user chose on the card, with its value or as automatic, and the status the records end in", async () => {
@@ -138,7 +139,7 @@ describe("fields on a card", () => {
         await user.type(within(inspector).getByRole("textbox", { name: "Wert für Name" }), "Rahmenvertrag{Enter}");
         await pick(user, within(inspector).getByRole("combobox", { name: "Status" }), "Erfüllt: Vollständig");
 
-        const rows = within(await card("Auftrag")).getByRole("list", { name: "Verweise und Felder jedes Datensatzes" });
+        const rows = within(await card("Auftrag")).getByRole("list", { name: "Spalten jedes Datensatzes" });
         const lines = within(rows)
             .getAllByRole("listitem")
             .map((li) => li.textContent);

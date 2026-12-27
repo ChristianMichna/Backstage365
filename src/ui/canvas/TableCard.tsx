@@ -15,6 +15,10 @@ interface TableCardData extends Record<string, unknown> {
     logicalName: string;
     /** Card labels by node id, for the lookup targets. */
     labels: Record<string, string>;
+    /** True while the list of this card's columns is open. */
+    columnsOpen: boolean;
+    /** Opens the list of the card's columns, or closes it; `opener` gets the focus back. */
+    onColumns: (nodeId: string, opener: HTMLElement) => void;
 }
 
 const NONE: readonly string[] = [];
@@ -26,16 +30,18 @@ export type TableCardNode = Node<TableCardData, "table">;
 
 /**
  * One table on the canvas, as an overview: name, how many records, the status they end in, every lookup and every
- * column the user chose with its value. It is edited in the inspector; the ports of the lookup rows stay here,
- * because a link is made by dragging from a row to a card.
+ * column the user chose with its value. Values are edited in the inspector; which columns the card has can be changed here too
+ * (the list beside the card, and a remove button on every row). The ports of the lookup rows are here, because a link is made
+ * by dragging from a row to a card.
  */
 export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const messages = useMessages();
     const m = messages.card;
-    const { store, label, logicalName, labels } = data;
+    const { store, label, logicalName, labels, columnsOpen, onColumns } = data;
     const scenario = useStore(store, (s) => s.scenario);
     const table = useStore(store, (s) => s.tables[logicalName]);
     const shown = useStore(store, (s) => s.shownLookups[id]) ?? NONE;
+    const alone = useStore(store, (s) => s.selection.length === 1 && s.selection[0] === id);
     const dragged = useConnection(draggedFrom);
     const node = scenario.nodes.find((n) => n.id === id);
     if (!node) return null;
@@ -61,10 +67,46 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                 : " drop-no"
             : "";
 
+    /** Pointer only: the list and the inspector do the same for the keyboard, and a tab stop per row would make the canvas endless. */
+    const removeButton = (name: string, remove: () => void) => (
+        <button
+            type="button"
+            tabIndex={-1}
+            className="nodrag card-row-remove"
+            aria-label={m.removeColumn(name)}
+            title={m.removeColumnTitle}
+            onClick={(e) => {
+                e.stopPropagation();
+                remove();
+            }}
+        >
+            <Icon name="close" size={12} />
+        </button>
+    );
+
     return (
-        <article className={`card${selected ? " selected" : ""}${cardDrop}`} role="group" aria-label={m.label(label)}>
+        <article className={`card${selected ? " selected" : ""}${alone ? " alone" : ""}${cardDrop}`} role="group" aria-label={m.label(label)}>
             <Handle type="target" position={Position.Right} id="in" className="port port-in" title={m.dragPortTitle} role="img" aria-label={m.portIn(label)} />
             {!node.existing && <Handle type="source" position={Position.Left} id="out" className="port port-out" role="img" aria-label={m.portOut(label)} />}
+            {!node.existing && (
+                <div className="nodrag nopan card-columns">
+                    <button
+                        type="button"
+                        className="nokey"
+                        aria-label={messages.columnList.title(label)}
+                        aria-haspopup="dialog"
+                        aria-expanded={columnsOpen}
+                        onClick={(e) => {
+                            // The click must not open the drawer of a narrow window under the list.
+                            e.stopPropagation();
+                            onColumns(id, e.currentTarget);
+                        }}
+                    >
+                        <Icon name="plus" size={14} />
+                        {messages.columnList.open}
+                    </button>
+                </div>
+            )}
             <header className="card-head">
                 <TableTag logicalName={logicalName} />
                 <div className="card-title">
@@ -130,6 +172,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                                         </span>
                                     )}
                                 </span>
+                                {!row.required && removeButton(name, () => state.hideLookup(id, row.column))}
                             </li>
                         );
                     })}
@@ -143,6 +186,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                                 <span className={`card-value${isChosen(node.fields[name]) ? "" : " muted"}`} title={text}>
                                     {text}
                                 </span>
+                                {removeButton(column?.displayName ?? name, () => state.setField(id, name, null))}
                             </li>
                         );
                     })}

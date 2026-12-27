@@ -80,7 +80,7 @@ describe("the lookup a card is created for each record of", () => {
 
     it("makes the first bound lookup the one the card is created for each record of, and the others spread across", async () => {
         const { inspector, pickLink } = await requests();
-        const lookups = within(await inspector()).getByRole("list", { name: "Verweise" });
+        const lookups = within(await inspector()).getByRole("list", { name: "Spalten der Karte" });
         const row = (name: string) =>
             within(lookups)
                 .getAllByRole("listitem")
@@ -111,7 +111,7 @@ describe("the lookup a card is created for each record of", () => {
         await user.click(within(await editCard(user, "Kontakt")).getByRole("checkbox", { name: "Vorhandenen Datensatz verwenden" }));
         await add("Anfrage");
         await bindLookup(user, await editCard(user, "Anfrage"), "Kunde", "Kontakt");
-        const lookups = within(await editCard(user, "Anfrage")).getByRole("list", { name: "Verweise" });
+        const lookups = within(await editCard(user, "Anfrage")).getByRole("list", { name: "Spalten der Karte" });
         expect(within(lookups).getByText(/→ Kontakt/)).toBeTruthy();
         expect(within(lookups).queryByRole("button", { name: /ändern/ })).toBeNull();
     });

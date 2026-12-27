@@ -2,6 +2,7 @@
  * What a plan card is made of, worked out from the plan and the table's metadata: the lookup rows, the columns on
  * the card and the statuses to choose from. The card on the canvas shows it, the inspector edits it.
  */
+import type { PlanStore } from "../app/planStore";
 import type { ColumnInfo, LookupInfo, TableDetail } from "../core/metadata";
 import { canFindBy, editableKind, lookupRows, statusChoices, type PlanNode, type Scenario } from "../core/plan";
 
@@ -34,12 +35,40 @@ export function findableColumns(table: TableDetail | undefined): ColumnInfo[] {
     return (table?.columns ?? []).filter(canFindBy).sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
-/** What the inspector can still add to the card: the lookups that have no row yet and the columns that take a value. */
-export function addableOf(node: PlanNode, table: TableDetail | undefined, rows: CardModel["rows"]): { lookups: LookupInfo[]; fields: ColumnInfo[] } {
-    return {
-        lookups: (table?.lookups ?? []).filter((l) => l.isValidForCreate && !rows.some((r) => r.column === l.column)),
-        fields: (table?.columns ?? [])
-            .filter((c) => editableKind(c) && !(c.logicalName in node.fields))
-            .sort((a, b) => a.displayName.localeCompare(b.displayName)),
-    };
+/** A column the user may put on a card. A lookup and any other column are the same thing here; only what the card does with them differs. */
+export interface ColumnChoice {
+    name: string;
+    displayName: string;
+    /** Set for a lookup, whose value is another card. */
+    lookup: LookupInfo | null;
+    info: ColumnInfo | null;
+    onCard: boolean;
+    /** The row of a lookup that is on the card. */
+    row: CardModel["rows"][number] | null;
+}
+
+/** Every column of the table a record can be created with, by display name: the lookups and the columns that take a value. */
+export function columnChoices(node: PlanNode, table: TableDetail, rows: CardModel["rows"]): ColumnChoice[] {
+    const lookups = table.lookups
+        .filter((l) => l.isValidForCreate)
+        .map((lookup) => {
+            const row = rows.find((r) => r.column === lookup.column) ?? null;
+            return { name: lookup.column, displayName: lookup.displayName, lookup, info: null, onCard: row !== null, row };
+        });
+    const fields = table.columns
+        .filter(editableKind)
+        .map((info) => ({ name: info.logicalName, displayName: info.displayName, lookup: null, info, onCard: info.logicalName in node.fields, row: null }));
+    return [...lookups, ...fields].sort((a, b) => a.displayName.localeCompare(b.displayName));
+}
+
+/** Puts a column on a card: a lookup as an empty row, any other column with a generated value. */
+export function addColumn(plan: PlanStore, nodeId: string, choice: ColumnChoice): void {
+    if (choice.lookup) plan.getState().showLookup(nodeId, choice.name);
+    else plan.getState().setField(nodeId, choice.name, { kind: "generated" });
+}
+
+/** Takes a column off a card; a lookup is unbound with it. */
+export function removeColumn(plan: PlanStore, nodeId: string, choice: ColumnChoice): void {
+    if (choice.lookup) plan.getState().hideLookup(nodeId, choice.name);
+    else plan.getState().setField(nodeId, choice.name, null);
 }

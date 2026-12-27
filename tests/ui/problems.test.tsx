@@ -39,7 +39,7 @@ describe("problems tab", () => {
         const { user, add, problemsTab } = await setup();
         await add("Kontakt");
         await add("Anfrage");
-        await within(await editCard(user, "Anfrage")).findByRole("combobox", { name: "Verweis hinzufügen" });
+        await within(await editCard(user, "Anfrage")).findByRole("combobox", { name: "Spalte hinzufügen" });
         expect(problemsTab().textContent).toBe("Probleme1");
 
         await user.click(problemsTab());
@@ -75,7 +75,7 @@ describe("problems tab", () => {
         const { user, add, problemsTab } = await setup();
         await add("Anfrage");
         await add("Kontakt");
-        await within(await editCard(user, "Anfrage")).findByRole("combobox", { name: "Verweis hinzufügen" });
+        await within(await editCard(user, "Anfrage")).findByRole("combobox", { name: "Spalte hinzufügen" });
         await user.click(problemsTab());
         await user.click(within(screen.getByRole("list", { name: "Probleme" })).getByRole("button", { name: /Kunde/ }));
         await user.click(screen.getByRole("tab", { name: /^Spalten/ }));
@@ -105,6 +105,6 @@ describe("problems tab", () => {
         };
         const { user, add } = await setup(offline);
         await add("Kontakt");
-        expect(within(await editCard(user, "Kontakt")).getByText("Verweise konnten nicht geladen werden.")).toBeTruthy();
+        expect(within(await editCard(user, "Kontakt")).getByText("Spalten konnten nicht geladen werden.")).toBeTruthy();
     });
 });

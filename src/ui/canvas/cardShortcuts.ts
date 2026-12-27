@@ -3,10 +3,14 @@ import type { PlanStore } from "../../app/planStore";
 import type { Position } from "../../core/plan";
 import { dialogOpen, menuOpen } from "../dialogOpen";
 
-/** True where the keys belong to the user's typing, not to the cards: fields and menus. */
+/** True where the keys belong to the user's typing, not to the cards: fields and menus. A checkbox takes no text. */
 function isTyping(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
-    return target.closest('input, textarea, select, [contenteditable=true], [contenteditable=""], [role=combobox], [role=listbox], [role=menu]') !== null;
+    return (
+        target.closest(
+            'input:not([type=checkbox]), textarea, select, [contenteditable=true], [contenteditable=""], [role=combobox], [role=listbox], [role=menu]',
+        ) !== null
+    );
 }
 
 /** True where the keys are not for the plan: typing, a dialog, or any open menu (even when the focus is elsewhere, the menu would stay open behind the change). */

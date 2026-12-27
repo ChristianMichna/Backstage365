@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import type { TableDetail } from "../../core/metadata";
 import { clampCount, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, recordTotals, type ExistingRecord } from "../../core/plan";
-import { addableOf, cardModel, findableColumns } from "../cardModel";
+import { addColumn, cardModel, columnChoices, findableColumns } from "../cardModel";
 import { useMessages } from "../i18n/useMessages";
 import { useCollapseFocus } from "../useCollapseFocus";
 import { Associations } from "./Associations";
@@ -112,7 +112,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
         node && typed?.node === node.id && clampCount(Number(typed.text)) !== Number(typed.text) && clampCount(Number(typed.text)) === node.count
             ? { entered: typed.text, used: node.count }
             : null;
-    const addable = node && model && addableOf(node, table, model.rows);
+    const addable = node && model && table ? columnChoices(node, table, model.rows).filter((c) => !c.onCard) : [];
     // The cards this card is created for each record of: its count is per record (or combination of records) of them.
     const multipliers = node ? multipliersOf(scenario, node.id) : [];
     const perParents = multipliers.map((e) => labels[e.to] ?? "");
@@ -139,7 +139,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                 </div>
                 {link && !node ? (
                     <LinkInspector plan={plan} link={link} labels={labels} />
-                ) : !node || !model || !addable ? (
+                ) : !node || !model ? (
                     <p className="inspector-note">{t.empty}</p>
                 ) : (
                     <div className="inspector-body" key={node.id}>
@@ -218,12 +218,10 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
 
                         {!node.existing && (
                             <>
-                                <h3 className="inspector-section">{t.lookups}</h3>
-                                {failed && <p className="inspector-note">{m.lookupsFailed}</p>}
-                                {/* Said only once the table is known: while its metadata loads, the list is empty for a moment. */}
-                                {table && model.rows.length === 0 && addable.lookups.length === 0 && <p className="inspector-note">{t.noLookups}</p>}
-                                {model.rows.length > 0 && (
-                                    <ul className="inspector-list" aria-label={m.lookupsLabel}>
+                                <h3 className="inspector-section">{t.columns}</h3>
+                                {failed && <p className="inspector-note">{m.columnsFailed}</p>}
+                                {(model.rows.length > 0 || model.fieldRows.length > 0) && (
+                                    <ul className="inspector-list" aria-label={m.columnsLabel}>
                                         {model.rows.map((row) => {
                                             const name = row.lookup?.displayName ?? row.column;
                                             const unknown = table?.lookups !== undefined && row.lookup === null;
@@ -278,11 +276,11 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                         <button
                                                             type="button"
                                                             className="icon-btn"
-                                                            aria-label={m.unlink(name)}
-                                                            title={m.unlinkTitle}
+                                                            aria-label={row.required ? m.unlink(name) : m.removeColumn(name)}
+                                                            title={row.required ? m.unlinkTitle : m.removeColumnTitle}
                                                             onClick={() => {
                                                                 focusNext.current =
-                                                                    edge && row.required ? `[data-lookup="${row.column}"] button` : "button.card-add-lookup";
+                                                                    edge && row.required ? `[data-lookup="${row.column}"] button` : "button.card-add-column";
                                                                 state.hideLookup(id, row.column);
                                                             }}
                                                         >
@@ -307,27 +305,6 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 </li>
                                             );
                                         })}
-                                    </ul>
-                                )}
-                                {addable.lookups.length > 0 && (
-                                    <Select
-                                        className="card-add card-add-lookup"
-                                        label={m.addLookup}
-                                        value=""
-                                        options={[
-                                            { value: "", label: m.addLookupPlaceholder },
-                                            ...addable.lookups.map((l) => ({ value: l.column, label: l.displayName })),
-                                        ]}
-                                        onChange={(column) => {
-                                            focusNext.current = `[data-lookup="${column}"] button`;
-                                            state.showLookup(id, column);
-                                        }}
-                                    />
-                                )}
-
-                                <h3 className="inspector-section">{t.fields}</h3>
-                                {model.fieldRows.length > 0 && (
-                                    <ul className="inspector-list" aria-label={m.fieldsLabel}>
                                         {model.fieldRows.map(({ name, column }) => (
                                             <li key={name} data-field={name} className="inspector-item">
                                                 <span className="inspector-name" title={name}>
@@ -349,10 +326,10 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 <button
                                                     type="button"
                                                     className="icon-btn"
-                                                    aria-label={m.removeField(column?.displayName ?? name)}
-                                                    title={m.removeFieldTitle}
+                                                    aria-label={m.removeColumn(column?.displayName ?? name)}
+                                                    title={m.removeColumnTitle}
                                                     onClick={() => {
-                                                        focusNext.current = "button.card-add-field";
+                                                        focusNext.current = "button.card-add-column";
                                                         state.setField(id, name, null);
                                                     }}
                                                 >
@@ -362,18 +339,29 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                         ))}
                                     </ul>
                                 )}
-                                {addable.fields.length > 0 && (
+                                {addable.length > 0 && (
                                     <Select
-                                        className="card-add card-add-field"
-                                        label={m.addField}
+                                        className="card-add card-add-column"
+                                        label={m.addColumn}
                                         value=""
                                         options={[
-                                            { value: "", label: m.addFieldPlaceholder },
-                                            ...addable.fields.map((c) => ({ value: c.logicalName, label: `${c.displayName} (${c.logicalName})` })),
+                                            { value: "", label: m.addColumnPlaceholder },
+                                            ...addable.map((c) => ({
+                                                value: c.name,
+                                                label: m.columnOption(
+                                                    c.displayName,
+                                                    c.name,
+                                                    c.lookup && c.lookup.targets.map((target) => displayName(target.table)).join(", "),
+                                                ),
+                                            })),
                                         ]}
-                                        onChange={(column) => {
-                                            focusNext.current = `[data-field="${column}"] input, [data-field="${column}"] button`;
-                                            state.setField(id, column, { kind: "generated" });
+                                        onChange={(name) => {
+                                            const choice = addable.find((c) => c.name === name);
+                                            if (!choice) return;
+                                            focusNext.current = choice.lookup
+                                                ? `[data-lookup="${name}"] button`
+                                                : `[data-field="${name}"] input, [data-field="${name}"] button`;
+                                            addColumn(plan, id, choice);
                                         }}
                                     />
                                 )}

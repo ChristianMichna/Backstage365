@@ -21,6 +21,7 @@ import {
     disconnect,
     emptyScenario,
     markExisting,
+    moveBeforeChild,
     moveBesidePartner,
     moveNode,
     parseCollection,
@@ -178,6 +179,8 @@ export interface PlanState {
     /** True when connect would accept this binding; changes nothing, so a drag can mark valid targets. */
     canConnect(from: string, column: string, to: string): boolean;
     connect(from: string, column: string, to: string): boolean;
+    /** Adds a card of `table` left of the card and binds the lookup to it, as one step of the history; the selection stays. */
+    connectNew(from: string, column: string, table: string): Promise<void>;
     /** Connects through the first free lookup that fits, as when an edge is drawn on the canvas. */
     connectAny(from: string, to: string): boolean;
     disconnect(from: string, column: string): void;
@@ -521,6 +524,14 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             },
             connect(from, column, to) {
                 return applyWithTable(from, (scenario, table) => connect(scenario, { from, column, to }, table.lookups), followPartner(from, to));
+            },
+            async connectNew(from, column, table) {
+                const added = applyWithTable(from, (scenario, detail) => {
+                    const { scenario: withCard, node } = addNode(scenario, table, { x: 0, y: 0 });
+                    const linked = connect(withCard, { from, column, to: node.id }, detail.lookups);
+                    return linked.ok ? { ok: true, scenario: moveBeforeChild(linked.scenario, node.id, from, get().cardSizes) } : linked;
+                });
+                if (added) await loadTables([table]);
             },
             connectAny(from, to) {
                 return applyWithTable(from, (scenario, table) => connectFirstFree(scenario, from, to, table.lookups), followPartner(from, to));
