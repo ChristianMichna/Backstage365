@@ -109,10 +109,7 @@ The themes are "Studio" (light, `studio.css`) and "Studio Graphit" (dark, `studi
 mockups). Components only use role variables (`--bg`, `--surface`, `--accent` …); the roles and their values are in the table
 under "Colors", the list every theme must define is `src/ui/theme/roles.ts`.
 
-The theme ids are `studio` and `studio-graphit` (today `werkbank` and `werkbank-abend`). The theme pull request renames them
-in `src/ui/theme/themes.ts` (including the `resolveTheme` result), the imports in `src/main.tsx`, the tests that name a theme
-(`tests/theme/`, `tests/ui/settings.test.tsx`, `tests/ui/explorer.test.tsx`, `tests/integration/appearance.test.ts`),
-`.claude/agents/design-critic.md` and the leftover "moss" comment in `src/ui/app.css`. The saved preference is the appearance
+The theme ids are `studio` and `studio-graphit`. The saved preference is the appearance
 (auto, light, dark), not a theme id, so no stored setting needs migrating. Settings offers it as a "Dark mode"
 switch: until the user flips it, the switch shows the host's mode (auto); after that the saved choice is light or dark.
 The language of the generated values (a property of the collection) also lives in Settings, not in the plan bar.
@@ -334,7 +331,7 @@ pill label ("for each ×2", "in turn") at the middle.
 - **Recent runs:** a run whose records the Cleanup tab deleted says so ("since deleted", "partly deleted"); when all are gone its records are plain text without a link.
 - **Created record** (Run and Recent runs): name and id are one underlined button that opens the record in the browser; a chain icon button beside it copies the link (not the copy icon, which reads as "copy the id") and shows a check mark for a few seconds. A failure stands on its own line under the row in `danger-text` with the alert icon. A record saved without an id is plain text and says why it has no link.
 - **Cleanup tab:** first what the tool does itself: the choice of runs with a scope line (all runs `TDG-%` or the last run's prefix), the primary button "Delete the N records of the last run" and "Create bulk-delete job". What the user can do by hand is folded away under "Do it yourself in Dynamics 365": the steps, "Copy all" and one FetchXML per table. Without anything to clean up it says when there will be.
-- **Buttons:** primary in `accent` (`accent-ink` text, 44px high in the header, 32px elsewhere), secondary as `panel` buttons with a `line` border, icon buttons 28px square.
+- **Buttons:** primary in `accent` (`accent-ink` text, 44px high in the header, 32px elsewhere), secondary as `panel` buttons with a `line` border (inside the header and the plan bar without a border, with `surface-2` on hover; dialogs opened from there keep it), icon buttons 28px square.
 
 ## Logo
 

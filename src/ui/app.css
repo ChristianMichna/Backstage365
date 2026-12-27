@@ -198,15 +198,6 @@
         border-radius: var(--radius-card);
         background: var(--surface);
         box-shadow: var(--shadow-card);
-
-        /* The panel is the box; only the one primary action stands out in it. */
-        & .btn:not(.primary, dialog *) {
-            border-color: transparent;
-
-            &:hover {
-                background: var(--surface-2);
-            }
-        }
     }
 
     .env {
@@ -908,6 +899,7 @@
     }
 
     .agent-banner[data-state="error"] {
+        justify-content: flex-start;
         color: var(--danger-text);
         background: var(--danger-tint);
     }
@@ -1135,11 +1127,16 @@
 
         & .btn {
             min-height: 28px;
-            border-color: transparent;
+        }
+    }
 
-            &:hover {
-                background: var(--surface-2);
-            }
+    /* The bar is the box; only the one primary action stands out in it. */
+    .topbar-end .btn:not(.primary, dialog *),
+    .planbar-actions .btn:not(.primary) {
+        border-color: transparent;
+
+        &:hover {
+            background: var(--surface-2);
         }
     }
 
@@ -1155,7 +1152,6 @@
             /* 2px border; the negative margin keeps the card's outer size and its ports where they are. */
             margin: -1px;
             border: 2px solid var(--accent-line);
-            box-shadow: var(--shadow-card);
         }
     }
 
