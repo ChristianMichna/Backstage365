@@ -15,11 +15,13 @@ import {
     setPartyMode,
     removeParty,
     collectionFileName,
-    connectFirstFree,
     copyCards,
     createCollection,
     disconnect,
     emptyScenario,
+    freeSlot,
+    linkOptions,
+    linkRefusal,
     markExisting,
     moveBeforeChild,
     moveBesidePartner,
@@ -47,6 +49,7 @@ import {
     type PlanAssociation,
     type PlanParty,
     type ImportError,
+    type LinkOption,
     type PlanError,
     type Position,
     type Scenario,
@@ -183,8 +186,12 @@ export interface PlanState {
     connect(from: string, column: string, to: string): boolean;
     /** Adds a card of `table` left of the card and binds the lookup to it, as one step of the history; the selection stays. */
     connectNew(from: string, column: string, table: string): Promise<void>;
-    /** Connects through the first free lookup that fits, as when an edge is drawn on the canvas. */
+    /** Every way to link the two cards when no column is named (see linkOptions in core); none until both tables are read. */
+    linkOptions(first: string, second: string): LinkOption[];
+    /** Links two cards through the first of their `linkOptions`, for a caller who knows that there is nothing to ask; without one the problem says why. */
     connectAny(from: string, to: string): boolean;
+    /** The user has read the problem. */
+    dismissProblem(): void;
     disconnect(from: string, column: string): void;
     /** Sets or clears (null) the value of one column of a card's records. */
     setField(nodeId: string, column: string, setting: FieldSetting | null): void;
@@ -226,16 +233,8 @@ export type LinkRef = { kind: "lookup"; edgeId: string } | { kind: "association"
 
 export type PlanStore = ReturnType<typeof createPlanStore>;
 
-const CARD_SPACING = { x: 300, y: 180 };
-
 /** How far a pasted or duplicated group lands from the cards it was copied from; repeated pastes add up. */
 const PASTE_STEP = 40;
-
-/** Next free slot in a simple grid of four columns, used when a table is added without a drop position. */
-function freeSlot(scenario: Scenario): Position {
-    const index = scenario.nodes.length;
-    return { x: 40 + (index % 4) * CARD_SPACING.x, y: 40 + Math.floor(index / 4) * CARD_SPACING.y };
-}
 
 const linkExists = (scenario: Scenario, link: LinkRef) => {
     if (link.kind === "lookup") return scenario.edges.some((e) => e.id === link.edgeId);
@@ -419,7 +418,7 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 set((s) => (s.source === null && s.name === previous.collection ? { name: next.collection } : {}));
             },
             async addTable(table, position) {
-                const { scenario, node } = addNode(get().scenario, table, position ?? freeSlot(get().scenario), position !== undefined);
+                const { scenario, node } = addNode(get().scenario, table, position ?? freeSlot(get().scenario, get().cardSizes), position !== undefined);
                 edit(() => ({ scenario, ...selectionOf([node.id]), problem: null }));
                 await loadTables([table]);
                 return node.id;
@@ -542,8 +541,17 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 });
                 if (added) await loadTables([table]);
             },
+            linkOptions(first, second) {
+                return linkOptions(get().scenario, first, second, get().tables);
+            },
+            dismissProblem() {
+                set({ problem: null });
+            },
             connectAny(from, to) {
-                return applyWithTable(from, (scenario, table) => connectFirstFree(scenario, from, to, table.lookups), followPartner(from, to));
+                const option = get().linkOptions(from, to)[0];
+                if (option) return get().connect(option.from, option.column, option.to);
+                fail(linkRefusal(get().scenario, from, to, get().tables));
+                return false;
             },
             disconnect(from, column) {
                 change(disconnect(get().scenario, from, column));

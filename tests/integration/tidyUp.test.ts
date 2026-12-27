@@ -113,12 +113,13 @@ describe("a card that gets linked", () => {
 
     it("moves a card added with the automatic placement, which is not placed by hand", async () => {
         const { get, pos } = await setup();
-        // The eighth slot of the grid is in the fourth column, far from the first card.
-        for (let i = 0; i < 5; i++) await get().addTable("new_anfrage");
-        expect(get().scenario.nodes.find((n) => n.id === "n8")?.placedByHand).toBeUndefined();
-        const far = pos("n8");
-        get().connect("n8", "new_kundeid", "n1");
-        expect(pos("n8")?.x).toBeLessThan(far?.x ?? 0);
+        // The fifth card stands below the first one, where a card that points to it does not belong.
+        for (let i = 0; i < 2; i++) await get().addTable("new_anfrage");
+        expect(get().scenario.nodes.find((n) => n.id === "n5")?.placedByHand).toBeUndefined();
+        const below = pos("n5");
+        expect(below?.x).toBe(pos("n1")?.x);
+        get().connect("n5", "new_kundeid", "n1");
+        expect(pos("n5")?.x).toBeGreaterThan(below?.x ?? 0);
     });
 
     it("keeps pasted and duplicated cards where the user put them", async () => {

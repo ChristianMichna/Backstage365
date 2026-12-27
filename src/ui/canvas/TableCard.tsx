@@ -67,16 +67,14 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const perParents = forEach.map((e) => labels[e.to] ?? "");
     const existingIds = new Set(scenario.nodes.filter((n) => n.existing).map((n) => n.id));
     const state = store.getState();
-    // Dragging from a lookup row: the cards that row may point to are marked.
-    const cardDrop =
-        dragFrom?.type === "source" && dragFrom.handle !== "out" && dragFrom.nodeId !== id
-            ? state.canConnect(dragFrom.nodeId, dragFrom.handle, id)
-                ? " drop-ok"
-                : " drop-no"
-            : "";
+    // Dragging from a lookup row marks the cards that row may point to, dragging from a card the ones it can be linked to at all.
+    const fromCard = dragFrom?.type === "target" || dragFrom?.handle === "out";
+    const takesDrop = dragFrom && (fromCard ? state.linkOptions(dragFrom.nodeId, id).length > 0 : state.canConnect(dragFrom.nodeId, dragFrom.handle, id));
+    const cardDrop = !dragFrom || dragFrom.nodeId === id ? "" : takesDrop ? " drop-ok" : " drop-no";
 
-    /** While a card's port is dragged: whether this column takes that card. */
-    const dropOn = (column: string) => (dragFrom?.type === "target" ? (state.canConnect(id, column, dragFrom.nodeId) ? " drop-ok" : " drop-no") : "");
+    /** While a line is drawn from the port of another card: whether this column takes that card. */
+    const dropOn = (column: string) =>
+        dragFrom && fromCard && dragFrom.nodeId !== id ? (state.canConnect(id, column, dragFrom.nodeId) ? " drop-ok" : " drop-no") : "";
 
     /** The port of a column that points to other cards: a link is made by dragging from it to a card, or the other way round. */
     const rowPort = (column: string, label: string, empty: boolean) => (
@@ -111,7 +109,17 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     return (
         <article className={`card${selected ? " selected" : ""}${alone ? " alone" : ""}${cardDrop}`} role="group" aria-label={m.label(label)}>
             <Handle type="target" position={Position.Right} id="in" className="port port-in" title={m.dragPortTitle} role="img" aria-label={m.portIn(label)} />
-            {!node.existing && <Handle type="source" position={Position.Left} id="out" className="port port-out" role="img" aria-label={m.portOut(label)} />}
+            {!node.existing && (
+                <Handle
+                    type="source"
+                    position={Position.Left}
+                    id="out"
+                    className="port port-out"
+                    title={m.dragPortTitle}
+                    role="img"
+                    aria-label={m.portOut(label)}
+                />
+            )}
             {!node.existing && (
                 <div className="nodrag nopan card-columns">
                     <button

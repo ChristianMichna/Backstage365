@@ -7,7 +7,7 @@ import { loadTableDetail, type LookupInfo } from "../../src/core/metadata";
 import {
     addNode,
     connect,
-    connectFirstFree,
+    freeLookupTo,
     disconnect,
     emptyScenario,
     lookupChoices,
@@ -68,8 +68,7 @@ describe("plan commands", () => {
         // createdby (systemuser) is filled by Dataverse itself: a binding would be accepted and silently ignored.
         const s = build("systemuser", "new_anfrage");
         expect(connect(s, { from: "n2", column: "createdby", to: "n1" }, lookups.new_anfrage ?? [])).toEqual({ ok: false, error: "not-settable" });
-        const drawn = must(connectFirstFree(s, "n2", "n1", lookups.new_anfrage ?? []));
-        expect(drawn.edges.map((e) => e.column)).not.toContain("createdby");
+        expect(freeLookupTo(s, "n2", "systemuser", { lookups: lookups.new_anfrage ?? [] })?.column).not.toBe("createdby");
     });
 
     it("keeps the order of a card's lookups when one is bound again", () => {
@@ -135,15 +134,6 @@ describe("plan commands", () => {
         expect(kunde?.candidates.map((n) => n.id)).toEqual(["n2"]);
         const customer = lookupChoices(s, "n2", lookups.contact ?? []).find((c) => c.lookup.column === "parentcustomerid");
         expect(customer?.candidates.map((n) => n.id)).toEqual(["n1"]);
-    });
-
-    it("draws an edge through the first free lookup that fits", () => {
-        let s = build("contact", "contact", "new_anfrage");
-        s = must(connectFirstFree(s, "n3", "n1", lookups.new_anfrage ?? []));
-        s = must(connectFirstFree(s, "n3", "n2", lookups.new_anfrage ?? []));
-        expect(s.edges.map((e) => e.column)).toEqual(["new_ansprechpartnerid", "new_kundeid"]);
-        s = must(connectFirstFree(s, "n3", "n1", lookups.new_anfrage ?? []));
-        expect(connectFirstFree(s, "n3", "n2", lookups.new_anfrage ?? [])).toEqual({ ok: false, error: "no-free-lookup" });
     });
 
     it("lists the lookups shown on a card: the ones the user opened and the bound ones, in a stable order", () => {

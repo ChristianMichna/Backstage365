@@ -40,6 +40,9 @@ export function findableColumns(table: TableDetail | undefined): ColumnInfo[] {
     return (table?.columns ?? []).filter(canFindBy).sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
+/** A lookup that can point to more tables than this (a "regarding") offers no new cards: the row would become a list of tables. */
+export const MAX_NEW_CARDS = 3;
+
 /** A column the user may put on a card. A lookup and any other column are the same thing here; only what the card does with them differs. */
 export interface ColumnChoice {
     name: string;

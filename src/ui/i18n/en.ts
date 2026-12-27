@@ -61,7 +61,20 @@ export const en = {
     },
     canvas: {
         label: "Plan",
-        empty: "Drag a table from the list to here or use “+” next to its name.",
+        empty: {
+            title: "Create connected test records",
+            stepsLabel: "How a plan is made",
+            steps: [
+                { title: "Add tables", text: "Click + next to a table on the left, or drag it here. Each table becomes a card." },
+                { title: "Link the cards", text: "Drag from the dot at a card’s edge onto another card, for example from a contact to its account." },
+                { title: "Start run", text: "The tool creates the records. The Cleanup tab removes them again." },
+            ],
+            openTables: "Show tables",
+            orStart: "Or start from:",
+            fromRecord: "An existing record",
+            fromLibrary: "A saved collection",
+            fromFile: "A collection file",
+        },
         fitView: "Fit view",
         fitViewTitle: "Show all cards",
         tidyUp: "Tidy up",
@@ -143,7 +156,7 @@ export const en = {
         portLookup: (lookup: string) => `Port of lookup ${lookup}`,
         portList: (list: string) => `Port of list ${list}`,
         dropPortTitle: "Drop a card here to link it",
-        dragPortTitle: "Drag onto a row of another card to link it",
+        dragPortTitle: "Drag onto another card to link the two",
         columnsLabel: "Columns on the card",
         addColumn: "Add column",
         addColumnPlaceholder: "Add column …",
@@ -171,6 +184,7 @@ export const en = {
         statusOnCard: (status: string) => `Status: ${status}`,
     },
     planBar: {
+        dismiss: "Close message",
         nameLabel: "Collection name",
         cardCount: (n: number) => `${n} ${plural(n, "card", "cards")}`,
         linkCount: (n: number) => `${n} ${plural(n, "link", "links")}`,
@@ -254,6 +268,7 @@ export const en = {
         empty: "Select a card on the canvas to edit its count, status and columns here.",
         several: (shown: string, count: number) => `${count} cards are selected. Showing ${shown}.`,
         columns: "Columns",
+        columnsAuto: "Required columns are filled automatically. Add a column to choose its value yourself.",
         link: {
             lookup: (child: string, parent: string) => `${child} → ${parent}`,
             association: (a: string, b: string) => `${a} ↔ ${b}`,
@@ -278,6 +293,16 @@ export const en = {
             pictureParent: (parent: string, index: number) => `${parent} ${index}`,
             removeHint: (label: string) => `${label} (Delete on the canvas)`,
         },
+    },
+    linkHints: {
+        section: "Links",
+        notLinked: "This card is not linked to another one yet.",
+        /** `cards` reads "Contact → Account". */
+        link: (cards: string, lookup: string) => `Link: ${cards} (${lookup})`,
+        /** On the canvas while no card is linked. */
+        canvas: "Not linked yet: drag from the dot at a card’s edge to another card.",
+        /** Above the lookups to choose from, after a line was drawn between two cards that can be linked in several ways. */
+        which: "Which lookup links the two cards?",
     },
     associations: {
         section: "Many-to-many links",
@@ -460,7 +485,7 @@ export const en = {
         "wrong-target": "This lookup cannot point to this table.",
         "self-reference": "A card cannot point to itself.",
         cycle: "This connection would form a loop. Parents are created before their children.",
-        "no-free-lookup": "This card has no free lookup to this table.",
+        "no-free-lookup": "Neither of these two cards has a free lookup to the other.",
         "not-bound": "This lookup is not bound to a card.",
         "not-editable": "This column does not take a fixed value.",
         "invalid-value": "The value does not fit this column.",

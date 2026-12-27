@@ -17,7 +17,7 @@ import {
     createCollection,
     disconnect,
     emptyScenario,
-    linkQuestion,
+    linkOptions,
     markExisting,
     moveBesidePartner,
     parseCollection,
@@ -369,8 +369,9 @@ describe("the lists on an activity card", () => {
     it("are what a link between two cards has to choose from, whichever way it was drawn", () => {
         const s = addNode(plan(1, 1), "new_anfrage", { x: 300, y: 200 }).scenario;
         const chosen = (plan: Scenario, source: string, target: string) => {
-            const question = linkQuestion(plan, source, target, tables);
-            return question && { ...question, columns: question.columns.map((c) => c.column) };
+            const options = linkOptions(plan, source, target, tables);
+            expect(new Set(options.map((o) => `${o.from} ${o.to}`)).size).toBeLessThan(2);
+            return options[0] && { from: options[0].from, to: options[0].to, columns: options.map((o) => o.column) };
         };
         // The contact is among the recipients already; the sender Dataverse fills itself is no choice.
         const all = { from: "n1", to: "n2", columns: ["regardingobjectid", "bcc", "cc", "from"] };
@@ -379,12 +380,12 @@ describe("the lists on an activity card", () => {
         // A bound lookup is no choice any more.
         const bound = ok(connect(s, { from: "n1", column: "regardingobjectid", to: "n2" }, tables.email?.lookups ?? []));
         expect(chosen(bound, "n2", "n1")).toEqual({ ...all, columns: ["bcc", "cc", "from"] });
-        // A lookup alone is no question, an inquiry takes part in nothing, and an existing email takes nobody in.
-        expect(chosen(s, "n3", "n2")).toBeNull();
-        expect(chosen(s, "n1", "n3")).toBeNull();
+        // An inquiry takes part in nothing, and an existing email takes nobody in.
+        expect(linkOptions(s, "n3", "n2", tables).some((o) => o.list)).toBe(false);
+        expect(chosen(s, "n1", "n3")).toBeUndefined();
         const mail = addNode(emptyScenario(), "email", { x: 0, y: 0 }).scenario;
         const existing = ok(markExisting(addNode(mail, "contact", { x: 300, y: 0 }).scenario, "n1", true));
-        expect(chosen(existing, "n1", "n2")).toBeNull();
+        expect(chosen(existing, "n1", "n2")).toBeUndefined();
     });
 
     it("lose their cards when the column is taken off, the other lists do not", () => {

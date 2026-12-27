@@ -1,23 +1,23 @@
-import {
-    Background,
-    BackgroundVariant,
-    MarkerType,
-    Panel,
-    ReactFlow,
-    ReactFlowProvider,
-    useReactFlow,
-    type Edge,
-    type FitViewOptions,
-    type NodeChangeset,
-} from "@xyflow/react";
+import { Background, BackgroundVariant, MarkerType, Panel, ReactFlow, ReactFlowProvider, useReactFlow, type Edge, type NodeChangeset } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import { useStore } from "zustand";
-import type { Insets } from "../../app/floatingLayout";
+import { freeArea, type Insets } from "../../app/floatingLayout";
 import type { PlanStore } from "../../app/planStore";
-import { multipliersOf, partyColumnsOf, linkQuestion, type LinkQuestion, type PlanEdge, type PlanParty, type Position } from "../../core/plan";
+import {
+    estimateCardSize,
+    hasLinks,
+    linkOptions,
+    multipliersOf,
+    partyColumnsOf,
+    type LinkOption,
+    type PlanEdge,
+    type PlanParty,
+    type Position,
+} from "../../core/plan";
 import { cardLabels } from "../cardLabels";
 import { overlayHost } from "../overlayHost";
+import { EmptyPlan, type PlanStarters } from "../components/EmptyPlan";
 import { TABLE_DRAG_TYPE } from "../components/Explorer";
 import { Icon } from "../components/Icon";
 import { MenuList, type MenuItem } from "../components/MenuList";
@@ -32,8 +32,10 @@ import { partyEdges, partyIdOf } from "./partyEdges";
 import { LABEL_STEP, LANES } from "./linkLayout";
 import { LinkEdge } from "./LinkEdge";
 import { orderedSelection } from "./orderedSelection";
+import { fitCards } from "./revealShift";
 import { createStableNodes, sameCardState } from "./stableNodes";
 import { TableCard, type TableCardNode } from "./TableCard";
+import { useDrawnLink } from "./useDrawnLink";
 import { useRevealInFreeArea } from "./useRevealInFreeArea";
 import { useViewFollowsPlan } from "./useViewFollowsPlan";
 
@@ -41,14 +43,13 @@ const nodeTypes = { table: TableCard };
 
 /** No panel covers the canvas (a test without the window around it). */
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
-/** Air kept around the cards when the whole plan is fitted into the free rectangle, in pixels. */
-const FIT_AIR = 24;
+/** How far the view can be zoomed out. */
+const MIN_ZOOM = 0.3;
 /** The canvas tools and the link legend sit on the bottom edge of the free area (a 30px strip and its 8px margin); a fitted plan stays above them. */
 const BOTTOM_STRIP = 38;
+/** The sentence about cards without a link stands on the upper edge meanwhile. */
+const HINT_STRIP = 32;
 const edgeTypes = { link: LinkEdge };
-
-/** The lookup column a connection starts from; null for the card-level port, which takes the first free lookup that fits. */
-const lookupColumnOf = (c: { sourceHandle?: string | null }) => (c.sourceHandle && c.sourceHandle !== "out" ? c.sourceHandle : null);
 
 interface CanvasProps {
     store: PlanStore;
@@ -63,11 +64,29 @@ interface CanvasProps {
     drawerOpen?: boolean;
     /** Hands the window the way to tidy up with the view fitted afterwards (the command palette runs it); null when the canvas goes. */
     onTidyReady?: (tidy: (() => void) | null) => void;
+    /** The ways to start a plan that the empty canvas offers besides adding a table. */
+    starters: PlanStarters;
+    /** Shows the saved collections; undefined while there are none. */
+    onOpenLibrary?: () => void;
+    /** Shows the table list; undefined while it is in sight. */
+    onOpenTables?: () => void;
     /** Opens the command palette (Ctrl+K); the button next to "Tidy up" makes it findable without the shortcut. */
     onOpenPalette?: () => void;
 }
 
-function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS, drawerOpen = false, onTidyReady, onOpenPalette }: CanvasProps) {
+function Flow({
+    store,
+    displayName,
+    onCardOpen,
+    onEmptyClick,
+    insets = NO_INSETS,
+    drawerOpen = false,
+    onTidyReady,
+    starters,
+    onOpenLibrary,
+    onOpenTables,
+    onOpenPalette,
+}: CanvasProps) {
     const messages = useMessages();
     const m = messages.canvas;
     const undoText = messages.undo;
@@ -80,7 +99,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
     const selection = useStore(store, (s) => s.selection);
     const tables = useStore(store, (s) => s.tables);
     const revision = useStore(store, (s) => s.revision);
-    const { screenToFlowPosition, fitView } = useReactFlow();
+    const { screenToFlowPosition, setViewport } = useReactFlow();
     const stage = useRef<HTMLDivElement>(null);
     // Where the mouse is over the canvas (screen coordinates), so Ctrl+V pastes there even after the view was zoomed or panned.
     const mouse = useRef<{ x: number; y: number } | null>(null);
@@ -95,24 +114,39 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
         },
         [store],
     );
-    // Fitting the plan fills the free rectangle between the panels, with a little air around the cards. The options are
-    // a stable function that reads the latest insets, so effects that fit do not run again when a panel is resized.
-    const latestInsets = useRef(insets);
+    const selectedId = useStore(store, (s) => s.selected);
+    // Cards without a link create records that have nothing to do with each other. Said while no card is linked at all, and in a plan
+    // with links only for the selected card, so cards that stand alone on purpose do not nag.
+    const unlinked = useMemo(() => {
+        const started = scenario.nodes.some((n) => hasLinks(scenario, n.id));
+        const asked = started ? scenario.nodes.filter((n) => n.id === selectedId && !hasLinks(scenario, n.id)) : scenario.nodes;
+        return asked.some((a) => scenario.nodes.some((b) => linkOptions(scenario, a.id, b.id, tables).length > 0));
+    }, [scenario, tables, selectedId]);
+    // The canvas tools and the legend stand on the lower edge of the free rectangle, the hint about links on the upper one; cards are
+    // fitted and kept in view between them.
+    const cardInsets = useMemo(() => ({ ...insets, top: insets.top + (unlinked ? HINT_STRIP : 0), bottom: insets.bottom + BOTTOM_STRIP }), [insets, unlinked]);
+    const latestInsets = useRef(cardInsets);
     useEffect(() => {
-        latestInsets.current = insets;
-    }, [insets]);
-    const fitOptions = useCallback((): FitViewOptions => {
-        const { top, right, bottom, left } = latestInsets.current;
-        const air = FIT_AIR;
-        return {
-            maxZoom: 1,
-            padding: { top: `${top + air}px`, right: `${right + air}px`, bottom: `${bottom + air + BOTTOM_STRIP}px`, left: `${left + air}px` },
-            duration: motionDuration(200),
-        };
-    }, []);
+        latestInsets.current = cardInsets;
+    }, [cardInsets]);
+    /** True once the user panned or zoomed: from then on the view is theirs, until they ask for the whole plan again. */
+    const movedByUserRef = useRef(false);
+    // Shows the whole plan in the free rectangle between the panels. A stable function that reads the latest insets, so effects
+    // that fit do not run again when a panel is resized. Cards that were not drawn yet count with their estimated size.
+    const fitPlan = useCallback(() => {
+        const box = stage.current?.getBoundingClientRect();
+        const { scenario: plan, cardSizes } = store.getState();
+        const area = box && freeArea(box, latestInsets.current);
+        if (!area || area.width <= 0 || area.height <= 0 || plan.nodes.length === 0) return;
+        const cards = plan.nodes.map((n) => ({ ...n.position, ...estimateCardSize(plan, n), ...cardSizes[n.id] }));
+        void setViewport(fitCards(cards, area, MIN_ZOOM), { duration: motionDuration(200) });
+    }, [store, setViewport]);
     useEffect(() => {
-        if (fitRequests > 0) void fitView(fitOptions());
-    }, [fitRequests, fitView, fitOptions]);
+        if (fitRequests === 0) return;
+        movedByUserRef.current = false;
+        fitPlan();
+    }, [fitRequests, fitPlan]);
+    const fitAll = useCallback(() => setFitRequests((n) => n + 1), []);
     const canTidy = scenario.nodes.length >= 2;
     const tidyAll = useCallback(() => {
         if (store.getState().scenario.nodes.length >= 2) tidy();
@@ -123,13 +157,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
         return () => onTidyReady?.(null);
     }, [onTidyReady, tidyAll]);
     // The canvas menu: where it opens and what had the focus, so that closing it with the keyboard gives the focus back.
-    // With `question` it asks what a link that was just drawn between two cards means instead.
-    const [menu, setMenu] = useState<{
-        anchor: { kind: "point"; x: number; y: number };
-        host: Element;
-        returnTo: HTMLElement | null;
-        question?: LinkQuestion;
-    } | null>(null);
+    const [menu, setMenu] = useState<{ anchor: { kind: "point"; x: number; y: number }; host: Element; returnTo: HTMLElement | null } | null>(null);
     // The list of one card's columns, beside the card.
     const [columnsOf, setColumnsOf] = useState<{ nodeId: string; opener: HTMLElement } | null>(null);
     const closeColumns = useCallback(() => setColumnsOf(null), []);
@@ -159,10 +187,10 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
     useCanvasMenuKey(openMenu);
     useUndoShortcuts(store);
     useDeleteShortcut(store);
-    useViewFollowsPlan(stage, scenario.nodes, revision, fitOptions, insets, columnsOf?.nodeId ?? null);
-    const selectedId = useStore(store, (s) => s.selected);
     const link = useStore(store, (s) => s.link);
-    useRevealInFreeArea(stage, selectedId, insets, drawerOpen);
+    useRevealInFreeArea(stage, selectedId, cardInsets, drawerOpen);
+    // After the reveal on purpose: a card that was just added is selected too, and showing the whole plan wins over panning to it.
+    useViewFollowsPlan(stage, scenario, revision, fitPlan, cardInsets, columnsOf?.nodeId ?? null, movedByUserRef);
     const labels = useMemo(() => cardLabels(scenario, displayName), [scenario, displayName]);
 
     // The plan is the source of truth. React Flow only adds what it measures and the position of a card while
@@ -302,36 +330,22 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
             return null;
         });
     }, []);
+    const { handlers: drawing, question, closeQuestion } = useDrawnLink(store, stage);
     /** `within` names the element that gets the focus back: the canvas or the card. */
     const openContextMenu = (e: MouseEvent | ReactMouseEvent, within: string) => {
         e.preventDefault();
         openMenu({ x: e.clientX, y: e.clientY }, e.target instanceof Element ? e.target.closest<HTMLElement>(within) : null);
     };
-    /** A link drawn from card to card, without a column. For an activity and somebody who can take part in it the user says which column is meant. */
-    const linkCards = (source: string, target: string) => {
-        const question = linkQuestion(scenario, source, target, tables);
-        if (!question) {
-            state.connectAny(source, target);
-            return;
-        }
-        const activity = stage.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(question.from)}"]`) ?? null;
-        const { left, bottom } = activity?.getBoundingClientRect() ?? { left: 0, bottom: 0 };
-        const { x, y } = mouse.current ?? { x: left, y: bottom };
-        setMenu({ anchor: { kind: "point", x, y }, host: overlayHost(activity), returnTo: activity, question });
+    /** The columns of one activity, where the question can name both cards. */
+    const isActivity = (options: LinkOption[]) => options.some((o) => o.list) && options.every((o) => o.from === options[0]?.from);
+    const ask = (options: LinkOption[]) => {
+        const [first] = options;
+        return first && isActivity(options) ? card.linkAs(labels[first.to] ?? "", labels[first.from] ?? "") : messages.linkHints.which;
     };
-    const ask = ({ from, to }: LinkQuestion) => card.linkAs(labels[to] ?? "", labels[from] ?? "");
-    const linkItems = (question: LinkQuestion): MenuItem[] => [
-        { id: "question", label: ask(question), note: true },
-        ...question.columns.map(({ column, displayName }) => ({
-            id: column,
-            label: displayName,
-            onSelect: () => void state.connect(question.from, column, question.to),
-        })),
-    ];
     const menuItems: MenuItem[] = [
         ...(canTidy ? [{ id: "tidy", label: m.tidyUp, detail: m.shortcutTidyUp, onSelect: () => tidy() }] : []),
         ...(canTidy && selection.length > 1 ? [{ id: "tidy-selection", label: m.tidyUpSelection(selection.length), onSelect: () => tidy(selection) }] : []),
-        { id: "fit", label: m.fitView, separated: canTidy, onSelect: () => void fitView(fitOptions()) },
+        { id: "fit", label: m.fitView, separated: canTidy, onSelect: fitAll },
         { id: "select-all", label: m.selectAll, detail: m.shortcutSelectAll, onSelect: () => state.setSelection(scenario.nodes.map((n) => n.id)) },
     ];
     const moveDragged = (dragged: ReadonlyArray<{ id: string; position: Position }>) =>
@@ -378,15 +392,10 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                 // The inspector shows the card after this event has been handled.
                 setTimeout(() => focusArea("inspector"), 0);
             }}
-            // While a connection is dragged, ports that cannot take it (wrong table, cycle) refuse the drop.
-            isValidConnection={(c) => {
-                const column = lookupColumnOf(c);
-                return column === null || state.canConnect(c.source, column, c.target);
-            }}
-            onConnect={(c) => {
-                const column = lookupColumnOf(c);
-                if (column !== null) state.connect(c.source, column, c.target);
-                else linkCards(c.source, c.target);
+            {...drawing}
+            // Programmatic moves come without an event.
+            onMoveStart={(event) => {
+                if (event) movedByUserRef.current = true;
             }}
             // Delete and Backspace are handled by useDeleteShortcut, which also stays out of dialogs.
             deleteKeyCode={null}
@@ -407,11 +416,11 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
             proOptions={{ hideAttribution: true }}
             // How near to a port the pointer may let go of a link and still bind it; the ports are small.
             connectionRadius={32}
-            minZoom={0.3}
+            minZoom={MIN_ZOOM}
             maxZoom={1.5}
         >
             <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} />
-            {scenario.nodes.length === 0 && <p className="stage-empty">{m.empty}</p>}
+            {scenario.nodes.length === 0 && <EmptyPlan starters={starters} onOpenLibrary={onOpenLibrary} onOpenTables={onOpenTables} />}
             <Panel position="bottom-left" className="stage-tools nokey" style={{ margin: `0 0 ${insets.bottom + 8}px ${insets.left + 8}px` }}>
                 <button
                     type="button"
@@ -439,7 +448,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                     aria-label={m.fitView}
                     title={m.fitViewTitle}
                     disabled={scenario.nodes.length === 0}
-                    onClick={() => void fitView(fitOptions())}
+                    onClick={fitAll}
                 >
                     <Icon name="fit" size={16} />
                 </button>
@@ -457,6 +466,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
             {(hasLookups || hasAssociations || hasParties) && (
                 <LinkLegend lookups={hasLookups} associations={hasAssociations} parties={hasParties} insets={insets} />
             )}
+            {unlinked && <p className="link-hint">{messages.linkHints.canvas}</p>}
             <UndoNotice store={store} />
             {columnsOf && (
                 <ColumnList
@@ -470,16 +480,26 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                     onClose={closeColumns}
                 />
             )}
-            {menu && (
+            {question && (
                 <MenuList
                     id={menuId}
-                    label={menu.question ? ask(menu.question) : m.menuLabel}
-                    items={menu.question ? linkItems(menu.question) : menuItems}
-                    anchor={menu.anchor}
-                    host={menu.host}
-                    onClose={closeMenu}
+                    label={ask(question.options)}
+                    items={[
+                        { id: "which", label: ask(question.options), note: true },
+                        ...question.options.map((o) => ({
+                            id: `${o.from} ${o.column}`,
+                            label: o.required ? `${o.displayName} *` : o.displayName,
+                            // Said once in the question when the activity is asked about.
+                            ...(isActivity(question.options) ? {} : { detail: `${labels[o.from] ?? ""} → ${labels[o.to] ?? ""}` }),
+                            onSelect: () => state.connect(o.from, o.column, o.to),
+                        })),
+                    ]}
+                    anchor={question.anchor}
+                    host={question.host}
+                    onClose={closeQuestion}
                 />
             )}
+            {menu && <MenuList id={menuId} label={m.menuLabel} items={menuItems} anchor={menu.anchor} host={menu.host} onClose={closeMenu} />}
         </ReactFlow>
     );
 }

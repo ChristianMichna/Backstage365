@@ -11,25 +11,39 @@ interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "v
     commitOnUnmount?: boolean;
     /** What the plan holds now. */
     value: string;
-    /** Called on blur or Enter when the text differs from `value`. */
+    /**
+     * Drafts this accepts are committed after a short pause already, while the input keeps the focus, so the rest of the window
+     * shows them. The pause keeps "12" from passing through 1. Any other draft waits for blur or Enter.
+     */
+    commitWhile?: (text: string) => boolean;
+    /** Called with the finished draft when it differs from `value`. */
     onCommit: (text: string) => void;
 }
 
+/** How long the user has to stop typing before a draft counts as finished. */
+const PAUSE_MS = 400;
+
 /**
- * An input that edits a draft and commits on blur or Enter, so typing "12" never passes through 1.
+ * An input that edits a draft and commits on blur or Enter (or after a pause, see `commitWhile`), so typing "12" never passes through 1.
+ * A number is selected when the focus arrives, so typing replaces it.
  * After a commit it always shows what the plan holds, so a refused or corrected value cannot linger.
  */
-export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, ...rest }: DraftInputProps) {
+export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, commitWhile, ...rest }: DraftInputProps) {
     const [draft, setDraft] = useState(value);
     const [shown, setShown] = useState(value);
     if (shown !== value) {
         setShown(value);
         setDraft(value);
     }
-    const latest = useRef({ draft, value, onCommit, commitOnUnmount });
+    const latest = useRef({ draft, value, onCommit, commitOnUnmount, commitWhile });
     useEffect(() => {
-        latest.current = { draft, value, onCommit, commitOnUnmount };
+        latest.current = { draft, value, onCommit, commitOnUnmount, commitWhile };
     });
+    useEffect(() => {
+        if (draft === value || !latest.current.commitWhile?.(draft)) return;
+        const timer = setTimeout(() => latest.current.onCommit(draft), PAUSE_MS);
+        return () => clearTimeout(timer);
+    }, [draft, value]);
     useEffect(
         () => () => {
             const { draft: unfinished, value: current, onCommit: commit, commitOnUnmount: wanted } = latest.current;
@@ -42,6 +56,9 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
             {...rest}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onFocus={(e) => {
+                if (rest.type === "number") e.currentTarget.select();
+            }}
             onBlur={() => {
                 if (draft !== value) onCommit(draft);
                 // A changed value arrives as a new `value` and replaces this on the next render.

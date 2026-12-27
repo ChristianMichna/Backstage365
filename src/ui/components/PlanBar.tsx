@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useStore } from "zustand";
-import { MANY_RECORDS_WARNING_THRESHOLD, MAX_SCALE, planWarnings, totalRecords, type Scenario } from "../../core/plan";
+import { isScale, MANY_RECORDS_WARNING_THRESHOLD, MAX_SCALE, planWarnings, totalRecords, type Scenario } from "../../core/plan";
 import { Icon } from "./Icon";
 import type { DeriveStore } from "../../app/deriveStore";
 import type { LibraryStore } from "../../app/libraryStore";
@@ -15,6 +15,7 @@ import { useElementSize } from "../useElementSize";
 import { useUnsavedChanges } from "../useUnsavedChanges";
 import { DeriveDialog } from "./DeriveDialog";
 import { DraftInput } from "./DraftInput";
+import type { PlanStarters } from "./EmptyPlan";
 import { MenuButton } from "./MenuButton";
 import type { MenuItem } from "./MenuList";
 import type { Clipboard } from "../../core/ports";
@@ -35,6 +36,7 @@ export function PlanBar({
     catalog,
     displayName,
     clipboard,
+    startersRef,
 }: {
     store: PlanStore;
     library: LibraryStore;
@@ -43,6 +45,8 @@ export function PlanBar({
     catalog: readonly TableSummary[];
     displayName: (table: string) => string;
     clipboard: Clipboard;
+    /** Filled with the ways to start a plan that live here, so the empty canvas can offer them too. */
+    startersRef: RefObject<PlanStarters | null>;
 }) {
     const m = useMessages();
     const name = useStore(store, (s) => s.name);
@@ -105,6 +109,7 @@ export function PlanBar({
         dialog.current?.showModal();
         cancel.current?.focus();
     };
+    useImperativeHandle(startersRef, () => ({ derive: () => showDerive.current?.(), importFile: startImport }));
 
     return (
         <div ref={bar} className="planbar" data-tier={tier}>
@@ -117,6 +122,7 @@ export function PlanBar({
                     max={MAX_SCALE}
                     aria-label={m.planBar.scaleLabel}
                     value={String(scenario.scale ?? 1)}
+                    commitWhile={(text) => isScale(Number(text))}
                     onCommit={(text) => actions.setScale(Number(text))}
                 />
             </label>
@@ -161,22 +167,22 @@ export function PlanBar({
                     <span className="visually-hidden">{m.planBar.unsaved}</span>
                 </span>
             )}
-            {libraryProblem && (
-                <p className="planbar-message" role="alert">
-                    {m.library.problems[libraryProblem.code](libraryProblem.detail)}
-                </p>
-            )}
-            {copiedFor === scenario && !problem && (
-                <p className="planbar-message" role="status">
-                    {m.planBar.code.copied}
-                </p>
-            )}
-            {problem && (
-                <p className="planbar-message" role="alert">
-                    {m.planProblems[problem.code]}
-                    {problem.detail && <code className="planbar-detail">{problem.detail}</code>}
-                </p>
-            )}
+            <div className="planbar-messages">
+                {libraryProblem && (
+                    <Problem onDismiss={() => library.getState().dismissProblem()}>{m.library.problems[libraryProblem.code](libraryProblem.detail)}</Problem>
+                )}
+                {copiedFor === scenario && !problem && (
+                    <p className="planbar-message" role="status">
+                        {m.planBar.code.copied}
+                    </p>
+                )}
+                {problem && (
+                    <Problem onDismiss={() => actions.dismissProblem()}>
+                        {m.planProblems[problem.code]}
+                        {problem.detail && <code className="planbar-detail">{problem.detail}</code>}
+                    </Problem>
+                )}
+            </div>
             <div className="planbar-actions">
                 <button
                     type="button"
@@ -281,5 +287,18 @@ function Count({ icon, value, title }: { icon: "cards" | "link" | "records"; val
             <Icon name={icon} size={14} />
             {value}
         </span>
+    );
+}
+
+/** Something was refused or failed: said until it is out of date or the user closes it. */
+function Problem({ onDismiss, children }: { onDismiss: () => void; children: ReactNode }) {
+    const label = useMessages().planBar.dismiss;
+    return (
+        <div className="planbar-message dismissable">
+            <p role="alert">{children}</p>
+            <button type="button" className="icon-btn" aria-label={label} title={label} onClick={onDismiss}>
+                <Icon name="close" size={12} />
+            </button>
+        </div>
     );
 }

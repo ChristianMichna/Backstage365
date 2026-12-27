@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import type { TableDetail } from "../../core/metadata";
 import { clampCount, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, recordTotals, type ExistingRecord } from "../../core/plan";
-import { addColumn, cardModel, columnChoices, findableColumns } from "../cardModel";
+import { addColumn, cardModel, columnChoices, findableColumns, MAX_NEW_CARDS } from "../cardModel";
 import { useMessages } from "../i18n/useMessages";
 import { useCollapseFocus } from "../useCollapseFocus";
 import { Associations } from "./Associations";
@@ -11,6 +11,7 @@ import { DraftInput } from "./DraftInput";
 import { FieldValue } from "./FieldValue";
 import { Icon } from "./Icon";
 import { LinkInspector } from "./LinkInspector";
+import { LinkSuggestions } from "./LinkSuggestions";
 import { PartyItem } from "./PartyItem";
 import { RequiredMark } from "./RequiredMark";
 import { Select } from "./Select";
@@ -52,6 +53,8 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
 
     // The model is worked out from the plan and the metadata, so it is kept until one of them or the card changes.
     const model = useMemo(() => node && cardModel(scenario, node, tables, shown), [scenario, node, tables, shown]);
+
+    const hasColumns = model !== undefined && model.rows.length + model.partyRows.length + model.fieldRows.length > 0;
 
     const countHint = useId();
     /** The last count typed and committed on a card; the hint below is derived from it (see `clamped`). */
@@ -169,6 +172,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 max={MAX_COUNT}
                                                 value={String(node.count)}
                                                 aria-describedby={countHint}
+                                                commitWhile={(text) => clampCount(Number(text)) === Number(text)}
                                                 onCommit={(count) => {
                                                     state.setCount(id, Number(count));
                                                     setTyped({ node: id, text: count });
@@ -217,11 +221,13 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                             {node.existing && <ExistingRecordFields plan={plan} nodeId={id} existing={node.existing} table={table} />}
                         </div>
 
+                        <LinkSuggestions plan={plan} nodeId={id} labels={labels} />
                         {!node.existing && (
                             <>
                                 <h3 className="inspector-section">{t.columns}</h3>
+                                {!hasColumns && !failed && <p className="inspector-note">{t.columnsAuto}</p>}
                                 {failed && <p className="inspector-note">{m.columnsFailed}</p>}
-                                {model.rows.length + model.partyRows.length + model.fieldRows.length > 0 && (
+                                {hasColumns && (
                                     <ul className="inspector-list" aria-label={m.columnsLabel}>
                                         {model.rows.map((row) => {
                                             const name = row.lookup?.displayName ?? row.column;
@@ -267,9 +273,15 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                             }}
                                                         />
                                                     ) : (
-                                                        <span className="lookup-hint">
-                                                            {m.needCard(row.lookup?.targets.map((target) => displayName(target.table)).join(", ") ?? "")}
-                                                        </span>
+                                                        <NewTargets
+                                                            tables={row.lookup?.targets.map((target) => target.table) ?? []}
+                                                            lookup={name}
+                                                            displayName={displayName}
+                                                            onAdd={(target) => {
+                                                                focusNext.current = `[data-lookup="${row.column}"] button`;
+                                                                void state.connectNew(id, row.column, target);
+                                                            }}
+                                                        />
                                                     )}
                                                     {unknown && (
                                                         <span className="lookup-unknown" title={m.unknownLookupTitle}>
@@ -389,6 +401,36 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                 )}
             </aside>
         </>
+    );
+}
+
+interface NewTargetsProps {
+    /** The tables the lookup can point to. */
+    tables: readonly string[];
+    lookup: string;
+    displayName: (table: string) => string;
+    onAdd: (table: string) => void;
+}
+
+/** For a lookup no card of the plan fits yet: buttons that add the card it needs and link it, or its tables in words when there are many. */
+function NewTargets({ tables, lookup, displayName, onAdd }: NewTargetsProps) {
+    const m = useMessages();
+    if (tables.length === 0 || tables.length > MAX_NEW_CARDS) return <span className="lookup-hint">{m.card.needCard(tables.map(displayName).join(", "))}</span>;
+    return (
+        <span className="new-targets">
+            {tables.map((table) => (
+                <button
+                    key={table}
+                    type="button"
+                    className="chip new"
+                    aria-label={m.columnList.linkToNewCard(lookup, displayName(table))}
+                    onClick={() => onAdd(table)}
+                >
+                    <Icon name="plus" size={12} />
+                    {m.columnList.newCard(displayName(table))}
+                </button>
+            ))}
+        </span>
     );
 }
 

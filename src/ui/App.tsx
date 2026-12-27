@@ -21,6 +21,7 @@ import { Canvas } from "./canvas/Canvas";
 import { CommandPalette, type PaletteAreas } from "./components/CommandPalette";
 import { cardLabels } from "./cardLabels";
 import { Dock, type DockTab } from "./components/Dock";
+import type { PlanStarters } from "./components/EmptyPlan";
 import { Explorer } from "./components/Explorer";
 import { Inspector } from "./components/Inspector";
 import { CATALOGS, type Locale } from "./i18n";
@@ -116,6 +117,13 @@ export function App({
     useEffect(() => {
         paletteIsOpen.current = paletteOpen;
     }, [paletteOpen]);
+    // The plan bar owns the dialogs that start a plan; the empty canvas opens them too.
+    const planStartersRef = useRef<PlanStarters | null>(null);
+    const starters = useMemo<PlanStarters>(
+        () => ({ derive: () => planStartersRef.current?.derive(), importFile: () => planStartersRef.current?.importFile() }),
+        [],
+    );
+    const hasSaved = useStore(library, (s) => s.entries.length > 0);
     // How the canvas tidies up (and fits the view); the command palette runs it.
     const tidyCanvas = useRef<(() => void) | null>(null);
     const onTidyReady = useCallback((tidy: (() => void) | null) => {
@@ -378,6 +386,7 @@ export function App({
                             catalog={catalog}
                             displayName={displayName}
                             clipboard={clipboard}
+                            startersRef={planStartersRef}
                         />
                     </div>
                     <Canvas
@@ -390,6 +399,9 @@ export function App({
                         drawerOpen={drawerCover > 0}
                         onTidyReady={onTidyReady}
                         onOpenPalette={() => setPaletteOpen(true)}
+                        starters={starters}
+                        onOpenTables={explorerShown ? undefined : toggles.toggleExplorer}
+                        onOpenLibrary={hasSaved ? () => paletteAreas.openTab("library") : undefined}
                     />
                     {inspectorOpen && !drawer && (
                         <Splitter

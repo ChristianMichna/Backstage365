@@ -48,6 +48,8 @@ export interface LibraryState {
     exportEntry(id: string): Promise<void>;
     /** Replaces the plan with an empty one. */
     startNew(): Promise<void>;
+    /** The user has read the problem. */
+    dismissProblem(): void;
 }
 
 export type LibraryStore = ReturnType<typeof createLibraryStore>;
@@ -157,6 +159,7 @@ export function createLibraryStore({ preferences, plan, files, defaults, now = (
             entries: [],
             damaged: 0,
             problem: null,
+            dismissProblem: () => set({ problem: null }),
             load: (options) => inTurn(() => load(options?.quiet ?? false)),
             saveCurrent: () => save(() => plan.getState().source ?? newId()),
             saveAsNew: () => save(newId),

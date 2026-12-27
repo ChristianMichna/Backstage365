@@ -180,10 +180,24 @@ describe("a link drawn from card to card", () => {
         expect(rows()).toEqual(["Kopie (CC)→ Kontakt", "Empfängernicht verknüpft"]);
     });
 
-    it("does not ask where only a lookup fits", async () => {
+    it("never takes the last list that is left unasked", async () => {
+        const { user, exported } = await setup();
+        for (const column of ["Betrifft", "Absender", "Kopie (CC)", "Blindkopie (BCC)"]) {
+            await draw(user, "Verweisanfang von E-Mail", "Verweisziel von Kontakt");
+            await user.click(await screen.findByRole("menuitem", { name: column }));
+        }
+        await draw(user, "Verweisanfang von E-Mail", "Verweisziel von Kontakt");
+        const menu = await screen.findByRole("menu", { name: "Kontakt in E-Mail als …" });
+        expect(within(menu).getByRole("menuitem", { name: "Empfänger" })).toBeTruthy();
+        await user.keyboard("{Escape}");
+        expect((await exported())?.map((p) => p.column)).toEqual(["from", "cc", "bcc"]);
+    });
+
+    it("asks for the lookup where no list fits", async () => {
         const { user } = await setup();
         await draw(user, "Verweisanfang von Anfrage", "Verweisziel von Kontakt");
-        expect(screen.queryByRole("menu")).toBeNull();
+        const menu = await screen.findByRole("menu", { name: "Welcher Verweis verknüpft die beiden Karten?" });
+        await user.click(within(menu).getByRole("menuitem", { name: /^Vermittler/ }));
         expect(within(screen.getByRole("main", { name: "Plan" })).getByText("→ Kontakt")).toBeTruthy();
     });
 });
@@ -195,6 +209,7 @@ describe("participants of an email in the inspector", () => {
         await bindLookup(user, inspector, "Empfänger", "Kontakt");
         const list = within(inspector).getByRole("list", { name: "Spalten der Karte" });
         expect(within(list).getByText("→ Kontakt")).toBeTruthy();
+        expect(within(inspector).queryByText(/^Pflichtspalten werden automatisch gefüllt/)).toBeNull();
         expect(await exported()).toEqual([{ id: "p1", from: "n1", to: "n2", column: "to", mode: "all" }]);
         // The same card can go in another list too.
         await bindLookup(user, await editCard(user, "E-Mail"), "Absender", "Kontakt");
