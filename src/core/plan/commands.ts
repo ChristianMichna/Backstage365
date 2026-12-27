@@ -4,7 +4,7 @@
  */
 import { isLookupRequired, type ColumnInfo, type LookupInfo, type TableDetail } from "../metadata";
 import { canFindBy, editableKind, fitsColumn, fitsSearchValue, statusChoices } from "./fields";
-import { canTakePart, partyColumnsOf } from "./parties";
+import { canTakePart, holdsOneParty, partyColumnsOf, partyRows } from "./parties";
 import {
     DATA_LOCALES,
     DEFAULT_LOCALE,
@@ -118,7 +118,13 @@ export function addParty(
     const existing = scenario.parties ?? [];
     if (existing.some((p) => p.from === link.from && p.to === link.to && p.column === link.column)) return { ok: false, error: "already-associated" };
     if (reaches(dependencies(scenario), to.id, from.id)) return { ok: false, error: "cycle" };
-    return { ok: true, scenario: withParties(scenario, [...existing, { ...link, id: nextId("p", existing) }]) };
+    // A list with room for one party gets this card instead of what it held, as a lookup does, and keeps how the records are joined.
+    const held = holdsOneParty(link.column) ? existing.filter((p) => p.from === link.from && p.column === link.column) : [];
+    const [replaced] = held;
+    const next = replaced
+        ? existing.flatMap((p) => (p === replaced ? [{ ...p, to: link.to }] : held.includes(p) ? [] : [p]))
+        : [...existing, { ...link, id: nextId("p", existing) }];
+    return { ok: true, scenario: withParties(scenario, next) };
 }
 
 /** Changes how the records of a party link are joined. */
@@ -404,6 +410,12 @@ export function connect(scenario: Scenario, edge: { from: string; column: string
     return { ok: true, scenario: { ...scenario, edges } };
 }
 
+/** The lookups of card `from` that are not bound yet, can point to `targetTable` and can be set when a record is created. */
+function freeLookups(scenario: Scenario, from: string, targetTable: string, lookups: readonly LookupInfo[]): LookupInfo[] {
+    const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
+    return lookups.filter((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === targetTable));
+}
+
 /**
  * Connects `from` to `to` through the first lookup that can point to `to` and is still free.
  * Used when an edge is drawn on the canvas without naming a column.
@@ -411,8 +423,7 @@ export function connect(scenario: Scenario, edge: { from: string; column: string
 export function connectFirstFree(scenario: Scenario, from: string, to: string, lookupsOfFrom: readonly LookupInfo[]): CommandResult {
     const target = scenario.nodes.find((n) => n.id === to);
     if (!target || !scenario.nodes.some((n) => n.id === from)) return { ok: false, error: "unknown-node" };
-    const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
-    const free = lookupsOfFrom.find((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === target.table));
+    const [free] = freeLookups(scenario, from, target.table, lookupsOfFrom);
     if (!free) return { ok: false, error: "no-free-lookup" };
     return connect(scenario, { from, column: free.column, to }, lookupsOfFrom);
 }
@@ -424,14 +435,51 @@ export function connectFirstFree(scenario: Scenario, from: string, to: string, l
  */
 export function freeLookupTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups">): LookupInfo | undefined {
     if (scenario.nodes.find((n) => n.id === from)?.existing) return undefined;
-    const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
-    const free = detail.lookups.filter((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === targetTable));
+    const free = freeLookups(scenario, from, targetTable, detail.lookups);
     return free.find(isLookupRequired) ?? free[0];
 }
 
+/** What a link drawn between two cards can mean: the columns of the card `from` that can point to the card `to`. */
+export interface LinkQuestion {
+    from: string;
+    to: string;
+    columns: Array<{ column: string; displayName: string }>;
+}
+
+/**
+ * What to ask when a link was drawn between an activity and a card that can take part in it: whether that card is the sender, a
+ * recipient or what a lookup of the activity points to. Only the user knows. It does not matter which way the link was drawn, unless
+ * only one way fits. Null when there is nothing to ask, because no list of participants is involved.
+ */
+export function linkQuestion(scenario: Scenario, source: string, target: string, tables: Readonly<Record<string, TableDetail>>): LinkQuestion | null {
+    const choices = (from: string, to: string) => {
+        const [node, other] = [from, to].map((id) => scenario.nodes.find((n) => n.id === id));
+        const table = node && !node.existing ? tables[node.table] : undefined;
+        if (!table || !other) return { lookups: [], lists: [] };
+        const rows = partyRows(
+            scenario,
+            from,
+            tables,
+            partyColumnsOf(table).map((l) => l.column),
+        );
+        return {
+            lookups: freeLookups(scenario, from, other.table, table.lookups),
+            lists: rows.flatMap((r) => (r.list && r.candidates.includes(other) ? [r.list] : [])),
+        };
+    };
+    const drawn = choices(source, target);
+    const fitsAsDrawn = drawn.lookups.length + drawn.lists.length > 0;
+    const { lookups, lists } = fitsAsDrawn ? drawn : choices(target, source);
+    if (lists.length === 0) return null;
+    const columns = [...lookups, ...lists].map(({ column, displayName }) => ({ column, displayName }));
+    return fitsAsDrawn ? { from: source, to: target, columns } : { from: target, to: source, columns };
+}
+
+/** Empties a column that points to other cards: the lookup is unbound, a list of participants loses all its cards. */
 export function disconnect(scenario: Scenario, from: string, column: string): Scenario {
+    const parties = (scenario.parties ?? []).filter((p) => !(p.from === from && p.column === column));
     return {
-        ...scenario,
+        ...withParties(scenario, parties),
         edges: keepPerParent(
             scenario.edges,
             scenario.edges.filter((e) => !(e.from === from && e.column === column)),

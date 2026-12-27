@@ -151,24 +151,25 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
     const root = useRef<HTMLDivElement>(null);
     const search = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState("");
-    const choices = columnChoices(node, table, cardModel(scenario, node, table, shown).rows);
+    const tables = useStore(store, (s) => s.tables);
+    const choices = columnChoices(node, table, cardModel(scenario, node, tables, shown));
     // What was on the card when the list opened stands on top. It is not sorted again while the user ticks, so no row jumps away.
     const [first] = useState(() => new Set(choices.filter((c) => c.onCard).map((c) => c.name)));
     useEffect(() => search.current?.focus({ preventScroll: true }), []);
 
-    const targetsOf = (c: ColumnChoice) => c.lookup?.targets.map((t) => displayName(t.table)) ?? [];
+    const targetsOf = (c: ColumnChoice) => c.lookup?.targets.map((t) => displayName(t.table)) ?? (c.pointsToCards ? [messages.parties.who] : []);
     const found = searchByName(choices, query, (c) => [c.displayName, c.name, ...targetsOf(c)]);
     const isLocked = (c: ColumnChoice) => c.row?.required === true;
     const toggle = (c: ColumnChoice) => {
         if (!isLocked(c)) (c.onCard ? removeColumn : addColumn)(store, node.id, c);
     };
-    /** Binds the lookup. The card may move next to its new partner then; the view moves along, so the card and this list stay under the pointer. */
+    /** Points the column to a card. The card may move next to its new partner then; the view moves along, so the card and this list stay under the pointer. */
     const link = (c: ColumnChoice, target: string) => {
         store.getState().connect(node.id, c.name, target);
         const now = store.getState().scenario.nodes.find((n) => n.id === node.id)?.position ?? node.position;
         const { x, y, zoom } = getViewport();
         void setViewport({ x: x - (now.x - node.position.x) * zoom, y: y - (now.y - node.position.y) * zoom, zoom });
-        focusBox(c.name);
+        if (c.lookup) focusBox(c.name);
     };
     // Never the next match when the first is on the card already: Enter pressed twice or held must not add columns nobody asked for.
     const best = query.trim() === "" || found[0]?.onCard ? undefined : found[0];
@@ -191,9 +192,18 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
     const focusBox = (name: string) => root.current?.querySelector<HTMLInputElement>(`input[type=checkbox][value="${CSS.escape(name)}"]`)?.focus();
 
     const row = (c: ColumnChoice) => {
-        const bound = c.row?.current;
-        const type = c.info ? typeLabel(c.info, displayName, messages) : bound ? `→ ${labels[bound.to] ?? ""}` : targetsOf(c).join(", ");
-        const newTables = (c.lookup?.targets ?? []).map((t) => t.table);
+        const cards = c.row?.current ? [c.row.current.to] : (c.partyRow?.links.map((l) => l.to) ?? []);
+        const type =
+            cards.length > 0
+                ? `→ ${cards.map((id) => labels[id] ?? "").join(", ")}`
+                : c.info
+                  ? typeLabel(c.info, displayName, messages)
+                  : targetsOf(c).join(", ");
+        // A lookup is asked for its target until it has one. A list of participants can hold several cards, so its cards stay, the linked ones pressed.
+        const candidates = c.partyRow?.fitting ?? (cards.length > 0 ? [] : (c.row?.candidates ?? []));
+        const isOpen = c.partyRow !== null || (c.row !== null && cards.length === 0);
+        const targets = (c.lookup?.targets ?? []).map((t) => t.table);
+        const newTables = targets.length <= MAX_NEW_CARDS ? targets : [];
         return (
             <li key={c.name} className="column-choice">
                 <label title={isLocked(c) ? m.requiredTitle : undefined} className={c === best ? "best" : undefined}>
@@ -213,42 +223,53 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
                         </span>{" "}
                         <span className="column-choice-logical">{c.name}</span>
                     </span>{" "}
-                    <span className={c.lookup ? "column-choice-type lookup" : "column-choice-type"}>
-                        {c.lookup && <Icon name="link" size={13} />}
+                    <span className={c.pointsToCards ? "column-choice-type lookup" : "column-choice-type"}>
+                        {c.pointsToCards && <Icon name="link" size={13} />}
                         {type}
                     </span>
                 </label>
-                {c.row && !bound && (
+                {isOpen && (
                     <div className="column-choice-link">
-                        <span aria-hidden="true">{m.linkTo}</span>
-                        {c.row.candidates.map((target) => (
+                        {candidates.length + newTables.length > 0 ? (
+                            <span aria-hidden="true">{m.linkTo}</span>
+                        ) : (
+                            <span>{messages.card.needCard(targetsOf(c).join(", "))}</span>
+                        )}
+                        {candidates.map((target) => {
+                            const party = c.partyRow?.links.find((l) => l.to === target.id);
+                            return (
+                                <button
+                                    key={target.id}
+                                    type="button"
+                                    className="chip"
+                                    aria-label={m.linkToCard(c.displayName, labels[target.id] ?? target.table)}
+                                    aria-pressed={c.partyRow ? party !== undefined : undefined}
+                                    // The second click of a double click would take the card off again, or hit what moved here.
+                                    onClick={(e) => {
+                                        if (e.detail > 1) return;
+                                        if (party) store.getState().removeParty(party.id);
+                                        else link(c, target.id);
+                                    }}
+                                >
+                                    {labels[target.id] ?? target.table}
+                                </button>
+                            );
+                        })}
+                        {newTables.map((target) => (
                             <button
-                                key={target.id}
+                                key={target}
                                 type="button"
-                                className="chip"
-                                aria-label={m.linkToCard(c.displayName, labels[target.id] ?? target.table)}
-                                onClick={() => link(c, target.id)}
+                                className="chip new"
+                                aria-label={m.linkToNewCard(c.displayName, displayName(target))}
+                                onClick={() => {
+                                    void store.getState().connectNew(node.id, c.name, target);
+                                    focusBox(c.name);
+                                }}
                             >
-                                {labels[target.id] ?? target.table}
+                                <Icon name="plus" size={12} />
+                                {m.newCard(displayName(target))}
                             </button>
                         ))}
-                        {newTables.length <= MAX_NEW_CARDS
-                            ? newTables.map((target) => (
-                                  <button
-                                      key={target}
-                                      type="button"
-                                      className="chip new"
-                                      aria-label={m.linkToNewCard(c.displayName, displayName(target))}
-                                      onClick={() => {
-                                          void store.getState().connectNew(node.id, c.name, target);
-                                          focusBox(c.name);
-                                      }}
-                                  >
-                                      <Icon name="plus" size={12} />
-                                      {m.newCard(displayName(target))}
-                                  </button>
-                              ))
-                            : c.row.candidates.length === 0 && <span>{messages.card.needCard(targetsOf(c).join(", "))}</span>}
                     </div>
                 )}
             </li>

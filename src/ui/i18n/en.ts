@@ -124,6 +124,8 @@ export const en = {
         legendAssociation: "Many-to-many",
         legendAssociationText: "records of two cards are linked through a relationship of their own, in a dotted line.",
         legendParty: "Participants",
+        /** Asks which column a link between two cards is for; the columns follow (From, To, Cc …). */
+        linkAs: (card: string, activity: string) => `${card} in ${activity} as …`,
         legendPartyText: "records of a card take part in an activity (sender, recipients), in a dash-dot line.",
         /** The label of a link on the canvas; the lookup's name is on the card row the link starts at. */
         edgeEach: (count: number | null) => (count === null ? "for each" : `for each ×${count}`),
@@ -139,8 +141,9 @@ export const en = {
         portIn: (card: string) => `Link target of ${card}`,
         portOut: (card: string) => `Link start of ${card}`,
         portLookup: (lookup: string) => `Port of lookup ${lookup}`,
-        dropPortTitle: "Drop a card here to bind this lookup",
-        dragPortTitle: "Drag onto a lookup row to bind it",
+        portList: (list: string) => `Port of list ${list}`,
+        dropPortTitle: "Drop a card here to link it",
+        dragPortTitle: "Drag onto a row of another card to link it",
         columnsLabel: "Columns on the card",
         addColumn: "Add column",
         addColumnPlaceholder: "Add column …",
@@ -285,13 +288,9 @@ export const en = {
         remove: (other: string) => `Remove link with ${other}`,
     },
     parties: {
-        section: "Sender and recipients",
-        /** Shown for an activity when no card of the plan can take part yet. */
-        none: "Add a card for the people who take part (a Contact, an Account or a User), then choose it here for From, To or Cc.",
-        add: "Add participant",
-        addPlaceholder: "+ Add participant …",
-        /** One entry of the add list: the list of the activity (To, Cc …) and the card whose records go in it. */
-        choice: (list: string, other: string) => `${list}: ${other}`,
+        /** Who can be in a list of participants, for the hint that no card of the plan can yet. */
+        who: "Contact, Account or User",
+        anotherCard: "Another card …",
         modeLabel: (list: string, other: string) => `Which records of ${other} go in ${list}`,
         modes: { all: "all in each", turn: "in turn" },
         remove: (list: string, other: string) => `Remove ${other} from ${list}`,
@@ -369,7 +368,7 @@ export const en = {
     fieldValue: {
         viaLookup: "via lookup",
         filledByDataverse: "filled by Dataverse",
-        viaParties: "under Sender and recipients",
+        viaParties: "via cards",
         onCard: "on the card",
         valueFor: (column: string) => `Value for ${column}`,
         dateHint:
