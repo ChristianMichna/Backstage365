@@ -1,6 +1,6 @@
 {
     "name": "dataverse-testdata-designer",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "displayName": "Dataverse Testdata Designer",
     "description": "Design test data for any Dataverse table by drag and drop, generate it in one click and clean it up via a run prefix.",
     "main": "index.html",
