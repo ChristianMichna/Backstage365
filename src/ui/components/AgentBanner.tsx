@@ -1,6 +1,7 @@
 import { useStore } from "zustand";
 import type { AgentSession } from "../../app/agentSession";
 import { useMessages } from "../i18n/useMessages";
+import { Icon } from "./Icon";
 
 /** The note above the plan while an AI is involved: its plan, the run for it, a refused plan or the answer that went back. */
 export function AgentBanner({ session }: { session: AgentSession }) {
@@ -22,6 +23,7 @@ export function AgentBanner({ session }: { session: AgentSession }) {
 
     return (
         <div className="agent-banner" data-state={isError ? "error" : status} aria-label={m.agent.label} role={isError ? "alert" : "status"}>
+            {isError && <Icon name="alert" size={14} />}
             <p>{text}</p>
             {status === "cleanup" && (
                 <button type="button" className="btn primary" onClick={() => void session.getState().confirmCleanup()}>

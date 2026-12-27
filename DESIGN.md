@@ -109,10 +109,7 @@ The themes are "Studio" (light, `studio.css`) and "Studio Graphit" (dark, `studi
 mockups). Components only use role variables (`--bg`, `--surface`, `--accent` …); the roles and their values are in the table
 under "Colors", the list every theme must define is `src/ui/theme/roles.ts`.
 
-The theme ids are `studio` and `studio-graphit` (today `werkbank` and `werkbank-abend`). The theme pull request renames them
-in `src/ui/theme/themes.ts` (including the `resolveTheme` result), the imports in `src/main.tsx`, the tests that name a theme
-(`tests/theme/`, `tests/ui/settings.test.tsx`, `tests/ui/explorer.test.tsx`, `tests/integration/appearance.test.ts`),
-`.claude/agents/design-critic.md` and the leftover "moss" comment in `src/ui/app.css`. The saved preference is the appearance
+The theme ids are `studio` and `studio-graphit`. The saved preference is the appearance
 (auto, light, dark), not a theme id, so no stored setting needs migrating. Settings offers it as a "Dark mode"
 switch: until the user flips it, the switch shows the host's mode (auto); after that the saved choice is light or dark.
 The language of the generated values (a property of the collection) also lives in Settings, not in the plan bar.
@@ -122,9 +119,9 @@ The language of the generated values (a property of the collection) also lives i
 ### Primary
 
 `accent` (indigo) is the only accent: primary action fill, selection, active tab, the "for each" link. White text on it
-reaches AA in both themes (`accent-ink`). `accent-tint` is the selected or active background and the badge tint,
+reaches AA in both themes (`accent-ink`). `accent-tint` is the selected or active background,
 `accent-text` is accent-coloured text on it and on `surface`. `accent-line` draws what must stand out as a line or ring:
-links, the selected card's border and ring, the focus ring (3:1 against `bg` and `surface-2` in both themes).
+links, the selected card's border, the focus ring (3:1 against `bg` and `surface-2` in both themes).
 
 In Graphit the accent fill is a lighter indigo than in Studio (`#6c5cff` against `#5b4bff`; white text on it still reaches
 AA with 4.55:1) and the accent text is the light `#c4bbff`, because a dark ground needs light text and a mid-tone fill.
@@ -186,7 +183,6 @@ cards apart.
 | `grid`                                 | `#d4d7e8`                                                       | `#46464c`                                                           |
 | `radius`, `radius-card`, `radius-pill` | `10px`, `16px`, `999px`                                         | same                                                                |
 | `shadow-card`                          | `0 1px 2px rgb(28 30 51 / 6%), 0 8px 24px rgb(60 64 120 / 10%)` | `0 1px 0 rgb(255 255 255 / 7%) inset, 0 10px 30px rgb(0 0 0 / 50%)` |
-| `shadow-selected`                      | `0 0 0 5px rgb(111 99 255 / 14%)`, then `shadow-card`           | `0 0 0 5px rgb(154 140 255 / 22%)`, then `shadow-card`              |
 | `scrim`                                | `rgb(28 30 51 / 40%)`                                           | `rgb(0 0 0 / 60%)`                                                  |
 
 The new roles are `accent-line`, the `warn`, `danger` and `tag` families and `radius-pill`; they join `THEME_ROLES`
@@ -242,8 +238,7 @@ band, as wide as the canvas column (52px more at the top of the free rectangle; 
 
 Panels, cards, menus and dialogs rest on soft two-layer shadows (a tight 1px one and a wide diffuse one); in Graphit the
 shadow is deeper and a 1px light line along the top edge replaces the lift a dark ground cannot show. The selected card has a
-2px `accent-line` border and a 5px soft ring in the same colour at low opacity (`shadow-selected`; the ring uses the value of
-`accent-line` in each theme); it is the only soft ring (the focus ring is a 2px outline). The two overlays of a narrow
+2px `accent-line` border and no ring or glow around it (the focus ring is a 2px outline). The two overlays of a narrow
 window, the inspector drawer and the explorer flyout, are panels with the same shadow. No glass, no gradients, no glow, no
 hard offset shadows.
 
@@ -301,13 +296,13 @@ pill label ("for each ×2", "in turn") at the middle.
 ## Components
 
 - **Node card (overview, no inputs):** 300px wide. Heading (display name or canvas label), then one line with the mono logical name and the count as a
-  multiplier pill in `accent-tint` ("×3 per Account", or "×1 per Account × Team"; the tooltip says "Creates records for each Account"; a card with a fixed count shows the number multiplied by "Records ×", "×6 records" for 2 and 3, and the tooltip and the inspector say "2 × 3 = 6 records …"), and the remove button. Names are never cut: a heading of up to 40 characters wraps onto a second line, and the logical name and the pill wrap below each other when they do not fit side by side. Below, under the label "Columns of each
+  multiplier in plain bold text ("×3 per Account", or "×1 per Account × Team"; the tooltip says "Creates records for each Account"; a card with a fixed count shows the number multiplied by "Records ×", "×6 records" for 2 and 3, and the tooltip and the inspector say "2 × 3 = 6 records …"), and the remove button. Names are never cut: a heading of up to 40 characters wraps onto a second line, and the logical name and the multiplier wrap below each other when they do not fit side by side. Below, under the label "Columns of each
   record", one row per column on the card, lookups first, then the lists of participants of an activity (From, To, Cc …; "→ card, card", with a port like a lookup): name and value in mono, or "automatic" / "not bound" in
   muted italic. A bound lookup row reads "→ card" and a chip, "each" (solid) or "in turn" (dashed outline), with a tooltip saying what it means (a long name or value wraps, so a row grows instead of hiding text), with its port on the left edge; an unbound row is an open socket with
   a hollow port. A required lookup carries a `*` after its name (the word "required" is the tooltip and the screen reader text), so it is not told by colour alone. Ports look small but catch the pointer from a frame of 7 to 9px around them, and a link let go within 32px of a port still binds. A recessed footer shows the status the records end in, when one was chosen. A row shows a "×" on hover that takes its column off the card (not on a required lookup); it is no tab stop, the column list does the same from the keyboard. Above the card's left end stands the pill button "+ Columns" (26px high, so it fits between two cards of a column) while the card is hovered, focused or the only selected one; it opens the column list. While a connection is
   dragged, rows and cards that take it show the accent tint with a dashed accent outline and become one big drop
   target; the others step back to 0.75 opacity (never lower: text stays AA). The selected card keeps the `accent-line`
-  border and a soft ring, the only soft ring in the app. Several cards can be selected (Ctrl+click, Shift+drag a box, Ctrl+A);
+  border. Several cards can be selected (Ctrl+click, Shift+drag a box, Ctrl+A);
   Ctrl+C, Ctrl+V (at the mouse) and Ctrl+D copy them with the links among them and their links to cards that stay.
 - **Inspector:** the editor of the selected card (the last one when several are selected, with a note): title and
   remove, then count, canvas label and status, then "Columns", one list with the lookups first (a bound lookup shows "→ card", its chip and a remove button, with one plain sentence under it that says what the lookup does ("Creates 2 records for every record of Account." or "Records take turns using the 4 records of Contact.") and a small underlined "Change" button that picks the link, where for each or in turn is chosen (see "Link inspector"); an
@@ -336,7 +331,7 @@ pill label ("for each ×2", "in turn") at the middle.
 - **Recent runs:** a run whose records the Cleanup tab deleted says so ("since deleted", "partly deleted"); when all are gone its records are plain text without a link.
 - **Created record** (Run and Recent runs): name and id are one underlined button that opens the record in the browser; a chain icon button beside it copies the link (not the copy icon, which reads as "copy the id") and shows a check mark for a few seconds. A failure stands on its own line under the row in `danger-text` with the alert icon. A record saved without an id is plain text and says why it has no link.
 - **Cleanup tab:** first what the tool does itself: the choice of runs with a scope line (all runs `TDG-%` or the last run's prefix), the primary button "Delete the N records of the last run" and "Create bulk-delete job". What the user can do by hand is folded away under "Do it yourself in Dynamics 365": the steps, "Copy all" and one FetchXML per table. Without anything to clean up it says when there will be.
-- **Buttons:** primary in `accent` (`accent-ink` text, 44px high in the header, 32px elsewhere), secondary as `panel` buttons with a `line` border, icon buttons 28px square.
+- **Buttons:** primary in `accent` (`accent-ink` text, 44px high in the header, 32px elsewhere), secondary as `panel` buttons with a `line` border (inside the header and the plan bar without a border, with `surface-2` on hover; dialogs opened from there keep it), icon buttons 28px square.
 
 ## Logo
 

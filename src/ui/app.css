@@ -115,8 +115,6 @@
     .label {
         font-size: 12px;
         font-weight: 600;
-        letter-spacing: 0.07em;
-        text-transform: uppercase;
         color: var(--muted);
     }
 
@@ -208,8 +206,6 @@
         gap: 8px;
         min-height: 32px;
         padding: 0 10px 0 4px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
         font-size: 12px;
         font-weight: 600;
     }
@@ -219,8 +215,6 @@
         border-radius: var(--radius-pill);
         background: var(--warn-tint);
         color: var(--warn-text);
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
     }
 
     /*
@@ -451,10 +445,6 @@
             border-color: var(--accent-tint);
             color: var(--accent-text);
         }
-
-        & .count {
-            font-family: var(--font-mono);
-        }
     }
 
     .tables {
@@ -641,7 +631,7 @@
 
         & .react-flow__edge-text {
             fill: var(--muted);
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-size: 12px;
         }
 
@@ -893,6 +883,10 @@
         box-shadow: var(--shadow-card);
     }
 
+    .agent-banner svg {
+        flex: none;
+    }
+
     .agent-banner p {
         min-width: 0;
     }
@@ -902,15 +896,16 @@
         min-height: 28px;
     }
 
-    /* The AI waits for the user's decision, or something went wrong: the accent, with words in the error case. */
-    .agent-banner[data-state="proposed"],
-    .agent-banner[data-state="error"] {
+    /* The AI waits for the user's decision. */
+    .agent-banner[data-state="proposed"] {
         color: var(--accent-text);
         background: var(--accent-tint);
     }
 
     .agent-banner[data-state="error"] {
-        border-left: 3px solid var(--accent);
+        justify-content: flex-start;
+        color: var(--danger-text);
+        background: var(--danger-tint);
     }
 
     .planbar {
@@ -954,7 +949,6 @@
         align-items: center;
         gap: 4px;
         color: var(--muted);
-        font-family: var(--font-mono);
         font-size: 12px;
 
         & input {
@@ -970,10 +964,6 @@
     }
 
     .planbar-scale-word {
-        font-family: var(--font-sans);
-        font-size: 12px;
-        color: var(--muted);
-
         @container planbar (max-width: 500px) {
             display: none;
         }
@@ -1006,7 +996,6 @@
     /* The numbers are the point of this row: they never shrink or get cut off; the name gives way instead. */
     .planbar-size {
         flex: none;
-        font-family: var(--font-mono);
         font-size: 12px;
         color: var(--muted);
         white-space: nowrap;
@@ -1131,7 +1120,6 @@
     .planbar-detail {
         margin-left: 8px;
         color: var(--muted);
-        font-family: var(--font-mono);
         font-weight: 400;
     }
 
@@ -1143,6 +1131,16 @@
 
         & .btn {
             min-height: 28px;
+        }
+    }
+
+    /* The bar is the box; only the one primary action stands out in it. */
+    .topbar-end .btn:not(.primary, dialog *),
+    .planbar-actions .btn:not(.primary) {
+        border-color: transparent;
+
+        &:hover {
+            background: var(--surface-2);
         }
     }
 
@@ -1158,7 +1156,6 @@
             /* 2px border; the negative margin keeps the card's outer size and its ports where they are. */
             margin: -1px;
             border: 2px solid var(--accent-line);
-            box-shadow: var(--shadow-selected);
         }
     }
 
@@ -1202,14 +1199,10 @@
         display: flex;
         align-items: center;
         gap: 4px;
-        padding: 1px 8px;
-        border-radius: var(--radius-pill);
-        background: var(--accent-tint);
-        color: var(--accent-text);
-        font-family: var(--font-mono);
         font-weight: 600;
 
         & .card-count-unit {
+            color: var(--muted);
             font-weight: 400;
         }
     }
@@ -1522,12 +1515,10 @@
 
     .select-option {
         padding: 5px 10px 5px 12px;
-        box-shadow: inset 2px 0 0 transparent;
         cursor: pointer;
 
         &[aria-selected="true"] {
             font-weight: 600;
-            box-shadow: inset 2px 0 0 var(--accent);
         }
 
         &[data-active="true"] {
@@ -1536,7 +1527,7 @@
         }
     }
 
-    /* A button's menu of commands (File, more tabs): drawn like the dropdown, with the card's hard shadow. */
+    /* A button's menu of commands (File, more tabs): drawn like the dropdown. */
     .menu {
         position: fixed;
         z-index: 100;
@@ -1575,20 +1566,20 @@
         font: inherit;
         text-align: left;
         cursor: pointer;
-        box-shadow: inset 2px 0 0 transparent;
 
         &:hover,
         &:focus-visible {
             background: var(--accent-tint);
             color: var(--accent-text);
-            box-shadow: inset 2px 0 0 var(--accent);
-            outline: none;
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
         }
 
         &[aria-disabled="true"] {
             color: var(--muted);
             cursor: default;
-            box-shadow: none;
 
             &:hover {
                 background: transparent;
@@ -1614,7 +1605,6 @@
 
     .card-count {
         width: 8ch;
-        font-family: var(--font-mono);
         text-align: right;
     }
 
@@ -1657,7 +1647,7 @@
 
     .required-mark {
         flex: none;
-        color: var(--accent-text);
+        color: var(--ink);
         font-weight: 600;
     }
 
@@ -1698,7 +1688,7 @@
         border-radius: var(--radius-pill);
         background: var(--accent-tint);
         color: var(--accent-text);
-        font-family: var(--font-mono);
+        font-family: var(--font-sans);
         font-size: 12px;
 
         &.spread {
@@ -1915,8 +1905,6 @@
         & b {
             color: var(--ink);
             font-weight: 600;
-            text-transform: none;
-            letter-spacing: 0;
         }
     }
 
@@ -2019,8 +2007,6 @@
         color: var(--muted);
         font-size: 12px;
         font-weight: 600;
-        letter-spacing: 0.07em;
-        text-transform: uppercase;
     }
 
     .link-suggestions {
@@ -2263,7 +2249,6 @@
 
         &:has(.table-row[aria-pressed="true"]) {
             background: var(--accent-tint);
-            box-shadow: inset 2px 0 0 var(--accent);
 
             /* The muted grey is too weak on the tint. */
             & .logical {
@@ -2277,9 +2262,9 @@
             place-items: center;
             width: 26px;
             height: 26px;
-            border: 1px solid var(--line);
+            border: 0;
             border-radius: var(--radius);
-            background: var(--surface);
+            background: none;
             color: var(--muted);
             cursor: pointer;
         }
@@ -2287,12 +2272,11 @@
         &:hover .add,
         &:focus-within .add,
         &:has(.table-row[aria-pressed="true"]) .add {
-            border-color: var(--accent);
             color: var(--accent-text);
         }
 
         & .add:hover {
-            background: var(--accent-tint);
+            background: var(--surface);
         }
     }
 
@@ -2414,7 +2398,6 @@
         gap: 4px;
 
         & .count {
-            font-family: var(--font-mono);
             font-size: 12px;
         }
 
@@ -2445,7 +2428,6 @@
         }
 
         & .count {
-            font-family: var(--font-mono);
             font-size: 12px;
             font-weight: 400;
             color: var(--muted);
@@ -3129,23 +3111,20 @@
     .palette-group {
         padding: 8px 12px 3px;
         color: var(--muted);
-        font-family: var(--font-head);
         font-size: 12px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-weight: 600;
     }
 
     .palette-row {
         display: flex;
         align-items: baseline;
         gap: 10px;
-        padding: 6px 12px 6px 9px;
-        border-left: 3px solid transparent;
+        padding: 6px 12px;
         cursor: pointer;
 
         &.on {
-            border-left-color: var(--accent);
             background: var(--accent-tint);
+            color: var(--accent-text);
 
             /* The muted grey is too weak on the tint. */
             & .palette-detail {
@@ -3171,8 +3150,9 @@
 
     .palette-key,
     .palette-foot kbd {
-        padding: 0 4px;
+        padding: 0 6px;
         border: 1px solid var(--line);
+        border-radius: var(--radius);
         background: var(--surface);
         color: var(--muted);
         font-family: var(--font-mono);
@@ -3211,7 +3191,7 @@
         gap: 6px;
         margin: 6px 0;
         padding: 6px 8px;
-        border-left: 3px solid var(--warn);
+        border-radius: var(--radius);
         background: var(--warn-tint);
         color: var(--warn-text);
         font-weight: 600;
@@ -3325,10 +3305,6 @@
 
         & > li {
             border-bottom: 1px solid var(--line-2);
-        }
-
-        & .count {
-            font-family: var(--font-mono);
         }
     }
 
@@ -3781,11 +3757,6 @@
 
         & .mono {
             font-family: var(--font-mono);
-        }
-
-        & .required {
-            color: var(--accent-text);
-            font-weight: 600;
         }
 
         & .field-input {
