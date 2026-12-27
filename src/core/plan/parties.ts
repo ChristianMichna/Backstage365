@@ -5,7 +5,7 @@
  * numbers of the records within their cards, the same ones the preview and the run use.
  */
 import type { ColumnInfo, TableDetail } from "../metadata";
-import { associationCount, associationPairs, type AssociationPair } from "./associations";
+import { associationCount, associationPairs, perRecord, type AssociationPair } from "./associations";
 import type { PlanNode, PlanParty, Scenario } from "./model";
 
 /** Most pairs one link may write; they all go into the create requests of the activities, so more is a data load, not test data. */
@@ -20,16 +20,18 @@ const MASKS: Readonly<Record<string, number>> = { from: 1, to: 2, cc: 3, bcc: 4,
 /** Lists that hold one party at most: an email has one sender, an appointment one organizer. */
 const SINGLE_PARTY = new Set(["from", "organizer"]);
 
-/** The lists some activity record would get more than one participant in, although they hold one: (activity card, column). */
+/**
+ * The lists some activity record would get more than one participant in, although they hold one: (activity card, column).
+ * Counted, not listed, so a huge link costs nothing: every record of a card gets the same number from a link.
+ */
 export function crowdedLists(scenario: Scenario): Array<{ from: string; column: string }> {
-    const crowded: Array<{ from: string; column: string }> = [];
-    for (const [from, records] of participantsByRecord(scenario)) {
-        for (const column of SINGLE_PARTY) {
-            const tooMany = [...records.values()].some((list) => list.filter((p) => p.party.column === column).length > 1);
-            if (tooMany) crowded.push({ from, column });
-        }
+    const sums = new Map<string, number>();
+    for (const party of scenario.parties ?? []) {
+        if (!SINGLE_PARTY.has(party.column)) continue;
+        const key = `${party.from}\u0000${party.column}`;
+        sums.set(key, (sums.get(key) ?? 0) + perRecord(scenario, party, { pools: true }));
     }
-    return crowded;
+    return [...sums].filter(([, sum]) => sum > 1).map(([key]) => ({ from: key.split("\u0000")[0] as string, column: key.split("\u0000")[1] as string }));
 }
 
 /** A list of an activity that records can be put in on create. */

@@ -25,6 +25,12 @@ function recordsOf(scenario: Scenario, nodeId: string, totals: ReadonlyMap<strin
     return existing ? (pools ? (existing.pool?.size ?? 1) : 1) : (totals.get(nodeId) ?? 0);
 }
 
+/** How many records of the `to` card each record of the `from` card gets in a link: all of them, or one in turn (none when the card has none). */
+export function perRecord(scenario: Scenario, link: Pick<PlanAssociation, "from" | "to" | "mode">, options: LinkOptions = {}): number {
+    const to = recordsOf(scenario, link.to, recordTotals(scenario), options);
+    return link.mode === "all" ? to : Math.min(to, 1);
+}
+
 /** How many pairs an association joins, without listing them. */
 export function associationCount(scenario: Scenario, association: Pick<PlanAssociation, "from" | "to" | "mode">, options: LinkOptions = {}): number {
     const totals = recordTotals(scenario);

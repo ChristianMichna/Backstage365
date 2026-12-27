@@ -283,6 +283,13 @@ describe("a list that holds one participant", () => {
         expect(crowded(twice)).toHaveLength(1);
     });
 
+    it("is found without listing the pairs of a link far above the limit", () => {
+        const huge = sender(setCount(setCount(plan(1, 1), "n1", 10_000), "n2", 10_000), "n2");
+        const started = Date.now();
+        expect(crowded(huge)).toHaveLength(1);
+        expect(Date.now() - started).toBeLessThan(1000);
+    });
+
     it("accepts one sender for every email, whether one record or several take turns", () => {
         expect(crowded(sender(setCount(plan(3, 1), "n2", 1), "n2"))).toEqual([]);
         const turns = ok(addParty(setCount(plan(5, 1), "n2", 2), { from: "n1", to: "n2", column: "from", mode: "turn" }, tables));
