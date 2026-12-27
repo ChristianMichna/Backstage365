@@ -2458,16 +2458,71 @@
     }
 
     .run-log li {
-        display: flex;
-        gap: 12px;
-        padding: 4px 14px;
+        padding: 2px 14px;
         border-bottom: 1px solid var(--line-2);
+    }
+
+    .record-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    /* A created record: name and id are one button that opens it, or plain text without a link. */
+    .record {
+        display: flex;
+        flex: 0 1 auto;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        min-height: 24px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        text-align: left;
 
         & code {
             font-family: var(--font-mono);
             font-size: 12px;
             color: var(--muted);
+            white-space: nowrap;
         }
+    }
+
+    /* One name column, so the ids line up across rows. */
+    .record-name {
+        flex: 0 1 36ch;
+        width: 36ch;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    button.record {
+        cursor: pointer;
+
+        & .record-name,
+        & code {
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        &:hover code {
+            color: var(--ink);
+        }
+    }
+
+    .record-note {
+        color: var(--muted);
+    }
+
+    .record-problem {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        color: var(--danger-text);
     }
 
     .runlog {
@@ -2572,34 +2627,7 @@
         }
 
         & li {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            min-height: 28px;
-        }
-
-        /* One name column, so the ids line up across rows. */
-        & li > :first-child {
-            flex: 0 1 36ch;
-            min-width: 0;
-            overflow-wrap: anywhere;
-        }
-
-        & .linklike {
-            padding: 0;
-            border: 0;
-            background: transparent;
-            color: var(--ink);
-            font: inherit;
-            text-align: left;
-            text-decoration: underline;
-            cursor: pointer;
-        }
-
-        & code {
-            font-family: var(--font-mono);
-            font-size: 12px;
-            color: var(--muted);
+            padding: 2px 0;
         }
     }
 
@@ -2671,7 +2699,6 @@
         }
     }
 
-    .runlog-copied,
     .runlog-status,
     .runlog-more {
         color: var(--muted);

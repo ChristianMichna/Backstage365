@@ -11,6 +11,7 @@ import type { InvocationHost } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 import { editCard } from "../support/inspector";
 
 const plan = { name: "Kontakte der KI", nodes: [{ table: "contact", count: 2 }] };
@@ -34,6 +35,7 @@ function setup(launch: Record<string, unknown>) {
             locale="de"
             files={memoryFiles().files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     return { user: userEvent.setup(), answers, writer };

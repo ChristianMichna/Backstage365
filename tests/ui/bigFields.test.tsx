@@ -13,6 +13,7 @@ import { App } from "../../src/ui/App";
 import { withWideTable } from "../support/bigEnvironment";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 
 const WIDE = 400;
 const ACCOUNT_COLUMNS = demoEnvironment.attributes.account?.filter((a) => a.AttributeOf == null).length ?? 0;
@@ -28,6 +29,7 @@ async function renderWideAccount() {
             locale="de"
             files={memoryFiles().files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     const list = await screen.findByRole("list", { name: "Tabellen" });

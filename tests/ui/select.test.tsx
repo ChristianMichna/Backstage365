@@ -12,6 +12,7 @@ import type { Collection } from "../../src/core/plan";
 import { App } from "../../src/ui/App";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 
 async function setup(hostMode: "light" | "dark" = "light") {
     const user = userEvent.setup();
@@ -25,6 +26,7 @@ async function setup(hostMode: "light" | "dark" = "light") {
             locale="de"
             files={files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     await screen.findByRole("list", { name: "Tabellen" });

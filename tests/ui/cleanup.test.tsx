@@ -12,6 +12,7 @@ import { App } from "../../src/ui/App";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { bindLookup } from "../support/lookups";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 import { editCard } from "../support/inspector";
 
 async function setup() {
@@ -26,6 +27,7 @@ async function setup() {
             locale="de"
             files={memoryFiles().files}
             clipboard={clipboard}
+            links={memoryLinks().links}
         />,
     );
     await screen.findByRole("list", { name: "Tabellen" });

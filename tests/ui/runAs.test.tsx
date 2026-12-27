@@ -9,6 +9,7 @@ import { App } from "../../src/ui/App";
 import { editCard } from "../support/inspector";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 
 async function openConfirmation() {
     const user = userEvent.setup();
@@ -22,6 +23,7 @@ async function openConfirmation() {
             locale="de"
             files={memoryFiles().files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     await screen.findByRole("list", { name: "Tabellen" });

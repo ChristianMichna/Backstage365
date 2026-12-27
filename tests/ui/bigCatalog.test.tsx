@@ -13,6 +13,7 @@ import { App } from "../../src/ui/App";
 import { withManyTables } from "../support/bigEnvironment";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 
 const TABLES = 3000;
 
@@ -27,6 +28,7 @@ async function renderBigApp() {
             locale="de"
             files={memoryFiles().files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     const list = await screen.findByRole("list", { name: "Tabellen" });
