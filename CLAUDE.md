@@ -47,6 +47,8 @@ Product truth is in `PRODUCT.md`, the visual system in `DESIGN.md`. Read them be
 - **Browser checks never take over Christian's screen.** UI behaviour: headless Playwright against `npm run dev`.
   Real PPTB: attach over CDP with `npm run pptb` (needs PPTB started once with the debug port, so ask Christian to
   close it first). Remote Control only for what neither covers (e.g. a first sign-in).
+- **Look:** a PR that changes the look or layout of something follows the `no-slop-ui` skill and is judged by a fresh `design-critic` agent before the `average-user`
+  tries it. Its `MUST` findings are fixed before the merge, one run is enough. The skill and the agent are the same files in all our tools.
 - **Average user:** a PR that changes something the user sees in `npm run dev`, texts and errors included, is tried by a
   fresh `average-user` agent before the `code-reviewer`. It runs in cloud sessions only: open its
   window with `node .claude/average-user/window.cjs <url>` in the background, then give it the goal of the PR in
@@ -72,8 +74,8 @@ Product truth is in `PRODUCT.md`, the visual system in `DESIGN.md`. Read them be
 
 ## Design and theming
 
-- Own design "Soft Studio" (see `DESIGN.md`; chosen 2026-12-19, it replaced "Werkbank Kompakt"). Not Fluent UI. Avoid generic AI-UI patterns; run
-  `npm run design:scan` and the impeccable skill for UI work, and follow the modern-web-guidance skill.
+- Own design "Soft Studio" (see `DESIGN.md`; chosen 2026-12-19, it replaced "Werkbank Kompakt"). Not Fluent UI. The `no-slop-ui` skill says how to avoid generic AI-UI
+  patterns. Follow it for all UI work, together with the modern-web-guidance skill; the impeccable skill and `npm run design:scan` are a second opinion.
 - Colors, fonts, radii and shadows only via semantic role variables (`var(--accent)` …). Raw values live only in
   `src/ui/theme/themes/*.css`; stylelint blocks color literals elsewhere.
 - A new theme = one CSS file + one entry in `src/ui/theme/themes.ts`. `tests/theme/themes.test.ts` checks that

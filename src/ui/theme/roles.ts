@@ -46,7 +46,6 @@ export const THEME_ROLES = [
     "radius-card",
     "radius-pill",
     "shadow-card",
-    "shadow-selected",
     "scrim",
 ] as const;
 

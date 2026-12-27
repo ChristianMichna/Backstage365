@@ -46,7 +46,6 @@
         --radius-card: 16px;
         --radius-pill: 999px;
         --shadow-card: 0 1px 2px rgb(28 30 51 / 6%), 0 8px 24px rgb(60 64 120 / 10%);
-        --shadow-selected: 0 0 0 5px rgb(111 99 255 / 14%), var(--shadow-card);
         --scrim: rgb(28 30 51 / 40%);
     }
 }
