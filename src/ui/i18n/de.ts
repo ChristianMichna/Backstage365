@@ -768,4 +768,46 @@ export const de: Messages = {
         deleteFailedItem: (label, reason) => `${label}: ${reason}`,
         abortDelete: "Anhalten",
     },
+    aiGuide: {
+        open: "Mit KI nutzen",
+        close: "Schließen",
+        intro: "Diese Aktionen kann deine KI aufrufen. Sie kennt das Tool als",
+        effects: { reads: "Liest nur", confirm: "Du bestätigst" },
+        actions: {
+            describe: {
+                short: "Findet Tabellen und Spalten",
+                text: "Nennt auch Pflichtspalten, Lookups, Auswahlwerte und Status.",
+                ask: ["Welche Spalten braucht ein Kontakt, und welche Lookups hat er?"],
+            },
+            check: {
+                short: "Plant Testdaten",
+                text: "Prüft den Plan gegen die Umgebung und zeigt seine ersten Datensätze.",
+                ask: ["Plane 20 Firmen mit je 3 Kontakten und deutschen Namen, aber leg sie noch nicht an."],
+            },
+            run: {
+                short: "Legt Testdaten an",
+                text: "Öffnet den Plan in einem neuen Tab der ToolBox. Dort startest du den Lauf. Deine KI wartet bis zu fünf Minuten auf das Ergebnis.",
+                ask: ["Leg zwei Kontakte mit je einer Aufgabe an, eine davon abgeschlossen."],
+            },
+            cleanup: {
+                short: "Löscht die Testdaten eines Laufs",
+                text: "Öffnet den Lauf in einem neuen Tab der ToolBox. Sobald du dort bestätigst, löscht Dataverse die Datensätze im Hintergrund. Deine KI wartet bis zu fünf Minuten auf dich.",
+                ask: ["Lösch die Testdaten, die du gerade angelegt hast."],
+            },
+        },
+        examples: "Frag deine KI zum Beispiel",
+        copy: "Kopieren",
+        copied: "Kopiert. Füge es in den Chat mit deiner KI ein.",
+        commandCopied: "Kopiert. Führe ihn in einem Terminal aus, mit deinem Token statt TOKEN.",
+        copyFailed: "Das Kopieren hat nicht geklappt. Der Text ist jetzt markiert, drücke also Strg+C.",
+        connect: "KI verbinden",
+        steps: [
+            "Klick unten links in der Desktop-App der ToolBox auf das MCP-Symbol und setz den Haken bei „Keep MCP Server Running“.",
+            "Klick bei Claude Desktop (braucht Node.js) oder Visual Studio Code auf „Connect“.",
+            "Starte Claude Desktop neu. In Visual Studio Code drückst du Strg+Umschalt+P, wählst „MCP: List Servers“ und startest „pptb“.",
+        ],
+        claudeCode: "Für Claude Code führst du statt Schritt 2 und 3 diesen Befehl aus, mit dem „Auth Header Value“ von der MCP-Seite als TOKEN:",
+        privacy:
+            "Der Anbieter deiner KI bekommt, was die KI liest: Namen von Tabellen, Spalten, Auswahlwerten und Status, die geplanten Werte, Ids angelegter Datensätze und Fehlermeldungen. PPTB nennt ihm auch die Namen und Adressen deiner Verbindungen.",
+    },
 };

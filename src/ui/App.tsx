@@ -17,6 +17,7 @@ import { createTableDetails } from "../app/tableDetails";
 import { DEFAULT_LOCALE, validateScenario } from "../core/plan";
 import type { Clipboard, DataverseClient, DataverseWriter, FileStore, InvocationHost, LinkOpener, Preferences } from "../core/ports";
 import { AgentBanner } from "./components/AgentBanner";
+import { AiGuide } from "./components/AiGuide";
 import { Canvas } from "./canvas/Canvas";
 import { CommandPalette, type PaletteAreas } from "./components/CommandPalette";
 import { cardLabels } from "./cardLabels";
@@ -305,6 +306,7 @@ export function App({
         <MessagesProvider locale={locale}>
             <div ref={appRoot} className="app" data-theme={themeFor(appearance, hostMode)}>
                 <TopBar environment={environment}>
+                    <AiGuide copyText={(text) => clipboard.copyText(text)} />
                     <Settings
                         locale={locale}
                         onLocale={(next) => {
