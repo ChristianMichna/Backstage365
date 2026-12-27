@@ -138,8 +138,8 @@ interface ColumnsProps {
 }
 
 /**
- * The search box and the columns. The arrow keys move between them; Enter in the search box ticks the first match that is
- * not on the card yet. Kept as it is while the view moves, because a table can have a thousand columns.
+ * The search box and the columns. The arrow keys move between them; Enter in the search box ticks the first match.
+ * Kept as it is while the view moves, because a table can have a thousand columns.
  */
 const Columns = memo(function Columns({ store, node, table, labels, displayName }: ColumnsProps) {
     const messages = useMessages();
@@ -170,7 +170,8 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
         void setViewport({ x: x - (now.x - node.position.x) * zoom, y: y - (now.y - node.position.y) * zoom, zoom });
         focusBox(c.name);
     };
-    const best = query.trim() === "" ? undefined : found.find((c) => !c.onCard);
+    // Never the next match when the first is on the card already: Enter pressed twice or held must not add columns nobody asked for.
+    const best = query.trim() === "" || found[0]?.onCard ? undefined : found[0];
 
     const boxes = () => [...(root.current?.querySelectorAll<HTMLInputElement>("input[type=checkbox]") ?? [])];
     const onKeyDown = (event: KeyboardEvent) => {

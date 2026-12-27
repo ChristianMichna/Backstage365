@@ -97,7 +97,7 @@ export interface PlanState {
     clipboard: Clipboard | null;
     /**
      * The lookups the user opened on each card, in the order they were opened (see lookupRows). Only the
-     * view of a card, not part of the plan: an opened lookup without a target creates nothing.
+     * view of a card, not part of the plan (an opened lookup without a target creates nothing), but part of the undo history.
      */
     shownLookups: Record<string, string[]>;
     /**
@@ -288,8 +288,8 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
         }
 
         /**
-         * Applies a change and remembers the plan before it for undo. A change that leaves the plan as it was (a card
-         * dropped where it already is, an empty lookup row closed) is applied without a history entry.
+         * Applies a change and remembers what was before it for undo. A change that leaves the plan and the opened lookups
+         * as they were (a card dropped where it already is) is applied without a history entry.
          */
         function edit(update: (s: PlanState) => Partial<PlanState>): void {
             set((s) => {

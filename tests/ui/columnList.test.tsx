@@ -108,9 +108,15 @@ describe("the column list of a card", () => {
                 .getAllByRole("checkbox")
                 .map((c) => c.closest("label")?.textContent),
         ).toEqual([expect.stringMatching(/^Besitzer/)]);
-        // Enter only puts columns on the card: a second one takes nothing off again.
-        await user.keyboard("{Enter}{Enter}");
-        expect(box(list, /^Besitzer/).checked).toBe(true);
+        // Enter pressed twice, or held, neither takes the column off again nor adds the next match.
+        await user.clear(search(list));
+        await user.keyboard("be");
+        const [firstMatch, ...others] = within(list).getAllByRole<HTMLInputElement>("checkbox");
+        const checked = others.filter((o) => o.checked).length;
+        expect(others.length).toBeGreaterThan(0);
+        await user.keyboard("{Enter}{Enter}{Enter}");
+        expect(firstMatch?.checked).toBe(true);
+        expect(others.filter((o) => o.checked)).toHaveLength(checked);
         await user.clear(search(list));
         await user.keyboard("gibtesnicht{Enter}");
         expect(within(list).getByText("Keine Spalte passt zu „gibtesnicht“.")).toBeTruthy();
