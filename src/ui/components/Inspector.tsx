@@ -54,6 +54,8 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
     // The model is worked out from the plan and the metadata, so it is kept until one of them or the card changes.
     const model = useMemo(() => node && cardModel(scenario, node, tables, shown), [scenario, node, tables, shown]);
 
+    const hasColumns = model !== undefined && model.rows.length + model.partyRows.length + model.fieldRows.length > 0;
+
     const countHint = useId();
     /** The last count typed and committed on a card; the hint below is derived from it (see `clamped`). */
     const [typed, setTyped] = useState<{ node: string; text: string } | null>(null);
@@ -223,9 +225,9 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                         {!node.existing && (
                             <>
                                 <h3 className="inspector-section">{t.columns}</h3>
-                                {model.rows.length === 0 && model.fieldRows.length === 0 && !failed && <p className="inspector-note">{t.columnsAuto}</p>}
+                                {!hasColumns && !failed && <p className="inspector-note">{t.columnsAuto}</p>}
                                 {failed && <p className="inspector-note">{m.columnsFailed}</p>}
-                                {model.rows.length + model.partyRows.length + model.fieldRows.length > 0 && (
+                                {hasColumns && (
                                     <ul className="inspector-list" aria-label={m.columnsLabel}>
                                         {model.rows.map((row) => {
                                             const name = row.lookup?.displayName ?? row.column;

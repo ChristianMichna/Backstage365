@@ -1,3 +1,5 @@
+import type { PlanNode, Scenario } from "../../core/plan";
+
 /** Space kept between a card that was panned into view and the edge of the canvas, in pixels. */
 export const REVEAL_MARGIN = 24;
 
@@ -100,4 +102,18 @@ export function viewForNew(
 ): "whole plan" | { dx: number; dy: number } {
     if (!keepZoom && !allInView(cards, viewport, area) && fitsAt(cards, READABLE_ZOOM, area)) return "whole plan";
     return revealShift(fresh, viewport, area);
+}
+
+/** Every link that decides where a card stands, in words that stay the same as long as it links the same two cards. */
+const linksOf = ({ edges, parties = [] }: Scenario) => [...edges, ...parties].map((l) => `${l.from} ${l.column} ${l.to}`);
+
+/** The cards that were just put on the plan, and those a new link moved beside their partner. A card that is dragged is neither. */
+export function freshCards(before: Scenario, after: Scenario): { added: PlanNode[]; moved: PlanNode[] } {
+    const positions = new Map(before.nodes.map((n) => [n.id, n.position]));
+    const known = new Set(linksOf(before));
+    const linked = linksOf(after).some((l) => !known.has(l));
+    return {
+        added: after.nodes.filter((n) => !positions.has(n.id)),
+        moved: linked ? after.nodes.filter((n) => positions.has(n.id) && positions.get(n.id) !== n.position) : [],
+    };
 }

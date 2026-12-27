@@ -2,7 +2,8 @@
  * Panning a new card into view: the shift that keeps a card inside the canvas without moving the zoom.
  */
 import { describe, expect, it } from "vitest";
-import { allInView, fitCards, fitsAt, REVEAL_MARGIN, revealShift, UNMEASURED_CARD, viewForNew } from "../../src/ui/canvas/revealShift";
+import { addNode, emptyScenario, moveNode, type Scenario } from "../../src/core/plan";
+import { allInView, fitCards, fitsAt, freshCards, REVEAL_MARGIN, revealShift, UNMEASURED_CARD, viewForNew } from "../../src/ui/canvas/revealShift";
 
 const area = { width: 1000, height: 600 };
 const home = { x: 0, y: 0, zoom: 1 };
@@ -101,5 +102,30 @@ describe("viewForNew", () => {
 
     it("only moves to the new card when the whole plan would be too small to read", () => {
         expect(next(6)).toEqual({ dx: area.width - REVEAL_MARGIN - (REVEAL_MARGIN + 5 * 412 + 300), dy: 0 });
+    });
+});
+
+describe("freshCards", () => {
+    const two = ["email", "contact"].reduce((s: Scenario, table) => addNode(s, table, { x: 0, y: 0 }).scenario, emptyScenario());
+    const moved = moveNode(two, "n1", { x: 400, y: 0 });
+    const party = { id: "p1", from: "n1", to: "n2", column: "to", mode: "all" as const };
+    const edge = { id: "e1", from: "n1", to: "n2", column: "regardingobjectid", targetTable: "contact", mode: "assign" as const };
+    const ids = (before: Scenario, after: Scenario) => {
+        const { added, moved } = freshCards(before, after);
+        return [added.map((n) => n.id), moved.map((n) => n.id)];
+    };
+
+    it("are new cards", () => {
+        expect(ids(emptyScenario(), two)).toEqual([["n1", "n2"], []]);
+    });
+
+    it("are cards a new link moved, through a lookup or a list of participants", () => {
+        expect(ids(two, { ...moved, edges: [edge] })).toEqual([[], ["n1"]]);
+        expect(ids(two, { ...moved, parties: [party] })).toEqual([[], ["n1"]]);
+    });
+
+    it("are not cards that were dragged, linked or not", () => {
+        expect(ids(two, moved)).toEqual([[], []]);
+        expect(ids({ ...two, parties: [party] }, { ...moved, parties: [party] })).toEqual([[], []]);
     });
 });

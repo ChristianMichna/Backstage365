@@ -186,9 +186,9 @@ export interface PlanState {
     connect(from: string, column: string, to: string): boolean;
     /** Adds a card of `table` left of the card and binds the lookup to it, as one step of the history; the selection stays. */
     connectNew(from: string, column: string, table: string): Promise<void>;
-    /** Every way to link the two cards when no lookup is named (see linkOptions in core); none until both tables are read. */
+    /** Every way to link the two cards when no column is named (see linkOptions in core); none until both tables are read. */
     linkOptions(first: string, second: string): LinkOption[];
-    /** Links two cards through the first of their `linkOptions`; without one the problem says why. */
+    /** Links two cards through the first of their `linkOptions`, for a caller who knows that there is nothing to ask; without one the problem says why. */
     connectAny(from: string, to: string): boolean;
     /** The user has read the problem. */
     dismissProblem(): void;

@@ -4,7 +4,7 @@ import { freeArea, type Insets } from "../../app/floatingLayout";
 import type { PlanNode, Scenario } from "../../core/plan";
 import { motionDuration } from "../motion";
 import { panWithList } from "./columnListPlace";
-import { viewForNew } from "./revealShift";
+import { freshCards, viewForNew } from "./revealShift";
 
 /**
  * Keeps the cards in view while the plan is built. The whole plan is shown when it is loaded, imported (a new `revision`) or gets
@@ -28,23 +28,20 @@ export function useViewFollowsPlan(
     useEffect(() => {
         latest.current = { insets, listed };
     }, [insets, listed]);
-    const { nodes, edges } = scenario;
-    const known = useRef<{ nodes: ReadonlyMap<string, PlanNode>; links: number; revision: number } | null>(null);
+    const known = useRef<{ scenario: Scenario; revision: number } | null>(null);
     useEffect(() => {
         const before = known.current;
-        known.current = { nodes: new Map(nodes.map((n) => [n.id, n])), links: edges.length, revision };
+        known.current = { scenario, revision };
+        const { nodes } = scenario;
         if (nodes.length === 0) return;
-        if (!before || before.revision !== revision || before.nodes.size === 0) {
+        if (!before || before.revision !== revision || before.scenario.nodes.length === 0) {
             movedByUserRef.current = false;
             fitPlan();
             return;
         }
         const { insets: covered, listed: open } = latest.current;
-        const added = nodes.filter((n) => !before.nodes.has(n.id));
-        // A card that got linked may have moved beside its partner.
-        const moved =
-            edges.length > before.links && open === null ? nodes.filter((n) => before.nodes.has(n.id) && before.nodes.get(n.id)?.position !== n.position) : [];
-        const fresh = [...added, ...moved];
+        const { added, moved } = freshCards(before.scenario, scenario);
+        const fresh = open === null ? [...added, ...moved] : added;
         const box = stage.current?.getBoundingClientRect();
         if (fresh.length === 0 || !box) return;
         const area = freeArea(box, covered);
@@ -62,5 +59,5 @@ export function useViewFollowsPlan(
         const dx = right === undefined ? next.dx : panWithList(next.dx, { right }, window.innerWidth);
         const dy = next.dy;
         if (dx !== 0 || dy !== 0) void setViewport({ x: x + dx, y: y + dy, zoom }, { duration: motionDuration(200) });
-    }, [stage, nodes, edges, revision, fitPlan, setViewport, getViewport, getInternalNode, movedByUserRef]);
+    }, [stage, scenario, revision, fitPlan, setViewport, getViewport, getInternalNode, movedByUserRef]);
 }

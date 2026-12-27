@@ -30,9 +30,9 @@ function cardAt({ clientX, clientY }: { clientX: number; clientY: number }) {
 }
 
 /**
- * What a line drawn on the canvas does. A line that starts at a lookup row means that lookup, and so does one that ends on a row that
- * can take it. One from card to card names none: the lookup that fits is taken, with several the user is asked (`question`), and also
- * with a single one when the line ended on the row of another lookup. It makes no difference which port of a card
+ * What a line drawn on the canvas does. A line that starts at a row means that column, and so does one that ends on a row that
+ * can take it. One from card to card names none: the lookup that fits is taken; the user is asked (`question`) when several fit, when a
+ * list of participants does, and when the line ended on the row of another column. It makes no difference which port of a card
  * the line starts at, although React Flow calls the other card the `source` then. A line that cannot link says why.
  * Clicking two ports one after the other does the same as drawing.
  */

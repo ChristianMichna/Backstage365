@@ -179,6 +179,16 @@ describe("a line from card to card", () => {
         expect(row("Potenzieller Kunde").textContent).toContain("→ Firma");
     });
 
+    it("means the list of participants whose row the line ends on", async () => {
+        await add("Kontakt", "E-Mail");
+        await user.click(within(await card("E-Mail")).getByRole("button", { name: "Spalten von E-Mail" }));
+        await user.click(await screen.findByRole("checkbox", { name: /^Empfänger/ }));
+        const list = canvas().getByRole("img", { name: "Anschluss der Liste Empfänger" }).parentElement as HTMLElement;
+        draw(target("Kontakt"), list);
+        expect(list.textContent).toContain("→ Kontakt");
+        expect(screen.queryByRole("menu")).toBeNull();
+    });
+
     it("asks as well when the line ends on a card for an existing record", async () => {
         await add("Kontakt", "Anfrage");
         await user.click(await within(await editCard(user, "Kontakt")).findByRole("checkbox", { name: /Vorhandenen Datensatz/ }));
