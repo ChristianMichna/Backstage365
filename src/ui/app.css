@@ -883,6 +883,10 @@
         box-shadow: var(--shadow-card);
     }
 
+    .agent-banner svg {
+        flex: none;
+    }
+
     .agent-banner p {
         min-width: 0;
     }
