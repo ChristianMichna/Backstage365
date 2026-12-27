@@ -27,12 +27,13 @@ export function Parties({ plan, nodeId, labels }: PartiesProps) {
     const columns = partyColumnsOf(node && tables[node.table]);
     const links = partiesOf(scenario, nodeId);
     const choices = partyChoices(scenario, nodeId, tables);
-    if (links.length === 0 && choices.length === 0) return null;
+    if (columns.length === 0 || node?.existing) return null;
     const state = plan.getState();
     const listName = (column: string) => columns.find((c) => c.column === column)?.displayName ?? column;
     return (
         <>
             <h3 className="inspector-section">{m.section}</h3>
+            {links.length === 0 && choices.length === 0 && <p className="inspector-note">{m.none}</p>}
             {links.length > 0 && (
                 <ul className="inspector-list" aria-label={m.section}>
                     {links.map((link) => {

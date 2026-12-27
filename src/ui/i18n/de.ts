@@ -261,11 +261,12 @@ export const de: Messages = {
     },
     parties: {
         section: "Absender und Empfänger",
+        none: "Füge eine Karte für die Beteiligten hinzu (Kontakt, Firma oder Benutzer) und wähle sie dann hier für Absender, Empfänger oder Kopie.",
         add: "Beteiligten hinzufügen",
         addPlaceholder: "+ Beteiligten hinzufügen …",
         choice: (list, other) => `${list}: ${other}`,
         modeLabel: (list, other) => `Welche Datensätze von ${other} in ${list} kommen`,
-        modes: { all: "alle in jedem Datensatz", turn: "je einer, abwechselnd" },
+        modes: { all: "alle je Mail", turn: "abwechselnd" },
         remove: (list, other) => `${other} aus ${list} entfernen`,
     },
     palette: {
@@ -337,6 +338,8 @@ export const de: Messages = {
     },
     fieldValue: {
         viaLookup: "über Verweis",
+        filledByDataverse: "füllt Dataverse selbst",
+        viaParties: "unter Absender und Empfänger",
         onCard: "an der Karte",
         valueFor: (column) => `Wert für ${column}`,
         dateHint:
@@ -357,6 +360,7 @@ export const de: Messages = {
         numberKinds: { integer: "Ganzzahl", bigint: "Große Ganzzahl", decimal: "Dezimalzahl", double: "Gleitkommazahl", money: "Währung" },
         text: "Text",
         image: "Bild",
+        partyList: "Liste von Beteiligten",
         multiline: "Mehrzeilig",
         boolean: "Ja/Nein",
         date: "Datum",

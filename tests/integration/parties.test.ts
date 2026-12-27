@@ -271,6 +271,14 @@ describe("plans in files", () => {
 });
 
 describe("choosing a participant", () => {
+    it("offers a list that holds one party, the sender, only until a card is in it", () => {
+        let s = plan(1, 1);
+        s = addNode(s, "account", { x: 300, y: 200 }).scenario;
+        s = ok(addParty(s, { from: "n1", to: "n2", column: "from", mode: "all" }, tables));
+        expect(partyChoices(s, "n1", tables).filter((c) => c.column.column === "from")).toEqual([]);
+        expect(partyChoices(s, "n1", tables).filter((c) => c.column.column === "cc")).toHaveLength(2);
+    });
+
     it("offers every column of the activity with every card that may take part, except the ones already linked", () => {
         let s = plan(1, 1);
         s = addNode(s, "account", { x: 300, y: 200 }).scenario;

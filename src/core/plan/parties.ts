@@ -17,6 +17,9 @@ export const MAX_PARTIES = 10_000;
  */
 const MASKS: Readonly<Record<string, number>> = { from: 1, to: 2, cc: 3, bcc: 4, requiredattendees: 5, optionalattendees: 6, organizer: 7 };
 
+/** Lists that hold one party at most: an email has one sender, an appointment one organizer. */
+const SINGLE_PARTY = new Set(["from", "organizer"]);
+
 /** A list of an activity that records can be put in on create. */
 export interface PartyColumn {
     column: string;
@@ -71,10 +74,13 @@ export function partyChoices(
     if (!node || node.existing) return [];
     const taken = scenario.parties ?? [];
     return partyColumnsOf(tables[node.table]).flatMap((column) =>
-        scenario.nodes
-            .filter((n) => n.id !== nodeId && canTakePart(tables[n.table]))
-            .filter((n) => !taken.some((p) => p.from === nodeId && p.to === n.id && p.column === column.column))
-            .map((other) => ({ column, other })),
+        // A list with room for one party is closed once a card is in it.
+        SINGLE_PARTY.has(column.column) && taken.some((p) => p.from === nodeId && p.column === column.column)
+            ? []
+            : scenario.nodes
+                  .filter((n) => n.id !== nodeId && canTakePart(tables[n.table]))
+                  .filter((n) => !taken.some((p) => p.from === nodeId && p.to === n.id && p.column === column.column))
+                  .map((other) => ({ column, other })),
     );
 }
 

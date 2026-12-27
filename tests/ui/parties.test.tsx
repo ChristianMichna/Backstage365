@@ -51,6 +51,17 @@ describe("participants of an email in the inspector", () => {
         expect(options).toEqual(["+ Beteiligten hinzufügen …", "Blindkopie (BCC): Kontakt", "Kopie (CC): Kontakt", "Absender: Kontakt", "Empfänger: Kontakt"]);
     });
 
+    it("tells what to do when no card can take part yet, and the hint goes once there is one", async () => {
+        const { user } = await setup(["E-Mail"]);
+        const inspector = await editCard(user, "E-Mail");
+        expect(within(inspector).getByText(/Füge eine Karte für die Beteiligten hinzu/)).toBeTruthy();
+        expect(within(inspector).queryByRole("combobox", { name: "Beteiligten hinzufügen" })).toBeNull();
+        await user.click(await screen.findByRole("button", { name: "Kontakt zur Fläche hinzufügen" }));
+        const again = await editCard(user, "E-Mail");
+        expect(within(again).queryByText(/Füge eine Karte für die Beteiligten hinzu/)).toBeNull();
+        expect(within(again).getByRole("combobox", { name: "Beteiligten hinzufügen" })).toBeTruthy();
+    });
+
     it("puts a card in the list of recipients, writes it to the plan and takes it off again", async () => {
         const { user, exported } = await setup();
         expect(await exported()).toBeUndefined();
@@ -72,7 +83,7 @@ describe("participants of an email in the inspector", () => {
         await pick(
             user,
             within(await editCard(user, "E-Mail")).getByRole("combobox", { name: "Welche Datensätze von Kontakt in Empfänger kommen" }),
-            "je einer, abwechselnd",
+            "abwechselnd",
         );
         expect((await exported())?.[0]?.mode).toBe("turn");
     });
