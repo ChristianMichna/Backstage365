@@ -13,6 +13,7 @@ import type { Preferences } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 import { memoryPreferences } from "../support/memoryPreferences";
 
 async function setup(preferences: Preferences = memoryPreferences().preferences, files = memoryFiles()) {
@@ -26,6 +27,7 @@ async function setup(preferences: Preferences = memoryPreferences().preferences,
             locale="de"
             files={files.files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
             preferences={preferences}
         />,
     );

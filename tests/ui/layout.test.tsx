@@ -10,6 +10,7 @@ import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverse
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
 import { App } from "../../src/ui/App";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryPreferences } from "../support/memoryPreferences";
 import type { Preferences } from "../../src/core/ports";
@@ -25,6 +26,7 @@ async function renderApp(preferences: Preferences = memoryPreferences().preferen
             locale="de"
             files={memoryFiles().files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
             preferences={preferences}
         />,
     );

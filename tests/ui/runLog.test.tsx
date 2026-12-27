@@ -123,8 +123,16 @@ describe("run log tab", () => {
         expect((await screen.findByRole("alert")).textContent).toBe("Der Link konnte nicht kopiert werden: Kein Zugriff.");
     });
 
-    it("tells when the browser could not be opened", async () => {
-        const links = { open: () => Promise.reject(new Error("Kein Browser.")) };
+    it.each([
+        ["refuses", () => Promise.reject(new Error("Kein Browser."))],
+        [
+            "does not know how",
+            () => {
+                throw new Error("Kein Browser.");
+            },
+        ],
+    ])("tells when the browser could not be opened because the host %s", async (_, open) => {
+        const links = { open };
         const { user, addContacts, run, openLog } = await setup(undefined, undefined, undefined, { links, opened: [] });
         await addContacts(1);
         await run();

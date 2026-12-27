@@ -12,7 +12,7 @@ import { Icon } from "./Icon";
 interface RunLogPanelProps {
     log: RunLogStore;
     clipboard: Clipboard;
-    links: LinkOpener | undefined;
+    links: LinkOpener;
     tableName: (table: string) => string;
 }
 

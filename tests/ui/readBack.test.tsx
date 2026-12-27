@@ -11,6 +11,7 @@ import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverse
 import { App } from "../../src/ui/App";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 
 const node = (id: string, table: string, count: number, x: number) => ({ id, table, alias: null, count, position: { x, y: 0 }, fields: {}, status: null });
 const collection = (tables: Array<[string, number]>) =>
@@ -41,6 +42,7 @@ async function setup(plan: string) {
             locale="de"
             files={memoryFiles(plan).files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     await screen.findByRole("list", { name: "Tabellen" });

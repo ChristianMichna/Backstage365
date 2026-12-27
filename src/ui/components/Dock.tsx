@@ -35,7 +35,7 @@ interface DockProps {
     log: RunLogStore;
     library: LibraryStore;
     clipboard: Clipboard;
-    links: LinkOpener | undefined;
+    links: LinkOpener;
     issues: Issue[];
     tab: DockTab;
     onTab: (tab: DockTab) => void;

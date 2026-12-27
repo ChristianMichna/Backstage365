@@ -14,6 +14,7 @@ import { pick } from "../support/pick";
 import { bindLookup } from "../support/lookups";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 import { installRemeasure } from "../support/remeasure";
 
 let restore = () => {};
@@ -33,6 +34,7 @@ async function setup() {
             locale="de"
             files={memoryFiles().files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     await screen.findByRole("list", { name: "Tabellen" });
@@ -201,6 +203,7 @@ describe("a many-to-many link", () => {
                 locale="de"
                 files={memoryFiles().files}
                 clipboard={memoryClipboard().clipboard}
+                links={memoryLinks().links}
             />,
         );
         await screen.findByRole("list", { name: "Tabellen" });

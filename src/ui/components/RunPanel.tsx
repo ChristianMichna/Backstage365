@@ -21,7 +21,7 @@ interface RunPanelProps {
     /** Where the tool is connected, for continuing a run. */
     environment: EnvironmentInfo | null;
     clipboard: Clipboard;
-    links: LinkOpener | undefined;
+    links: LinkOpener;
 }
 
 const recordName = (event: RunEvent, labels: Record<string, string>) => `${labels[event.nodeId] ?? event.nodeId} ${String(event.number)}`;
@@ -122,7 +122,7 @@ export function RunPanel({ run, labels, onOpenCleanup, onSelect, environment, cl
                         <li key={event.id}>
                             <CreatedRecord
                                 name={createdName(event, labels)}
-                                table={tableOf[event.nodeId] ?? ""}
+                                table={tableOf[event.nodeId]}
                                 id={event.id}
                                 environmentUrl={state.environmentUrl}
                                 clipboard={clipboard}

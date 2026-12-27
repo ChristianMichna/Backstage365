@@ -93,6 +93,7 @@ describe("delete the records of the last run", () => {
 
     it("sends no delete for a record the host named no id for, and deletes the others", async () => {
         const { writer, plan, run, cleanup } = await ranPlan();
+        // The records of the first run are out of the way: only the second run, with an account, counts here.
         await cleanup.getState().deleteLastRun();
         await plan.getState().addTable("account");
         const create = writer.create.bind(writer);

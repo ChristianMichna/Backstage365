@@ -13,6 +13,7 @@ import type { Locale } from "../../src/ui/i18n";
 import type { Appearance } from "../../src/ui/theme/themes";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 import { memoryPreferences } from "../support/memoryPreferences";
 
 function setup(options: { locale?: Locale; hostMode?: "light" | "dark"; appearance?: Appearance; saved?: Record<string, unknown> } = {}) {
@@ -30,6 +31,7 @@ function setup(options: { locale?: Locale; hostMode?: "light" | "dark"; appearan
             appearance={options.appearance ?? "auto"}
             files={files}
             clipboard={clipboard}
+            links={memoryLinks().links}
             preferences={prefs.preferences}
         />
     );

@@ -42,8 +42,8 @@ export interface AppProps {
     writer: DataverseWriter;
     files: FileStore;
     clipboard: Clipboard;
-    /** Opens created records in the browser; without it their links can only be copied. */
-    links?: LinkOpener;
+    /** Opens created records in the browser. */
+    links: LinkOpener;
     /** Where the sizes of the work areas and the run log are remembered; without it they start empty every time. */
     preferences?: Preferences;
     /** How an AI agent launched the tool; stays the same for the life of the window. */

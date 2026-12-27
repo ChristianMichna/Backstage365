@@ -6,13 +6,12 @@ import { Icon } from "./Icon";
 
 interface CreatedRecordProps {
     name: string;
-    table: string;
+    /** The table, and below where the record was created: without either there is no link. */
+    table: string | undefined;
     id: string;
-    /** Where the record was created; without it there is no link. */
     environmentUrl: string | null;
     clipboard: Clipboard;
-    /** Without it the link can only be copied. */
-    links: LinkOpener | undefined;
+    links: LinkOpener;
 }
 
 /** How long the note that the link was copied stays. */
@@ -30,7 +29,7 @@ export function CreatedRecord({ name, table, id, environmentUrl, clipboard, link
     }, [copied]);
 
     // Runs of older versions saved activities without their id.
-    const link = environmentUrl !== null && id !== "" ? recordLink(environmentUrl, table, id) : null;
+    const link = environmentUrl !== null && table && id !== "" ? recordLink(environmentUrl, table, id) : null;
     const label = (
         <>
             <span className="record-name">{name}</span>
@@ -39,11 +38,12 @@ export function CreatedRecord({ name, table, id, environmentUrl, clipboard, link
     );
     if (link === null) return <div className="record">{label}</div>;
 
-    const attempt = async (action: Promise<void>, failed: (reason: string) => string) => {
+    /** Takes the action itself, so a host that lacks the function is told to the user like one that refuses. */
+    const attempt = async (action: () => Promise<void>, failed: (reason: string) => string) => {
         setCopied(false);
         setProblem(null);
         try {
-            await action;
+            await action();
             return true;
         } catch (reason) {
             setProblem(failed(reason instanceof Error ? reason.message : String(reason)));
@@ -53,19 +53,15 @@ export function CreatedRecord({ name, table, id, environmentUrl, clipboard, link
     return (
         <>
             <div className="record-row">
-                {links ? (
-                    <button type="button" className="record" title={m.open} onClick={() => void attempt(links.open(link), m.openFailed)}>
-                        {label}
-                    </button>
-                ) : (
-                    <div className="record">{label}</div>
-                )}
+                <button type="button" className="record" title={m.open} onClick={() => void attempt(() => links.open(link), m.openFailed)}>
+                    {label}
+                </button>
                 <button
                     type="button"
                     className="icon-btn"
                     aria-label={m.copyLink(name)}
                     title={copied ? m.copied : m.copyLink(name)}
-                    onClick={() => void attempt(clipboard.copyText(link), m.copyFailed).then(setCopied)}
+                    onClick={() => void attempt(() => clipboard.copyText(link), m.copyFailed).then(setCopied)}
                 >
                     {/* The check mark takes the place of the icon, so nothing in the row moves under the pointer. */}
                     <Icon name={copied ? "check" : "link"} size={16} />

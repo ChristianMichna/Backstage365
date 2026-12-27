@@ -13,6 +13,7 @@ import { App } from "../../src/ui/App";
 import { editCard } from "../support/inspector";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 import { pick } from "../support/pick";
 
 async function setup(tables = ["E-Mail", "Kontakt", "Anfrage"]) {
@@ -27,6 +28,7 @@ async function setup(tables = ["E-Mail", "Kontakt", "Anfrage"]) {
             locale="de"
             files={files}
             clipboard={memoryClipboard().clipboard}
+            links={memoryLinks().links}
         />,
     );
     await screen.findByRole("list", { name: "Tabellen" });
