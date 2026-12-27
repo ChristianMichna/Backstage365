@@ -770,56 +770,43 @@ export const de: Messages = {
     },
     aiGuide: {
         open: "Mit KI nutzen",
-        title: "Was eine KI mit dem Testdata Designer kann",
-        abilities: "Das kannst du fragen",
-        abilitiesHint: "Klick auf ein Beispiel, um es zu kopieren, und passe es an.",
+        close: "Schließen",
+        intro: "Diese Aktionen kann deine KI aufrufen. Sie kennt das Tool als",
+        effects: { reads: "Liest nur", confirm: "Du bestätigst" },
+        actions: {
+            describe: {
+                short: "Findet Tabellen und Spalten",
+                text: "Nennt auch Pflichtspalten, Lookups, Auswahlwerte und Status.",
+                ask: ["Welche Spalten braucht ein Kontakt, und welche Lookups hat er?"],
+            },
+            check: {
+                short: "Plant Testdaten",
+                text: "Prüft den Plan gegen die Umgebung und zeigt seine ersten Datensätze.",
+                ask: ["Plane 20 Firmen mit je 3 Kontakten und deutschen Namen, aber leg sie noch nicht an."],
+            },
+            run: {
+                short: "Legt Testdaten an",
+                text: "Öffnet den Plan in einem neuen Tab der ToolBox. Dort startest du den Lauf, innerhalb von fünf Minuten.",
+                ask: ["Leg zwei Kontakte mit je einer Aufgabe an, eine davon abgeschlossen."],
+            },
+            cleanup: {
+                short: "Löscht die Testdaten eines Laufs",
+                text: "Öffnet den Lauf in einem neuen Tab der ToolBox. Sobald du dort bestätigst, löscht Dataverse die Datensätze im Hintergrund.",
+                ask: ["Lösch die Testdaten, die du gerade angelegt hast."],
+            },
+        },
+        examples: "Frag deine KI zum Beispiel",
         copy: "Kopieren",
         copied: "Kopiert. Füge es in den Chat mit deiner KI ein.",
         commandCopied: "Kopiert. Führe ihn in einem Terminal aus, mit deinem Token statt TOKEN.",
         copyFailed: "Das Kopieren hat nicht geklappt. Der Text ist jetzt markiert, drücke also Strg+C.",
-        close: "Schließen",
-        effects: { reads: "Liest nur", confirm: "Du bestätigst" },
-        actions: {
-            describe: {
-                title: "Tabellen kennenlernen",
-                text: "Findet Tabellen und nennt ihre Spalten, Pflichtspalten, Lookups, Auswahlwerte und Status.",
-                ask: ["Welche Spalten braucht ein Kontakt, und welche Lookups hat er?"],
-            },
-            check: {
-                title: "Testdaten planen",
-                text: "Macht aus deiner Beschreibung einen Plan, prüft ihn gegen die Umgebung und zeigt die ersten Datensätze. Angelegt wird nichts.",
-                ask: ["Plane 20 Firmen mit je 3 Kontakten und deutschen Namen. Zeig mir die ersten Datensätze, aber leg noch nichts an."],
-            },
-            run: {
-                title: "Testdaten anlegen",
-                text: "Öffnet den Plan in einem neuen Tab der ToolBox. Die Datensätze entstehen erst, wenn du dort den Lauf startest.",
-                ask: [
-                    "Leg zwei Kontakte mit je einer Aufgabe an, eine davon abgeschlossen.",
-                    "Leg fünf Kontakte mit den längsten Namen und Sonderzeichen an, damit ich mein Formular testen kann.",
-                ],
-            },
-            cleanup: {
-                title: "Testdaten löschen",
-                text: "Öffnet einen ihrer Läufe in einem neuen Tab der ToolBox. Sobald du dort bestätigst, löscht Dataverse die Datensätze im Hintergrund.",
-                ask: ["Lösch die Testdaten, die du gerade angelegt hast."],
-            },
-        },
-        connect: "KI einmal verbinden",
-        steps: (connection) => [
-            "Klick in der Desktop-App der ToolBox unten links auf das MCP-Symbol und setz den Haken bei „Keep MCP Server Running“.",
-            "Klick unter „AI Clients“ bei Claude Desktop (braucht dafür Node.js) oder Visual Studio Code auf „Connect“.",
+        connect: "KI verbinden",
+        steps: [
+            "Klick unten links in der Desktop-App der ToolBox auf das MCP-Symbol und setz den Haken bei „Keep MCP Server Running“.",
+            "Klick bei Claude Desktop (braucht Node.js) oder Visual Studio Code auf „Connect“.",
             "Starte Claude Desktop neu. In Visual Studio Code drückst du Strg+Umschalt+P, wählst „MCP: List Servers“ und startest „pptb“.",
-            connection === null
-                ? "Stell deine Frage. Die KI will wissen, welche Verbindung der ToolBox sie nehmen soll."
-                : `Stell deine Frage. Will die KI die Verbindung wissen, wähle „${connection}“.`,
         ],
-        claudeCode:
-            "Für Claude Code führst du statt Schritt 2 und 3 diesen Befehl aus. Für TOKEN setzt du den „Auth Header Value“ von der MCP-Seite der ToolBox ein.",
-        goodToKnow: "Gut zu wissen",
-        toolName: "Nimmt deine KI das falsche Tool, nenne ihr dieses:",
-        notes: [
-            "Die KI wartet bis zu fünf Minuten auf dich. Danach erfährt sie nicht mehr, was du in ihrem Tab gemacht hast.",
-            "Der Anbieter deiner KI bekommt die Namen von Tabellen und Spalten, Auswahlwerte, die Ids angelegter Datensätze und Fehlermeldungen. Nimm eine, die deine Firma erlaubt.",
-        ],
+        claudeCode: "Claude Code braucht stattdessen diesen Befehl, mit dem „Auth Header Value“ von der MCP-Seite als TOKEN:",
+        privacy: "Der Anbieter deiner KI bekommt Namen von Tabellen und Spalten, Ids angelegter Datensätze und Fehlermeldungen.",
     },
 };

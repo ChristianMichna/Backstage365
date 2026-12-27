@@ -796,57 +796,45 @@ export const en = {
     },
     aiGuide: {
         open: "Use with AI",
-        title: "What an AI can do with the Testdata Designer",
-        abilities: "What you can ask",
-        abilitiesHint: "Click an example to copy it, and change it to what you need.",
-        copy: "Copy",
-        copied: "Copied. Paste it into the chat with your AI.",
-        commandCopied: "Copied. Run it in a terminal, with your token in place of TOKEN.",
-        copyFailed: "Copying did not work. The text is selected now, so press Ctrl+C.",
         close: "Close",
+        intro: "Your AI can call these actions. It knows the tool as",
         effects: { reads: "Only reads", confirm: "You confirm" },
         /** By the name of the action in pptb.config.json. */
         actions: {
             describe: {
-                title: "Get to know tables",
-                text: "Finds tables and names their columns, required columns, lookups, choices and statuses.",
+                short: "Finds tables and columns",
+                text: "Names required columns, lookups, choices and statuses, too.",
                 ask: ["Which columns does a contact need, and which lookups does it have?"],
             },
             check: {
-                title: "Plan test data",
-                text: "Turns your description into a plan, checks it against the environment and shows the first records. Nothing is created.",
-                ask: ["Plan 20 accounts with 3 contacts each and German names. Show me the first records, but do not create anything yet."],
+                short: "Plans test data",
+                text: "Checks the plan against the environment and shows its first records.",
+                ask: ["Plan 20 accounts with 3 contacts each and German names, but do not create them yet."],
             },
             run: {
-                title: "Create test data",
-                text: "Opens the plan in a new tab of the ToolBox. The records are only created once you start the run there.",
-                ask: [
-                    "Create two contacts with a task each, one of them completed.",
-                    "Create five contacts with the longest names and special characters, so that I can test my form.",
-                ],
+                short: "Creates test data",
+                text: "Opens the plan in a new tab of the ToolBox. You start the run there, within five minutes.",
+                ask: ["Create two contacts with a task each, one of them completed."],
             },
             cleanup: {
-                title: "Delete test data",
-                text: "Opens one of its runs in a new tab of the ToolBox. Once you confirm there, Dataverse deletes the records in the background.",
+                short: "Deletes the test data of a run",
+                text: "Opens the run in a new tab of the ToolBox. Once you confirm there, Dataverse deletes the records in the background.",
                 ask: ["Delete the test data you have just created."],
             },
         },
-        connect: "Connect your AI once",
-        steps: (connection: string | null) => [
+        examples: "Ask your AI, for example",
+        copy: "Copy",
+        copied: "Copied. Paste it into the chat with your AI.",
+        commandCopied: "Copied. Run it in a terminal, with your token in place of TOKEN.",
+        copyFailed: "Copying did not work. The text is selected now, so press Ctrl+C.",
+        connect: "Connect your AI",
+        steps: [
             'At the bottom left of the ToolBox desktop app, click the MCP icon and tick "Keep MCP Server Running".',
-            'Under "AI Clients", click "Connect" for Claude Desktop (which needs Node.js for it) or Visual Studio Code.',
+            'Click "Connect" for Claude Desktop (needs Node.js) or Visual Studio Code.',
             'Restart Claude Desktop. In Visual Studio Code, press Ctrl+Shift+P, choose "MCP: List Servers" and start "pptb".',
-            connection === null
-                ? "Ask your question. The AI wants to know which connection of the ToolBox to use."
-                : `Ask your question. When the AI wants to know the connection, choose "${connection}".`,
         ],
-        claudeCode: 'For Claude Code, run this command instead of steps 2 and 3. For TOKEN, put in the "Auth Header Value" from the MCP page of the ToolBox.',
-        goodToKnow: "Good to know",
-        toolName: "If your AI takes the wrong tool, name this one:",
-        notes: [
-            "The AI waits up to five minutes for you. After that, it no longer learns what you have done in its tab.",
-            "The provider of your AI gets the names of tables and columns, choices, the ids of created records and error messages. Use one your company allows.",
-        ],
+        claudeCode: 'Claude Code instead needs this command, with the "Auth Header Value" from the MCP page as TOKEN:',
+        privacy: "The provider of your AI gets names of tables and columns, ids of created records and error messages.",
     },
 };
 

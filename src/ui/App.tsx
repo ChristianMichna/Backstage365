@@ -306,7 +306,7 @@ export function App({
         <MessagesProvider locale={locale}>
             <div ref={appRoot} className="app" data-theme={themeFor(appearance, hostMode)}>
                 <TopBar environment={environment}>
-                    <AiGuide connection={environment?.name ?? null} copyText={(text) => clipboard.copyText(text)} />
+                    <AiGuide copyText={(text) => clipboard.copyText(text)} />
                     <Settings
                         locale={locale}
                         onLocale={(next) => {
