@@ -154,6 +154,8 @@ before publishing call a button by the first text of its label, whatever languag
 
 ## For AI agents
 
+"Use with AI" in the header tells users what they can ask and how to connect an AI (`src/ui/components/AiGuide.tsx`). A new action needs its line there and its text in `src/ui/i18n/`.
+
 PPTB offers the tool to an AI through its MCP server (`pptb.config.json`). The AI calls it without a window (`src/headless.ts`, built to `dist/headless.cjs`)
 and gets plain data, never XML. It can read the buttons, have a plan checked, and propose it to the user:
 

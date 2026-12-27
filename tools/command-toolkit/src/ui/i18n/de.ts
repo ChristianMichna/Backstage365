@@ -902,4 +902,44 @@ export const de: Messages = {
         unexplained: "Hier nicht bekannt",
         formula: "Seine Power-Fx-Formel sagt ja",
     },
+    aiGuide: {
+        open: "Mit KI nutzen",
+        close: "Schließen",
+        intro: "Diese Aktionen kann deine KI aufrufen. Sie kennt das Tool als",
+        effects: { reads: "Liest nur", confirm: "Du entscheidest" },
+        actions: {
+            read: {
+                short: "Erklärt die eigenen Buttons einer Tabelle",
+                text: "Texte, Bedingungen und was ein Klick tut, zusammen mit deinem Entwurf. Alle anderen nennt sie nur beim Namen.",
+                ask: ["Wann erscheint der Button Genehmigen auf dem Firmenformular, und was passiert beim Klick?"],
+            },
+            check: {
+                short: "Spielt eine Änderung durch",
+                text: "Rechnet an einer Kopie aus, wozu die Änderung führen würde, und nennt jeden Fehler.",
+                ask: ["Was würde sich ändern, wenn ich Löschen auf dem Firmenformular ausblende? Prüf es nur."],
+            },
+            propose: {
+                short: "Schlägt Änderungen vor",
+                text: "Neue Buttons und Menüs, Texte, Symbole, Bedingungen, Klickaktionen, Reihenfolge, Ausblenden und Löschen. Du wählst in diesem Fenster, was in deinen Entwurf kommt, und nur du veröffentlichst.",
+                ask: [
+                    "Füge dem Firmenformular einen Button „Genehmigung anfordern“ hinzu, der nur bei gespeicherten Datensätzen erscheint.",
+                    "Ergänze englische Texte bei allen Buttons, die wir dem Formular der Verkaufschance hinzugefügt haben.",
+                ],
+            },
+        },
+        examples: "Frag deine KI zum Beispiel",
+        copy: "Kopieren",
+        copied: "Kopiert. Füge es in den Chat mit deiner KI ein.",
+        commandCopied: "Kopiert. Führe ihn in einem Terminal aus, mit deinem Token statt TOKEN.",
+        copyFailed: "Das Kopieren hat nicht geklappt. Der Text ist jetzt markiert, drücke also Strg+C.",
+        connect: "KI verbinden",
+        steps: [
+            "Klick unten links in der Desktop-App der ToolBox auf das MCP-Symbol und setz den Haken bei „Keep MCP Server Running“.",
+            "Klick bei Claude Desktop (braucht Node.js) oder Visual Studio Code auf „Connect“.",
+            "Starte Claude Desktop neu. In Visual Studio Code drückst du Strg+Umschalt+P, wählst „MCP: List Servers“ und startest „pptb“.",
+        ],
+        claudeCode: "Für Claude Code führst du statt Schritt 2 und 3 diesen Befehl aus, mit dem „Auth Header Value“ von der MCP-Seite als TOKEN:",
+        privacy:
+            "Der Anbieter deiner KI bekommt, was die KI liest: deine Buttons und deinen Entwurf sowie Namen von Solutions, Tabellen, Spalten, Skripten und Apps. PPTB nennt ihm auch die Namen und Adressen deiner Verbindungen.",
+    },
 };

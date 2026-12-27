@@ -690,6 +690,26 @@ export interface Messages {
         unexplained: string;
         formula: string;
     };
+    /** What an AI can do with the tool. */
+    aiGuide: {
+        open: string;
+        close: string;
+        /** The name of the tool follows. */
+        intro: string;
+        /** Whether an action changes something, and who decides. */
+        effects: Record<"reads" | "confirm", string>;
+        /** By the name of the action in pptb.config.json. `ask` holds examples to copy. */
+        actions: Record<"read" | "check" | "propose", { short: string; text: string; ask: string[] }>;
+        examples: string;
+        copy: string;
+        copied: string;
+        commandCopied: string;
+        copyFailed: string;
+        connect: string;
+        steps: string[];
+        claudeCode: string;
+        privacy: string;
+    };
 }
 
 export const en: Messages = {
@@ -1579,5 +1599,45 @@ export const en: Messages = {
         otherRule: (type) => `Rule of the type “${type}”`,
         unexplained: "Not known here",
         formula: "Its Power Fx formula says yes",
+    },
+    aiGuide: {
+        open: "Use with AI",
+        close: "Close",
+        intro: "Your AI can call these actions. It knows the tool as",
+        effects: { reads: "Only reads", confirm: "You decide" },
+        actions: {
+            read: {
+                short: "Explains the custom buttons of a table",
+                text: "Texts, conditions and what a click does, together with your draft. It only names all others.",
+                ask: ["When does the button Approve show on the account form, and what does a click on it do?"],
+            },
+            check: {
+                short: "Tries out a change",
+                text: "Works out on a copy what the change would lead to, and names every mistake.",
+                ask: ["What would change if I hide Delete on the account form? Only check it."],
+            },
+            propose: {
+                short: "Proposes changes",
+                text: "New buttons and menus, texts, icons, conditions, click actions, order, hiding and deleting. You choose in this window what goes into your draft, and only you publish.",
+                ask: [
+                    'Add a button "Request approval" to the account form that only shows for saved records.',
+                    "Add German texts to all buttons we have added to the opportunity form.",
+                ],
+            },
+        },
+        examples: "Ask your AI, for example",
+        copy: "Copy",
+        copied: "Copied. Paste it into the chat with your AI.",
+        commandCopied: "Copied. Run it in a terminal, with your token in place of TOKEN.",
+        copyFailed: "Copying did not work. The text is selected now, so press Ctrl+C.",
+        connect: "Connect your AI",
+        steps: [
+            'At the bottom left of the ToolBox desktop app, click the MCP icon and tick "Keep MCP Server Running".',
+            'Click "Connect" for Claude Desktop (needs Node.js) or Visual Studio Code.',
+            'Restart Claude Desktop. In Visual Studio Code, press Ctrl+Shift+P, choose "MCP: List Servers" and start "pptb".',
+        ],
+        claudeCode: 'For Claude Code, run this command instead of steps 2 and 3, with the "Auth Header Value" from the MCP page as TOKEN:',
+        privacy:
+            "The provider of your AI gets what the AI reads: your buttons and your draft, and names of solutions, tables, columns, scripts and apps. PPTB also tells it the names and addresses of your connections.",
     },
 };

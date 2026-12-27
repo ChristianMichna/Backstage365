@@ -28,3 +28,12 @@ class LoadedFont {
 }
 Object.assign(globalThis, { FontFace: LoadedFont });
 Object.defineProperty(document, "fonts", { value: new Set() });
+
+/** jsdom knows the element, but not how it opens. */
+HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+};

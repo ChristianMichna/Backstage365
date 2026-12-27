@@ -1,5 +1,15 @@
 /** The tool inside the Power Platform ToolBox. The host signs in and attaches the token; the tool never sees it. */
-import type { DataverseClient, DataverseRemover, DataverseRows, DataverseWriter, Environment, LocalStore, OpenPage, SaveFile } from "../../core/ports";
+import type {
+    CopyText,
+    DataverseClient,
+    DataverseRemover,
+    DataverseRows,
+    DataverseWriter,
+    Environment,
+    LocalStore,
+    OpenPage,
+    SaveFile,
+} from "../../core/ports";
 
 /** True when the tool runs inside PPTB. */
 export const hasPptbHost = () => "dataverseAPI" in window && "toolboxAPI" in window;
@@ -47,6 +57,12 @@ export const createPptbSaveFile =
     (files: Pick<ToolBoxAPI.FileSystemAPI, "saveFile">): SaveFile =>
     (name, content) =>
         files.saveFile(name, content);
+
+/** Works where the page itself may not touch the clipboard. */
+export const createPptbCopyText =
+    (utils: Pick<ToolBoxAPI.UtilsAPI, "copyToClipboard">): CopyText =>
+    (text) =>
+        utils.copyToClipboard(text);
 
 /** PPTB opens the browser, and the profile in it, that belongs to the connection. */
 export const createPptbOpenPage =

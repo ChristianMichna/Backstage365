@@ -16,6 +16,7 @@ export const createFakeHost = (world = demoWorld(), localStore = createFakeLocal
         link.click();
         return Promise.resolve();
     },
+    copyText: (text: string) => navigator.clipboard.writeText(text),
     /** Only the server of `npm run dev` has a stand-in for the app. Any other demo says what would open. */
     openPage: (url: string) => {
         if (import.meta.env.DEV) {

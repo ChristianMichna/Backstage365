@@ -59,6 +59,9 @@ export type SaveFile = (name: string, content: string) => Promise<unknown>;
 /** Opens an address in the browser the user is signed in with. */
 export type OpenPage = (url: string) => Promise<unknown>;
 
+/** Puts a text into the clipboard of the user. */
+export type CopyText = (text: string) => Promise<void>;
+
 /** What the window says about where the user works. */
 export interface Environment {
     name: string;

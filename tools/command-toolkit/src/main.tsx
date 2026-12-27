@@ -10,6 +10,7 @@ import { demoWorld } from "./adapters/fake/fakeDataverseClient";
 import { createFakeHost } from "./adapters/fake/fakeHost";
 import { createFakeLocalStore } from "./adapters/fake/fakeLocalStore";
 import {
+    createPptbCopyText,
     createPptbDataverseActions,
     createPptbDataverseClient,
     createPptbLocalStore,
@@ -31,6 +32,7 @@ const createPptbHost = (): WindowHost => ({
     actions: createPptbDataverseActions(window.dataverseAPI, async () => (await pptbEnvironment(window.toolboxAPI.connections))?.url),
     localStore: createPptbLocalStore(window.toolboxAPI.settings),
     saveFile: createPptbSaveFile(window.toolboxAPI.fileSystem),
+    copyText: createPptbCopyText(window.toolboxAPI.utils),
     openPage: createPptbOpenPage(window.toolboxAPI.utils),
     loadEnvironment: () => pptbEnvironment(window.toolboxAPI.connections),
 });

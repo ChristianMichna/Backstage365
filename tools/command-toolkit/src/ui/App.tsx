@@ -13,7 +13,7 @@ import { createSettingsStore } from "../app/settingsStore";
 import { createTableStore } from "../app/tableStore";
 import { createUploadStore, type UploadHost } from "../app/uploadStore";
 import { isSending } from "../core/ribbon/publish";
-import type { DataverseRemover, DataverseRows, DataverseWriter, SaveFile } from "../core/ports";
+import type { CopyText, DataverseRemover, DataverseRows, DataverseWriter, SaveFile } from "../core/ports";
 import { groupChanges } from "../core/ribbon/changeGroups";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import { ribbonText } from "../core/ribbon/ribbonDiff";
@@ -23,6 +23,7 @@ import { HistoryView } from "./components/HistoryView";
 import { Icon } from "./components/Icon";
 import { ProposalView } from "./components/ProposalView";
 import { PublishView } from "./components/PublishView";
+import { AiGuide } from "./components/AiGuide";
 import { AddedByTool } from "./components/AddedByTool";
 import { SettingsView } from "./components/SettingsView";
 import { StartScreen } from "./components/StartScreen";
@@ -36,6 +37,7 @@ import { tableText } from "./ribbonText";
 export interface WindowHost extends PublishHost, OpenAppHost, UploadHost {
     actions: DataverseWriter & DataverseRows & DataverseRemover;
     saveFile: SaveFile;
+    copyText: CopyText;
 }
 
 /** How soon a proposal of an AI shows. Looking for one only asks PPTB on the same computer. */
@@ -327,6 +329,7 @@ export function App({ host, language }: Props) {
                             {m.history.open}
                         </button>
                     )}
+                    <AiGuide copyText={(text) => host.copyText(text)} />
                     <button
                         ref={settingsButton}
                         type="button"

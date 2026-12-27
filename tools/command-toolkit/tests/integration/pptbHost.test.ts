@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+    createPptbCopyText,
     createPptbDataverseActions,
     createPptbDataverseClient,
     createPptbLocalStore,
@@ -87,6 +88,12 @@ it("opens an address in the browser of the connection", async () => {
     const opened: string[] = [];
     await createPptbOpenPage({ openInConnectionBrowser: (url) => Promise.resolve(void opened.push(url)) })("https://contoso.example/main.aspx");
     expect(opened).toEqual(["https://contoso.example/main.aspx"]);
+});
+
+it("puts a text into the clipboard of PPTB", async () => {
+    const copied: string[] = [];
+    await createPptbCopyText({ copyToClipboard: (text) => Promise.resolve(void copied.push(text)) })("When does it show?");
+    expect(copied).toEqual(["When does it show?"]);
 });
 
 it("keeps the history in the settings PPTB has for the tool", async () => {
