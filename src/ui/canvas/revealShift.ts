@@ -72,3 +72,13 @@ export function revealShift(
         dy: shiftAxis(down(bounds.top), down(bounds.bottom), area.height),
     };
 }
+
+/** True when nothing has to move for all of the cards to be visible. Cards that need more room than there is are never in view. */
+export function allInView(
+    cards: readonly RevealCard[],
+    viewport: { x: number; y: number; zoom: number },
+    area: { width: number; height: number; left?: number; top?: number },
+): boolean {
+    const { dx, dy } = revealShift(cards, viewport, area);
+    return dx === 0 && dy === 0 && fitsAt(cards, viewport.zoom, area);
+}

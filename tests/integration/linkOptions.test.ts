@@ -39,7 +39,7 @@ describe("linking two cards", () => {
     it("offers nothing that would form a loop, for a card with itself or for tables without a lookup to each other", async () => {
         const { store, offered } = await plan("account", "contact", "pricelevel");
         expect(offered("n2", "n2")).toEqual([]);
-        expect(offered("n2", "n3").filter((o) => !o.includes("transactioncurrencyid"))).toEqual([]);
+        expect(offered("n2", "n3")).toEqual([]);
         store.getState().connectAny("n2", "n1");
         expect(offered("n1", "n2").every((o) => o.startsWith("n2."))).toBe(true);
         expect(store.getState().connectAny("n2", "n2")).toBe(false);
@@ -64,12 +64,19 @@ describe("linking two cards", () => {
     it("does not claim that there is no lookup while a table of either card could not be read", async () => {
         const details = createTableDetails(createFakeDataverseClient());
         const get = details.get.bind(details);
-        details.get = (table) => (table === "new_anfrage" ? Promise.reject(new Error("offline")) : get(table));
+        let failing = "new_anfrage";
+        details.get = (table) => (table === failing ? Promise.reject(new Error("offline")) : get(table));
         const store = createPlanStore(details, memoryFiles(null).files, en.defaults);
         await store.getState().addTable("contact");
         await store.getState().addTable("new_anfrage");
         expect(store.getState().connectAny("n1", "n2")).toBe(false);
         expect(store.getState().problem?.code).toBe("metadata-missing");
+        // The contact's own lookup would do, but whether the account has one as well is not known.
+        const half = createPlanStore(details, memoryFiles(null).files, en.defaults);
+        await half.getState().addTable("contact");
+        failing = "account";
+        await half.getState().addTable("account");
+        expect(half.getState().linkOptions("n1", "n2")).toEqual([]);
     });
 
     it("lets a card for an existing record only be pointed to", async () => {
@@ -116,6 +123,15 @@ describe("where a card lands that was added without a place", () => {
                 // A card with its head and four rows.
                 expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(160);
             }
+    });
+
+    it("keeps the same room for a card that is added for a lookup", async () => {
+        const { store } = await plan("account", "new_anfrage", "lead");
+        store.getState().setCardSizes(Object.fromEntries(["n1", "n2", "n3"].map((id) => [id, { width: 300, height: 60 }])));
+        // The new contact belongs left of the request, where the account and the lead stand already.
+        await store.getState().connectNew("n2", "new_kundeid", "contact");
+        const [account, , lead, contact] = store.getState().scenario.nodes.map((n) => n.position);
+        for (const other of [account, lead]) expect(Math.abs((contact?.y ?? 0) - (other?.y ?? 0))).toBeGreaterThanOrEqual(160);
     });
 
     it("leaves a gap alone that the card would outgrow once its required lookups show", async () => {

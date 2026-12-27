@@ -1,0 +1,85 @@
+import type { OnConnect, OnConnectEnd, OnConnectStart } from "@xyflow/react";
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
+import type { PlanStore } from "../../app/planStore";
+import type { LinkOption } from "../../core/plan";
+import { focusArea } from "../focusAreas";
+import { overlayHost } from "../overlayHost";
+
+/** The question which lookup is meant, open where the line ended. */
+export interface LinkQuestion {
+    options: LinkOption[];
+    anchor: { kind: "point"; x: number; y: number };
+    host: Element;
+}
+
+/** The lookup column a port stands for; null for the ports of the card itself, which stand for all of them (`linkOptions`). */
+const lookupColumnOf = (handle: string | null | undefined) => (handle && handle !== "out" && handle !== "in" ? handle : null);
+
+/** The card at a point of the window and the lookup row of it, if the point is on one. A card that takes a line lays a port over its rows, so all layers count. */
+function cardAt({ clientX, clientY }: { clientX: number; clientY: number }) {
+    const layers = document.elementsFromPoint(clientX, clientY);
+    const closest = (selector: string) => layers.map((e) => e.closest<HTMLElement>(selector)).find((e) => e !== null);
+    return { card: closest(".react-flow__node")?.dataset.id, column: closest("[data-lookup]")?.dataset.lookup };
+}
+
+/**
+ * What a line drawn on the canvas does. A line that starts at a lookup row or ends on one means that lookup. One from card to card
+ * names none: the lookup that fits is taken, with several the user is asked (`question`). It makes no difference which port of a card
+ * the line starts at, although React Flow calls the other card the `source` then. A line that cannot link says why.
+ * Clicking two ports one after the other does the same as drawing.
+ */
+export function useDrawnLink(store: PlanStore, stage: RefObject<HTMLElement | null>) {
+    const [question, setQuestion] = useState<LinkQuestion | null>(null);
+    const closeQuestion = useCallback((restoreFocus: boolean) => {
+        setQuestion(null);
+        if (restoreFocus) focusArea("canvas");
+    }, []);
+    const start = useRef<{ card: string; column: string | null } | null>(null);
+    /** What React Flow connected, set just before the end of the line is reported: the other card, or "done" when the ports named the lookup. */
+    const connected = useRef<{ card: string } | "done" | null>(null);
+
+    const handlers = useMemo(() => {
+        const state = store.getState();
+        const onStart: OnConnectStart = (_, { nodeId, handleId }) => {
+            start.current = nodeId === null ? null : { card: nodeId, column: lookupColumnOf(handleId) };
+            connected.current = null;
+        };
+        const onConnect: OnConnect = ({ source, sourceHandle, target }) => {
+            const column = lookupColumnOf(sourceHandle);
+            if (column !== null) state.connect(source, column, target);
+            connected.current = column !== null ? "done" : { card: start.current?.card === source ? target : source };
+        };
+        const linkCards = (first: string, second: string, at: { clientX: number; clientY: number }) => {
+            const options = state.linkOptions(first, second);
+            if (options.length < 2) state.connectAny(first, second);
+            else setQuestion({ options, anchor: { kind: "point", x: at.clientX, y: at.clientY }, host: overlayHost(stage.current) });
+        };
+        const onEnd: OnConnectEnd = (event) => {
+            const from = start.current;
+            const made = connected.current;
+            start.current = null;
+            connected.current = null;
+            const point = "changedTouches" in event ? event.changedTouches[0] : event;
+            if (!from || !point || made === "done") return;
+            const over = cardAt(point);
+            const card = made?.card ?? over.card;
+            if (!card || card === from.card) return;
+            if (from.column !== null) state.connect(from.card, from.column, card);
+            else if (over.column && over.card === card) state.connect(card, over.column, from.card);
+            else linkCards(from.card, card, point);
+        };
+        return {
+            // While a line is drawn, cards that cannot take it (wrong table, cycle) step back.
+            isValidConnection: (c: { source: string; sourceHandle?: string | null; target: string }) => {
+                const column = lookupColumnOf(c.sourceHandle);
+                return column === null ? state.linkOptions(c.source, c.target).length > 0 : state.canConnect(c.source, column, c.target);
+            },
+            onConnectStart: onStart,
+            onClickConnectStart: onStart,
+            onConnect,
+            onConnectEnd: onEnd,
+            onClickConnectEnd: onEnd,
+        };
+    }, [store, stage]);
+    return { handlers, question, closeQuestion };
+}

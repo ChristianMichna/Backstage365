@@ -849,6 +849,11 @@
         pointer-events: none;
     }
 
+    /* A message of the plan bar stands at the same place and takes the hint's turn. */
+    .app:has(.planbar-message) .link-hint {
+        visibility: hidden;
+    }
+
     .agent-banner {
         display: flex;
         align-items: center;

@@ -454,9 +454,11 @@ function tries(scenario: Scenario, from: string, to: string, tables: Tables) {
 /**
  * Every way to link two cards when no lookup is named: through each free lookup of either card that fits the other one, those of the
  * first card first and there the required ones first. Two tables can point to each other (an account has a primary contact, a contact
- * has an account), and which of the two is meant changes what a run creates; so with more than one way the user is asked.
+ * has an account), and which of the two is meant changes what a run creates; so with more than one way the user is asked. For the
+ * same reason there are none until both tables are read.
  */
 export function linkOptions(scenario: Scenario, first: string, second: string, tables: Tables): LinkOption[] {
+    if ([first, second].some((id) => !tables[tableOfCard(scenario, id)])) return [];
     const through = (from: string, to: string) =>
         tries(scenario, from, to, tables)
             .filter((t) => t.result.ok)

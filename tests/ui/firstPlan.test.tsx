@@ -110,6 +110,17 @@ describe("the inspector", () => {
         expect(within(card).getByText("1")).toBeTruthy();
     });
 
+    it("replaces the count that is typed right after a link was added", async () => {
+        await add("Firma");
+        await add("Kontakt");
+        const inspector = within(await editCard(user, "Kontakt"));
+        await user.click(await inspector.findByRole("button", { name: /^Verknüpfen: Kontakt → Firma/ }));
+        const count = inspector.getByRole<HTMLInputElement>("spinbutton", { name: "Anzahl" });
+        await waitFor(() => expect(document.activeElement).toBe(count));
+        await user.keyboard("4");
+        expect(count.value).toBe("4");
+    });
+
     it("adds the card a required lookup needs", async () => {
         await add("Anfrage");
         const inspector = within(await editCard(user, "Anfrage"));

@@ -2,7 +2,7 @@
  * Panning a new card into view: the shift that keeps a card inside the canvas without moving the zoom.
  */
 import { describe, expect, it } from "vitest";
-import { fitCards, fitsAt, REVEAL_MARGIN, revealShift, UNMEASURED_CARD } from "../../src/ui/canvas/revealShift";
+import { allInView, fitCards, fitsAt, REVEAL_MARGIN, revealShift, UNMEASURED_CARD } from "../../src/ui/canvas/revealShift";
 
 const area = { width: 1000, height: 600 };
 const home = { x: 0, y: 0, zoom: 1 };
@@ -71,5 +71,14 @@ describe("fitCards", () => {
         expect(fitsAt(cards, 0.5, free)).toBe(true);
         expect(fitsAt(cards, 0.51, free)).toBe(false);
         expect(fitsAt([{ x: 0, y: 0, width: 100, height: 705 }], 0.5, free)).toBe(false);
+    });
+});
+
+describe("allInView", () => {
+    it("is false for a row that is wider than the canvas, even when its left end stands where it should", () => {
+        const row = [0, 412, 824].map((x) => ({ x: x + REVEAL_MARGIN, y: 100, width: 300, height: 100 }));
+        expect(allInView(row.slice(0, 2), home, area)).toBe(true);
+        expect(revealShift(row, home, area)).toEqual({ dx: 0, dy: 0 });
+        expect(allInView(row, home, area)).toBe(false);
     });
 });

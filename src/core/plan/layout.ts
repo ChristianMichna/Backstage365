@@ -308,10 +308,16 @@ function parentsOf(scenario: Scenario, nodeId: string): string[] {
     return scenario.nodes.filter((n) => ids.has(n.id) && n.id !== nodeId).map((n) => n.id);
 }
 
+/** The height a card is counted with at least when another one is placed: it grows when its metadata arrives and with every column the user adds. */
+const ROOM_TO_GROW = 148;
+
+/** The rectangle of a card with the room it may need later. */
+const roomOf = (position: Position, size: CardSize): Box => boxOf(position, { ...size, height: Math.max(size.height, ROOM_TO_GROW) });
+
 /** The spot at `spot` or the first free one below it, for a card of this size among the others. */
 function freePlaceBelow(scenario: Scenario, nodeId: string, spot: Position, size: CardSize, sizes: CardSizes | undefined): Position {
-    const others = scenario.nodes.filter((n) => n.id !== nodeId).map((n) => boxOf(n.position, sizeOf(scenario, n, sizes)));
-    const blockerAt = (y: number) => others.find((b) => overlaps(boxOf({ x: spot.x, y }, size), b, ROW_GAP / 2));
+    const others = scenario.nodes.filter((n) => n.id !== nodeId).map((n) => roomOf(n.position, sizeOf(scenario, n, sizes)));
+    const blockerAt = (y: number) => others.find((b) => overlaps(roomOf({ x: spot.x, y }, size), b, ROW_GAP / 2));
     let y = spot.y;
     for (let blocker = blockerAt(y); blocker; blocker = blockerAt(y)) y = blocker.bottom + ROW_GAP;
     return { x: spot.x, y };
@@ -353,20 +359,16 @@ export function moveBeforeChild(scenario: Scenario, nodeId: string, childId: str
 const SLOT_COLUMNS = 2;
 /** Where the first card lands. */
 const FIRST_SLOT: Position = { x: 40, y: 40 };
-/** The room every card gets in its column, whatever its height is now: it grows when its metadata arrives and with every column the user adds. */
-const SLOT_HEIGHT = 148;
-
 /**
- * Where a card lands that is added without a place: below everything that stands in the shorter column, with room for that card to
- * grow. A gap further up stays free, because the new card grows as well. The columns are as far apart as linked cards are, so a link drawn later has
- * room and does not move the card.
+ * Where a card lands that is added without a place: below everything that stands in the shorter column. A gap further up stays free.
+ * The columns are as far apart as linked cards are, so a link drawn later has room and does not move the card.
  */
 export function freeSlot(scenario: Scenario, sizes?: CardSizes): Position {
-    const boxes = scenario.nodes.map((n) => boxOf(n.position, sizeOf(scenario, n, sizes)));
+    const boxes = scenario.nodes.map((n) => roomOf(n.position, sizeOf(scenario, n, sizes)));
     const slots = Array.from({ length: SLOT_COLUMNS }, (_, column) => {
         const x = FIRST_SLOT.x + column * (CARD_WIDTH + COLUMN_GAP);
         const standing = boxes.filter((b) => b.left < x + CARD_WIDTH && b.right > x);
-        return { x, y: Math.max(FIRST_SLOT.y, ...standing.map((b) => Math.max(b.bottom, b.top + SLOT_HEIGHT) + ROW_GAP)) };
+        return { x, y: Math.max(FIRST_SLOT.y, ...standing.map((b) => b.bottom + ROW_GAP)) };
     });
     return slots.reduce((best, slot) => (slot.y < best.y ? slot : best));
 }

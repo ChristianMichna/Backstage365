@@ -184,7 +184,7 @@ export interface PlanState {
     connect(from: string, column: string, to: string): boolean;
     /** Adds a card of `table` left of the card and binds the lookup to it, as one step of the history; the selection stays. */
     connectNew(from: string, column: string, table: string): Promise<void>;
-    /** Every way to link the two cards when no lookup is named (see linkOptions in core); none while the metadata is missing. */
+    /** Every way to link the two cards when no lookup is named (see linkOptions in core); none until both tables are read. */
     linkOptions(first: string, second: string): LinkOption[];
     /** Links two cards through the first of their `linkOptions`; without one the problem says why. */
     connectAny(from: string, to: string): boolean;

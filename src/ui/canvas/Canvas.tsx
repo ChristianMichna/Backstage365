@@ -4,17 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import { useStore } from "zustand";
 import { freeArea, type Insets } from "../../app/floatingLayout";
 import type { PlanStore } from "../../app/planStore";
-import {
-    estimateCardSize,
-    hasLinks,
-    linkOptions,
-    multipliersOf,
-    partyColumnsOf,
-    type LinkOption,
-    type PlanEdge,
-    type PlanParty,
-    type Position,
-} from "../../core/plan";
+import { estimateCardSize, hasLinks, linkOptions, multipliersOf, partyColumnsOf, type PlanEdge, type PlanParty, type Position } from "../../core/plan";
 import { cardLabels } from "../cardLabels";
 import { overlayHost } from "../overlayHost";
 import { EmptyPlan, type PlanStarters } from "../components/EmptyPlan";
@@ -35,6 +25,7 @@ import { orderedSelection } from "./orderedSelection";
 import { fitCards } from "./revealShift";
 import { createStableNodes, sameCardState } from "./stableNodes";
 import { TableCard, type TableCardNode } from "./TableCard";
+import { useDrawnLink } from "./useDrawnLink";
 import { useRevealInFreeArea } from "./useRevealInFreeArea";
 import { useViewFollowsPlan } from "./useViewFollowsPlan";
 
@@ -49,9 +40,6 @@ const BOTTOM_STRIP = 38;
 /** The sentence about cards without a link stands on the upper edge meanwhile. */
 const HINT_STRIP = 32;
 const edgeTypes = { link: LinkEdge };
-
-/** The lookup column a connection starts from; null for the card-level port, which stands for all of them (`linkOptions`). */
-const lookupColumnOf = (c: { sourceHandle?: string | null }) => (c.sourceHandle && c.sourceHandle !== "out" ? c.sourceHandle : null);
 
 interface CanvasProps {
     store: PlanStore;
@@ -190,8 +178,6 @@ function Flow({
     useUndoShortcuts(store);
     useDeleteShortcut(store);
     const link = useStore(store, (s) => s.link);
-    /** The message of the plan bar stands where the hint does. */
-    const refused = useStore(store, (s) => s.problem !== null);
     useRevealInFreeArea(stage, selectedId, cardInsets, drawerOpen);
     // After the reveal on purpose: a card that was just added is selected too, and showing the whole plan wins over panning to it.
     useViewFollowsPlan(stage, scenario, revision, fitPlan, cardInsets, columnsOf?.nodeId ?? null, movedByUserRef);
@@ -334,25 +320,7 @@ function Flow({
             return null;
         });
     }, []);
-    // A line drawn from card to card names no lookup. With one that fits it is taken; with several the user picks at the pointer
-    // (or, for a finger that has left the glass, in the middle of the canvas).
-    const [linkMenu, setLinkMenu] = useState<{ options: LinkOption[]; anchor: { kind: "point"; x: number; y: number }; host: Element } | null>(null);
-    const closeLinkMenu = useCallback((restoreFocus: boolean) => {
-        setLinkMenu(null);
-        if (restoreFocus) focusArea("canvas");
-    }, []);
-    const linkCards = (first: string, second: string) => {
-        const options = state.linkOptions(first, second);
-        const box = stage.current?.getBoundingClientRect();
-        if (options.length < 2 || !box) {
-            state.connectAny(first, second);
-            return;
-        }
-        const at = mouse.current ?? { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-        setLinkMenu({ options, anchor: { kind: "point", ...at }, host: overlayHost(stage.current) });
-    };
-    // The card the line starts at. React Flow's `source` is the card that would hold the lookup: the other one for a line from the right port.
-    const lineFrom = useRef<string | null>(null);
+    const { handlers: drawing, question, closeQuestion } = useDrawnLink(store, stage);
     /** `within` names the element that gets the focus back: the canvas or the card. */
     const openContextMenu = (e: MouseEvent | ReactMouseEvent, within: string) => {
         e.preventDefault();
@@ -408,35 +376,7 @@ function Flow({
                 // The inspector shows the card after this event has been handled.
                 setTimeout(() => focusArea("inspector"), 0);
             }}
-            // While a connection is dragged, ports that cannot take it (wrong table, cycle) refuse the drop.
-            isValidConnection={(c) => {
-                const column = lookupColumnOf(c);
-                return column === null ? state.linkOptions(c.source, c.target).length > 0 : state.canConnect(c.source, column, c.target);
-            }}
-            onConnectStart={(_, { nodeId }) => {
-                lineFrom.current = nodeId;
-            }}
-            onClickConnectStart={(_, { nodeId }) => {
-                lineFrom.current = nodeId;
-            }}
-            onConnect={(c) => {
-                const column = lookupColumnOf(c);
-                if (column !== null) state.connect(c.source, column, c.target);
-                else if (lineFrom.current === c.target) linkCards(c.target, c.source);
-                else linkCards(c.source, c.target);
-            }}
-            // A line let go over a card without a port that takes it: a card for an existing record has no left port but can be linked;
-            // two cards that cannot be linked say why, instead of the line just vanishing.
-            onConnectEnd={(event, line) => {
-                const point = event instanceof MouseEvent ? event : event.changedTouches[0];
-                if (line.isValid || !line.fromHandle || !point) return;
-                const over = document.elementFromPoint(point.clientX, point.clientY)?.closest<HTMLElement>(".react-flow__node")?.dataset.id;
-                const { nodeId, id: handle, type } = line.fromHandle;
-                if (!over || over === nodeId) return;
-                const column = type === "source" ? lookupColumnOf({ sourceHandle: handle }) : null;
-                if (column !== null) state.connect(nodeId, column, over);
-                else linkCards(nodeId, over);
-            }}
+            {...drawing}
             // Programmatic moves come without an event.
             onMoveStart={(event) => {
                 if (event) movedByUserRef.current = true;
@@ -510,7 +450,7 @@ function Flow({
             {(hasLookups || hasAssociations || hasParties) && (
                 <LinkLegend lookups={hasLookups} associations={hasAssociations} parties={hasParties} insets={insets} />
             )}
-            {unlinked && !refused && <p className="link-hint">{messages.linkHints.canvas}</p>}
+            {unlinked && <p className="link-hint">{messages.linkHints.canvas}</p>}
             <UndoNotice store={store} />
             {columnsOf && (
                 <ColumnList
@@ -524,22 +464,22 @@ function Flow({
                     onClose={closeColumns}
                 />
             )}
-            {linkMenu && (
+            {question && (
                 <MenuList
                     id={menuId}
                     label={messages.linkHints.which}
                     items={[
                         { id: "which", label: messages.linkHints.which, note: true },
-                        ...linkMenu.options.map((o) => ({
-                            id: o.column,
+                        ...question.options.map((o) => ({
+                            id: `${o.from} ${o.column}`,
                             label: o.required ? `${o.displayName} *` : o.displayName,
                             detail: `${labels[o.from] ?? ""} → ${labels[o.to] ?? ""}`,
                             onSelect: () => state.connect(o.from, o.column, o.to),
                         })),
                     ]}
-                    anchor={linkMenu.anchor}
-                    host={linkMenu.host}
-                    onClose={closeLinkMenu}
+                    anchor={question.anchor}
+                    host={question.host}
+                    onClose={closeQuestion}
                 />
             )}
             {menu && <MenuList id={menuId} label={m.menuLabel} items={menuItems} anchor={menu.anchor} host={menu.host} onClose={closeMenu} />}

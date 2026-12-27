@@ -16,7 +16,7 @@ interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "v
      * shows them. The pause keeps "12" from passing through 1. Any other draft waits for blur or Enter.
      */
     commitWhile?: (text: string) => boolean;
-    /** Called on blur or Enter when the text differs from `value`. */
+    /** Called with the finished draft when it differs from `value`. */
     onCommit: (text: string) => void;
 }
 
@@ -24,7 +24,8 @@ interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "v
 const PAUSE_MS = 400;
 
 /**
- * An input that edits a draft and commits on blur or Enter, so typing "12" never passes through 1.
+ * An input that edits a draft and commits on blur or Enter (or after a pause, see `commitWhile`), so typing "12" never passes through 1.
+ * A number is selected when the focus arrives, so typing replaces it.
  * After a commit it always shows what the plan holds, so a refused or corrected value cannot linger.
  */
 export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, commitWhile, ...rest }: DraftInputProps) {
@@ -55,6 +56,9 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
             {...rest}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onFocus={(e) => {
+                if (rest.type === "number") e.currentTarget.select();
+            }}
             onBlur={() => {
                 if (draft !== value) onCommit(draft);
                 // A changed value arrives as a new `value` and replaces this on the next render.

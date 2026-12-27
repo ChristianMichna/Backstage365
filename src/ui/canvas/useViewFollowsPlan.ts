@@ -4,7 +4,7 @@ import { freeArea, type Insets } from "../../app/floatingLayout";
 import type { PlanNode, Scenario } from "../../core/plan";
 import { motionDuration } from "../motion";
 import { panWithList } from "./columnListPlace";
-import { fitsAt, revealShift } from "./revealShift";
+import { allInView, fitsAt, revealShift } from "./revealShift";
 
 /** The smallest zoom the view picks by itself: three linked cards in a row then fit in a 1280px window; below it the names are too small. */
 const READABLE_ZOOM = 0.5;
@@ -54,9 +54,8 @@ export function useViewFollowsPlan(
         const { x, y, zoom } = getViewport();
         const cardOf = (node: PlanNode) => ({ ...node.position, ...getInternalNode(node.id)?.measured });
         const cards = nodes.map(cardOf);
-        const outside = revealShift(cards, { x, y, zoom }, area);
         const free = open === null && !movedByUserRef.current && !added.some((n) => n.placedByHand);
-        if (free && (outside.dx !== 0 || outside.dy !== 0) && fitsAt(cards, READABLE_ZOOM, area)) {
+        if (free && !allInView(cards, { x, y, zoom }, area) && fitsAt(cards, READABLE_ZOOM, area)) {
             fitPlan();
             return;
         }

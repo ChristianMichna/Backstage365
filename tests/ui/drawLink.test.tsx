@@ -20,6 +20,7 @@ let underPointer: Element | null = null;
 beforeEach(async () => {
     user = userEvent.setup();
     document.elementFromPoint = () => underPointer;
+    document.elementsFromPoint = () => (underPointer ? [underPointer] : []);
     render(
         <App
             invocation={createNoInvocation()}
@@ -38,6 +39,7 @@ beforeEach(async () => {
 afterEach(() => {
     underPointer = null;
     Reflect.deleteProperty(document, "elementFromPoint");
+    Reflect.deleteProperty(document, "elementsFromPoint");
 });
 
 const canvas = () => within(screen.getByRole("main", { name: "Plan" }));
@@ -112,15 +114,35 @@ describe("a line from card to card", () => {
         expect(within(await card("Anfrage")).queryByText(/→ Kontakt/)).toBeNull();
     });
 
-    it("says why when the two cannot be linked, instead of the hint, until the message is closed", async () => {
+    it("says why when the two cannot be linked, until the message is closed", async () => {
         await add("Firma", "Kontakt", "Price List");
-        expect(await canvas().findByText(/Noch nicht verknüpft/)).toBeTruthy();
         draw(start("Firma"), await card("Price List"));
-        expect((await screen.findByRole("alert")).textContent).toMatch(/keine.* freien Verweis|Keine der beiden Karten/);
-        expect(canvas().queryByText(/Noch nicht verknüpft/)).toBeNull();
+        expect((await screen.findByRole("alert")).textContent).toMatch(/Keine der beiden Karten hat einen freien Verweis/);
         await user.click(screen.getByRole("button", { name: "Meldung schließen" }));
         expect(screen.queryByRole("alert")).toBeNull();
-        expect(canvas().getByText(/Noch nicht verknüpft/)).toBeTruthy();
+    });
+
+    it("offers both directions between two cards of one table", async () => {
+        await add("Firma");
+        await user.click(await screen.findByRole("button", { name: "Firma zur Fläche hinzufügen" }));
+        const [first, second] = await canvas().findAllByRole("group", { name: /^Karte Firma/ });
+        const names = [first, second].map((c) => c?.getAttribute("aria-label")?.replace("Karte ", "") ?? "");
+        draw(start(names[1] ?? ""), target(names[0] ?? ""));
+        const ways = within(await menu())
+            .getAllByRole("menuitem")
+            .map((w) => w.textContent)
+            .filter((t) => t.includes("→"));
+        expect(ways).toHaveLength(2);
+        await user.click(within(await menu()).getByRole("menuitem", { name: (n) => n.includes(`${names[1] ?? ""} → ${names[0] ?? ""}`) }));
+        expect(await within(await card(names[1] ?? "")).findByText((t) => t.includes(`→ ${names[0] ?? ""}`))).toBeTruthy();
+    });
+
+    it("means the lookup row the line ends on, and says so when that one does not fit", async () => {
+        await add("Firma", "Auftrag");
+        const row = canvas().getByRole("img", { name: "Anschluss des Verweises Preisliste" }).parentElement as HTMLElement;
+        draw(target("Firma"), row);
+        expect((await screen.findByRole("alert")).textContent).toMatch(/kann nicht auf diese Tabelle zeigen/);
+        expect(within(await card("Auftrag")).queryByText(/→ Firma/)).toBeNull();
     });
 
     it("asks as well when the line ends on a card for an existing record", async () => {
