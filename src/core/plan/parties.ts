@@ -19,6 +19,7 @@ const MASKS: Readonly<Record<string, number>> = { from: 1, to: 2, cc: 3, bcc: 4,
 
 /** Lists that hold one party at most: an email has one sender, an appointment one organizer. */
 const SINGLE_PARTY = new Set(["from", "organizer"]);
+export const holdsOneParty = (column: string): boolean => SINGLE_PARTY.has(column);
 
 /**
  * The lists some activity record would get more than one participant in, although they hold one: (activity card, column).
@@ -60,11 +61,6 @@ export function canTakePart(detail: TableDetail | undefined): boolean {
     return detail?.referencedBy.some((r) => r.table === "activityparty" && r.column === "partyid") ?? false;
 }
 
-/** The links of a card to the cards that take part in it. */
-export function partiesOf(scenario: Scenario, nodeId: string): PlanParty[] {
-    return (scenario.parties ?? []).filter((p) => p.from === nodeId);
-}
-
 /** How many parties a link writes, without listing them. */
 export function partyCount(scenario: Scenario, party: Pick<PlanParty, "from" | "to" | "mode">): number {
     return associationCount(scenario, party, { pools: true });
@@ -75,27 +71,35 @@ export function partyPairs(scenario: Scenario, party: Pick<PlanParty, "from" | "
     return associationPairs(scenario, party, { pools: true });
 }
 
+/** A list of an activity on its card. Unlike a lookup it can hold several cards. */
+export interface PartyRow {
+    column: string;
+    /** Null when the metadata of the table is not there (yet) or does not know the list (an imported plan): it can only be taken off. */
+    list: PartyColumn | null;
+    links: PlanParty[];
+    /** Every card that can be in the list, also the ones that are. */
+    fitting: PlanNode[];
+    /** The cards that could still be added to the list. */
+    candidates: PlanNode[];
+}
+
 /**
- * What a card could still be given: each list of its table with each other card that can take part and is not in that list yet.
- * Empty for a card that is no activity, a card for an existing record, and a card that has no list left to fill.
+ * The lists an activity card shows: the ones among `shown` (the columns the user put on the card) and the ones that hold a card.
+ * In the order of the table, whichever of the two a list is there for, so that taking a card out moves no row; lists the metadata does not
+ * name (yet) come last.
  */
-export function partyChoices(
-    scenario: Scenario,
-    nodeId: string,
-    tables: Readonly<Record<string, TableDetail>>,
-): Array<{ column: PartyColumn; other: PlanNode }> {
-    const node = scenario.nodes.find((n) => n.id === nodeId);
-    if (!node || node.existing) return [];
-    const taken = scenario.parties ?? [];
-    return partyColumnsOf(tables[node.table]).flatMap((column) =>
-        // A list with room for one party is closed once a card is in it.
-        SINGLE_PARTY.has(column.column) && taken.some((p) => p.from === nodeId && p.column === column.column)
-            ? []
-            : scenario.nodes
-                  .filter((n) => n.id !== nodeId && canTakePart(tables[n.table]))
-                  .filter((n) => !taken.some((p) => p.from === nodeId && p.to === n.id && p.column === column.column))
-                  .map((other) => ({ column, other })),
-    );
+export function partyRows(scenario: Scenario, nodeId: string, tables: Readonly<Record<string, TableDetail>>, shown: readonly string[]): PartyRow[] {
+    const lists = partyColumnsOf(tables[scenario.nodes.find((n) => n.id === nodeId)?.table ?? ""]);
+    const linked = (scenario.parties ?? []).filter((p) => p.from === nodeId);
+    const onCard = lists.map((l) => l.column).filter((c) => shown.includes(c) || linked.some((p) => p.column === c));
+    const columns = new Set([...onCard, ...linked.map((p) => p.column)]);
+    return [...columns].map((column) => {
+        const list = lists.find((l) => l.column === column) ?? null;
+        const links = linked.filter((p) => p.column === column);
+        const fitting = list === null ? [] : scenario.nodes.filter((n) => n.id !== nodeId && canTakePart(tables[n.table]));
+        const isFull = holdsOneParty(column) && links.length > 0;
+        return { column, list, links, fitting, candidates: isFull ? [] : fitting.filter((n) => !links.some((l) => l.to === n.id)) };
+    });
 }
 
 /** A participant of one activity record: the link it comes from and the number of the participant's record within its card. */

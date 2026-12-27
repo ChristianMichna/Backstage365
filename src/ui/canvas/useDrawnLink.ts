@@ -5,14 +5,14 @@ import type { LinkOption } from "../../core/plan";
 import { focusArea } from "../focusAreas";
 import { overlayHost } from "../overlayHost";
 
-/** The question which lookup is meant, open where the line ended. */
+/** The question which column is meant, open where the line ended. */
 export interface LinkQuestion {
     options: LinkOption[];
     anchor: { kind: "point"; x: number; y: number };
     host: Element;
 }
 
-/** The lookup column a port stands for; null for the ports of the card itself, which stand for all of them (`linkOptions`). */
+/** The column (a lookup or a list of participants) a port stands for; null for the ports of the card itself, which stand for all of them (`linkOptions`). */
 const lookupColumnOf = (handle: string | null | undefined) => (handle && handle !== "out" && handle !== "in" ? handle : null);
 
 /**
@@ -59,7 +59,9 @@ export function useDrawnLink(store: PlanStore, stage: RefObject<HTMLElement | nu
         };
         const linkCards = (first: string, second: string, at: { clientX: number; clientY: number }, otherRow: boolean) => {
             const options = state.linkOptions(first, second);
-            if (options.length < (otherRow ? 1 : 2)) state.connectAny(first, second);
+            // Only the user knows whether somebody is the sender or a recipient, so a list of participants is never taken unasked.
+            const ask = options.length > (otherRow ? 0 : 1) || options.some((o) => o.list);
+            if (!ask) state.connectAny(first, second);
             else setQuestion({ options, anchor: { kind: "point", x: at.clientX, y: at.clientY }, host: overlayHost(stage.current) });
         };
         const onEnd: OnConnectEnd = (event) => {

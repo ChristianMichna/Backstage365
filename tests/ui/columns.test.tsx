@@ -55,9 +55,9 @@ describe("fields dock", () => {
             within(grid)
                 .getAllByRole("row")
                 .find((r) => within(r).queryByText(logical) !== null);
-        // The lookup Dataverse fills itself is not offered as a lookup, the lists have their own place.
+        // The lookup Dataverse fills itself is not offered as a lookup, the lists are filled by linking cards.
         expect(row("emailsender")?.textContent).toContain("füllt Dataverse selbst");
-        expect(row("to")?.textContent).toContain("unter Absender und Empfänger");
+        expect(row("to")?.textContent).toContain("über Karten");
         expect(row("to")?.textContent).toContain("Liste von Beteiligten");
     });
 

@@ -1,4 +1,5 @@
-import { Handle, Position, useConnection, type ConnectionState, type InternalNode, type Node, type NodeProps } from "@xyflow/react";
+import { Handle, Position, useConnection, useUpdateNodeInternals, type ConnectionState, type InternalNode, type Node, type NodeProps } from "@xyflow/react";
+import { useEffect } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import { multipliersOf } from "../../core/plan";
@@ -39,16 +40,23 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const m = messages.card;
     const { store, label, logicalName, labels, columnsOpen, onColumns } = data;
     const scenario = useStore(store, (s) => s.scenario);
-    const table = useStore(store, (s) => s.tables[logicalName]);
+    const tables = useStore(store, (s) => s.tables);
+    const table = tables[logicalName];
     const shown = useStore(store, (s) => s.shownLookups[id]) ?? NONE;
     const alone = useStore(store, (s) => s.selection.length === 1 && s.selection[0] === id);
     const dragged = useConnection(draggedFrom);
     const node = scenario.nodes.find((n) => n.id === id);
-    if (!node) return null;
+    const model = node ? cardModel(scenario, node, tables, shown) : null;
+    // The canvas measures the ports of a card only when its size changes. Rows can also change places or make way for others at
+    // the same height (the metadata arrives, another plan is opened), and the lines would start at the old ones.
+    const updateNodeInternals = useUpdateNodeInternals();
+    const ports = [...(model?.rows ?? []), ...(model?.partyRows ?? [])].map((r) => r.column).join(" ");
+    useEffect(() => updateNodeInternals(id), [updateNodeInternals, id, ports]);
+    if (!node || !model) return null;
     const [dragType = "", dragNode = "", dragHandle = ""] = dragged.split("|");
     const dragFrom = dragged ? { type: dragType, nodeId: dragNode, handle: dragHandle } : null;
 
-    const { rows, fieldRows, statuses } = cardModel(scenario, node, table, shown);
+    const { rows, partyRows, fieldRows, statuses } = model;
     const existing = node.existing;
     const existingColumn = existing?.column ? table?.columns.find((c) => c.logicalName === existing.column) : undefined;
     const existingText = existingColumn && existing?.value != null ? settingText(existingColumn, { kind: "fixed", value: existing.value }, messages) : "";
@@ -63,6 +71,23 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const fromCard = dragFrom?.type === "target" || dragFrom?.handle === "out";
     const takesDrop = dragFrom && (fromCard ? state.linkOptions(dragFrom.nodeId, id).length > 0 : state.canConnect(dragFrom.nodeId, dragFrom.handle, id));
     const cardDrop = !dragFrom || dragFrom.nodeId === id ? "" : takesDrop ? " drop-ok" : " drop-no";
+
+    /** While a line is drawn from the port of another card: whether this column takes that card. */
+    const dropOn = (column: string) =>
+        dragFrom && fromCard && dragFrom.nodeId !== id ? (state.canConnect(id, column, dragFrom.nodeId) ? " drop-ok" : " drop-no") : "";
+
+    /** The port of a column that points to other cards: a link is made by dragging from it to a card, or the other way round. */
+    const rowPort = (column: string, label: string, empty: boolean) => (
+        <Handle
+            type="source"
+            position={Position.Left}
+            id={column}
+            className="port port-lookup"
+            title={empty ? m.dropPortTitle : undefined}
+            role="img"
+            aria-label={label}
+        />
+    );
 
     /** Pointer only: the list and the inspector do the same for the keyboard, and a tab stop per row would make the canvas endless. */
     const removeButton = (name: string, remove: () => void) => (
@@ -147,24 +172,14 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                     </li>
                 </ul>
             )}
-            {(rows.length > 0 || fieldRows.length > 0) && (
+            {rows.length + partyRows.length + fieldRows.length > 0 && (
                 <ul className="card-rows" aria-label={m.columnsHeading}>
                     {rows.map((row) => {
                         const name = row.lookup?.displayName ?? row.column;
                         const edge = row.current;
-                        const drop =
-                            dragFrom && fromCard && dragFrom.nodeId !== id ? (state.canConnect(id, row.column, dragFrom.nodeId) ? " drop-ok" : " drop-no") : "";
                         return (
-                            <li key={row.column} data-lookup={row.column} className={`card-lookup${edge ? "" : " open"}${drop}`}>
-                                <Handle
-                                    type="source"
-                                    position={Position.Left}
-                                    id={row.column}
-                                    className="port port-lookup"
-                                    title={edge ? undefined : m.dropPortTitle}
-                                    role="img"
-                                    aria-label={m.portLookup(name)}
-                                />
+                            <li key={row.column} data-lookup={row.column} className={`card-lookup${edge ? "" : " open"}${dropOn(row.column)}`}>
+                                {rowPort(row.column, m.portLookup(name), edge === null)}
                                 <span className="field-name" title={name}>
                                     <span className="name-text">{name}</span>
                                     {row.required && <RequiredMark label={m.requiredTag} />}
@@ -181,6 +196,22 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                                     )}
                                 </span>
                                 {!row.required && removeButton(name, () => state.hideLookup(id, row.column))}
+                            </li>
+                        );
+                    })}
+                    {partyRows.map(({ column, list, links }) => {
+                        const name = list?.displayName ?? column;
+                        const text = links.length > 0 ? `→ ${links.map((l) => labels[l.to] ?? "").join(", ")}` : m.lookupOpen;
+                        return (
+                            <li key={column} data-lookup={column} className={`card-lookup${links.length > 0 ? "" : " open"}${dropOn(column)}`}>
+                                {rowPort(column, m.portList(name), links.length === 0)}
+                                <span className="field-name" title={name}>
+                                    <span className="name-text">{name}</span>
+                                </span>
+                                <span className={`card-value${links.length > 0 ? "" : " muted"}`} title={text}>
+                                    {text}
+                                </span>
+                                {removeButton(name, () => state.hideLookup(id, column))}
                             </li>
                         );
                     })}

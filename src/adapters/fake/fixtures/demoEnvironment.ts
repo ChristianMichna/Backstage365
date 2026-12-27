@@ -391,6 +391,9 @@ const attributes: Record<string, Raw[]> = {
         A.partyList("bcc", "Blindkopie (BCC)"),
         // Filled by Dataverse from the sender party; listed so that a value sent for it is refused as it is live.
         A.lookup("emailsender", "Absender", ["account", "contact", "systemuser"], { create: false, update: false }),
+        A.lookup("regardingobjectid", "Betrifft", ["account", "contact"]),
+        A.entityName("regardingobjecttypecode", "regardingobjectid"),
+        A.helperName("regardingobjectidname", "regardingobjectid"),
     ],
     annotation: [
         A.id("annotationid", "Notiz"),
@@ -467,6 +470,7 @@ const relationships: Raw[] = [
     ownerRel("contact", "contacts"),
     ...customerRels("annotation", "annotations", "objectid"),
     ...customerRels("task", "tasks", "regardingobjectid", "_task"),
+    ...customerRels("email", "emails", "regardingobjectid", "_email"),
     rel({
         schemaName: "lk_contact_createdby",
         referencingEntity: "contact",

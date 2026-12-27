@@ -7,12 +7,12 @@ import { addColumn, cardModel, columnChoices, findableColumns, MAX_NEW_CARDS } f
 import { useMessages } from "../i18n/useMessages";
 import { useCollapseFocus } from "../useCollapseFocus";
 import { Associations } from "./Associations";
-import { Parties } from "./Parties";
 import { DraftInput } from "./DraftInput";
 import { FieldValue } from "./FieldValue";
 import { Icon } from "./Icon";
 import { LinkInspector } from "./LinkInspector";
 import { LinkSuggestions } from "./LinkSuggestions";
+import { PartyItem } from "./PartyItem";
 import { RequiredMark } from "./RequiredMark";
 import { Select } from "./Select";
 
@@ -46,12 +46,13 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
     const link = useStore(plan, (s) => s.link);
     const node = scenario.nodes.find((n) => n.id === selected);
     const selectedName = node ? (labels[node.id] ?? node.table) : null;
-    const table = useStore(plan, (s) => (node ? s.tables[node.table] : undefined));
+    const tables = useStore(plan, (s) => s.tables);
+    const table = node && tables[node.table];
     const failed = useStore(plan, (s) => (node ? s.failedTables.includes(node.table) : false));
     const shown = useStore(plan, (s) => (node ? s.shownLookups[node.id] : undefined)) ?? NONE;
 
-    // The model is worked out from the plan and the table, so it is kept until the plan, the table or the card changes.
-    const model = useMemo(() => node && cardModel(scenario, node, table, shown), [scenario, node, table, shown]);
+    // The model is worked out from the plan and the metadata, so it is kept until one of them or the card changes.
+    const model = useMemo(() => node && cardModel(scenario, node, tables, shown), [scenario, node, tables, shown]);
 
     const countHint = useId();
     /** The last count typed and committed on a card; the hint below is derived from it (see `clamped`). */
@@ -113,7 +114,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
         node && typed?.node === node.id && clampCount(Number(typed.text)) !== Number(typed.text) && clampCount(Number(typed.text)) === node.count
             ? { entered: typed.text, used: node.count }
             : null;
-    const addable = node && model && table ? columnChoices(node, table, model.rows).filter((c) => !c.onCard) : [];
+    const addable = node && model && table ? columnChoices(node, table, model).filter((c) => !c.onCard) : [];
     // The cards this card is created for each record of: its count is per record (or combination of records) of them.
     const multipliers = node ? multipliersOf(scenario, node.id) : [];
     const perParents = multipliers.map((e) => labels[e.to] ?? "");
@@ -224,7 +225,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                 <h3 className="inspector-section">{t.columns}</h3>
                                 {model.rows.length === 0 && model.fieldRows.length === 0 && !failed && <p className="inspector-note">{t.columnsAuto}</p>}
                                 {failed && <p className="inspector-note">{m.columnsFailed}</p>}
-                                {(model.rows.length > 0 || model.fieldRows.length > 0) && (
+                                {model.rows.length + model.partyRows.length + model.fieldRows.length > 0 && (
                                     <ul className="inspector-list" aria-label={m.columnsLabel}>
                                         {model.rows.map((row) => {
                                             const name = row.lookup?.displayName ?? row.column;
@@ -263,7 +264,11 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                                     label: labels[target.id] ?? target.table,
                                                                 })),
                                                             ]}
-                                                            onChange={(to) => state.connect(id, row.column, to)}
+                                                            onChange={(to) => {
+                                                                // Never the button that takes the lookup off again, which Enter pressed twice would hit.
+                                                                focusNext.current = `[data-lookup="${row.column}"] .link-btn, button.card-add-column`;
+                                                                state.connect(id, row.column, to);
+                                                            }}
                                                         />
                                                     ) : (
                                                         <NewTargets
@@ -315,6 +320,17 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 </li>
                                             );
                                         })}
+                                        {model.partyRows.map((row) => (
+                                            <PartyItem
+                                                key={row.column}
+                                                plan={plan}
+                                                nodeId={id}
+                                                row={row}
+                                                unknown={table !== undefined && row.list === null}
+                                                labels={labels}
+                                                onFocusNext={(selector) => (focusNext.current = selector)}
+                                            />
+                                        ))}
                                         {model.fieldRows.map(({ name, column }) => (
                                             <li key={name} data-field={name} className="inspector-item">
                                                 <span className="inspector-name" title={name}>
@@ -361,14 +377,15 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 label: m.columnOption(
                                                     c.displayName,
                                                     c.name,
-                                                    c.lookup && c.lookup.targets.map((target) => displayName(target.table)).join(", "),
+                                                    c.lookup?.targets.map((target) => displayName(target.table)).join(", ") ??
+                                                        (c.pointsToCards ? m.legendParty : null),
                                                 ),
                                             })),
                                         ]}
                                         onChange={(name) => {
                                             const choice = addable.find((c) => c.name === name);
                                             if (!choice) return;
-                                            focusNext.current = choice.lookup
+                                            focusNext.current = choice.pointsToCards
                                                 ? `[data-lookup="${name}"] button`
                                                 : `[data-field="${name}"] input, [data-field="${name}"] button`;
                                             addColumn(plan, id, choice);
@@ -377,7 +394,6 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                 )}
                             </>
                         )}
-                        <Parties plan={plan} nodeId={id} labels={labels} />
                         <Associations plan={plan} nodeId={id} labels={labels} />
                     </div>
                 )}

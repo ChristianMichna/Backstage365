@@ -27,6 +27,7 @@ import {
     moveBesidePartner,
     moveNode,
     parseCollection,
+    partyColumnsOf,
     pasteCards,
     removeNode,
     serializeCollection,
@@ -99,8 +100,8 @@ export interface PlanState {
     /** What was copied last; pasting can be repeated, each time a bit further away. Dropped when another plan is opened. */
     clipboard: Clipboard | null;
     /**
-     * The lookups the user opened on each card, in the order they were opened (see lookupRows). Only the
-     * view of a card, not part of the plan (an opened lookup without a target creates nothing), but part of the undo history.
+     * The lookups and lists of participants the user opened on each card, in the order they were opened (see lookupRows and
+     * partyRows). Only the view of a card, not part of the plan (an opened lookup without a target creates nothing), but part of the undo history.
      */
     shownLookups: Record<string, string[]>;
     /**
@@ -175,12 +176,13 @@ export interface PlanState {
     undo(): void;
     /** Applies what undo took back, until the next change. */
     redo(): void;
-    /** Opens a lookup of a card as an empty row, ready to be bound by dragging or by choosing a target. */
+    /** Opens a lookup or a list of participants as an empty row, ready to be bound by dragging or by choosing a target. */
     showLookup(nodeId: string, column: string): void;
-    /** Closes a lookup row; a bound lookup is unbound with it. */
+    /** Closes such a row; what it points to is unbound with it. */
     hideLookup(nodeId: string, column: string): void;
     /** True when connect would accept this binding; changes nothing, so a drag can mark valid targets. */
     canConnect(from: string, column: string, to: string): boolean;
+    /** Points a column of the card `from` to the card `to`: a lookup, or a list of participants of an activity (to, cc, from …), which can hold several cards. */
     connect(from: string, column: string, to: string): boolean;
     /** Adds a card of `table` left of the card and binds the lookup to it, as one step of the history; the selection stays. */
     connectNew(from: string, column: string, table: string): Promise<void>;
@@ -204,8 +206,6 @@ export interface PlanState {
     associate(from: string, to: string, relationship: string): boolean;
     setAssociationMode(associationId: string, mode: PlanAssociation["mode"]): void;
     disassociate(associationId: string): void;
-    /** Puts the records of card `to` in a participant list of the activity card `from` (to, cc, from …); false when the plan refuses it. */
-    addParty(from: string, to: string, column: string): boolean;
     setPartyMode(partyId: string, mode: PlanParty["mode"]): void;
     removeParty(partyId: string): void;
     /** Rolls new generated values. */
@@ -243,6 +243,12 @@ const linkExists = (scenario: Scenario, link: LinkRef) => {
 
 /** The record without one key. */
 const without = <T>(record: Record<string, T>, key: string): Record<string, T> => Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
+
+/** The opened columns with one more of a card; the same ones when it is open already. */
+const withShown = (shown: Record<string, string[]>, nodeId: string, column: string): Record<string, string[]> => {
+    const columns = shown[nodeId] ?? [];
+    return columns.includes(column) ? shown : { ...shown, [nodeId]: [...columns, column] };
+};
 
 /** Picking cards lets go of the link. */
 const selectionOf = (ids: readonly string[]) => ({ selection: [...ids], selected: ids[ids.length - 1] ?? null, link: null });
@@ -354,6 +360,12 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
 
         /** After a lookup was bound the card follows its partner, unless the user placed it by hand; the move is part of the same step. */
         const followPartner = (from: string, to: string) => (scenario: Scenario) => moveBesidePartner(scenario, from, to, get().cardSizes);
+
+        /** Points a column to a card: a lookup has one target, a list of participants takes one more. */
+        const bind = (scenario: Scenario, link: { from: string; column: string; to: string }, table: TableDetail): CommandResult =>
+            partyColumnsOf(table).some((c) => c.column === link.column)
+                ? addParty(scenario, { ...link, mode: "all" }, get().tables)
+                : connect(scenario, link, table.lookups);
 
         /** Puts a clip on the plan moved by `offset`, selects the copies and loads the metadata of their tables. */
         async function place(clipboard: Clipboard, offset: Position): Promise<void> {
@@ -501,10 +513,7 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 step("future", "past");
             },
             showLookup(nodeId, column) {
-                edit((s) => {
-                    const shown = s.shownLookups[nodeId] ?? [];
-                    return shown.includes(column) ? {} : { shownLookups: { ...s.shownLookups, [nodeId]: [...shown, column] } };
-                });
+                edit((s) => ({ shownLookups: withShown(s.shownLookups, nodeId, column) }));
             },
             hideLookup(nodeId, column) {
                 edit((s) => {
@@ -519,10 +528,10 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             canConnect(from, column, to) {
                 const { scenario, tables } = get();
                 const table = tables[scenario.nodes.find((n) => n.id === from)?.table ?? ""];
-                return table !== undefined && connect(scenario, { from, column, to }, table.lookups).ok;
+                return table !== undefined && bind(scenario, { from, column, to }, table).ok;
             },
             connect(from, column, to) {
-                return applyWithTable(from, (scenario, table) => connect(scenario, { from, column, to }, table.lookups), followPartner(from, to));
+                return applyWithTable(from, (scenario, table) => bind(scenario, { from, column, to }, table), followPartner(from, to));
             },
             async connectNew(from, column, table) {
                 const added = applyWithTable(from, (scenario, detail) => {
@@ -574,18 +583,18 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             disassociate(associationId) {
                 change(disassociate(get().scenario, associationId));
             },
-            addParty(from, to, column) {
-                const { scenario, tables } = get();
-                const result = addParty(scenario, { from, to, column, mode: "all" }, tables);
-                if (result.ok) change(followPartner(from, to)(result.scenario));
-                else fail(result.error);
-                return result.ok;
-            },
             setPartyMode(partyId, mode) {
                 change(setPartyMode(get().scenario, partyId, mode));
             },
             removeParty(partyId) {
-                change(removeParty(get().scenario, partyId));
+                const party = get().scenario.parties?.find((p) => p.id === partyId);
+                if (!party) return;
+                // A list of the table stays on the card, however it got there: taking the wrong card out is often followed by putting the right one in.
+                edit((s) => ({
+                    scenario: removeParty(s.scenario, partyId),
+                    shownLookups: withShown(s.shownLookups, party.from, party.column),
+                    problem: null,
+                }));
             },
             useExisting(nodeId, on) {
                 const result = markExisting(get().scenario, nodeId, on);

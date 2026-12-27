@@ -129,6 +129,7 @@ export const de: Messages = {
         legendAssociation: "Mehrfach-Verknüpfung",
         legendAssociationText: "Datensätze zweier Karten sind über eine eigene Beziehung verknüpft, als gepunktete Linie.",
         legendParty: "Beteiligte",
+        linkAs: (card, activity) => `${card} in ${activity} als …`,
         legendPartyText: "Datensätze einer Karte nehmen an einer Aktivität teil (Absender, Empfänger), als Strich-Punkt-Linie.",
         edgeEach: (count) => (count === null ? "je" : `je ×${count}`),
         edgeAria: (child, parent, lookup) => `Verweis ${child} → ${parent} (${lookup})`,
@@ -143,7 +144,8 @@ export const de: Messages = {
         portIn: (card) => `Verweisziel von ${card}`,
         portOut: (card) => `Verweisanfang von ${card}`,
         portLookup: (lookup) => `Anschluss des Verweises ${lookup}`,
-        dropPortTitle: "Karte hier ablegen, um den Verweis zu belegen",
+        portList: (list) => `Anschluss der Liste ${list}`,
+        dropPortTitle: "Karte hier ablegen, um sie zu verknüpfen",
         dragPortTitle: "Auf eine andere Karte ziehen, um die beiden zu verknüpfen",
         columnsLabel: "Spalten der Karte",
         addColumn: "Spalte hinzufügen",
@@ -293,13 +295,10 @@ export const de: Messages = {
         remove: (other) => `Verknüpfung mit ${other} entfernen`,
     },
     parties: {
-        section: "Absender und Empfänger",
-        none: "Füge eine Karte für die Beteiligten hinzu (Kontakt, Firma oder Benutzer) und wähle sie dann hier für Absender, Empfänger oder Kopie.",
-        add: "Beteiligten hinzufügen",
-        addPlaceholder: "+ Beteiligten hinzufügen …",
-        choice: (list, other) => `${list}: ${other}`,
+        who: "Kontakt, Firma oder Benutzer",
+        anotherCard: "Weitere Karte …",
         modeLabel: (list, other) => `Welche Datensätze von ${other} in ${list} kommen`,
-        modes: { all: "alle je Mail", turn: "abwechselnd" },
+        modes: { all: "immer alle", turn: "abwechselnd" },
         remove: (list, other) => `${other} aus ${list} entfernen`,
     },
     palette: {
@@ -372,7 +371,7 @@ export const de: Messages = {
     fieldValue: {
         viaLookup: "über Verweis",
         filledByDataverse: "füllt Dataverse selbst",
-        viaParties: "unter Absender und Empfänger",
+        viaParties: "über Karten",
         onCard: "an der Karte",
         valueFor: (column) => `Wert für ${column}`,
         dateHint:

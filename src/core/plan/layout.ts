@@ -50,10 +50,11 @@ const CARD_ROWS_PADDING = 10;
 const CARD_ROW = 22;
 const CARD_STATUS = 32;
 
-/** What a card measures before it was drawn: header, one row per bound lookup and chosen field, the status line. */
+/** What a card measures before it was drawn: header, one row per bound lookup, list of participants and chosen field, the status line. */
 export function estimateCardSize(scenario: Scenario, node: PlanNode): CardSize {
     const lookups = scenario.edges.filter((e) => e.from === node.id).length;
-    const rows = lookups + Object.keys(node.fields).length + (node.existing ? 1 : 0);
+    const lists = new Set((scenario.parties ?? []).filter((p) => p.from === node.id).map((p) => p.column)).size;
+    const rows = lookups + lists + Object.keys(node.fields).length + (node.existing ? 1 : 0);
     return { width: CARD_WIDTH, height: CARD_HEAD + (rows > 0 ? CARD_ROWS_PADDING + rows * CARD_ROW : 0) + (node.status ? CARD_STATUS : 0) };
 }
 

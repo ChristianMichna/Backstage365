@@ -4,7 +4,17 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import { useStore } from "zustand";
 import { freeArea, type Insets } from "../../app/floatingLayout";
 import type { PlanStore } from "../../app/planStore";
-import { estimateCardSize, hasLinks, linkOptions, multipliersOf, partyColumnsOf, type PlanEdge, type PlanParty, type Position } from "../../core/plan";
+import {
+    estimateCardSize,
+    hasLinks,
+    linkOptions,
+    multipliersOf,
+    partyColumnsOf,
+    type LinkOption,
+    type PlanEdge,
+    type PlanParty,
+    type Position,
+} from "../../core/plan";
 import { cardLabels } from "../cardLabels";
 import { overlayHost } from "../overlayHost";
 import { EmptyPlan, type PlanStarters } from "../components/EmptyPlan";
@@ -285,7 +295,7 @@ function Flow({
                 ariaLabel: a ? card.associationAria(labels[a.from] ?? tableOf(a.from), labels[a.to] ?? tableOf(a.to), a.relationship) : undefined,
             };
         });
-        const parties = partyEdges(scenario, (p) => `${listName(p)}, ${partyModes[p.mode]}`).map((edge) => {
+        const parties = partyEdges(scenario, (p) => (p.mode === "turn" ? partyModes.turn : undefined)).map((edge) => {
             const id = partyIdOf(edge.id);
             const p = scenario.parties?.find((o) => o.id === id);
             return {
@@ -325,6 +335,12 @@ function Flow({
     const openContextMenu = (e: MouseEvent | ReactMouseEvent, within: string) => {
         e.preventDefault();
         openMenu({ x: e.clientX, y: e.clientY }, e.target instanceof Element ? e.target.closest<HTMLElement>(within) : null);
+    };
+    /** The columns of one activity, where the question can name both cards. */
+    const isActivity = (options: LinkOption[]) => options.some((o) => o.list) && options.every((o) => o.from === options[0]?.from);
+    const ask = (options: LinkOption[]) => {
+        const [first] = options;
+        return first && isActivity(options) ? card.linkAs(labels[first.to] ?? "", labels[first.from] ?? "") : messages.linkHints.which;
     };
     const menuItems: MenuItem[] = [
         ...(canTidy ? [{ id: "tidy", label: m.tidyUp, detail: m.shortcutTidyUp, onSelect: () => tidy() }] : []),
@@ -467,13 +483,14 @@ function Flow({
             {question && (
                 <MenuList
                     id={menuId}
-                    label={messages.linkHints.which}
+                    label={ask(question.options)}
                     items={[
-                        { id: "which", label: messages.linkHints.which, note: true },
+                        { id: "which", label: ask(question.options), note: true },
                         ...question.options.map((o) => ({
                             id: `${o.from} ${o.column}`,
                             label: o.required ? `${o.displayName} *` : o.displayName,
-                            detail: `${labels[o.from] ?? ""} → ${labels[o.to] ?? ""}`,
+                            // Said once in the question when the activity is asked about.
+                            ...(isActivity(question.options) ? {} : { detail: `${labels[o.from] ?? ""} → ${labels[o.to] ?? ""}` }),
                             onSelect: () => state.connect(o.from, o.column, o.to),
                         })),
                     ]}

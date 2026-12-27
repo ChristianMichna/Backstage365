@@ -5,7 +5,7 @@
  */
 import type { PlanStore } from "../app/planStore";
 import type { ColumnInfo, LookupInfo, TableDetail } from "../core/metadata";
-import { canFindBy, editableKind, lookupRows, statusChoices, type PlanNode, type Scenario } from "../core/plan";
+import { canFindBy, editableKind, lookupRows, partyColumnsOf, partyRows, statusChoices, type PartyRow, type PlanNode, type Scenario } from "../core/plan";
 
 interface FieldRow {
     name: string;
@@ -15,17 +15,21 @@ interface FieldRow {
 
 export interface CardModel {
     rows: ReturnType<typeof lookupRows>;
+    /** The lists of participants of an activity (From, To, Cc …). */
+    partyRows: PartyRow[];
     /** Columns on the card, in the order they were added. */
     fieldRows: FieldRow[];
     statuses: ReturnType<typeof statusChoices>;
 }
 
 /** What the card on the canvas shows. */
-export function cardModel(scenario: Scenario, node: PlanNode, table: TableDetail | undefined, shownLookups: readonly string[]): CardModel {
+export function cardModel(scenario: Scenario, node: PlanNode, tables: Readonly<Record<string, TableDetail>>, shownLookups: readonly string[]): CardModel {
+    const table = tables[node.table];
     // A card for an existing record keeps the lookups, columns and status the record has.
-    if (node.existing) return { rows: [], fieldRows: [], statuses: [] };
+    if (node.existing) return { rows: [], partyRows: [], fieldRows: [], statuses: [] };
     return {
         rows: lookupRows(scenario, node.id, table?.lookups, shownLookups),
+        partyRows: partyRows(scenario, node.id, tables, shownLookups),
         fieldRows: table ? Object.keys(node.fields).map((name) => ({ name, column: table.columns.find((c) => c.logicalName === name) ?? null })) : [],
         statuses: table ? statusChoices(table.columns) : [],
     };
@@ -45,34 +49,46 @@ export interface ColumnChoice {
     displayName: string;
     /** Set for a lookup, whose value is another card. */
     lookup: LookupInfo | null;
+    /** Set for every other column. */
     info: ColumnInfo | null;
+    /** True when the value is other cards: a lookup, or a list of participants. */
+    pointsToCards: boolean;
     onCard: boolean;
     /** The row of a lookup that is on the card. */
     row: CardModel["rows"][number] | null;
+    /** The row of a list of participants that is on the card. */
+    partyRow: PartyRow | null;
 }
 
-/** Every column of the table a record can be created with, by display name: the lookups and the columns that take a value. */
-export function columnChoices(node: PlanNode, table: TableDetail, rows: CardModel["rows"]): ColumnChoice[] {
+/** Every column of the table a record can be created with, by display name: lookups, lists of participants and the columns that take a value. */
+export function columnChoices(node: PlanNode, table: TableDetail, model: CardModel): ColumnChoice[] {
     const lookups = table.lookups
         .filter((l) => l.isValidForCreate)
         .map((lookup) => {
-            const row = rows.find((r) => r.column === lookup.column) ?? null;
-            return { name: lookup.column, displayName: lookup.displayName, lookup, info: null, onCard: row !== null, row };
+            const row = model.rows.find((r) => r.column === lookup.column) ?? null;
+            const { column: name, displayName } = lookup;
+            return { name, displayName, lookup, info: null, pointsToCards: true, onCard: row !== null, row, partyRow: null };
         });
-    const fields = table.columns
-        .filter(editableKind)
-        .map((info) => ({ name: info.logicalName, displayName: info.displayName, lookup: null, info, onCard: info.logicalName in node.fields, row: null }));
-    return [...lookups, ...fields].sort((a, b) => a.displayName.localeCompare(b.displayName));
+    const lists = new Set(partyColumnsOf(table).map((c) => c.column));
+    const others = table.columns
+        .filter((c) => lists.has(c.logicalName) || editableKind(c))
+        .map((info) => {
+            const { logicalName: name, displayName } = info;
+            const partyRow = model.partyRows.find((r) => r.column === name) ?? null;
+            const onCard = partyRow !== null || name in node.fields;
+            return { name, displayName, lookup: null, info, pointsToCards: lists.has(name), onCard, row: null, partyRow };
+        });
+    return [...lookups, ...others].sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
-/** Puts a column on a card: a lookup as an empty row, any other column with a generated value. */
+/** Puts a column on a card: one that points to other cards as an empty row, any other column with a generated value. */
 export function addColumn(plan: PlanStore, nodeId: string, choice: ColumnChoice): void {
-    if (choice.lookup) plan.getState().showLookup(nodeId, choice.name);
+    if (choice.pointsToCards) plan.getState().showLookup(nodeId, choice.name);
     else plan.getState().setField(nodeId, choice.name, { kind: "generated" });
 }
 
-/** Takes a column off a card; a lookup is unbound with it. */
+/** Takes a column off a card, with everything it points to. */
 export function removeColumn(plan: PlanStore, nodeId: string, choice: ColumnChoice): void {
-    if (choice.lookup) plan.getState().hideLookup(nodeId, choice.name);
+    if (choice.pointsToCards) plan.getState().hideLookup(nodeId, choice.name);
     else plan.getState().setField(nodeId, choice.name, null);
 }
