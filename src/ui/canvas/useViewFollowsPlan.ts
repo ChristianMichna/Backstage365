@@ -4,10 +4,7 @@ import { freeArea, type Insets } from "../../app/floatingLayout";
 import type { PlanNode, Scenario } from "../../core/plan";
 import { motionDuration } from "../motion";
 import { panWithList } from "./columnListPlace";
-import { allInView, fitsAt, revealShift } from "./revealShift";
-
-/** The smallest zoom the view picks by itself: three linked cards in a row then fit in a 1280px window; below it the names are too small. */
-const READABLE_ZOOM = 0.5;
+import { viewForNew } from "./revealShift";
 
 /**
  * Keeps the cards in view while the plan is built. The whole plan is shown when it is loaded, imported (a new `revision`) or gets
@@ -53,18 +50,17 @@ export function useViewFollowsPlan(
         const area = freeArea(box, covered);
         const { x, y, zoom } = getViewport();
         const cardOf = (node: PlanNode) => ({ ...node.position, ...getInternalNode(node.id)?.measured });
-        const cards = nodes.map(cardOf);
-        const free = open === null && !movedByUserRef.current && !added.some((n) => n.placedByHand);
-        if (free && !allInView(cards, { x, y, zoom }, area) && fitsAt(cards, READABLE_ZOOM, area)) {
+        const next = viewForNew(nodes.map(cardOf), fresh.map(cardOf), { x, y, zoom }, area, {
+            keepZoom: open !== null || movedByUserRef.current || added.some((n) => n.placedByHand),
+        });
+        if (next === "whole plan") {
             fitPlan();
             return;
         }
-        // The smallest shift that brings all of the new cards into view with some margin.
-        const shift = revealShift(fresh.map(cardOf), { x, y, zoom }, area);
         const beside = getInternalNode(open ?? "");
         const right = beside && box.left + x + (beside.internals.positionAbsolute.x + (beside.measured.width ?? 0)) * zoom;
-        const dx = right === undefined ? shift.dx : panWithList(shift.dx, { right }, window.innerWidth);
-        const dy = shift.dy;
+        const dx = right === undefined ? next.dx : panWithList(next.dx, { right }, window.innerWidth);
+        const dy = next.dy;
         if (dx !== 0 || dy !== 0) void setViewport({ x: x + dx, y: y + dy, zoom }, { duration: motionDuration(200) });
     }, [stage, nodes, edges, revision, fitPlan, setViewport, getViewport, getInternalNode, movedByUserRef]);
 }

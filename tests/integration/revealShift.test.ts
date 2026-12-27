@@ -2,7 +2,7 @@
  * Panning a new card into view: the shift that keeps a card inside the canvas without moving the zoom.
  */
 import { describe, expect, it } from "vitest";
-import { allInView, fitCards, fitsAt, REVEAL_MARGIN, revealShift, UNMEASURED_CARD } from "../../src/ui/canvas/revealShift";
+import { allInView, fitCards, fitsAt, REVEAL_MARGIN, revealShift, UNMEASURED_CARD, viewForNew } from "../../src/ui/canvas/revealShift";
 
 const area = { width: 1000, height: 600 };
 const home = { x: 0, y: 0, zoom: 1 };
@@ -80,5 +80,26 @@ describe("allInView", () => {
         expect(allInView(row.slice(0, 2), home, area)).toBe(true);
         expect(revealShift(row, home, area)).toEqual({ dx: 0, dy: 0 });
         expect(allInView(row, home, area)).toBe(false);
+    });
+});
+
+describe("viewForNew", () => {
+    const row = (n: number) => Array.from({ length: n }, (_, i) => ({ x: REVEAL_MARGIN + i * 412, y: 100, width: 300, height: 100 }));
+    const next = (n: number, keepZoom = false) => viewForNew(row(n), row(n).slice(-1), home, area, { keepZoom });
+
+    it("leaves the view alone while everything is in sight", () => {
+        expect(next(2)).toEqual({ dx: 0, dy: 0 });
+    });
+
+    it("shows the whole plan when a new card is out of sight", () => {
+        expect(next(3)).toBe("whole plan");
+    });
+
+    it("only moves to the new card once the user chose the view", () => {
+        expect(next(3, true)).toEqual({ dx: area.width - REVEAL_MARGIN - (REVEAL_MARGIN + 2 * 412 + 300), dy: 0 });
+    });
+
+    it("only moves to the new card when the whole plan would be too small to read", () => {
+        expect(next(6)).toEqual({ dx: area.width - REVEAL_MARGIN - (REVEAL_MARGIN + 5 * 412 + 300), dy: 0 });
     });
 });

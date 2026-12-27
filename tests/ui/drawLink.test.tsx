@@ -137,12 +137,27 @@ describe("a line from card to card", () => {
         expect(await within(await card(names[1] ?? "")).findByText((t) => t.includes(`→ ${names[0] ?? ""}`))).toBeTruthy();
     });
 
-    it("means the lookup row the line ends on, and says so when that one does not fit", async () => {
+    const row = (lookup: string) => canvas().getByRole("img", { name: `Anschluss des Verweises ${lookup}` }).parentElement as HTMLElement;
+
+    it.each([
+        ["left", start],
+        ["right", target],
+    ])("means the lookup row the line ends on, from the %s dot", async (_, dot) => {
+        await add("Kontakt", "Anfrage");
+        draw(dot("Kontakt"), row("Kunde"));
+        expect(row("Kunde").textContent).toContain("→ Kontakt");
+        expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it.each([
+        ["left", start],
+        ["right", target],
+    ])("asks when the line ends on a row that cannot take it, from the %s dot", async (_, dot) => {
         await add("Firma", "Auftrag");
-        const row = canvas().getByRole("img", { name: "Anschluss des Verweises Preisliste" }).parentElement as HTMLElement;
-        draw(target("Firma"), row);
-        expect((await screen.findByRole("alert")).textContent).toMatch(/kann nicht auf diese Tabelle zeigen/);
-        expect(within(await card("Auftrag")).queryByText(/→ Firma/)).toBeNull();
+        draw(dot("Firma"), row("Preisliste"));
+        // One lookup fits, but it is not the one under the pointer.
+        await user.click(within(await menu()).getByRole("menuitem", { name: /Potenzieller Kunde/ }));
+        expect(row("Potenzieller Kunde").textContent).toContain("→ Firma");
     });
 
     it("asks as well when the line ends on a card for an existing record", async () => {

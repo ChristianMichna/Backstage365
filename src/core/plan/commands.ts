@@ -470,6 +470,7 @@ export function linkOptions(scenario: Scenario, first: string, second: string, t
 export function linkRefusal(scenario: Scenario, first: string, second: string, tables: Tables): PlanError {
     if (first === second) return "self-reference";
     if ([first, second].some((id) => !tables[tableOfCard(scenario, id)])) return "metadata-missing";
+    if (scenario.edges.some((e) => (e.from === first && e.to === second) || (e.from === second && e.to === first))) return "already-associated";
     for (const { result } of [...tries(scenario, first, second, tables), ...tries(scenario, second, first, tables)]) if (!result.ok) return result.error;
     return "no-free-lookup";
 }

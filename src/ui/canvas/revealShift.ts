@@ -82,3 +82,22 @@ export function allInView(
     const { dx, dy } = revealShift(cards, viewport, area);
     return dx === 0 && dy === 0 && fitsAt(cards, viewport.zoom, area);
 }
+
+/** The smallest zoom the view picks by itself: three linked cards in a row then fit in a 1280px window; below it the names are too small. */
+const READABLE_ZOOM = 0.5;
+
+/**
+ * Where the view goes when cards were added or moved by a link (`fresh`). The whole plan is shown when something of it is out of sight
+ * and it can still be read then. With `keepZoom` (the user chose the view, dropped the card there, or works in its column list) and in
+ * a plan too big for that, the view only moves the smallest way that shows what is new.
+ */
+export function viewForNew(
+    cards: readonly RevealCard[],
+    fresh: readonly RevealCard[],
+    viewport: { x: number; y: number; zoom: number },
+    area: { width: number; height: number; left?: number; top?: number },
+    { keepZoom }: { keepZoom: boolean },
+): "whole plan" | { dx: number; dy: number } {
+    if (!keepZoom && !allInView(cards, viewport, area) && fitsAt(cards, READABLE_ZOOM, area)) return "whole plan";
+    return revealShift(fresh, viewport, area);
+}

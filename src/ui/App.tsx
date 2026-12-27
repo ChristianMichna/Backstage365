@@ -118,8 +118,11 @@ export function App({
         paletteIsOpen.current = paletteOpen;
     }, [paletteOpen]);
     // The plan bar owns the dialogs that start a plan; the empty canvas opens them too.
-    const planStarters = useRef<PlanStarters | null>(null);
-    const starters = useMemo<PlanStarters>(() => ({ derive: () => planStarters.current?.derive(), importFile: () => planStarters.current?.importFile() }), []);
+    const planStartersRef = useRef<PlanStarters | null>(null);
+    const starters = useMemo<PlanStarters>(
+        () => ({ derive: () => planStartersRef.current?.derive(), importFile: () => planStartersRef.current?.importFile() }),
+        [],
+    );
     const hasSaved = useStore(library, (s) => s.entries.length > 0);
     // How the canvas tidies up (and fits the view); the command palette runs it.
     const tidyCanvas = useRef<(() => void) | null>(null);
@@ -383,7 +386,7 @@ export function App({
                             catalog={catalog}
                             displayName={displayName}
                             clipboard={clipboard}
-                            startersRef={planStarters}
+                            startersRef={planStartersRef}
                         />
                     </div>
                     <Canvas

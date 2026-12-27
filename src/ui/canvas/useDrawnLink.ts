@@ -23,8 +23,9 @@ function cardAt({ clientX, clientY }: { clientX: number; clientY: number }) {
 }
 
 /**
- * What a line drawn on the canvas does. A line that starts at a lookup row or ends on one means that lookup. One from card to card
- * names none: the lookup that fits is taken, with several the user is asked (`question`). It makes no difference which port of a card
+ * What a line drawn on the canvas does. A line that starts at a lookup row means that lookup, and so does one that ends on a row that
+ * can take it. One from card to card names none: the lookup that fits is taken, with several the user is asked (`question`), and also
+ * with a single one when the line ended on the row of another lookup. It makes no difference which port of a card
  * the line starts at, although React Flow calls the other card the `source` then. A line that cannot link says why.
  * Clicking two ports one after the other does the same as drawing.
  */
@@ -49,9 +50,9 @@ export function useDrawnLink(store: PlanStore, stage: RefObject<HTMLElement | nu
             if (column !== null) state.connect(source, column, target);
             connected.current = column !== null ? "done" : { card: start.current?.card === source ? target : source };
         };
-        const linkCards = (first: string, second: string, at: { clientX: number; clientY: number }) => {
+        const linkCards = (first: string, second: string, at: { clientX: number; clientY: number }, otherRow: boolean) => {
             const options = state.linkOptions(first, second);
-            if (options.length < 2) state.connectAny(first, second);
+            if (options.length < (otherRow ? 1 : 2)) state.connectAny(first, second);
             else setQuestion({ options, anchor: { kind: "point", x: at.clientX, y: at.clientY }, host: overlayHost(stage.current) });
         };
         const onEnd: OnConnectEnd = (event) => {
@@ -65,8 +66,11 @@ export function useDrawnLink(store: PlanStore, stage: RefObject<HTMLElement | nu
             const card = made?.card ?? over.card;
             if (!card || card === from.card) return;
             if (from.column !== null) state.connect(from.card, from.column, card);
-            else if (over.column && over.card === card) state.connect(card, over.column, from.card);
-            else linkCards(from.card, card, point);
+            else {
+                const row = over.card === card ? over.column : undefined;
+                if (row && state.canConnect(card, row, from.card)) state.connect(card, row, from.card);
+                else linkCards(from.card, card, point, row !== undefined);
+            }
         };
         return {
             // While a line is drawn, cards that cannot take it (wrong table, cycle) step back.

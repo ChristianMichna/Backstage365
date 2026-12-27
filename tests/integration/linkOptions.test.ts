@@ -54,11 +54,21 @@ describe("linking two cards", () => {
         };
         expect(refused("n1", "n4")).toBe("no-free-lookup");
         store.getState().connect("n2", "parentcustomerid", "n1");
-        expect(refused("n1", "n2")).toBe("cycle");
+        // Linked already; that the account's own lookup would close a circle is not what the user asked about.
+        expect(refused("n1", "n2")).toBe("already-associated");
         store.getState().useExisting("n2", true);
         store.getState().remove("n1");
         store.getState().useExisting("n3", true);
         expect(refused("n2", "n3")).toBe("existing-record");
+    });
+
+    it("names a loop that goes through other cards", async () => {
+        const { store } = await plan("account", "contact", "account", "contact");
+        store.getState().connect("n1", "primarycontactid", "n2");
+        store.getState().connect("n2", "parentcustomerid", "n3");
+        store.getState().connect("n3", "primarycontactid", "n4");
+        expect(store.getState().connectAny("n4", "n1")).toBe(false);
+        expect(store.getState().problem?.code).toBe("cycle");
     });
 
     it("does not claim that there is no lookup while a table of either card could not be read", async () => {

@@ -60,11 +60,8 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const existingIds = new Set(scenario.nodes.filter((n) => n.existing).map((n) => n.id));
     const state = store.getState();
     // Dragging from a lookup row marks the cards that row may point to, dragging from a card the ones it can be linked to at all.
-    const takesDrop =
-        dragFrom &&
-        (dragFrom.type === "source" && dragFrom.handle !== "out"
-            ? state.canConnect(dragFrom.nodeId, dragFrom.handle, id)
-            : state.linkOptions(dragFrom.nodeId, id).length > 0);
+    const fromCard = dragFrom?.type === "target" || dragFrom?.handle === "out";
+    const takesDrop = dragFrom && (fromCard ? state.linkOptions(dragFrom.nodeId, id).length > 0 : state.canConnect(dragFrom.nodeId, dragFrom.handle, id));
     const cardDrop = !dragFrom || dragFrom.nodeId === id ? "" : takesDrop ? " drop-ok" : " drop-no";
 
     /** Pointer only: the list and the inspector do the same for the keyboard, and a tab stop per row would make the canvas endless. */
@@ -155,7 +152,8 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                     {rows.map((row) => {
                         const name = row.lookup?.displayName ?? row.column;
                         const edge = row.current;
-                        const drop = dragFrom?.type === "target" ? (state.canConnect(id, row.column, dragFrom.nodeId) ? " drop-ok" : " drop-no") : "";
+                        const drop =
+                            dragFrom && fromCard && dragFrom.nodeId !== id ? (state.canConnect(id, row.column, dragFrom.nodeId) ? " drop-ok" : " drop-no") : "";
                         return (
                             <li key={row.column} data-lookup={row.column} className={`card-lookup${edge ? "" : " open"}${drop}`}>
                                 <Handle
