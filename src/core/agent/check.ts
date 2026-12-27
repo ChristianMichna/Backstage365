@@ -86,7 +86,7 @@ const PROBLEM_TEXT: Record<IssueCode, (table: string, column: string) => string>
     "prefix-too-long": (_t, c) => `The value for "${c}" is too long to leave room for the run prefix ${runPrefix("X".repeat(RUN_ID_LENGTH))}.`,
     "existing-incomplete": (t) => `The card of "${t}" stands for an existing record but names no column and value to find it.`,
     "too-many-records": (t) =>
-        `The card of "${t}" would create more than ${String(MAX_RECORDS_PER_CARD)} records in one run: lower a count or the plan factor, per-parent counts multiply.`,
+        `The card of "${t}" would create more than ${String(MAX_RECORDS_PER_CARD)} records in one run: lower a count or the scale of the plan ("Records ×" in the plan bar); per-parent counts multiply.`,
 };
 
 function toProblem(issue: Issue, scenario: Scenario): PlanProblem {

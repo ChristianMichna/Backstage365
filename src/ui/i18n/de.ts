@@ -216,7 +216,7 @@ export const de: Messages = {
             forEach: "je Datensatz der Elternkarte",
             spreadAcross: "abwechselnd die Datensätze der Elternkarte",
             linkAll: "alle mit allen",
-            linkTurn: "der Reihe nach",
+            linkTurn: "abwechselnd",
             linkSentence: (child, parent, column, mode) => `${child} zeigt über ${column} auf ${parent} (${mode})`,
             partySentence: (activity, participant, list, mode) => `${participant} nimmt an ${activity} teil, in ${list} (${mode})`,
             associationSentence: (from, to, relationship, mode) => `${from} und ${to} sind über ${relationship} verknüpft (${mode})`,
@@ -273,7 +273,9 @@ export const de: Messages = {
             spreadTitle: (count, child, parent) => `${count} × ${child} insgesamt, ${parent} abwechselnd`,
             spreadTitleOpen: (parent) => `${parent} abwechselnd`,
             spreadDetail: (parent, parents) =>
-                `Sie verteilen sich der Reihe nach auf die ${parents.toLocaleString("de-DE")} ${recordNoun(parents)} von ${parent}.`,
+                parents === 1
+                    ? `Sie nutzen alle den einen Datensatz von ${parent}.`
+                    : `Sie nutzen abwechselnd die ${parents.toLocaleString("de-DE")} Datensätze von ${parent}.`,
             creates: "Erzeugt",
             recordCount: (n) => `${n.toLocaleString("de-DE")} ${recordNoun(n)}`,
             moreThan: (n) => `mehr als ${n.toLocaleString("de-DE")} Datensätze`,
@@ -328,7 +330,7 @@ export const de: Messages = {
             save: "Sammlung in der Bibliothek speichern",
             exportFile: "Sammlung als Datei exportieren",
             importFile: "Sammlungsdatei importieren",
-            newValues: "Neue Werte würfeln",
+            newValues: "Neue Werte erzeugen",
             duplicate: "Ausgewählte Karten duplizieren",
             deleteCards: "Ausgewählte Karten löschen",
             explorer: "Tabellen ein- oder ausblenden",

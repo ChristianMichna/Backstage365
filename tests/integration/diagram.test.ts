@@ -30,7 +30,7 @@ const words: DiagramWords = {
     records: (n) => `${String(n)} Datensätze`,
     existingRecord: "vorhandener Datensatz",
     forEach: "je",
-    spreadAcross: "verteilt",
+    spreadAcross: "abwechselnd",
     linkAll: "alle",
     linkTurn: "der Reihe nach",
     linkSentence: (child, parent, column, mode) => `${child} zeigt über ${column} auf ${parent} (${mode})`,
@@ -115,7 +115,7 @@ describe("the plan as a diagram", () => {
         const twice = { ...diagram, links: [...diagram.links, { from: "n2", to: "n1", column: "Zweite Spalte", mode: "assign" as const }] };
         const svg = toSvg(twice, words, palette);
         const labelY = (text: string) => Number(new RegExp(`<text x="[^"]+" y="([^"]+)"[^>]*>${text}`).exec(svg)?.[1]);
-        expect(labelY("Firma \\(parentcustomerid\\), je")).not.toBe(labelY("Zweite Spalte, verteilt"));
+        expect(labelY("Firma \\(parentcustomerid\\), je")).not.toBe(labelY("Zweite Spalte, abwechselnd"));
     });
 
     it("widens a card for its longest line", () => {

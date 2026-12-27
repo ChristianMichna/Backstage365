@@ -288,7 +288,9 @@ export const en = {
             spreadTitle: (count: number, child: string, parent: string) => `${count} × ${child} in total, ${parent} in turn`,
             spreadTitleOpen: (parent: string) => `${parent} in turn`,
             spreadDetail: (parent: string, parents: number) =>
-                `They take turns over the ${parents.toLocaleString("en-US")} ${recordNoun(parents)} of ${parent}.`,
+                parents === 1
+                    ? `They all use the one record of ${parent}.`
+                    : `They take turns using the ${parents.toLocaleString("en-US")} records of ${parent}.`,
             creates: "Creates",
             recordCount: (n: number) => `${n.toLocaleString("en-US")} ${recordNoun(n)}`,
             moreThan: (n: number) => `more than ${n.toLocaleString("en-US")} records`,
@@ -348,7 +350,7 @@ export const en = {
             save: "Save the collection to the library",
             exportFile: "Export the collection as a file",
             importFile: "Import a collection file",
-            newValues: "Roll new generated values",
+            newValues: "Generate new values",
             duplicate: "Duplicate the selected cards",
             deleteCards: "Delete the selected cards",
             explorer: "Show or hide the tables",

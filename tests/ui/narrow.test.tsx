@@ -472,7 +472,7 @@ describe("the plan bar", () => {
     });
 
     it("opens the derive dialog from the File menu when the bar is compact", async () => {
-        const { user } = await setup({ width: 1280, planBar: 700 });
+        const { user } = await setup({ width: 1280, planBar: 800 });
         expect(screen.queryByRole("button", { name: "Aus Datensatz" })).toBeNull();
         await user.click(screen.getByRole("button", { name: "Datei" }));
         await user.click(screen.getByRole("menuitem", { name: "Aus Datensatz" }));
@@ -481,7 +481,7 @@ describe("the plan bar", () => {
     });
 
     it("walks the File menu with the arrows, skips the summary and closes with Escape, returning the focus", async () => {
-        const { user } = await setup({ width: 1280, planBar: 700 });
+        const { user } = await setup({ width: 1280, planBar: 800 });
         await user.click(screen.getByRole("button", { name: "Datei" }));
         await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
         // Wraps from the last command to the first: the summary is not a command.
@@ -494,7 +494,7 @@ describe("the plan bar", () => {
     });
 
     it("leaves the File menu with Tab: it closes and the focus continues from the button, not from the page's start", async () => {
-        const { user } = await setup({ width: 1280, planBar: 700 });
+        const { user } = await setup({ width: 1280, planBar: 800 });
         const file = screen.getByRole("button", { name: "Datei" });
         await user.click(file);
         await user.tab();
@@ -512,7 +512,7 @@ describe("the plan bar", () => {
     });
 
     it("keeps the 1.000-record warning in the compact bar", async () => {
-        const { user, addCard } = await setup({ width: 1280, planBar: 700 });
+        const { user, addCard } = await setup({ width: 1280, planBar: 800 });
         await addCard("Kontakt");
         const inspector = await editCard(user, "Kontakt");
         const count = within(inspector).getByRole("spinbutton", { name: "Anzahl" });
@@ -526,7 +526,7 @@ describe("the plan bar", () => {
         expect(size.textContent).toContain("Warnung:");
     });
 
-    it("is minimal under 560 px: Save is an icon with its name, the menu button too, the name stays editable", async () => {
+    it("is minimal under 740 px: Save is an icon with its name, the menu button too, the name stays editable", async () => {
         await setup({ width: 1280, planBar: 500 });
         const save = screen.getByRole("button", { name: "Speichern" });
         expect(save.textContent).toBe("");
