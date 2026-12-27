@@ -14,6 +14,7 @@ import {
     type PlanEdge,
     type PlanParty,
     type Position,
+    type Scenario,
 } from "../../core/plan";
 import { cardLabels } from "../cardLabels";
 import { overlayHost } from "../overlayHost";
@@ -320,9 +321,6 @@ function Flow({
             );
     };
 
-    const hasLookups = scenario.edges.length > 0;
-    const hasAssociations = (scenario.associations?.length ?? 0) > 0;
-    const hasParties = (scenario.parties?.length ?? 0) > 0;
     const state = store.getState();
     const menuId = useId();
     const closeMenu = useCallback((restoreFocus: boolean) => {
@@ -469,7 +467,7 @@ function Flow({
                         </button>
                     )}
                 </div>
-                {(hasLookups || hasAssociations || hasParties) && <LinkLegend lookups={hasLookups} associations={hasAssociations} parties={hasParties} />}
+                <LinkLegend scenario={scenario} />
             </Panel>
             {unlinked && <p className="link-hint">{messages.linkHints.canvas}</p>}
             <UndoNotice store={store} />
@@ -510,11 +508,14 @@ function Flow({
 }
 
 /**
- * What the two kinds of link mean: a sample line and a word each (never colour alone), the full sentence as tooltip and for
- * screen readers. One row, so it takes little of the canvas.
+ * What the kinds of link on the plan mean: a sample line and a word each (never colour alone), the full sentence as tooltip and for
+ * screen readers. Only the kinds that are there, so it takes little of the canvas.
  */
-function LinkLegend({ lookups, associations, parties }: { lookups: boolean; associations: boolean; parties: boolean }) {
+function LinkLegend({ scenario }: { scenario: Scenario }) {
     const m = useMessages().card;
+    const { nodes, edges, associations = [], parties = [] } = scenario;
+    const forEach = nodes.reduce((sum, n) => sum + multipliersOf(scenario, n.id).length, 0);
+    if (edges.length + associations.length + parties.length === 0) return null;
     const item = (kind: "each" | "spread" | "association" | "party", word: string, text: string) => (
         <div title={text}>
             <dt>
@@ -530,10 +531,10 @@ function LinkLegend({ lookups, associations, parties }: { lookups: boolean; asso
         <div className="link-legend">
             <p className="visually-hidden">{m.legendLabel}</p>
             <dl>
-                {lookups && item("each", m.legendEach, m.legendEachText)}
-                {lookups && item("spread", m.legendSpread, m.legendSpreadText)}
-                {associations && item("association", m.legendAssociation, m.legendAssociationText)}
-                {parties && item("party", m.legendParty, m.legendPartyText)}
+                {forEach > 0 && item("each", m.legendEach, m.legendEachText)}
+                {edges.length > forEach && item("spread", m.legendSpread, m.legendSpreadText)}
+                {associations.length > 0 && item("association", m.legendAssociation, m.legendAssociationText)}
+                {parties.length > 0 && item("party", m.legendParty, m.legendPartyText)}
             </dl>
         </div>
     );

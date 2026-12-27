@@ -652,7 +652,7 @@ export const en = {
         unknownEnvironment: "Environment unknown",
         created: (n: number) => `${n} created`,
         /** The tool deleted the records of the run afterwards. */
-        deleted: { all: "deleted again", some: "partly deleted" },
+        deleted: { all: "since deleted", some: "partly deleted" },
         allDeleted: "The records of this run were deleted in the Cleanup tab.",
         failed: (n: number) => `${n} failed`,
         skipped: (n: number) => `${n} skipped`,

@@ -158,16 +158,22 @@ describe("the lookup a card is created for each record of", () => {
         ]);
     });
 
-    it("explains the two kinds of link in a legend once the plan has a link", async () => {
+    it("explains the kinds of link the plan has in a legend, and no others", async () => {
         const { add, user } = await setup();
         await add("Kontakt");
         expect(screen.queryByText("Verweislinien")).toBeNull();
         await add("Anfrage");
         await bindLookup(user, await editCard(user, "Anfrage"), "Kunde", "Kontakt");
         const legend = screen.getByText("Verweislinien").closest("div") as HTMLElement;
-        expect(legend.textContent).toContain("Je");
-        expect(legend.textContent).toContain("Verteilt");
+        const kinds = () =>
+            within(legend)
+                .getAllByRole("term")
+                .map((t) => t.textContent);
+        expect(kinds()).toEqual(["Je"]);
         expect(legend.textContent).toContain("jeder Datensatz der Elternkarte bekommt eigene Kinder.");
+        // The second lookup of a card shares the records of its target out.
+        await bindLookup(user, await editCard(user, "Anfrage"), "Vermittler", "Kontakt");
+        expect(kinds()).toEqual(["Je", "Verteilt"]);
     });
 });
 
