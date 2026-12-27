@@ -197,7 +197,14 @@ function buildLookups(columns: ColumnInfo[], manyToOne: Raw[]): LookupInfo[] {
                 },
             ];
         });
-        lookups.push({ column: column.logicalName, displayName: column.displayName, type: column.type, requiredLevel: column.requiredLevel, targets });
+        lookups.push({
+            column: column.logicalName,
+            displayName: column.displayName,
+            type: column.type,
+            requiredLevel: column.requiredLevel,
+            isValidForCreate: column.isValidForCreate,
+            targets,
+        });
     }
     return lookups.sort((a, b) => a.column.localeCompare(b.column));
 }

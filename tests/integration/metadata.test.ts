@@ -107,7 +107,14 @@ describe("table detail", () => {
             ["new_kundeid", "new_KundeId"],
             ["new_vermittlerid", "new_VermittlerId"],
         ]);
-        expect(detail.lookups.find((l) => l.column === "new_kundeid")).toMatchObject({ displayName: "Kunde", requiredLevel: "required", type: "lookup" });
+        expect(detail.lookups.find((l) => l.column === "new_kundeid")).toMatchObject({
+            displayName: "Kunde",
+            requiredLevel: "required",
+            type: "lookup",
+            isValidForCreate: true,
+        });
+        // Dataverse fills createdby itself; a lookup that cannot be set on create says so.
+        expect(detail.lookups.find((l) => l.column === "createdby")).toMatchObject({ isValidForCreate: false });
     });
 
     it("resolves polymorphic customer and owner lookups to every target", async () => {

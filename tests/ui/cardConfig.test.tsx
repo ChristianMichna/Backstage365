@@ -73,6 +73,16 @@ describe("card configuration", () => {
         expect(await within(await editCard(user, "Team")).findByText("Diese Tabelle hat keine Verweise.")).toBeTruthy();
     });
 
+    it("offers only lookups a record can be created with when adding a lookup", async () => {
+        const { user, add } = await setup();
+        await add("Anfrage");
+        const anfrage = await editCard(user, "Anfrage");
+        await user.click(await within(anfrage).findByRole("combobox", { name: "Verweis hinzufügen" }));
+        expect(await screen.findByRole("option", { name: "Vermittler" })).toBeTruthy();
+        // Dataverse fills "Erstellt von" itself and ignores a value sent on create.
+        expect(screen.queryByRole("option", { name: "Erstellt von" })).toBeNull();
+    });
+
     it("sets the status the records end in", async () => {
         const { user, add, exported } = await setup();
         await add("Auftrag");

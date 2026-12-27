@@ -17,7 +17,7 @@ import {
 import type { LookupInfo } from "../../src/core/metadata";
 
 const lookup = (column: string, target: string) =>
-    ({ column, displayName: column, type: "lookup", requiredLevel: "none", targets: [{ table: target }] }) as unknown as LookupInfo;
+    ({ column, displayName: column, type: "lookup", requiredLevel: "none", isValidForCreate: true, targets: [{ table: target }] }) as unknown as LookupInfo;
 
 /** Account, Contact, Case, Opportunity, Task: Contact -> Account, Case -> Account and Contact, Opportunity -> Account, Task -> Case. */
 function chain(): Scenario {

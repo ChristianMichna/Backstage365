@@ -78,7 +78,7 @@ function statusOf(row: Row, detail: TableDetail): { state: number; reason: numbe
 
 /** The lookups a card can bind: the ones that can be written on create (not the user who created the record, its business unit …). */
 function bindableLookups(detail: TableDetail): LookupInfo[] {
-    return detail.lookups.filter((l) => detail.columns.find((c) => c.logicalName === l.column)?.isValidForCreate);
+    return detail.lookups.filter((l) => l.isValidForCreate);
 }
 
 export async function derivePlanFromRecord(

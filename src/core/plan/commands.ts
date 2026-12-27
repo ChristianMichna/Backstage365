@@ -302,6 +302,7 @@ export function connect(scenario: Scenario, edge: { from: string; column: string
     if (from.existing) return { ok: false, error: "existing-record" };
     const lookup = lookupsOfFrom.find((l) => l.column === edge.column);
     if (!lookup) return { ok: false, error: "not-a-lookup" };
+    if (!lookup.isValidForCreate) return { ok: false, error: "not-settable" };
     if (!lookup.targets.some((t) => t.table === to.table)) return { ok: false, error: "wrong-target" };
 
     const others = scenario.edges.filter((e) => !(e.from === from.id && e.column === edge.column));
@@ -334,7 +335,7 @@ export function connectFirstFree(scenario: Scenario, from: string, to: string, l
     const target = scenario.nodes.find((n) => n.id === to);
     if (!target || !scenario.nodes.some((n) => n.id === from)) return { ok: false, error: "unknown-node" };
     const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
-    const free = lookupsOfFrom.find((l) => !bound.has(l.column) && l.targets.some((t) => t.table === target.table));
+    const free = lookupsOfFrom.find((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === target.table));
     if (!free) return { ok: false, error: "no-free-lookup" };
     return connect(scenario, { from, column: free.column, to }, lookupsOfFrom);
 }
@@ -344,13 +345,10 @@ export function connectFirstFree(scenario: Scenario, from: string, to: string, l
  * table and can be set when a record is created (not `createdby` and the like). A required lookup wins, because the
  * card cannot run without it; otherwise the first by name. Undefined when there is none, or the card is an existing record.
  */
-export function freeLookupTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups" | "columns">): LookupInfo | undefined {
+export function freeLookupTo(scenario: Scenario, from: string, targetTable: string, detail: Pick<TableDetail, "lookups">): LookupInfo | undefined {
     if (scenario.nodes.find((n) => n.id === from)?.existing) return undefined;
     const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
-    const free = detail.lookups.filter(
-        (l) =>
-            !bound.has(l.column) && l.targets.some((t) => t.table === targetTable) && detail.columns.find((c) => c.logicalName === l.column)?.isValidForCreate,
-    );
+    const free = detail.lookups.filter((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === targetTable));
     return free.find(isLookupRequired) ?? free[0];
 }
 

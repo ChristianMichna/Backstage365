@@ -167,7 +167,7 @@ export function CommandPalette({ plan, library, catalog, labels, areas, open, on
             // (it was on the plan before), only lookups a record can be created with are offered.
             const own = tables[table.logicalName];
             for (const child of detail.referencedBy.filter((r) => r.table === table.logicalName)) {
-                if (own && !own.columns.some((c) => c.logicalName === child.column && c.isValidForCreate)) continue;
+                if (own && !own.lookups.some((l) => l.column === child.column && l.isValidForCreate)) continue;
                 linkedEntries.push({
                     key: `child:${table.logicalName}:${child.column}`,
                     group: "linked",

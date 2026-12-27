@@ -159,6 +159,8 @@ const attributes: Record<string, Raw[]> = {
         A.text("fullname", "Vollständiger Name", 160, { primaryName: true, create: false, update: false }),
         A.text("firstname", "Vorname", 50, { required: "Recommended" }),
         A.text("lastname", "Nachname", 50, { required: "ApplicationRequired" }),
+        // Like the live service: Dataverse fills the creating user itself.
+        A.lookup("createdby", "Erstellt von", ["systemuser"], { create: false, update: false }),
         A.integer("address1_utcoffset", "Adresse 1: UTC-Offset", -1500, 1500, { format: "TimeZone" }),
         A.text("traversedpath", "(Veraltet) Durchlaufener Pfad", 1250, { deprecated: true }),
         A.integer("utcconversiontimezonecode", "UTC-Umrechnungs-Zeitzonencode", -1, 2147483647, { form: false }),
@@ -445,6 +447,15 @@ const relationships: Raw[] = [
     ownerRel("contact", "contacts"),
     ...customerRels("annotation", "annotations", "objectid"),
     ...customerRels("task", "tasks", "regardingobjectid", "_task"),
+    rel({
+        schemaName: "lk_contact_createdby",
+        referencingEntity: "contact",
+        referencingAttribute: "createdby",
+        referencedEntity: "systemuser",
+        referencedAttribute: "systemuserid",
+        referencingNav: "createdby",
+        referencedNav: "lk_contact_createdby",
+    }),
     // Custom lookups: the navigation property follows the lookup's SchemaName, not its logical name.
     rel({
         schemaName: "lk_new_anfrage_createdby",

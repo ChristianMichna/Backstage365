@@ -64,6 +64,14 @@ describe("plan commands", () => {
         expect(s.edges[0]).toMatchObject({ id: "e1", to: "n2", mode: "perParent" });
     });
 
+    it("refuses a lookup that Dataverse cannot set when a record is created, and never picks it for a link drawn without a column", () => {
+        // createdby (systemuser) is filled by Dataverse itself: a binding would be accepted and silently ignored.
+        const s = build("systemuser", "new_anfrage");
+        expect(connect(s, { from: "n2", column: "createdby", to: "n1" }, lookups.new_anfrage ?? [])).toEqual({ ok: false, error: "not-settable" });
+        const drawn = must(connectFirstFree(s, "n2", "n1", lookups.new_anfrage ?? []));
+        expect(drawn.edges.map((e) => e.column)).not.toContain("createdby");
+    });
+
     it("keeps the order of a card's lookups when one is bound again", () => {
         let s = build("contact", "contact", "new_anfrage");
         s = must(connect(s, { from: "n3", column: "new_kundeid", to: "n1" }, lookups.new_anfrage ?? []));

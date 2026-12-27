@@ -37,7 +37,7 @@ export function findableColumns(table: TableDetail | undefined): ColumnInfo[] {
 /** What the inspector can still add to the card: the lookups that have no row yet and the columns that take a value. */
 export function addableOf(node: PlanNode, table: TableDetail | undefined, rows: CardModel["rows"]): { lookups: LookupInfo[]; fields: ColumnInfo[] } {
     return {
-        lookups: (table?.lookups ?? []).filter((l) => !rows.some((r) => r.column === l.column)),
+        lookups: (table?.lookups ?? []).filter((l) => l.isValidForCreate && !rows.some((r) => r.column === l.column)),
         fields: (table?.columns ?? [])
             .filter((c) => editableKind(c) && !(c.logicalName in node.fields))
             .sort((a, b) => a.displayName.localeCompare(b.displayName)),

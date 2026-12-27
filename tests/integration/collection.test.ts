@@ -43,6 +43,7 @@ function goldenScenario(): Scenario {
         displayName: column,
         type: "lookup" as const,
         requiredLevel: "none" as const,
+        isValidForCreate: true,
         targets: [{ table: "contact", referencedColumn: "contactid", navigationProperty: column, relationship: column }],
     });
     const lookups = [lookup("new_kundeid"), lookup("new_vermittlerid")];
