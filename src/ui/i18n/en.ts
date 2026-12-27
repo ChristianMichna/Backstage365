@@ -797,7 +797,7 @@ export const en = {
         abilitiesHint: "Click an example to copy it, and change it to what you need.",
         copy: "Copy",
         copied: "Copied. Paste it into the chat with your AI.",
-        copyFailed: "Copying did not work. Select the text and press Ctrl+C.",
+        copyFailed: "Copying did not work. The text is selected now, so press Ctrl+C.",
         close: "Close",
         effects: { reads: "Only reads", confirm: "You confirm" },
         /** By the name of the action in pptb.config.json. */
@@ -828,7 +828,7 @@ export const en = {
         },
         connect: "Connect your AI once",
         steps: (connection: string | null) => [
-            'Click the MCP icon at the bottom left of the ToolBox and tick "Keep MCP Server Running".',
+            'In the ToolBox around this tool, click the MCP icon at the bottom left and tick "Keep MCP Server Running".',
             'Under "AI Clients", click "Connect" for Claude Desktop or Visual Studio Code.',
             'Restart Claude Desktop. In Visual Studio Code, run "MCP: List Servers" and start "pptb".',
             connection === null
