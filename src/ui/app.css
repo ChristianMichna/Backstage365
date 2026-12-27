@@ -961,7 +961,7 @@
         font-size: 12px;
         color: var(--muted);
 
-        @container planbar (max-width: 540px) {
+        @container planbar (max-width: 500px) {
             display: none;
         }
     }
@@ -977,6 +977,10 @@
         color: var(--muted);
         font-size: 12px;
         cursor: pointer;
+
+        @container planbar (max-width: 540px) {
+            padding: 0 5px;
+        }
 
         &[aria-pressed="true"] {
             border-color: var(--accent);
@@ -1673,6 +1677,8 @@
 
     /* "each" is solid like its link, "spread" dashed like its link: the shape tells them apart, not the colour. */
     .lookup-mode {
+        /* One piece: when the row is too narrow, the whole chip goes to the next line, not the end of its word or the card's name. */
+        display: inline-block;
         margin-left: 6px;
         padding: 0 8px;
         border: 1px solid var(--accent-line);

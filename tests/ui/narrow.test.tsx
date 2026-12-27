@@ -413,7 +413,7 @@ describe("keyboard focus when the layout changes with the window", () => {
 
 describe("the plan bar", () => {
     it("shows the numbers as a sentence, Import as a button and one Export menu for the collection file and the diagram while it has room", async () => {
-        const { user } = await setup({ width: 1400, planBar: 1100 });
+        const { user } = await setup({ width: 1400, planBar: 1300 });
         expect(screen.getByRole("button", { name: "Importieren" })).toBeTruthy();
         await user.click(screen.getByRole("button", { name: "Exportieren" }));
         expect(
@@ -428,7 +428,7 @@ describe("the plan bar", () => {
     });
 
     it("compacts: numbers as icons, Save stays, Import and Export move into the File menu", async () => {
-        const { user, addCard, files } = await setup({ width: 1280, planBar: 700 });
+        const { user, addCard, files } = await setup({ width: 1280, planBar: 800 });
         await addCard("Kontakt");
         expect(screen.queryByRole("button", { name: "Importieren" })).toBeNull();
         expect(screen.getByRole("button", { name: "Speichern" }).textContent).toBe("Speichern");

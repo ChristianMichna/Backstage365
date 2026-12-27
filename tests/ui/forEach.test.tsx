@@ -90,18 +90,18 @@ describe("the lookup a card is created for each record of", () => {
         expect(row("Kunde")?.textContent).toContain("Legt 1 Datensatz für jeden Datensatz von Kunden an.");
         expect(row("Kunde")?.textContent).toContain("je");
         expect(row("Ansprechpartner")?.textContent).toContain("Die Datensätze nutzen die 3 Datensätze von Makler der Reihe nach.");
-        expect(row("Ansprechpartner")?.textContent).toContain("verteilt");
+        expect(row("Ansprechpartner")?.textContent).toContain("abwechselnd");
 
         const kunde = await pickLink("Anfrage", "Kunden", "Kunde");
         expect(radio(kunde, "Je Kunden: 1 × Anfrage").checked).toBe(true);
         expect(within(kunde).getByRole("status").textContent).toContain("Erzeugt 2 Datensätze");
         const makler = await pickLink("Anfrage", "Makler", "Ansprechpartner");
-        expect(radio(makler, "Anfrage verteilt").checked).toBe(true);
+        expect(radio(makler, "Makler abwechselnd").checked).toBe(true);
     });
 
     it("opens the choice from the lookup row of the card", async () => {
         const { user, inspector } = await requests();
-        await user.click(within(await inspector()).getByRole("button", { name: "Ansprechpartner ändern: je Datensatz oder verteilt" }));
+        await user.click(within(await inspector()).getByRole("button", { name: "Ansprechpartner ändern: je Datensatz oder abwechselnd" }));
         const panel = within(screen.getByRole("complementary", { name: "Inspector" }));
         expect(panel.getByRole("group", { name: "Wie viele Anfrage pro Makler?" })).toBeTruthy();
         expect(panel.getByText("Anfrage → Makler")).toBeTruthy();
@@ -133,14 +133,14 @@ describe("the lookup a card is created for each record of", () => {
         ).toBeTruthy();
 
         // Only the brokers: 3.
-        await user.click(radio(await pickLink("Anfrage", "Kunden", "Kunde"), "Anfrage verteilt"));
+        await user.click(radio(await pickLink("Anfrage", "Kunden", "Kunde"), "Kunden abwechselnd"));
         expect(planSize()).toContain("8 Datensätze");
         expect(within(screen.getByRole("complementary", { name: "Inspector" })).getByRole("status").textContent).toContain("Erzeugt 3 Datensätze");
     });
 
     it("lets the user choose none: the count is a fixed total and every lookup spreads", async () => {
         const { user, planSize, card, exportedEdges, pickLink } = await requests();
-        await user.click(radio(await pickLink("Anfrage", "Kunden", "Kunde"), "1 × Anfrage insgesamt, verteilt"));
+        await user.click(radio(await pickLink("Anfrage", "Kunden", "Kunde"), "1 × Anfrage insgesamt, Kunden abwechselnd"));
         expect(planSize()).toContain("6 Datensätze");
         expect(within(await card("Anfrage")).getByTitle("Wie viele Datensätze diese Karte anlegt.").textContent).toBe("×1Datensatz");
         expect(await exportedEdges()).toEqual([
@@ -173,7 +173,7 @@ describe("the lookup a card is created for each record of", () => {
         expect(legend.textContent).toContain("jeder Datensatz der Elternkarte bekommt eigene Kinder.");
         // The second lookup of a card shares the records of its target out.
         await bindLookup(user, await editCard(user, "Anfrage"), "Vermittler", "Kontakt");
-        expect(kinds()).toEqual(["Je", "Verteilt"]);
+        expect(kinds()).toEqual(["Je", "Abwechselnd"]);
         // With one existing record to point to there is nothing to repeat or to share out.
         await user.click(await within(await editCard(user, "Kontakt")).findByRole("checkbox", { name: /Vorhandenen Datensatz/ }));
         expect(screen.queryByText("Verweislinien")).toBeNull();

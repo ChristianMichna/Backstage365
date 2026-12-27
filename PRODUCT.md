@@ -48,7 +48,7 @@ Cleanup happens later through D365 system bulk-delete jobs that match the run pr
 - No schema changes or solutions in the target environment; the identifier is the name prefix.
 - MCP access: an AI describes tables, checks plans, proposes a run and asks for the cleanup of one earlier run through the PPTB MCP server; the plan appears
   in the UI and the user confirms before anything is created or deleted (a cleanup is one bulk-delete job for one run id, in the environment the window names, windowed only). Built, not yet verified in the PPTB desktop app.
-- The UI speaks German and English and starts in English for everyone (a language saved in the preferences wins). German terminology: Tabelle, Spalte, Verweis, Lauf, Aufräumen, Sammlung (the saved artefact) and Plan (what is on the canvas); English: table, column, lookup, run, cleanup, collection and plan. "Columns" is the one word for what a table has and what a card sets; a lookup is a column that points to another card, never a separate kind of thing next to "fields".
+- The UI speaks German and English and starts in English for everyone (a language saved in the preferences wins). German terminology: Tabelle, Spalte, Verweis, Lauf, Aufräumen, Sammlung (the saved artefact) and Plan (what is on the canvas); English: table, column, lookup, run, cleanup, collection and plan. "Columns" is the one word for what a table has and what a card sets; the words for how a lookup shares out records are "for each" / "je" and "in turn" / "abwechselnd"; a lookup is a column that points to another card, never a separate kind of thing next to "fields".
 
 ## Brand Commitments
 

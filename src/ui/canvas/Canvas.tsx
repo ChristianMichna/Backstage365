@@ -285,7 +285,7 @@ function Flow({
             // A wider invisible hit area, so a thin link is easy to hover and focus with the mouse.
             interactionWidth: 24,
             label: edgeLabel(e),
-            // Solid and dark: "for each". Dashed and muted: "spread across" (the dash is in app.css). The words in the label and the legend say the same, so it is not told by line alone.
+            // Solid and dark: "for each". Dashed and muted: "in turn" (the dash is in app.css). The words in the label and the legend say the same, so it is not told by line alone.
             className: each.has(e.id) ? "edge-per-parent" : "edge-assign",
         }));
         const associations = associationEdges(scenario, (a) => `${a.relationship}, ${associationModes[a.mode]}`).map((edge) => {

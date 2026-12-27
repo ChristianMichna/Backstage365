@@ -74,7 +74,7 @@ describe("language and factor of a plan", () => {
         expect(screen.queryByRole("combobox", { name: "Sprache der erzeugten Werte" })).toBeNull();
         expect((await openDataLanguage(user)).textContent).toContain("Deutsch");
         await user.keyboard("{Escape}");
-        expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Faktor für die Anzahl der Datensätze" }).value).toBe("1");
+        expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Anzahl der Datensätze des ganzen Plans vervielfachen" }).value).toBe("1");
         expect(await exported()).not.toHaveProperty("locale");
         expect(await exported()).not.toHaveProperty("scale");
     });
@@ -83,7 +83,7 @@ describe("language and factor of a plan", () => {
         const { user, exported } = await setup();
         await pick(user, await openDataLanguage(user), "Français");
         await user.click(within(screen.getByRole("dialog", { name: "Einstellungen" })).getByRole("button", { name: "Schließen" }));
-        const factor = screen.getByRole("spinbutton", { name: "Faktor für die Anzahl der Datensätze" });
+        const factor = screen.getByRole("spinbutton", { name: "Anzahl der Datensätze des ganzen Plans vervielfachen" });
         await user.clear(factor);
         await user.type(factor, "7{Enter}");
         expect(screen.getByText(/7 Datensätze/)).toBeTruthy();
@@ -92,7 +92,7 @@ describe("language and factor of a plan", () => {
 
     it("refuses a factor that is not a whole number from 1 up and shows the factor it keeps", async () => {
         const { user } = await setup();
-        const factor = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Faktor für die Anzahl der Datensätze" });
+        const factor = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Anzahl der Datensätze des ganzen Plans vervielfachen" });
         for (const bad of ["0", "-3", "2.5"]) {
             await user.clear(factor);
             await user.type(factor, `${bad}{Enter}`);
@@ -104,7 +104,7 @@ describe("language and factor of a plan", () => {
 describe("edge cases of a plan", () => {
     it("is a toggle that is off at first, saved with the collection", async () => {
         const { user, exported } = await setup();
-        const toggle = screen.getByRole("button", { name: "Grenzfälle" });
+        const toggle = screen.getByRole("button", { name: "Extremwerte" });
         expect(toggle.getAttribute("aria-pressed")).toBe("false");
         expect(await exported()).not.toHaveProperty("edgeCases");
         await user.click(toggle);

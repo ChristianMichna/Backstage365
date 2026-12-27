@@ -240,16 +240,16 @@ describe("participants of an email in the inspector", () => {
         const measure = installRemeasure();
         onTestFinished(measure.restore);
         const { user, exported } = await setup();
-        expect(screen.queryAllByRole("term").map((t) => t.textContent)).not.toContain("Beteiligte");
+        expect(screen.queryAllByRole("term").map((t) => t.textContent)).not.toContain("Nimmt teil");
         await bindLookup(user, await editCard(user, "E-Mail"), "Empfänger", "Kontakt");
         // The line starts at the row of the list, which the canvas has to measure first.
         measure.remeasure();
-        expect(screen.getAllByRole("term").map((t) => t.textContent)).toContain("Beteiligte");
-        const line = await within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: "Beteiligte E-Mail ← Kontakt (Empfänger)" });
+        expect(screen.getAllByRole("term").map((t) => t.textContent)).toContain("Nimmt teil");
+        const line = await within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: "Kontakt nimmt an E-Mail teil (Empfänger)" });
         await user.click(line);
         const inspector = await screen.findByRole("complementary", { name: "Inspector" });
         expect(within(inspector).getByText("Kontakt nimmt an E-Mail teil")).toBeTruthy();
-        await user.click(within(inspector).getByRole("button", { name: "Beteiligten entfernen" }));
+        await user.click(within(inspector).getByRole("button", { name: "Verknüpfung entfernen" }));
         expect(await exported()).toBeUndefined();
     });
 });
@@ -264,7 +264,7 @@ describe("an opened plan", () => {
     };
     const importPlan = (user: UserEvent) => user.click(screen.getByRole("button", { name: "Importieren" }));
     const line = (to: string, list: string) =>
-        within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: `Beteiligte E-Mail ← ${to} (${list})` });
+        within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: `${to} nimmt an E-Mail teil (${list})` });
 
     it("draws the lines from the rows of their lists, also once the metadata has put the rows in order", async () => {
         // jsdom has no layout: the rows of a card are 20 px high.

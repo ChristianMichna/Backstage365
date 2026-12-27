@@ -77,7 +77,7 @@ export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: 
         {
             id: `${name}-spread`,
             each: false,
-            title: countsAsShown ? m.spreadTitle(node.count, child) : m.spreadTitleOpen(child),
+            title: countsAsShown ? m.spreadTitle(node.count, child, parent) : m.spreadTitleOpen(parent),
             detail: m.spreadDetail(parent, parents),
             boxes: countsAsShown ? shares(node.count, parents, false) : null,
         },

@@ -141,7 +141,7 @@ describe("choosing for each or spread on the link", () => {
         const { inspector } = await counted();
         const group = within(inspector).getByRole("group", { name: "Wie viele Anfrage pro Kontakt?" });
         const each = within(group).getByRole<HTMLInputElement>("radio", { name: "Je Kontakt: 3 × Anfrage" });
-        const spread = within(group).getByRole<HTMLInputElement>("radio", { name: "3 × Anfrage insgesamt, verteilt" });
+        const spread = within(group).getByRole<HTMLInputElement>("radio", { name: "3 × Anfrage insgesamt, Kontakt abwechselnd" });
         expect(each.checked).toBe(true);
         expect(spread.checked).toBe(false);
         expect(within(inspector).getByRole("status").textContent).toContain("6 Datensätze");
@@ -150,10 +150,10 @@ describe("choosing for each or spread on the link", () => {
     it("switches to spread and back, and the canvas says the same", async () => {
         const { user, anfrage, inspector } = await counted();
         expect(within(anfrage()).getByText("je")).toBeTruthy();
-        await user.click(within(inspector).getByRole("radio", { name: "3 × Anfrage insgesamt, verteilt" }));
+        await user.click(within(inspector).getByRole("radio", { name: "3 × Anfrage insgesamt, Kontakt abwechselnd" }));
         expect(within(inspector).getByRole("status").textContent).toContain("3 Datensätze");
-        expect(within(anfrage()).getByText("verteilt")).toBeTruthy();
-        expect(within(inspector).getByRole<HTMLInputElement>("radio", { name: "3 × Anfrage insgesamt, verteilt" }).checked).toBe(true);
+        expect(within(anfrage()).getByText("abwechselnd")).toBeTruthy();
+        expect(within(inspector).getByRole<HTMLInputElement>("radio", { name: "3 × Anfrage insgesamt, Kontakt abwechselnd" }).checked).toBe(true);
 
         await user.click(within(inspector).getByRole("radio", { name: "Je Kontakt: 3 × Anfrage" }));
         expect(within(inspector).getByRole("status").textContent).toContain("6 Datensätze");
@@ -162,11 +162,11 @@ describe("choosing for each or spread on the link", () => {
 
     it("keeps the link picked through undo and redo of the choice", async () => {
         const { user, inspector } = await counted();
-        await user.click(within(inspector).getByRole("radio", { name: "3 × Anfrage insgesamt, verteilt" }));
+        await user.click(within(inspector).getByRole("radio", { name: "3 × Anfrage insgesamt, Kontakt abwechselnd" }));
         await user.click(screen.getByRole("button", { name: "Rückgängig" }));
         expect(within(inspector).getByRole<HTMLInputElement>("radio", { name: "Je Kontakt: 3 × Anfrage" }).checked).toBe(true);
         await user.click(screen.getByRole("button", { name: "Wiederholen" }));
-        expect(within(inspector).getByRole<HTMLInputElement>("radio", { name: "3 × Anfrage insgesamt, verteilt" }).checked).toBe(true);
+        expect(within(inspector).getByRole<HTMLInputElement>("radio", { name: "3 × Anfrage insgesamt, Kontakt abwechselnd" }).checked).toBe(true);
     });
 
     it("does not claim a total for spread when the card has another for-each lookup", async () => {
@@ -181,14 +181,14 @@ describe("choosing for each or spread on the link", () => {
         await user.click(within(inspector).getByRole("radio", { name: /^Je Kontakt \(2\)/ }));
         await user.click(await within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: "Verweis Anfrage → Kontakt (1) (Kunde)" }));
         const group = within(await screen.findByRole("complementary", { name: "Inspector" })).getByRole("group");
-        expect(within(group).getByRole("radio", { name: "Anfrage verteilt" })).toBeTruthy();
+        expect(within(group).getByRole("radio", { name: "Kontakt (1) abwechselnd" })).toBeTruthy();
         expect(within(group).queryByRole("radio", { name: /insgesamt/ })).toBeNull();
         expect(within(group).getByText(/in jeder Kombination/)).toBeTruthy();
     });
 
     it("is one step of the history", async () => {
         const { user, inspector } = await counted();
-        await user.click(within(inspector).getByRole("radio", { name: "3 × Anfrage insgesamt, verteilt" }));
+        await user.click(within(inspector).getByRole("radio", { name: "3 × Anfrage insgesamt, Kontakt abwechselnd" }));
         await user.click(screen.getByRole("button", { name: "Rückgängig" }));
         expect(within(inspector).getByRole<HTMLInputElement>("radio", { name: "Je Kontakt: 3 × Anfrage" }).checked).toBe(true);
     });

@@ -88,7 +88,7 @@ describe("many-to-many links in the inspector", () => {
         await screen.findByRole("group", { name: "Karte Anfrage" });
         const terms = screen.getAllByRole("term").map((t) => t.textContent);
         expect(terms).toContain("Mehrfach-Verknüpfung");
-        expect(terms).not.toContain("Verteilt");
+        expect(terms).not.toContain("Abwechselnd");
     });
 
     it("reports a refused link in the run tab as a link that failed, not as a status that was not set", async () => {

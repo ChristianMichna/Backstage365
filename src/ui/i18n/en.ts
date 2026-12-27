@@ -120,10 +120,10 @@ export const en = {
         unknownLookupTitle: "This column does not exist in this environment.",
         chipEach: "each",
         chipEachTitle: "Creates records for each record of the card this lookup points to.",
-        chipSpread: "spread",
-        chipSpreadTitle: "Does not change the count: the records of the card this lookup points to are handed out in turn.",
+        chipSpread: "in turn",
+        chipSpreadTitle: "Does not change the count: the records of the card this lookup points to are handed out one after the other.",
         helpChange: "Change",
-        helpChangeLabel: (lookup: string) => `Change ${lookup}: for each or spread`,
+        helpChangeLabel: (lookup: string) => `Change ${lookup}: for each or in turn`,
         helpEach: (count: number, parent: string, combined: boolean) =>
             combined
                 ? `Creates ${count} ${recordNoun(count)} for every record of ${parent}, in every combination with the other “for each” lookups.`
@@ -132,11 +132,11 @@ export const en = {
         legendLabel: "Lookup links",
         legendEach: "For each",
         legendEachText: "every parent record gets its own child records.",
-        legendSpread: "Spread across",
+        legendSpread: "In turn",
         legendSpreadText: "child records take turns using the parent records.",
         legendAssociation: "Many-to-many",
         legendAssociationText: "records of two cards are linked through a relationship of their own, in a dotted line.",
-        legendParty: "Participants",
+        legendParty: "Takes part",
         /** Asks which column a link between two cards is for; the columns follow (From, To, Cc …). */
         linkAs: (card: string, activity: string) => `${card} in ${activity} as …`,
         legendPartyText: "records of a card take part in an activity (sender, recipients), in a dash-dot line.",
@@ -144,8 +144,8 @@ export const en = {
         edgeEach: (count: number | null) => (count === null ? "for each" : `for each ×${count}`),
         edgeAria: (child: string, parent: string, lookup: string) => `Link ${child} → ${parent} (${lookup})`,
         associationAria: (a: string, b: string, relationship: string) => `Many-to-many link ${a} ↔ ${b} (${relationship})`,
-        partyAria: (activity: string, participant: string, list: string) => `Participants ${activity} ← ${participant} (${list})`,
-        edgeSpread: "spread",
+        partyAria: (activity: string, participant: string, list: string) => `${participant} takes part in ${activity} (${list})`,
+        edgeSpread: "in turn",
         unlink: (lookup: string) => `Unlink ${lookup}`,
         unlinkTitle: "Unlink",
         pickTarget: (lookup: string) => `Target of ${lookup}`,
@@ -197,11 +197,11 @@ export const en = {
         /** The menu that holds import and export in a narrow plan bar. */
         file: "File",
         label: "Collection",
-        scaleWord: "Factor",
-        scaleLabel: "Factor for the number of records",
-        edgeCases: "Edge cases",
+        scaleWord: "Records",
+        scaleLabel: "Multiply the number of records of the whole plan",
+        edgeCases: "Extreme values",
         edgeCasesTitle:
-            "Fill every column that takes a value with its limits: longest text, special characters, smallest and largest number, empty. A value you set stays as it is.",
+            "Tests how your environment copes with unusual data. Fills every column that takes a value with its limits: longest text, special characters, smallest and largest number, empty. A value you set stays as it is.",
         save: "Save",
         unsaved: "Unsaved changes",
         warning: "Warning",
@@ -226,7 +226,7 @@ export const en = {
             records: (n: number) => `${n.toLocaleString("en-US")} ${recordNoun(n)}`,
             existingRecord: "existing record",
             forEach: "for each parent record",
-            spreadAcross: "spread across the parent records",
+            spreadAcross: "the parent records in turn",
             linkAll: "all with all",
             linkTurn: "in turn",
             linkSentence: (child: string, parent: string, column: string, mode: string) => `${child} points to ${parent} through ${column} (${mode})`,
@@ -277,7 +277,7 @@ export const en = {
             party: (activity: string, participant: string) => `${participant} takes part in ${activity}`,
             removeLookup: "Remove link",
             removeAssociation: "Remove link",
-            removeParty: "Remove participant",
+            removeParty: "Remove link",
             sharedAncestor: (cards: readonly string[]) => `Only combinations whose records belong to the same ${listOf(cards)} record are created.`,
             question: (child: string, parent: string) => `How many ${child} per ${parent}?`,
             eachTitle: (parent: string, count: number, child: string) => `Every ${parent} gets ${count} × ${child}`,
@@ -285,8 +285,8 @@ export const en = {
                 `${count} × ${child} for each ${parent} record (${parents.toLocaleString("en-US")} in the plan).`,
             eachDetailCombined: (parent: string, count: number, child: string) =>
                 `${count} × ${child} for each ${parent} record, in every combination with the other “for each” links.`,
-            spreadTitle: (count: number, child: string) => `${count} × ${child} in total, shared out`,
-            spreadTitleOpen: (child: string) => `${child} shared out`,
+            spreadTitle: (count: number, child: string, parent: string) => `${count} × ${child} in total, ${parent} in turn`,
+            spreadTitleOpen: (parent: string) => `${parent} in turn`,
             spreadDetail: (parent: string, parents: number) =>
                 `They take turns over the ${parents.toLocaleString("en-US")} ${recordNoun(parents)} of ${parent}.`,
             creates: "Creates",
@@ -319,7 +319,7 @@ export const en = {
         who: "Contact, Account or User",
         anotherCard: "Another card …",
         modeLabel: (list: string, other: string) => `Which records of ${other} go in ${list}`,
-        modes: { all: "all in each", turn: "in turn" },
+        modes: { all: "always all", turn: "in turn" },
         remove: (list: string, other: string) => `Remove ${other} from ${list}`,
     },
     palette: {
@@ -436,7 +436,7 @@ export const en = {
         existing: "This card uses an existing record, so there is nothing to preview.",
         pickCard: "Pick a card to see its records.",
         runId: (id: string) => `Run ID ${id}`,
-        reroll: "Reroll",
+        reroll: "New values",
         showing: (shown: number, total: number) => `Showing ${shown} of ${total} records.`,
         tableLabel: (card: string) => `Preview of ${card}`,
     },
@@ -475,7 +475,7 @@ export const en = {
             "bad-reference": (c) =>
                 `“${c}” uses a value of a parent record that does not exist: the lookup must be bound on this card, and the parent must fill that column.`,
             "too-many-records": () =>
-                `This card would create more than ${MAX_RECORDS_PER_CARD.toLocaleString("en")} records. Lower a count or the factor: counts multiply along lookups.`,
+                `This card would create more than ${MAX_RECORDS_PER_CARD.toLocaleString("en")} records. Lower a count or “Records ×” in the plan bar: counts multiply along lookups.`,
         } satisfies Record<IssueCode, (column: string) => string>,
     },
     planProblems: {
@@ -518,8 +518,8 @@ export const en = {
             problems: (n: number) => `${n} ${plural(n, "problem", "problems")}: open Problems`,
             running: "A run is in progress.",
         },
-        prefixLabel: "Run prefix",
-        prefixHint: "Every record name starts with it; cleanup finds the records by it.",
+        prefixLabel: "Names start with",
+        prefixHint: "This run prefix marks every record of the run, so that cleanup finds them all again.",
         copyPrefix: "Copy run prefix",
         prefixCopied: "Copied",
         prefixCopyFailed: "Copy failed",
@@ -631,7 +631,7 @@ export const en = {
                 "A record this one points to does not exist. Check the card for the existing record, and that nothing deleted a parent record during the run.",
             required: "A column that must have a value is empty. Fill it on the card, then run again.",
             plugin: "Custom logic on this table (a plug-in or business rule) refused the record. Read its message, adjust the values, or skip custom plug-ins in the confirmation.",
-            value: "A value does not fit its column (length, range, option or format). Check the columns of this card; the edge cases switch in the plan bar may be on.",
+            value: "A value does not fit its column (length, range, option or format). Check the columns of this card; “Extreme values” in the plan bar may be on.",
             status: "The target status cannot be reached from the first status. Pick another status on the card, or check the state transitions of the table.",
             throttle:
                 "Dataverse slowed the run down because it sent too many requests. The tool tries again by itself; if records still failed, run again later.",
@@ -741,7 +741,7 @@ export const en = {
     },
     cleanup: {
         noCards: "Nothing to clean up yet. After a run you can delete its records here.",
-        intro: "One bulk delete job per table, in this order. The queries find the records by their names.",
+        intro: "A bulk-delete job lets Dataverse delete records in the background. You need one per table, in this order. The queries find the records by their names.",
         manualTitle: "Do it yourself in Dynamics 365",
         scopeAll: (pattern: string) => `Scope: all runs, names starting with ${pattern}`,
         scopeRun: (pattern: string) => `Scope: this run only, names starting with ${pattern}`,
@@ -772,7 +772,7 @@ export const en = {
         deleteRun: (n: number) => `Delete ${n === 1 ? "the record" : `the ${n} records`} of the last run`,
         deleteTitle: "Delete records?",
         deleteBody: (n: number) =>
-            `${n} ${plural(n, "record", "records")} created by the last run will be deleted, children first. Deleted records cannot be restored, and Dataverse may delete records attached to them (notes, activities) through its cascade rules. Invoices that an order created while it was invoiced are not included: the bulk-delete job finds them.`,
+            `${n} ${plural(n, "record", "records")} created by the last run will be deleted, children first. Deleted records cannot be restored, and Dataverse may also delete what is attached to them, such as notes and activities. Invoices that an order created while it was invoiced are not included: the bulk-delete job finds them.`,
         deleteConfirm: "Delete",
         cancel: "Cancel",
         environmentIs: "Environment",
