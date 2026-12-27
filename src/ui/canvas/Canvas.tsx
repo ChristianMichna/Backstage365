@@ -260,7 +260,7 @@ function Flow({
         const lookupName = (e: PlanEdge) => tables[tableOf(e.from)]?.lookups.find((l) => l.column === e.column)?.displayName ?? e.column;
         const edgeLabel = (e: PlanEdge) => {
             const lookup = lookupName(e);
-            // A lookup to an existing record is neither: there is only one record to point to.
+            // A lookup to an existing record is neither of the two kinds.
             if (existing.has(e.to)) return lookup;
             if (!each.has(e.id)) return card.edgeSpread;
             return card.edgeEach(multipliersOf(scenario, e.from).length === 1 ? (scenario.nodes.find((n) => n.id === e.from)?.count ?? 1) : null);

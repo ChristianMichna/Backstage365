@@ -76,6 +76,7 @@ describe("cleaning up from the tool", () => {
         await user.click(screen.getByRole("tab", { name: "Lauf" }));
         expect(screen.getByText(/^Die Datensätze, .* wurden im Reiter Aufräumen gelöscht\.$/)).toBeTruthy();
         expect(screen.queryByTitle("Im Browser öffnen")).toBeNull();
+        expect(screen.queryByRole("button", { name: "Diesen Lauf aufräumen" })).toBeNull();
     });
 
     it("says how many records are left when it was stopped", async () => {
@@ -100,6 +101,7 @@ describe("cleaning up from the tool", () => {
         await user.click(screen.getByRole("tab", { name: "Lauf" }));
         expect(screen.queryByText(/im Reiter Aufräumen gelöscht/)).toBeNull();
         expect(screen.getByTitle("Im Browser öffnen")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Diesen Lauf aufräumen" })).toBeTruthy();
     });
 
     it("creates the bulk-delete job after the confirmation and says where to follow it", async () => {

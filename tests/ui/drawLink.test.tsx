@@ -161,6 +161,13 @@ describe("a line from card to card", () => {
         expect(screen.queryByRole("menu")).toBeNull();
     });
 
+    it("does nothing when it ends on the canvas tools although React Flow found a port behind them", async () => {
+        await add("Kontakt", "Anfrage");
+        const tool = canvas().getByRole("button", { name: "Rückgängig" });
+        drawTo(row("Kunde").querySelector(".react-flow__handle")!, target("Kontakt"), [], [tool]);
+        expect(row("Kunde").textContent).not.toContain("→ Kontakt");
+    });
+
     it("means the card on top, not a row of the card below it", async () => {
         await add("Kontakt", "Anfrage");
         const lower = row("Kunde");
