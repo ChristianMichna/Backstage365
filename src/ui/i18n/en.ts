@@ -104,6 +104,9 @@ export const en = {
         count: "Count",
         countTotal: recordNoun,
         countTitle: "How many records this card creates.",
+        /** Why a card creates more records than its count says. */
+        countScaled: (count: number, scale: number, total: number) =>
+            `${count} × ${scale} = ${total.toLocaleString("en-US")} records, because of “Records ×” above the canvas.`,
         countLimit: (min: number, max: number) => `${min} to ${max.toLocaleString("en-US")}`,
         countClamped: (entered: string, used: number) => `“${entered}” is outside the limit, ${used.toLocaleString("en-US")} was used.`,
         countPer: (parents: readonly string[]) => `per ${parents.join(" × ")}`,

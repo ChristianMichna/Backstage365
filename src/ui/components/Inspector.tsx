@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import type { TableDetail } from "../../core/metadata";
-import { clampCount, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, recordTotals, type ExistingRecord } from "../../core/plan";
+import { clampCount, fixedTotal, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, recordTotals, type ExistingRecord } from "../../core/plan";
 import { addColumn, cardModel, columnChoices, findableColumns, MAX_NEW_CARDS } from "../cardModel";
 import { useMessages } from "../i18n/useMessages";
 import { useCollapseFocus } from "../useCollapseFocus";
@@ -121,6 +121,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
     const multipliers = node ? multipliersOf(scenario, node.id) : [];
     const perParents = multipliers.map((e) => labels[e.to] ?? "");
     const totals = recordTotals(scenario);
+    const scale = scenario.scale ?? 1;
     const id = node?.id ?? "";
 
     // "nokey": React Flow ignores keys typed in inputs and selects; without it Backspace on a button in here would delete the selected card.
@@ -184,6 +185,9 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                     <p id={countHint} className={clamped ? "inspector-hint alert" : "inspector-hint"} role={clamped ? "status" : undefined}>
                                         {clamped ? m.countClamped(clamped.entered, clamped.used) : m.countLimit(MIN_COUNT, MAX_COUNT)}
                                     </p>
+                                    {scale > 1 && perParents.length === 0 && (
+                                        <p className="inspector-hint">{m.countScaled(node.count, scale, fixedTotal(scenario, node.count))}</p>
+                                    )}
                                 </>
                             )}
                             <label className="inspector-row" title={m.nameTitle}>

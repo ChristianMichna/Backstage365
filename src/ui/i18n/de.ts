@@ -94,6 +94,7 @@ export const de: Messages = {
         count: "Anzahl",
         countTotal: recordNoun,
         countTitle: "Wie viele Datensätze diese Karte anlegt.",
+        countScaled: (count, scale, total) => `${count} × ${scale} = ${total.toLocaleString("de-DE")} Datensätze, wegen „Menge ×“ über der Fläche.`,
         countLimit: (min, max) => `${min} bis ${max.toLocaleString("de-DE")}`,
         countClamped: (entered, used) => `„${entered}“ liegt außerhalb des Limits, übernommen wurde ${used.toLocaleString("de-DE")}.`,
         countPer: (parents) => `je ${parents.join(" × ")}`,
