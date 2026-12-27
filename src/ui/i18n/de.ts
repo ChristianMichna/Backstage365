@@ -184,6 +184,8 @@ export const de: Messages = {
         export: "Exportieren",
         exportCollection: "Als Sammlungsdatei speichern",
         file: "Datei",
+        label: "Sammlung",
+        scaleWord: "Faktor",
         scaleLabel: "Faktor für die Anzahl der Datensätze",
         edgeCases: "Grenzfälle",
         edgeCasesTitle:
@@ -281,7 +283,7 @@ export const de: Messages = {
     },
     linkHints: {
         section: "Verknüpfungen",
-        notLinked: "Diese Karte ist noch mit keiner anderen verknüpft.",
+        notLinked: "Diese Karte ist noch mit keiner anderen verknüpft. Wähle die Spalte, die sie verbindet:",
         link: (cards, lookup) => `Verknüpfen: ${cards} (${lookup})`,
         canvas: "Noch nicht verknüpft: Zieh vom Punkt am Rand einer Karte auf eine andere.",
         which: "Welcher Verweis verknüpft die beiden Karten?",
@@ -488,7 +490,7 @@ export const de: Messages = {
         start: "Lauf starten",
         existing: "vorhanden",
         blocked: {
-            noCards: "Noch keine Karten.",
+            noCards: "Füge zuerst eine Tabelle hinzu.",
             notConnected: "Nicht verbunden.",
             loading: "Metadaten werden geladen …",
             problems: (n) => `${n} ${plural(n, "Problem", "Probleme")}: Probleme öffnen`,
@@ -499,6 +501,7 @@ export const de: Messages = {
         copyPrefix: "Lauf-Präfix kopieren",
         prefixCopied: "Kopiert",
         prefixCopyFailed: "Kopieren fehlgeschlagen",
+        moreOptions: "Dauer, Last und Lauf als anderer Benutzer",
         confirmTitle: "Datensätze anlegen?",
         confirmBody: (total) => ["In ", ` ${plural(total, "wird", "werden")} ${total} ${recordNoun(total)} angelegt.`],
         automationWarning:
@@ -572,6 +575,8 @@ export const de: Messages = {
         interrupted: (reason) => `Der Lauf wurde unterbrochen: ${reason}`,
         failuresLabel: "Fehler",
         recentLabel: "Zuletzt angelegt",
+        perCardLabel: "Angelegt je Karte",
+        perCard: (created, planned) => (created === planned ? String(created) : `${created} von ${planned}`),
         readBack: {
             label: "Berechnete Werte",
             intro: "Berechnete Spalten und Rollup-Spalten, die Dataverse selbst ausrechnet:",
@@ -620,6 +625,11 @@ export const de: Messages = {
         outcomes: { done: "Fertig", aborted: "Abgebrochen", error: "Unterbrochen" },
         unknownEnvironment: "Umgebung unbekannt",
         created: (n) => `${n} angelegt`,
+        deleted: { all: "wieder gelöscht", some: "teilweise gelöscht" },
+        deletedNote: {
+            all: "Die Datensätze, die das Tool in diesem Lauf angelegt hat, wurden im Reiter Aufräumen gelöscht.",
+            some: "Ein Teil der Datensätze dieses Laufs wurde im Reiter Aufräumen gelöscht.",
+        },
         failed: (n) => `${n} fehlgeschlagen`,
         skipped: (n) => `${n} übersprungen`,
         interrupted: (reason) => `Der Lauf wurde unterbrochen: ${reason}`,
@@ -704,13 +714,13 @@ export const de: Messages = {
         cancel: "Abbrechen",
     },
     cleanup: {
-        noCards: "Noch keine Karten auf der Fläche.",
-        intro: "Ein Massenlöschauftrag je Tabelle, in dieser Reihenfolge.",
+        noCards: "Noch nichts aufzuräumen. Nach einem Lauf kannst du seine Datensätze hier löschen.",
+        intro: "Ein Massenlöschauftrag je Tabelle, in dieser Reihenfolge. Die Abfragen finden die Datensätze an ihrem Namen.",
+        manualTitle: "Selbst in Dynamics 365 löschen",
         scopeAll: (pattern) => `Umfang: alle Läufe, Namen beginnen mit ${pattern}`,
         scopeRun: (pattern) => `Umfang: nur dieser Lauf, Namen beginnen mit ${pattern}`,
         copyAll: "Alle kopieren",
         copyAllLabel: "Alle FetchXML-Abfragen kopieren",
-        helpTitle: "So führst du das in Dynamics 365 aus",
         help: [
             "Öffne Einstellungen > Datenverwaltung > Massenlöschung von Datensätzen und wähle Neu.",
             "Wähle im Abfrageschritt die Tabelle und füge die unten gezeigte Bedingung hinzu: die Spalte „beginnt mit“ dem Präfix. Die erweiterte Suche oder ein FetchXML-Werkzeug nimmt das FetchXML direkt an.",
@@ -733,7 +743,7 @@ export const de: Messages = {
         createJobConfirm: "Auftrag anlegen",
         jobCreated: (name) => `Auftrag „${name}“ wurde angelegt. Du verfolgst ihn unter Einstellungen > Datenverwaltung > Massenlöschung von Datensätzen.`,
         jobFailed: (reason) => `Der Auftrag konnte nicht angelegt werden: ${reason}`,
-        deleteRun: "Datensätze des letzten Laufs jetzt löschen",
+        deleteRun: (n) => (n === 1 ? "Den Datensatz des letzten Laufs löschen" : `Die ${n} Datensätze des letzten Laufs löschen`),
         deleteTitle: "Datensätze löschen?",
         deleteBody: (n) =>
             `${n} ${plural(n, "Datensatz", "Datensätze")} des letzten Laufs ${plural(n, "wird", "werden")} gelöscht, Kinder zuerst. Gelöschte Datensätze lassen sich nicht wiederherstellen, und Dataverse kann über seine Kaskadenregeln auch angehängte Datensätze (Notizen, Aktivitäten) mitlöschen. Rechnungen, die ein Auftrag beim Fakturieren selbst angelegt hat, sind nicht dabei: der Massenlöschauftrag findet sie.`,
@@ -745,7 +755,8 @@ export const de: Messages = {
             failed === 0
                 ? `${deleted} ${plural(deleted, "Datensatz", "Datensätze")} gelöscht.`
                 : `${deleted} gelöscht, ${failed} konnten nicht gelöscht werden:`,
-        deleteAborted: "Angehalten.",
+        deleteConfirmed: "Dataverse hat es bestätigt.",
+        deleteAborted: (left) => `Angehalten, ${left} ${plural(left, "Datensatz ist", "Datensätze sind")} noch da.`,
         deleteFailedItem: (label, reason) => `${label}: ${reason}`,
         abortDelete: "Anhalten",
     },

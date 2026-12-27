@@ -141,7 +141,7 @@ export function Dock({ store, plan, run, cleanup, environment, log, library, cli
                 <div
                     ref={tabsBox}
                     className="dock-tabs"
-                    // What all tabs need (a pixel more, against rounding): the row asks for this much, so the context name gives way before a tab moves into the menu.
+                    // What all tabs need (a pixel more, against rounding): the row asks for this much, so the context name goes before a tab moves into the menu.
                     style={
                         natural ? ({ "--dock-tabs-natural": `${Math.ceil(natural.widths.reduce((sum, w) => sum + w, 0)) + 1}px` } as CSSProperties) : undefined
                     }
@@ -178,7 +178,9 @@ export function Dock({ store, plan, run, cleanup, environment, log, library, cli
                             }))}
                         >
                             <Icon name="more" size={16} />
-                            <span className="count">{hiddenTabs.length}</span>
+                            <span className="count" aria-hidden="true">
+                                {hiddenTabs.length}
+                            </span>
                         </MenuButton>
                     )}
                     {room !== null && (
@@ -195,7 +197,12 @@ export function Dock({ store, plan, run, cleanup, environment, log, library, cli
                         </div>
                     )}
                 </div>
-                {contextName && <span className="dock-context">{contextName}</span>}
+                {/* Goes as a whole where it does not fit beside the tabs: a name cut to its first letters says nothing and would take the room of a tab. */}
+                {contextName && (
+                    <span className="dock-context">
+                        <span title={contextName}>{contextName}</span>
+                    </span>
+                )}
                 <button
                     ref={toggle}
                     type="button"
@@ -223,6 +230,7 @@ export function Dock({ store, plan, run, cleanup, environment, log, library, cli
                     {tab === "run" && (
                         <RunPanel
                             run={run}
+                            log={log}
                             labels={labels}
                             onOpenCleanup={() => onTab("cleanup")}
                             onSelect={(nodeId) => plan.getState().select(nodeId)}

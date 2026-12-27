@@ -56,15 +56,18 @@ async function add(...names: string[]) {
     }
 }
 
-function draw(from: Element, to: Element, ...below: Element[]) {
+/** `released` are the elements under the pointer at the end, where they differ: a port close to the pointer can lie behind a panel. */
+function drawTo(from: Element, to: Element, below: Element[], released: Element[]) {
     fireEvent.mouseDown(from, { button: 0, clientX: 10, clientY: 10 });
     underPointer = [to, ...below];
     for (const clientX of [400, 500]) {
         fireEvent.pointerMove(to, { clientX, clientY: 300 });
         fireEvent.mouseMove(to, { clientX, clientY: 300 });
     }
+    underPointer = released;
     fireEvent.mouseUp(to, { clientX: 500, clientY: 300 });
 }
+const draw = (from: Element, to: Element, ...below: Element[]) => drawTo(from, to, below, [to, ...below]);
 
 describe("a line from card to card", () => {
     it("links the two when one lookup fits, whichever dot and card it starts from", async () => {
@@ -145,6 +148,24 @@ describe("a line from card to card", () => {
         expect(screen.queryByRole("menu")).toBeNull();
         expect(screen.queryByRole("alert")).toBeNull();
         expect(within(await card("Anfrage")).queryByText(/→ Kontakt/)).toBeNull();
+    });
+
+    it("does nothing when it ends on a panel although React Flow found a port behind it", async () => {
+        await add("Kontakt", "Anfrage");
+        const inspector = screen.getByRole("complementary", { name: "Inspector" });
+        draw(row("Kunde").querySelector(".react-flow__handle")!, target("Kontakt"));
+        expect(row("Kunde").textContent).toContain("→ Kontakt");
+        await user.click(canvas().getByRole("button", { name: "Rückgängig" }));
+        drawTo(row("Kunde").querySelector(".react-flow__handle")!, target("Kontakt"), [], [inspector]);
+        expect(row("Kunde").textContent).not.toContain("→ Kontakt");
+        expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("does nothing when it ends on the canvas tools although React Flow found a port behind them", async () => {
+        await add("Kontakt", "Anfrage");
+        const tool = canvas().getByRole("button", { name: "Rückgängig" });
+        drawTo(row("Kunde").querySelector(".react-flow__handle")!, target("Kontakt"), [], [tool]);
+        expect(row("Kunde").textContent).not.toContain("→ Kontakt");
     });
 
     it("means the card on top, not a row of the card below it", async () => {

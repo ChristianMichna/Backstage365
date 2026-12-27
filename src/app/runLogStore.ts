@@ -2,11 +2,13 @@
  * The run log of the tool: loads the saved runs from the tool's preferences and adds every run that
  * finishes in the run store, whoever started it. A run that cannot be saved is still listed for
  * this session; `saveError` says why it will be gone after a restart. A log that could not be read is never
- * overwritten. The log is read once and saved whole, so two tool windows open at once overwrite each other's runs.
+ * overwritten. A run whose records the cleanup tab deleted is marked, so nobody looks for them later.
+ * The log is read once and saved whole, so two tool windows open at once overwrite each other's runs.
  */
 import { createStore } from "zustand/vanilla";
 import { addRunLogEntry, buildRunLogEntry, parseRunLog, RUN_LOG_LIMIT, type RunLogEntry } from "../core/run";
 import type { DataverseClient, EnvironmentInfo, Preferences } from "../core/ports";
+import type { CleanupStore } from "./cleanupStore";
 import type { RunState, RunStore } from "./runStore";
 
 const PREFERENCE_KEY = "runLog";
@@ -34,11 +36,13 @@ interface RunLogDeps {
     preferences?: Preferences;
     client: DataverseClient;
     run: RunStore;
+    /** Where records of a run are deleted. */
+    cleanup?: CleanupStore;
 }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export function createRunLogStore({ preferences, client, run }: RunLogDeps) {
+export function createRunLogStore({ preferences, client, run, cleanup }: RunLogDeps) {
     let loading: Promise<void> | null = null;
     /** True while the saved log could not be read; saving then would replace runs the tool cannot see. */
     let unreadable = false;
@@ -79,16 +83,29 @@ export function createRunLogStore({ preferences, client, run }: RunLogDeps) {
             return !unreadable;
         }
 
+        /** Shows the entries that `change` makes of the log and saves them. */
+        async function update(change: (entries: readonly RunLogEntry[]) => RunLogEntry[]) {
+            set({ entries: change(get().entries) });
+            if (!(await ensureReadable())) return;
+            await preferences?.set(PREFERENCE_KEY, get().entries);
+            set({ saveError: null });
+        }
+
         /** Adds the run as the run store held it when it finished. */
         async function add({ ran, runId, startedAt, records, failures, result, error }: RunState, runEnvironment: Promise<EnvironmentInfo | null>) {
             if (!ran || !runId || !startedAt) return;
             try {
                 await get().load();
                 const entry = buildRunLogEntry({ runId, at: startedAt, environment: await runEnvironment, ...ran, created: records, failures, result, error });
-                set({ entries: addRunLogEntry(get().entries, entry) });
-                if (!(await ensureReadable())) return;
-                await preferences?.set(PREFERENCE_KEY, get().entries);
-                set({ saveError: null });
+                await update((entries) => addRunLogEntry(entries, entry));
+            } catch (reason) {
+                set({ saveError: errorText(reason) });
+            }
+        }
+
+        async function markDeleted(runId: string, deleted: "all" | "some") {
+            try {
+                await update((entries) => entries.map((e) => (e.runId === runId ? { ...e, deleted } : e)));
             } catch (reason) {
                 set({ saveError: errorText(reason) });
             }
@@ -100,6 +117,12 @@ export function createRunLogStore({ preferences, client, run }: RunLogDeps) {
                 const runEnvironment = environment;
                 queue = queue.then(() => add(state, runEnvironment));
             }
+        });
+
+        cleanup?.subscribe(({ deleting }, previous) => {
+            if (deleting === previous.deleting || deleting.status !== "finished" || deleting.gone.length === 0) return;
+            const { runId, result } = deleting;
+            queue = queue.then(() => markDeleted(runId, result.failed.length === 0 && !result.aborted ? "all" : "some"));
         });
 
         return {

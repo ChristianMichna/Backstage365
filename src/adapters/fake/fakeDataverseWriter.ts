@@ -52,7 +52,7 @@ export interface FakeDataverseWriter extends DataverseWriter {
     row(table: string, id: string): Json | null;
     /** Plants what Dataverse would work out itself (a calculated or rollup column) on a created record; the fake computes nothing. */
     compute(id: string, values: Json): void;
-    /** Keeps every create waiting until the returned release function is called, like a slow environment. */
+    /** Keeps every create and delete waiting until the returned release function is called, like a slow environment. */
     hold(): () => void;
 }
 
@@ -388,6 +388,7 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
             associations.push(link);
         },
         async delete(table, id, headers) {
+            await held;
             await Promise.resolve();
             requests.push({ method: "delete", table, values: {}, ...(headers ? { headers } : {}) });
             checkCaller(headers);

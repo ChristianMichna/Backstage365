@@ -1,7 +1,10 @@
+import { useMemo } from "react";
 import { useStore } from "zustand";
 import type { Clipboard, EnvironmentInfo, LinkOpener } from "../../core/ports";
+import type { RunLogStore } from "../../app/runLogStore";
 import type { RunStore } from "../../app/runStore";
 import type { CreatedEvent, FailureEvent, RunEvent } from "../../core/run";
+import { recordTotals } from "../../core/plan";
 import type { Messages } from "../i18n";
 import { useMessages } from "../i18n/useMessages";
 import { failureHint } from "../failureHint";
@@ -9,9 +12,12 @@ import { ContinueRun } from "./ContinueRun";
 import { CreatedRecord } from "./CreatedRecord";
 import { Icon } from "./Icon";
 import { ReadBack } from "./ReadBack";
+import { TableTag } from "./TableTag";
 
 interface RunPanelProps {
     run: RunStore;
+    /** Knows whether records of the run were deleted since. */
+    log: RunLogStore;
     /** Card labels by node id. */
     labels: Record<string, string>;
     /** Opens the cleanup tab, where the finished run's records can be removed. */
@@ -41,10 +47,11 @@ function failureText(event: FailureEvent, m: Messages["run"], labels: Record<str
 }
 
 /** The run tab: progress of the current run, every failed or skipped record and the records created last. */
-export function RunPanel({ run, labels, onOpenCleanup, onSelect, environment, clipboard, links }: RunPanelProps) {
+export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environment, clipboard, links }: RunPanelProps) {
     const messages = useMessages();
     const m = messages.run;
     const state = useStore(run);
+    const deleted = useStore(log, (s) => s.entries.find((e) => e.runId === state.runId)?.deleted);
     if (state.status === "idle") return <p className="dock-note">{m.idle}</p>;
 
     const tableOf = Object.fromEntries((state.ran?.scenario.nodes ?? []).map((n) => [n.id, n.table]));
@@ -74,7 +81,7 @@ export function RunPanel({ run, labels, onOpenCleanup, onSelect, environment, cl
                     </button>
                 )}
                 <ContinueRun run={run} environment={environment} />
-                {state.status === "finished" && state.created > 0 && (
+                {state.status === "finished" && state.created > 0 && deleted !== "all" && (
                     <button type="button" className="btn run-cleanup" onClick={onOpenCleanup}>
                         {m.cleanUpRun}
                     </button>
@@ -86,6 +93,7 @@ export function RunPanel({ run, labels, onOpenCleanup, onSelect, environment, cl
                         {m.interrupted(state.error)}
                     </p>
                 )}
+                {deleted && <p className="dock-note">{messages.runLog.deletedNote[deleted]}</p>}
                 {state.failures.length > 0 && (
                     <ul className="problems" aria-label={m.failuresLabel}>
                         {state.failures.map((event, index) => {
@@ -116,22 +124,51 @@ export function RunPanel({ run, labels, onOpenCleanup, onSelect, environment, cl
                         })}
                     </ul>
                 )}
-                <ReadBack run={run} labels={labels} />
+                <CreatedPerCard run={run} labels={labels} />
                 <ul className="run-log" aria-label={m.recentLabel}>
                     {state.recent.map((event) => (
                         <li key={event.id}>
                             <CreatedRecord
                                 name={createdName(event, labels)}
+                                card={labels[event.nodeId]}
                                 table={tableOf[event.nodeId]}
                                 id={event.id}
-                                environmentUrl={state.environmentUrl}
+                                environmentUrl={deleted === "all" ? null : state.environmentUrl}
                                 clipboard={clipboard}
                                 links={links}
                             />
                         </li>
                     ))}
                 </ul>
+                <ReadBack run={run} labels={labels} />
             </div>
         </>
+    );
+}
+
+/** How many records every card of the run got: the answer to "did it create what I planned?". */
+function CreatedPerCard({ run, labels }: { run: RunStore; labels: Record<string, string> }) {
+    const m = useMessages().run;
+    const ran = useStore(run, (s) => s.ran);
+    const records = useStore(run, (s) => s.records);
+    const created = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const { nodeId } of records) counts.set(nodeId, (counts.get(nodeId) ?? 0) + 1);
+        return counts;
+    }, [records]);
+    if (!ran || records.length === 0) return null;
+    const planned = recordTotals(ran.scenario);
+    return (
+        <ul className="run-cards" aria-label={m.perCardLabel}>
+            {ran.scenario.nodes
+                .filter((n) => !n.existing)
+                .map((n) => (
+                    <li key={n.id}>
+                        <TableTag logicalName={n.table} />
+                        {labels[n.id] ?? n.table}
+                        <strong>{m.perCard(created.get(n.id) ?? 0, planned.get(n.id) ?? 0)}</strong>
+                    </li>
+                ))}
+        </ul>
     );
 }

@@ -127,7 +127,9 @@ export function ColumnsPanel({ store, plan, card, tableName }: ColumnsPanelProps
                                                 </td>
                                             )}
                                             <td title={type}>{type}</td>
-                                            <td className="required">{requiredLabel(c, messages)}</td>
+                                            <td className="required" title={requiredLabel(c, messages)}>
+                                                {requiredLabel(c, messages)}
+                                            </td>
                                             {/* The rules are long, so the cell is a small icon: a tooltip for the mouse, the text for screen readers. */}
                                             <td className="rules">
                                                 {rules && (

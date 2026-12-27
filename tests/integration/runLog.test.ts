@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
+import { createCleanupStore } from "../../src/app/cleanupStore";
 import { createPlanStore } from "../../src/app/planStore";
 import { createRunLogStore } from "../../src/app/runLogStore";
 import { createRunStore } from "../../src/app/runStore";
@@ -22,7 +23,8 @@ async function setup(initial: Record<string, unknown> = {}) {
     const { preferences, saved: values } = memoryPreferences(initial);
     const plan = createPlanStore(createTableDetails(client), memoryFiles().files, en.defaults);
     const run = createRunStore(writer, plan, () => now);
-    const log = createRunLogStore({ preferences, client, run });
+    const cleanup = createCleanupStore(writer, run, () => now);
+    const log = createRunLogStore({ preferences, client, run, cleanup });
     await log.getState().load();
     /** Runs the plan and waits until the run is in the log. */
     const runPlan = async () => {
@@ -31,7 +33,7 @@ async function setup(initial: Record<string, unknown> = {}) {
         await expect.poll(() => log.getState().entries[0]?.runId).toBe(run.getState().runId);
         return { added: log.getState().entries.length - before };
     };
-    return { client, writer, preferences, values, plan, run, log, runPlan };
+    return { client, writer, preferences, values, plan, run, cleanup, log, runPlan };
 }
 
 describe("run log", () => {
@@ -245,6 +247,22 @@ describe("run log", () => {
         run.setState({ status: "finished", error: "Out of memory", result: null });
         await log.getState().flush();
         expect(log.getState().entries[0]).toMatchObject({ runId: "ABCDE", outcome: "error", error: "Out of memory", created: 1 });
+    });
+
+    it("remembers that the records of a run were deleted, some or all of them", async () => {
+        const { plan, writer, cleanup, log, runPlan, values } = await setup();
+        await plan.getState().addTable("contact");
+        plan.getState().setCount("n1", 2);
+        await runPlan();
+        await runPlan();
+        writer.failNext("contact", "Refused", "delete");
+        for (const deleted of ["some", "all"]) {
+            await cleanup.getState().deleteLastRun();
+            await log.getState().flush();
+            expect(log.getState().entries.map((e) => e.deleted)).toEqual([deleted, undefined]);
+            // After a restart too.
+            expect(parseRunLog(values.get("runLog")).map((e) => e.deleted)).toEqual([deleted, undefined]);
+        }
     });
 
     it("links a record to its form in the environment", () => {

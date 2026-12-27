@@ -112,10 +112,12 @@ export function PlanBar({
     useImperativeHandle(startersRef, () => ({ derive: () => showDerive.current?.(), importFile: startImport }));
 
     return (
-        <div ref={bar} className="planbar" data-tier={tier}>
+        <div ref={bar} className="planbar" role="region" aria-label={m.planBar.label} data-tier={tier}>
             <DraftInput className="planbar-name" aria-label={m.planBar.nameLabel} value={name} onCommit={(text) => actions.rename(text)} />
             <label className="planbar-scale" title={m.planBar.scaleLabel}>
-                <span aria-hidden="true">×</span>
+                <span aria-hidden="true">
+                    <span className="planbar-scale-word">{m.planBar.scaleWord} </span>×
+                </span>
                 <DraftInput
                     type="number"
                     min={1}
@@ -155,7 +157,7 @@ export function PlanBar({
                         <span className="planbar-counts" aria-hidden="true">
                             {tier === "compact" && <Count icon="cards" value={cards} title={m.planBar.cardCount(cards)} />}
                             {tier === "compact" && <Count icon="link" value={links} title={m.planBar.linkCount(links)} />}
-                            <Count icon="records" value={records} title={m.planBar.recordCount(records)} />
+                            <span className="planbar-count">{m.planBar.recordCount(records)}</span>
                         </span>
                     </>
                 )}
@@ -281,7 +283,7 @@ export function PlanBar({
 }
 
 /** One plan number as an icon and the value; the icon's words are the tooltip. */
-function Count({ icon, value, title }: { icon: "cards" | "link" | "records"; value: number; title: string }) {
+function Count({ icon, value, title }: { icon: "cards" | "link"; value: number; title: string }) {
     return (
         <span className="planbar-count" title={title}>
             <Icon name={icon} size={14} />

@@ -14,6 +14,7 @@ import {
     type PlanEdge,
     type PlanParty,
     type Position,
+    type Scenario,
 } from "../../core/plan";
 import { cardLabels } from "../cardLabels";
 import { overlayHost } from "../overlayHost";
@@ -135,10 +136,10 @@ function Flow({
     // that fit do not run again when a panel is resized. Cards that were not drawn yet count with their estimated size.
     const fitPlan = useCallback(() => {
         const box = stage.current?.getBoundingClientRect();
-        const { scenario: plan, cardSizes } = store.getState();
+        const { scenario: plan, cardSizes: measured } = store.getState();
         const area = box && freeArea(box, latestInsets.current);
         if (!area || area.width <= 0 || area.height <= 0 || plan.nodes.length === 0) return;
-        const cards = plan.nodes.map((n) => ({ ...n.position, ...estimateCardSize(plan, n), ...cardSizes[n.id] }));
+        const cards = plan.nodes.map((n) => ({ ...n.position, ...estimateCardSize(plan, n), ...measured[n.id] }));
         void setViewport(fitCards(cards, area, MIN_ZOOM), { duration: motionDuration(200) });
     }, [store, setViewport]);
     useEffect(() => {
@@ -190,7 +191,8 @@ function Flow({
     const link = useStore(store, (s) => s.link);
     useRevealInFreeArea(stage, selectedId, cardInsets, drawerOpen);
     // After the reveal on purpose: a card that was just added is selected too, and showing the whole plan wins over panning to it.
-    useViewFollowsPlan(stage, scenario, revision, fitPlan, cardInsets, columnsOf?.nodeId ?? null, movedByUserRef);
+    const cardSizes = useStore(store, (s) => s.cardSizes);
+    useViewFollowsPlan(stage, scenario, cardSizes, revision, fitPlan, cardInsets, columnsOf?.nodeId ?? null, movedByUserRef);
     const labels = useMemo(() => cardLabels(scenario, displayName), [scenario, displayName]);
 
     // The plan is the source of truth. React Flow only adds what it measures and the position of a card while
@@ -258,7 +260,7 @@ function Flow({
         const lookupName = (e: PlanEdge) => tables[tableOf(e.from)]?.lookups.find((l) => l.column === e.column)?.displayName ?? e.column;
         const edgeLabel = (e: PlanEdge) => {
             const lookup = lookupName(e);
-            // A lookup to an existing record is neither: there is only one record to point to.
+            // A lookup to an existing record is neither of the two kinds.
             if (existing.has(e.to)) return lookup;
             if (!each.has(e.id)) return card.edgeSpread;
             return card.edgeEach(multipliersOf(scenario, e.from).length === 1 ? (scenario.nodes.find((n) => n.id === e.from)?.count ?? 1) : null);
@@ -319,9 +321,6 @@ function Flow({
             );
     };
 
-    const hasLookups = scenario.edges.length > 0;
-    const hasAssociations = (scenario.associations?.length ?? 0) > 0;
-    const hasParties = (scenario.parties?.length ?? 0) > 0;
     const state = store.getState();
     const menuId = useId();
     const closeMenu = useCallback((restoreFocus: boolean) => {
@@ -421,51 +420,55 @@ function Flow({
         >
             <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} />
             {scenario.nodes.length === 0 && <EmptyPlan starters={starters} onOpenLibrary={onOpenLibrary} onOpenTables={onOpenTables} />}
-            <Panel position="bottom-left" className="stage-tools nokey" style={{ margin: `0 0 ${insets.bottom + 8}px ${insets.left + 8}px` }}>
-                <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={undoText.undo}
-                    title={undoText.undoTitle}
-                    disabled={!canUndo}
-                    onClick={() => state.undo()}
-                >
-                    <Icon name="undo" size={16} />
-                </button>
-                <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={undoText.redo}
-                    title={undoText.redoTitle}
-                    disabled={!canRedo}
-                    onClick={() => state.redo()}
-                >
-                    <Icon name="redo" size={16} />
-                </button>
-                <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={m.fitView}
-                    title={m.fitViewTitle}
-                    disabled={scenario.nodes.length === 0}
-                    onClick={fitAll}
-                >
-                    <Icon name="fit" size={16} />
-                </button>
-                <button type="button" className="tool-btn" title={m.tidyUpTitle} disabled={!canTidy} onClick={() => tidy()}>
-                    <Icon name="tidy" size={16} />
-                    <span>{m.tidyUp}</span>
-                </button>
-                {onOpenPalette && (
-                    <button type="button" className="tool-btn" title={m.commandsTitle} onClick={onOpenPalette}>
-                        <Icon name="search" size={16} />
-                        <span>{m.commands}</span>
+            <Panel
+                position="bottom-left"
+                className="stage-foot nokey"
+                style={{ right: 0, margin: `0 ${insets.right + 8}px ${insets.bottom + 8}px ${insets.left + 8}px` }}
+            >
+                <div className="stage-tools">
+                    <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={undoText.undo}
+                        title={undoText.undoTitle}
+                        disabled={!canUndo}
+                        onClick={() => state.undo()}
+                    >
+                        <Icon name="undo" size={16} />
                     </button>
-                )}
+                    <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={undoText.redo}
+                        title={undoText.redoTitle}
+                        disabled={!canRedo}
+                        onClick={() => state.redo()}
+                    >
+                        <Icon name="redo" size={16} />
+                    </button>
+                    <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={m.fitView}
+                        title={m.fitViewTitle}
+                        disabled={scenario.nodes.length === 0}
+                        onClick={fitAll}
+                    >
+                        <Icon name="fit" size={16} />
+                    </button>
+                    <button type="button" className="tool-btn" title={m.tidyUpTitle} disabled={!canTidy} onClick={() => tidy()}>
+                        <Icon name="tidy" size={16} />
+                        <span>{m.tidyUp}</span>
+                    </button>
+                    {onOpenPalette && (
+                        <button type="button" className="tool-btn" title={m.commandsTitle} onClick={onOpenPalette}>
+                            <Icon name="search" size={16} />
+                            <span>{m.commands}</span>
+                        </button>
+                    )}
+                </div>
+                <LinkLegend scenario={scenario} />
             </Panel>
-            {(hasLookups || hasAssociations || hasParties) && (
-                <LinkLegend lookups={hasLookups} associations={hasAssociations} parties={hasParties} insets={insets} />
-            )}
             {unlinked && <p className="link-hint">{messages.linkHints.canvas}</p>}
             <UndoNotice store={store} />
             {columnsOf && (
@@ -505,11 +508,17 @@ function Flow({
 }
 
 /**
- * What the two kinds of link mean: a sample line and a word each (never colour alone), the full sentence as tooltip and for
- * screen readers. One row, so it takes little of the canvas.
+ * What the kinds of link on the plan mean: a sample line and a word each (never colour alone), the full sentence as tooltip and for
+ * screen readers. Only the kinds that are there, so it takes little of the canvas.
  */
-function LinkLegend({ lookups, associations, parties, insets }: { lookups: boolean; associations: boolean; parties: boolean; insets: Insets }) {
+function LinkLegend({ scenario }: { scenario: Scenario }) {
     const m = useMessages().card;
+    const { nodes, edges, associations = [], parties = [] } = scenario;
+    const forEach = nodes.reduce((sum, n) => sum + multipliersOf(scenario, n.id).length, 0);
+    // A lookup to an existing record is neither of the two kinds; its label names the lookup.
+    const existing = new Set(nodes.filter((n) => n.existing).map((n) => n.id));
+    const spread = edges.filter((e) => !existing.has(e.to)).length - forEach;
+    if (forEach + spread + associations.length + parties.length === 0) return null;
     const item = (kind: "each" | "spread" | "association" | "party", word: string, text: string) => (
         <div title={text}>
             <dt>
@@ -522,15 +531,15 @@ function LinkLegend({ lookups, associations, parties, insets }: { lookups: boole
         </div>
     );
     return (
-        <Panel position="bottom-right" className="link-legend nokey" style={{ margin: `0 ${insets.right + 8}px ${insets.bottom + 8}px 0` }}>
+        <div className="link-legend">
             <p className="visually-hidden">{m.legendLabel}</p>
             <dl>
-                {lookups && item("each", m.legendEach, m.legendEachText)}
-                {lookups && item("spread", m.legendSpread, m.legendSpreadText)}
-                {associations && item("association", m.legendAssociation, m.legendAssociationText)}
-                {parties && item("party", m.legendParty, m.legendPartyText)}
+                {forEach > 0 && item("each", m.legendEach, m.legendEachText)}
+                {spread > 0 && item("spread", m.legendSpread, m.legendSpreadText)}
+                {associations.length > 0 && item("association", m.legendAssociation, m.legendAssociationText)}
+                {parties.length > 0 && item("party", m.legendParty, m.legendPartyText)}
             </dl>
-        </Panel>
+        </div>
     );
 }
 

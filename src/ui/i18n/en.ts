@@ -196,6 +196,8 @@ export const en = {
         exportCollection: "Save as collection file",
         /** The menu that holds import and export in a narrow plan bar. */
         file: "File",
+        label: "Collection",
+        scaleWord: "Factor",
         scaleLabel: "Factor for the number of records",
         edgeCases: "Edge cases",
         edgeCasesTitle:
@@ -296,7 +298,7 @@ export const en = {
     },
     linkHints: {
         section: "Links",
-        notLinked: "This card is not linked to another one yet.",
+        notLinked: "This card is not linked to another one yet. Pick the column that links them:",
         /** `cards` reads "Contact → Account". */
         link: (cards: string, lookup: string) => `Link: ${cards} (${lookup})`,
         /** On the canvas while no card is linked. */
@@ -510,7 +512,7 @@ export const en = {
         existing: "existing",
         /** Why "Start run" does nothing; shown next to the button. */
         blocked: {
-            noCards: "No cards yet.",
+            noCards: "Add a table first.",
             notConnected: "Not connected.",
             loading: "Loading metadata …",
             problems: (n: number) => `${n} ${plural(n, "problem", "problems")}: open Problems`,
@@ -521,6 +523,8 @@ export const en = {
         copyPrefix: "Copy run prefix",
         prefixCopied: "Copied",
         prefixCopyFailed: "Copy failed",
+        /** Opens what most runs do not need: the estimate and the user to run as. */
+        moreOptions: "Time, load and running as another user",
         confirmTitle: "Create records?",
         /** The text before and after the environment name, which the dialog shows in bold in between. */
         confirmBody: (total: number): [before: string, after: string] => [`${total} ${recordNoun(total)} will be created in `, "."],
@@ -595,6 +599,8 @@ export const en = {
         interrupted: (reason: string) => `The run was interrupted: ${reason}`,
         failuresLabel: "Errors",
         recentLabel: "Created last",
+        perCardLabel: "Created per card",
+        perCard: (created: number, planned: number) => (created === planned ? String(created) : `${created} of ${planned}`),
         readBack: {
             label: "Calculated values",
             intro: "Calculated and rollup columns that Dataverse works out itself:",
@@ -643,6 +649,12 @@ export const en = {
         outcomes: { done: "Done", aborted: "Aborted", error: "Interrupted" },
         unknownEnvironment: "Environment unknown",
         created: (n: number) => `${n} created`,
+        /** The tool deleted the records of the run afterwards. */
+        deleted: { all: "since deleted", some: "partly deleted" },
+        deletedNote: {
+            all: "The records the tool created in this run were deleted in the Cleanup tab.",
+            some: "Some records of this run were deleted in the Cleanup tab.",
+        },
         failed: (n: number) => `${n} failed`,
         skipped: (n: number) => `${n} skipped`,
         interrupted: (reason: string) => `The run was interrupted: ${reason}`,
@@ -728,13 +740,13 @@ export const en = {
         cancel: "Cancel",
     },
     cleanup: {
-        noCards: "No cards on the canvas yet.",
-        intro: "One bulk delete job per table, in this order.",
+        noCards: "Nothing to clean up yet. After a run you can delete its records here.",
+        intro: "One bulk delete job per table, in this order. The queries find the records by their names.",
+        manualTitle: "Do it yourself in Dynamics 365",
         scopeAll: (pattern: string) => `Scope: all runs, names starting with ${pattern}`,
         scopeRun: (pattern: string) => `Scope: this run only, names starting with ${pattern}`,
         copyAll: "Copy all",
         copyAllLabel: "Copy all FetchXML queries",
-        helpTitle: "How to run this in Dynamics 365",
         help: [
             "Open Settings > Data Management > Bulk Record Deletion and choose New.",
             "In the query step pick the table and add the condition shown below: the column “begins with” the prefix. Advanced Find or a FetchXML tool accepts the FetchXML itself.",
@@ -757,7 +769,7 @@ export const en = {
         createJobConfirm: "Create job",
         jobCreated: (name: string) => `Job “${name}” was created. Follow it under Settings > Data Management > Bulk Record Deletion.`,
         jobFailed: (reason: string) => `The job could not be created: ${reason}`,
-        deleteRun: "Delete the records of the last run now",
+        deleteRun: (n: number) => `Delete ${n === 1 ? "the record" : `the ${n} records`} of the last run`,
         deleteTitle: "Delete records?",
         deleteBody: (n: number) =>
             `${n} ${plural(n, "record", "records")} created by the last run will be deleted, children first. Deleted records cannot be restored, and Dataverse may delete records attached to them (notes, activities) through its cascade rules. Invoices that an order created while it was invoiced are not included: the bulk-delete job finds them.`,
@@ -767,7 +779,9 @@ export const en = {
         deleting: (done: number, total: number) => `${done} of ${total} deleted`,
         deleted: (deleted: number, failed: number) =>
             failed === 0 ? `${deleted} ${plural(deleted, "record", "records")} deleted.` : `${deleted} deleted, ${failed} could not be deleted:`,
-        deleteAborted: "Stopped.",
+        deleteConfirmed: "Dataverse confirmed it.",
+        /** `left` are the records of the run that are still there. */
+        deleteAborted: (left: number) => `Stopped, ${left} ${plural(left, "record is", "records are")} still there.`,
         deleteFailedItem: (label: string, reason: string) => `${label}: ${reason}`,
         abortDelete: "Stop",
     },

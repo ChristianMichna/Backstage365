@@ -42,7 +42,7 @@ describe("cleanup tab", () => {
     it("invites to add cards first", async () => {
         const { openCleanup } = await setup();
         await openCleanup();
-        expect(screen.getByText("Noch keine Karten auf der Fläche.")).toBeTruthy();
+        expect(screen.getByText("Noch nichts aufzuräumen. Nach einem Lauf kannst du seine Datensätze hier löschen.")).toBeTruthy();
     });
 
     it("lists the tables in delete order with a query for every run before the first run", async () => {
@@ -63,8 +63,8 @@ describe("cleanup tab", () => {
         await openCleanup();
 
         expect(screen.getByText("Umfang: alle Läufe, Namen beginnen mit TDG-%")).toBeTruthy();
-        const help = screen.getByText("So führst du das in Dynamics 365 aus");
-        expect(within(help.closest("details") as HTMLElement).getAllByRole("listitem")).toHaveLength(4);
+        const help = screen.getByText("Selbst in Dynamics 365 löschen");
+        expect(within(help.closest("details") as HTMLElement).getByText(/^Öffne Einstellungen > Datenverwaltung/)).toBeTruthy();
     });
 
     it("copies every query at once, in delete order", async () => {

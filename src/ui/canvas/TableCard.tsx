@@ -107,7 +107,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     );
 
     return (
-        <article className={`card${selected ? " selected" : ""}${alone ? " alone" : ""}${cardDrop}`} role="group" aria-label={m.label(label)}>
+        <div className={`card${selected ? " selected" : ""}${alone ? " alone" : ""}${cardDrop}`} role="group" aria-label={m.label(label)}>
             <Handle type="target" position={Position.Right} id="in" className="port port-in" title={m.dragPortTitle} role="img" aria-label={m.portIn(label)} />
             {!node.existing && (
                 <Handle
@@ -237,6 +237,6 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                     {m.statusOnCard(`${status.stateLabel}: ${status.reasonLabel}`)}
                 </p>
             )}
-        </article>
+        </div>
     );
 }

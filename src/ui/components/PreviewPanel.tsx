@@ -45,7 +45,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                 </button>
                 {total > records.length && <span className="preview-limit">{m.showing(records.length, total)}</span>}
             </div>
-            <div className="fields-scroll">
+            <div className="fields-scroll" role="group" aria-label={m.tableLabel(label)} tabIndex={0}>
                 <table className="fields" aria-label={m.tableLabel(label)}>
                     <thead>
                         <tr>

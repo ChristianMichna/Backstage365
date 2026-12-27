@@ -55,6 +55,8 @@ export interface RunLogEntry {
     created: number;
     failed: number;
     skipped: number;
+    /** Set once the tool deleted records of the run: all it could name, or only some because it was stopped or one was refused. */
+    deleted?: "all" | "some";
     cards: RunLogCard[];
 }
 
@@ -131,6 +133,7 @@ const isEntry = (value: unknown): value is RunLogEntry =>
         created: isCount,
         failed: isCount,
         skipped: isCount,
+        deleted: (v) => v === undefined || v === "all" || v === "some",
         cards: isList((card) =>
             hasShape(card, {
                 nodeId: isText,

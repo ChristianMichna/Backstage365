@@ -1,7 +1,7 @@
 import { useReactFlow } from "@xyflow/react";
-import { useEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { freeArea, type Insets } from "../../app/floatingLayout";
-import type { PlanNode, Scenario } from "../../core/plan";
+import type { CardSizes, PlanNode, Scenario } from "../../core/plan";
 import { motionDuration } from "../motion";
 import { panWithList } from "./columnListPlace";
 import { freshCards, viewForNew } from "./revealShift";
@@ -17,6 +17,7 @@ import { freshCards, viewForNew } from "./revealShift";
 export function useViewFollowsPlan(
     stage: RefObject<HTMLElement | null>,
     scenario: Scenario,
+    cardSizes: CardSizes,
     revision: number,
     fitPlan: () => void,
     insets: Insets,
@@ -24,14 +25,43 @@ export function useViewFollowsPlan(
     movedByUserRef: RefObject<boolean>,
 ) {
     const { setViewport, getViewport, getInternalNode } = useReactFlow();
-    const latest = useRef({ insets, listed });
+    const latest = useRef({ insets, listed, nodes: scenario.nodes });
     useEffect(() => {
-        latest.current = { insets, listed };
-    }, [insets, listed]);
+        latest.current = { insets, listed, nodes: scenario.nodes };
+    }, [insets, listed, scenario.nodes]);
+
+    /** Brings the cards into view, with the whole plan around them where that is allowed and possible. */
+    const show = useCallback(
+        (fresh: readonly PlanNode[]) => {
+            const { insets: covered, listed: open, nodes } = latest.current;
+            const { current: canvas } = stage;
+            if (fresh.length === 0 || !canvas) return;
+            const box = canvas.getBoundingClientRect();
+            const { x, y, zoom } = getViewport();
+            const cardOf = (node: PlanNode) => ({ ...node.position, ...getInternalNode(node.id)?.measured });
+            const next = viewForNew(nodes.map(cardOf), fresh.map(cardOf), { x, y, zoom }, freeArea(box, covered), {
+                keepZoom: open !== null || movedByUserRef.current || fresh.some((n) => n.placedByHand),
+            });
+            if (next === "whole plan") {
+                fitPlan();
+                return;
+            }
+            const beside = getInternalNode(open ?? "");
+            const right = beside && box.left + x + (beside.internals.positionAbsolute.x + (beside.measured.width ?? 0)) * zoom;
+            const dx = right === undefined ? next.dx : panWithList(next.dx, { right }, window.innerWidth);
+            const dy = next.dy;
+            if (dx !== 0 || dy !== 0) void setViewport({ x: x + dx, y: y + dy, zoom }, { duration: motionDuration(200) });
+        },
+        [stage, fitPlan, setViewport, getViewport, getInternalNode, movedByUserRef],
+    );
+
     const known = useRef<{ scenario: Scenario; revision: number } | null>(null);
+    /** The cards the last change brought. A new card grows once its table is read, so they are looked at again when they are measured. */
+    const settling = useRef<readonly PlanNode[]>([]);
     useEffect(() => {
         const before = known.current;
         known.current = { scenario, revision };
+        settling.current = [];
         const { nodes } = scenario;
         if (nodes.length === 0) return;
         if (!before || before.revision !== revision || before.scenario.nodes.length === 0) {
@@ -39,25 +69,12 @@ export function useViewFollowsPlan(
             fitPlan();
             return;
         }
-        const { insets: covered, listed: open } = latest.current;
         const { added, moved } = freshCards(before.scenario, scenario);
-        const fresh = open === null ? [...added, ...moved] : added;
-        const box = stage.current?.getBoundingClientRect();
-        if (fresh.length === 0 || !box) return;
-        const area = freeArea(box, covered);
-        const { x, y, zoom } = getViewport();
-        const cardOf = (node: PlanNode) => ({ ...node.position, ...getInternalNode(node.id)?.measured });
-        const next = viewForNew(nodes.map(cardOf), fresh.map(cardOf), { x, y, zoom }, area, {
-            keepZoom: open !== null || movedByUserRef.current || added.some((n) => n.placedByHand),
-        });
-        if (next === "whole plan") {
-            fitPlan();
-            return;
-        }
-        const beside = getInternalNode(open ?? "");
-        const right = beside && box.left + x + (beside.internals.positionAbsolute.x + (beside.measured.width ?? 0)) * zoom;
-        const dx = right === undefined ? next.dx : panWithList(next.dx, { right }, window.innerWidth);
-        const dy = next.dy;
-        if (dx !== 0 || dy !== 0) void setViewport({ x: x + dx, y: y + dy, zoom }, { duration: motionDuration(200) });
-    }, [stage, scenario, revision, fitPlan, setViewport, getViewport, getInternalNode, movedByUserRef]);
+        // A link made in the column list moves the view itself, so that the list stays where it is.
+        settling.current = latest.current.listed === null ? [...added, ...moved] : added;
+        show(settling.current);
+    }, [scenario, revision, fitPlan, show, movedByUserRef]);
+    useEffect(() => {
+        if (!movedByUserRef.current) show(settling.current);
+    }, [cardSizes, show, movedByUserRef]);
 }
