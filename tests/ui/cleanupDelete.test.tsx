@@ -11,7 +11,7 @@ import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 
-async function setupAfterRun() {
+async function setupAfterRun(count = 1) {
     const user = userEvent.setup();
     const writer = createFakeDataverseWriter();
     render(
@@ -28,7 +28,11 @@ async function setupAfterRun() {
     );
     await screen.findByRole("list", { name: "Tabellen" });
     await user.click(await screen.findByRole("button", { name: "Firma zur Fläche hinzufügen" }));
-    await within(await editCard(user, "Firma")).findByRole("combobox", { name: "Status" });
+    const inspector = within(await editCard(user, "Firma"));
+    await inspector.findByRole("combobox", { name: "Status" });
+    const input = inspector.getByRole("spinbutton", { name: "Anzahl" });
+    await user.clear(input);
+    await user.type(input, `${String(count)}{Enter}`);
     await user.click(screen.getByRole("button", { name: "Lauf starten" }));
     const confirm = screen.getByRole("dialog", { name: "Datensätze anlegen?" });
     await waitFor(() => expect(within(confirm).getByRole<HTMLButtonElement>("button", { name: "Anlegen" }).disabled).toBe(false));
@@ -72,6 +76,19 @@ describe("cleaning up from the tool", () => {
         await user.click(screen.getByRole("tab", { name: "Lauf" }));
         expect(screen.getByText(/^Die Datensätze, .* wurden im Reiter Aufräumen gelöscht\.$/)).toBeTruthy();
         expect(screen.queryByTitle("Im Browser öffnen")).toBeNull();
+    });
+
+    it("says how many records are left when it was stopped", async () => {
+        const { user, writer } = await setupAfterRun(100);
+        const release = writer.hold();
+        await user.click(screen.getByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ }));
+        await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
+        await user.click(await screen.findByRole("button", { name: "Anhalten" }));
+        release();
+        const message = (await screen.findByText(/^Angehalten, /)).textContent;
+        expect(writer.records.size).toBeGreaterThan(1);
+        expect(message).toContain(`${String(writer.records.size)} Datensätze sind noch da`);
+        expect(message).not.toContain("bestätigt");
     });
 
     it("does not claim on the run that records are gone when Dataverse refused to delete them", async () => {

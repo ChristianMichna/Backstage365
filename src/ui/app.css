@@ -650,7 +650,7 @@
         }
     }
 
-    /* What the two kinds of link mean. A sample line and a word each, so it holds without colour; one row, in a corner the cards rarely reach. */
+    /* What the kinds of link on the plan mean. A sample line and a word each, so it holds without colour; one row beside the tools. */
     .link-legend {
         margin-left: auto;
         border-radius: var(--radius);
@@ -3011,6 +3011,8 @@
     }
 
     .confirm:modal {
+        /* A focused field must not end up under the sticky buttons. */
+        scroll-padding-bottom: 72px;
         width: min(500px, calc(100vw - 32px));
         padding: 20px;
         border: 1px solid var(--line);

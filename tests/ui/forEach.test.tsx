@@ -174,6 +174,9 @@ describe("the lookup a card is created for each record of", () => {
         // The second lookup of a card shares the records of its target out.
         await bindLookup(user, await editCard(user, "Anfrage"), "Vermittler", "Kontakt");
         expect(kinds()).toEqual(["Je", "Verteilt"]);
+        // With one existing record to point to there is nothing to repeat or to share out.
+        await user.click(await within(await editCard(user, "Kontakt")).findByRole("checkbox", { name: /Vorhandenen Datensatz/ }));
+        expect(screen.queryByText("Verweislinien")).toBeNull();
     });
 });
 

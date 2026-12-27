@@ -81,7 +81,7 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
                     </button>
                 )}
                 <ContinueRun run={run} environment={environment} />
-                {state.status === "finished" && state.created > 0 && (
+                {state.status === "finished" && state.created > 0 && deleted !== "all" && (
                     <button type="button" className="btn run-cleanup" onClick={onOpenCleanup}>
                         {m.cleanUpRun}
                     </button>

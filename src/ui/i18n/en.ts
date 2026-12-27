@@ -781,7 +781,7 @@ export const en = {
             failed === 0 ? `${deleted} ${plural(deleted, "record", "records")} deleted.` : `${deleted} deleted, ${failed} could not be deleted:`,
         deleteConfirmed: "Dataverse confirmed it.",
         /** `left` are the records of the run that are still there. */
-        deleteAborted: (left: number) => `Stopped, ${left} left.`,
+        deleteAborted: (left: number) => `Stopped, ${left} ${plural(left, "record is", "records are")} still there.`,
         deleteFailedItem: (label: string, reason: string) => `${label}: ${reason}`,
         abortDelete: "Stop",
     },

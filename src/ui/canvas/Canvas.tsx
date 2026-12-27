@@ -515,7 +515,10 @@ function LinkLegend({ scenario }: { scenario: Scenario }) {
     const m = useMessages().card;
     const { nodes, edges, associations = [], parties = [] } = scenario;
     const forEach = nodes.reduce((sum, n) => sum + multipliersOf(scenario, n.id).length, 0);
-    if (edges.length + associations.length + parties.length === 0) return null;
+    // A lookup to an existing record is neither of the two kinds; its label names the lookup.
+    const existing = new Set(nodes.filter((n) => n.existing).map((n) => n.id));
+    const spread = edges.filter((e) => !existing.has(e.to)).length - forEach;
+    if (forEach + spread + associations.length + parties.length === 0) return null;
     const item = (kind: "each" | "spread" | "association" | "party", word: string, text: string) => (
         <div title={text}>
             <dt>
@@ -532,7 +535,7 @@ function LinkLegend({ scenario }: { scenario: Scenario }) {
             <p className="visually-hidden">{m.legendLabel}</p>
             <dl>
                 {forEach > 0 && item("each", m.legendEach, m.legendEachText)}
-                {edges.length > forEach && item("spread", m.legendSpread, m.legendSpreadText)}
+                {spread > 0 && item("spread", m.legendSpread, m.legendSpreadText)}
                 {associations.length > 0 && item("association", m.legendAssociation, m.legendAssociationText)}
                 {parties.length > 0 && item("party", m.legendParty, m.legendPartyText)}
             </dl>

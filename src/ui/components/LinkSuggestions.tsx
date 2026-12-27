@@ -19,13 +19,15 @@ export function LinkSuggestions({ plan, nodeId, labels }: { plan: PlanStore; nod
     const tables = useStore(plan, (s) => s.tables);
     /** The options by pair of cards: an email can point to one contact through half a dozen columns, which must not push the next card out. */
     const pairs = useMemo(() => {
-        const byPair = new Map<string, LinkOption[]>();
+        const byPair = new Map<string, { from: string; to: string; options: LinkOption[] }>();
         if (hasLinks(scenario, nodeId)) return [];
         for (const option of scenario.nodes.flatMap((other) => linkOptions(scenario, nodeId, other.id, tables))) {
-            const pair = `${option.from} ${option.to}`;
-            byPair.set(pair, [...(byPair.get(pair) ?? []), option]);
+            const { from, to } = option;
+            const pair = byPair.get(`${from} ${to}`) ?? { from, to, options: [] };
+            pair.options.push(option);
+            byPair.set(`${from} ${to}`, pair);
         }
-        return [...byPair].slice(0, LIMIT);
+        return [...byPair.values()].slice(0, LIMIT);
     }, [scenario, tables, nodeId]);
     if (pairs.length === 0) return null;
     return (
@@ -33,10 +35,10 @@ export function LinkSuggestions({ plan, nodeId, labels }: { plan: PlanStore; nod
             <h3 className="inspector-section">{m.section}</h3>
             <p className="inspector-note">{m.notLinked}</p>
             <ul>
-                {pairs.map(([pair, options]) => {
-                    const cards = `${labels[options[0]?.from ?? ""] ?? ""} → ${labels[options[0]?.to ?? ""] ?? ""}`;
+                {pairs.map(({ from, to, options }) => {
+                    const cards = `${labels[from] ?? ""} → ${labels[to] ?? ""}`;
                     return (
-                        <li key={pair}>
+                        <li key={`${from} ${to}`}>
                             <span className="link-cards">
                                 <Icon name="link" size={14} />
                                 {cards}

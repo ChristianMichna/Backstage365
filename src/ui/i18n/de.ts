@@ -756,7 +756,7 @@ export const de: Messages = {
                 ? `${deleted} ${plural(deleted, "Datensatz", "Datensätze")} gelöscht.`
                 : `${deleted} gelöscht, ${failed} konnten nicht gelöscht werden:`,
         deleteConfirmed: "Dataverse hat es bestätigt.",
-        deleteAborted: (left) => `Angehalten, ${left} noch da.`,
+        deleteAborted: (left) => `Angehalten, ${left} ${plural(left, "Datensatz ist", "Datensätze sind")} noch da.`,
         deleteFailedItem: (label, reason) => `${label}: ${reason}`,
         abortDelete: "Anhalten",
     },

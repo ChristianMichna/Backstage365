@@ -72,9 +72,9 @@ export function useDrawnLink(store: PlanStore, stage: RefObject<HTMLElement | nu
             start.current = null;
             connected.current = null;
             const point = "changedTouches" in event ? event.changedTouches[0] : event;
-            // React Flow also takes a port near the pointer, which may be hidden behind the panel the line ended on.
+            // React Flow also takes a port near the pointer, which may be hidden behind what the line ended on: a panel, or the canvas tools.
             const top = point && document.elementFromPoint(point.clientX, point.clientY);
-            if (!from || !point || (top && !stage.current?.contains(top))) return;
+            if (!from || !point || (top && (!stage.current?.contains(top) || top.closest(".react-flow__panel")))) return;
             if (made?.link) {
                 state.connect(made.link.from, made.link.column, made.link.to);
                 return;
