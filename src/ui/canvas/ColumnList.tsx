@@ -201,7 +201,7 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
                   : targetsOf(c).join(", ");
         // A lookup is asked for its target until it has one. A list of participants can hold several cards, so its cards stay, the linked ones pressed.
         const candidates = c.partyRow?.fitting ?? (cards.length > 0 ? [] : (c.row?.candidates ?? []));
-        const isOpen = (c.partyRow?.list ?? null) !== null || (c.row !== null && cards.length === 0);
+        const isOpen = c.partyRow !== null || (c.row !== null && cards.length === 0);
         const targets = (c.lookup?.targets ?? []).map((t) => t.table);
         const newTables = targets.length <= MAX_NEW_CARDS ? targets : [];
         return (

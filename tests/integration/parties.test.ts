@@ -17,12 +17,12 @@ import {
     createCollection,
     disconnect,
     emptyScenario,
+    linkQuestion,
     markExisting,
     moveBesidePartner,
     parseCollection,
     partyColumnsOf,
     partyPairs,
-    partyLinkChoices,
     partyRows,
     pasteCards,
     removeNode,
@@ -355,25 +355,32 @@ describe("the lists on an activity card", () => {
         expect(row(s, "from")?.candidates).toHaveLength(2);
         s = ok(addParty(s, { from: "n1", to: "n2", column: "from", mode: "all" }, tables));
         expect(row(s, "from")?.candidates).toEqual([]);
-        // Another card takes the place of the first, as a lookup does.
+        // Another card takes the place of the first, as a lookup does, and the records take part as before.
+        s = setPartyMode(s, row(s, "from")?.links[0]?.id ?? "", "turn");
         s = ok(addParty(s, { from: "n1", to: "n3", column: "from", mode: "all" }, tables));
-        expect(row(s, "from")?.links.map((l) => l.to)).toEqual(["n3"]);
+        expect(row(s, "from")?.links).toMatchObject([{ to: "n3", mode: "turn" }]);
         expect(row(s, "to")?.links.map((l) => l.to)).toEqual(["n2"]);
     });
 
     it("are what a link between two cards has to choose from, whichever way it was drawn", () => {
         const s = addNode(plan(1, 1), "new_anfrage", { x: 300, y: 200 }).scenario;
-        const lists = { from: "n1", to: "n2", columns: ["bcc", "cc", "from"] };
-        const chosen = (source: string, target: string) => {
-            const link = partyLinkChoices(s, source, target, tables);
-            return link && { ...link, columns: link.columns.map((c) => c.column) };
+        const chosen = (plan: Scenario, source: string, target: string) => {
+            const question = linkQuestion(plan, source, target, tables);
+            return question && { ...question, columns: question.columns.map((c) => c.column) };
         };
-        // The contact is among the recipients already.
-        expect(chosen("n1", "n2")).toEqual(lists);
-        expect(chosen("n2", "n1")).toEqual(lists);
-        // A lookup is no question, and an inquiry takes part in nothing.
-        expect(chosen("n3", "n2")).toBeNull();
-        expect(chosen("n1", "n3")).toBeNull();
+        // The contact is among the recipients already; the sender Dataverse fills itself is no choice.
+        const all = { from: "n1", to: "n2", columns: ["regardingobjectid", "bcc", "cc", "from"] };
+        expect(chosen(s, "n1", "n2")).toEqual(all);
+        expect(chosen(s, "n2", "n1")).toEqual(all);
+        // A bound lookup is no choice any more.
+        const bound = ok(connect(s, { from: "n1", column: "regardingobjectid", to: "n2" }, tables.email?.lookups ?? []));
+        expect(chosen(bound, "n2", "n1")).toEqual({ ...all, columns: ["bcc", "cc", "from"] });
+        // A lookup alone is no question, an inquiry takes part in nothing, and an existing email takes nobody in.
+        expect(chosen(s, "n3", "n2")).toBeNull();
+        expect(chosen(s, "n1", "n3")).toBeNull();
+        const mail = addNode(emptyScenario(), "email", { x: 0, y: 0 }).scenario;
+        const existing = ok(markExisting(addNode(mail, "contact", { x: 300, y: 0 }).scenario, "n1", true));
+        expect(chosen(existing, "n1", "n2")).toBeNull();
     });
 
     it("lose their cards when the column is taken off, the other lists do not", () => {

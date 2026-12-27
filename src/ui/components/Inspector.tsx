@@ -261,7 +261,8 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                                 })),
                                                             ]}
                                                             onChange={(to) => {
-                                                                focusNext.current = `[data-lookup="${row.column}"] button`;
+                                                                // Never the button that takes the lookup off again, which Enter pressed twice would hit.
+                                                                focusNext.current = `[data-lookup="${row.column}"] .link-btn, button.card-add-column`;
                                                                 state.connect(id, row.column, to);
                                                             }}
                                                         />

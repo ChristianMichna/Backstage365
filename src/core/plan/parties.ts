@@ -97,39 +97,6 @@ export function partyRows(scenario: Scenario, nodeId: string, tables: Readonly<R
     });
 }
 
-/**
- * What a link drawn between two cards without naming a column can mean when one is an activity and the other can take part in it:
- * sender, recipient or something the activity points to. Only the user knows, so these are the columns to ask for. It does not matter
- * which way the link was drawn. Null when there is nothing to ask: no list is involved, or a lookup fits the way it was drawn.
- */
-export function partyLinkChoices(
-    scenario: Scenario,
-    source: string,
-    target: string,
-    tables: Readonly<Record<string, TableDetail>>,
-): { from: string; to: string; columns: Array<{ column: string; displayName: string }> } | null {
-    const lookups = (from: string, to: string) => {
-        const table = scenario.nodes.find((n) => n.id === to)?.table;
-        const bound = new Set(scenario.edges.filter((e) => e.from === from).map((e) => e.column));
-        const all = tables[scenario.nodes.find((n) => n.id === from)?.table ?? ""]?.lookups ?? [];
-        return all.filter((l) => l.isValidForCreate && !bound.has(l.column) && l.targets.some((t) => t.table === table));
-    };
-    const lists = (from: string, to: string) => {
-        const node = scenario.nodes.find((n) => n.id === from);
-        const all = node && !node.existing ? partyColumnsOf(tables[node.table]) : [];
-        const rows = partyRows(
-            scenario,
-            from,
-            tables,
-            all.map((c) => c.column),
-        );
-        return all.filter((c) => rows.some((r) => r.column === c.column && r.candidates.some((n) => n.id === to)));
-    };
-    const [from, to] = lists(source, target).length === 0 && lookups(source, target).length === 0 ? [target, source] : [source, target];
-    const open = lists(from, to);
-    return open.length === 0 ? null : { from, to, columns: [...lookups(from, to), ...open].map(({ column, displayName }) => ({ column, displayName })) };
-}
-
 /** A participant of one activity record: the link it comes from and the number of the participant's record within its card. */
 export interface Participant {
     party: PlanParty;

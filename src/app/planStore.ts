@@ -245,6 +245,12 @@ const linkExists = (scenario: Scenario, link: LinkRef) => {
 /** The record without one key. */
 const without = <T>(record: Record<string, T>, key: string): Record<string, T> => Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
 
+/** The opened columns with one more of a card; the same ones when it is open already. */
+const withShown = (shown: Record<string, string[]>, nodeId: string, column: string): Record<string, string[]> => {
+    const columns = shown[nodeId] ?? [];
+    return columns.includes(column) ? shown : { ...shown, [nodeId]: [...columns, column] };
+};
+
 /** Picking cards lets go of the link. */
 const selectionOf = (ids: readonly string[]) => ({ selection: [...ids], selected: ids[ids.length - 1] ?? null, link: null });
 
@@ -508,10 +514,7 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 step("future", "past");
             },
             showLookup(nodeId, column) {
-                edit((s) => {
-                    const shown = s.shownLookups[nodeId] ?? [];
-                    return shown.includes(column) ? {} : { shownLookups: { ...s.shownLookups, [nodeId]: [...shown, column] } };
-                });
+                edit((s) => ({ shownLookups: withShown(s.shownLookups, nodeId, column) }));
             },
             hideLookup(nodeId, column) {
                 edit((s) => {
@@ -576,7 +579,14 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 change(setPartyMode(get().scenario, partyId, mode));
             },
             removeParty(partyId) {
-                change(removeParty(get().scenario, partyId));
+                const party = get().scenario.parties?.find((p) => p.id === partyId);
+                if (!party) return;
+                // The list stays on the card, however it got there: taking the wrong card out is often followed by putting the right one in.
+                edit((s) => ({
+                    scenario: removeParty(s.scenario, partyId),
+                    shownLookups: withShown(s.shownLookups, party.from, party.column),
+                    problem: null,
+                }));
             },
             useExisting(nodeId, on) {
                 const result = markExisting(get().scenario, nodeId, on);

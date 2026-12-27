@@ -50,6 +50,11 @@ async function setup() {
     return { user, add, link, cards, anfrage, remeasure: measure.remeasure };
 }
 
+it("moves the focus to the choice of the new link, not to the button that takes it off again", async () => {
+    await setup();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Kunde ändern/ }));
+});
+
 describe("selecting a link", () => {
     it.each(["{Delete}", "{Backspace}"])("removes the lookup with %s and keeps both cards", async (key) => {
         const { user, link, cards, anfrage } = await setup();

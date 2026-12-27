@@ -15,7 +15,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import { useStore } from "zustand";
 import type { Insets } from "../../app/floatingLayout";
 import type { PlanStore } from "../../app/planStore";
-import { multipliersOf, partyColumnsOf, partyLinkChoices, type PlanEdge, type PlanParty, type Position } from "../../core/plan";
+import { multipliersOf, partyColumnsOf, linkQuestion, type LinkQuestion, type PlanEdge, type PlanParty, type Position } from "../../core/plan";
 import { cardLabels } from "../cardLabels";
 import { overlayHost } from "../overlayHost";
 import { TABLE_DRAG_TYPE } from "../components/Explorer";
@@ -123,12 +123,12 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
         return () => onTidyReady?.(null);
     }, [onTidyReady, tidyAll]);
     // The canvas menu: where it opens and what had the focus, so that closing it with the keyboard gives the focus back.
-    // With `link` it asks what a link that was just drawn between two cards means instead.
+    // With `question` it asks what a link that was just drawn between two cards means instead.
     const [menu, setMenu] = useState<{
         anchor: { kind: "point"; x: number; y: number };
         host: Element;
         returnTo: HTMLElement | null;
-        link?: NonNullable<ReturnType<typeof partyLinkChoices>>;
+        question?: LinkQuestion;
     } | null>(null);
     // The list of one card's columns, beside the card.
     const [columnsOf, setColumnsOf] = useState<{ nodeId: string; opener: HTMLElement } | null>(null);
@@ -309,19 +309,24 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
     };
     /** A link drawn from card to card, without a column. For an activity and somebody who can take part in it the user says which column is meant. */
     const linkCards = (source: string, target: string) => {
-        const choices = partyLinkChoices(scenario, source, target, tables);
-        if (!choices) {
+        const question = linkQuestion(scenario, source, target, tables);
+        if (!question) {
             state.connectAny(source, target);
             return;
         }
-        const activity = stage.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(choices.from)}"]`) ?? null;
+        const activity = stage.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(question.from)}"]`) ?? null;
         const { left, bottom } = activity?.getBoundingClientRect() ?? { left: 0, bottom: 0 };
         const { x, y } = mouse.current ?? { x: left, y: bottom };
-        setMenu({ anchor: { kind: "point", x, y }, host: overlayHost(activity), returnTo: activity, link: choices });
+        setMenu({ anchor: { kind: "point", x, y }, host: overlayHost(activity), returnTo: activity, question });
     };
-    const linkItems = ({ from, to, columns }: NonNullable<ReturnType<typeof partyLinkChoices>>): MenuItem[] => [
-        { id: "question", label: card.linkAs(labels[to] ?? "", labels[from] ?? ""), note: true },
-        ...columns.map(({ column, displayName }) => ({ id: column, label: displayName, onSelect: () => void state.connect(from, column, to) })),
+    const ask = ({ from, to }: LinkQuestion) => card.linkAs(labels[to] ?? "", labels[from] ?? "");
+    const linkItems = (question: LinkQuestion): MenuItem[] => [
+        { id: "question", label: ask(question), note: true },
+        ...question.columns.map(({ column, displayName }) => ({
+            id: column,
+            label: displayName,
+            onSelect: () => void state.connect(question.from, column, question.to),
+        })),
     ];
     const menuItems: MenuItem[] = [
         ...(canTidy ? [{ id: "tidy", label: m.tidyUp, detail: m.shortcutTidyUp, onSelect: () => tidy() }] : []),
@@ -468,8 +473,8 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
             {menu && (
                 <MenuList
                     id={menuId}
-                    label={menu.link ? card.linkAs(labels[menu.link.to] ?? "", labels[menu.link.from] ?? "") : m.menuLabel}
-                    items={menu.link ? linkItems(menu.link) : menuItems}
+                    label={menu.question ? ask(menu.question) : m.menuLabel}
+                    items={menu.question ? linkItems(menu.question) : menuItems}
                     anchor={menu.anchor}
                     host={menu.host}
                     onClose={closeMenu}

@@ -43,19 +43,19 @@ async function setup(tables = ["E-Mail", "Kontakt", "Anfrage"]) {
     return { user, exported };
 }
 
-describe("participants of an email in the column list", () => {
-    const openList = async (user: UserEvent, card: string) => {
-        const canvas = within(screen.getByRole("main", { name: "Plan" }));
-        await user.click(within(await canvas.findByRole("group", { name: `Karte ${card}` })).getByRole("button", { name: `Spalten von ${card}` }));
-        const list = await screen.findByRole("dialog", { name: `Spalten von ${card}` });
-        await within(list).findAllByRole("checkbox");
-        return list;
-    };
-    const cardRow = (name: RegExp) =>
-        within(screen.getByRole("main", { name: "Plan" }))
-            .queryAllByRole("listitem")
-            .find((li) => name.test(li.textContent))?.textContent;
+const openList = async (user: UserEvent, card: string) => {
+    const canvas = within(screen.getByRole("main", { name: "Plan" }));
+    await user.click(within(await canvas.findByRole("group", { name: `Karte ${card}` })).getByRole("button", { name: `Spalten von ${card}` }));
+    const list = await screen.findByRole("dialog", { name: `Spalten von ${card}` });
+    await within(list).findAllByRole("checkbox");
+    return list;
+};
+const cardRow = (name: RegExp) =>
+    within(screen.getByRole("main", { name: "Plan" }))
+        .queryAllByRole("listitem")
+        .find((li) => name.test(li.textContent))?.textContent;
 
+describe("participants of an email in the column list", () => {
     it("puts a list on the card and several cards in it, and takes them off with the column", async () => {
         const { user, exported } = await setup(["E-Mail", "Kontakt", "Firma", "Anfrage"]);
         const list = await openList(user, "E-Mail");
@@ -97,11 +97,11 @@ describe("participants of an email in the column list", () => {
         expect(cardRow(/^Absender/)).toBeUndefined();
     });
 
-    it("finds the lists by who can be in them", async () => {
+    it("finds the four lists by who can be in them, like the lookup by its target", async () => {
         const { user } = await setup(["E-Mail"]);
         const list = await openList(user, "E-Mail");
         await user.type(within(list).getByRole("textbox", { name: "Spalten suchen" }), "kontakt");
-        expect(within(list).getAllByRole("checkbox")).toHaveLength(4);
+        expect(within(list).getAllByRole("checkbox")).toHaveLength(5);
     });
 
     it("tells what to do when no card can take part yet, and the hint goes once there is one", async () => {
@@ -138,7 +138,31 @@ describe("a link drawn from card to card", () => {
         expect(await exported()).toMatchObject([{ from: "n1", to: "n2", column: "from" }]);
     });
 
-    it("does not ask where a lookup fits", async () => {
+    it("offers the lookups of the email too", async () => {
+        const { user, exported } = await setup();
+        await draw(user, "Verweisanfang von E-Mail", "Verweisziel von Kontakt");
+        await user.click(await screen.findByRole("menuitem", { name: "Betrifft" }));
+        expect(cardRow(/^Betrifft/)).toContain("→ Kontakt");
+        expect(await exported()).toBeUndefined();
+    });
+
+    it("keeps the list on the card when its only card is taken out again", async () => {
+        const { user } = await setup();
+        await draw(user, "Verweisanfang von E-Mail", "Verweisziel von Kontakt");
+        await user.click(await screen.findByRole("menuitem", { name: "Empfänger" }));
+        const list = await openList(user, "E-Mail");
+        const chip = within(list).getByRole("button", { name: "Empfänger mit Kontakt verknüpfen" });
+        await user.click(chip);
+        expect(cardRow(/^Empfänger/)).toBe("Empfängernicht verknüpft");
+        expect(document.activeElement).toBe(chip);
+        await user.keyboard("{Control>}z{/Control}");
+        expect(cardRow(/^Empfänger/)).toBe("Empfänger→ Kontakt");
+        // The same in the inspector.
+        await user.click(within(await editCard(user, "E-Mail")).getByRole("button", { name: "Kontakt aus Empfänger entfernen" }));
+        expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Ziel von Empfänger" }));
+    });
+
+    it("does not ask where only a lookup fits", async () => {
         const { user } = await setup();
         await draw(user, "Verweisanfang von Anfrage", "Verweisziel von Kontakt");
         expect(screen.queryByRole("menu")).toBeNull();
