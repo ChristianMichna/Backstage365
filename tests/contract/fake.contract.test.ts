@@ -15,6 +15,7 @@ describeWriteContract("fake (demo environment)", () => {
             const record = writer.records.get(id);
             return Promise.resolve(column === "statecode" ? record?.state : record?.values[column]);
         },
+        partiesOf: (activityId) => Promise.resolve((writer.parties.get(activityId) ?? []).map(({ mask, id }) => ({ mask, id }))),
         countWhere: (table, column, value) =>
             Promise.resolve([...writer.records.values()].filter((r) => r.table === table && r.values[column] === value).length),
     });

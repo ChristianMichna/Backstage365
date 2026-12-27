@@ -45,7 +45,7 @@ export function typeLabel(column: ColumnInfo, tableName: NameOf, m: Messages): s
         case "uniqueidentifier":
             return t.id;
         case "other":
-            return column.rawType;
+            return column.rawType === "PartyListType" ? t.partyList : column.rawType;
     }
 }
 

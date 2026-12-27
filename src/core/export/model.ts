@@ -11,6 +11,7 @@ import {
     createsInvoice,
     INITIAL_STATE,
     maxLengthOf,
+    participantsByRecord,
     prefixColumn,
     runPrefix,
     validateScenario,
@@ -19,7 +20,7 @@ import {
     type Scenario,
 } from "../plan";
 import { existingCardsInUse, recordsUrl } from "../run/existing";
-import { lookupBinding, statusOnCreate, webApiValues } from "../run/requestBody";
+import { lookupBinding, partyBinding, statusOnCreate, webApiValues } from "../run/requestBody";
 import { statusSteps } from "../run/statusSteps";
 import { variableNames } from "./names";
 import { token } from "./tokens";
@@ -79,6 +80,7 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
     const detailOf = (node: PlanNode) => tables[node.table] as TableDetail;
     const prefix = runPrefix(runId);
 
+    const participants = participantsByRecord(scenario);
     const cards = buildPlan(scenario)
         .flat()
         .map((step): ExportCard => {
@@ -95,6 +97,12 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
                     for (const [column, link] of Object.entries(record.links)) {
                         const { property, entitySet } = lookupBinding(scenario, tables, node, column);
                         row[property] = `/${entitySet}(${token.ref(names.get(link.nodeId) as string, link.number - 1)})`;
+                    }
+                    // The participants go in the create request of the activity, as the run writes them.
+                    for (const { party, number } of participants.get(node.id)?.get(record.number) ?? []) {
+                        const { property, row: partyRow } = partyBinding(scenario, tables, party);
+                        const entry = partyRow(token.ref(names.get(party.to) as string, number - 1)) as Record<string, Json>;
+                        row[property] = [...((row[property] as Json[] | undefined) ?? []), entry];
                     }
                     return { ...row, ...statusOnCreate(node) };
                 });

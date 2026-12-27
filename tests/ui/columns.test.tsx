@@ -45,6 +45,20 @@ async function fieldRows() {
 }
 
 describe("fields dock", () => {
+    it("says that the sender and the lists of recipients of an email are not set as fields or lookups", async () => {
+        const { user } = await pickTable("E-Mail");
+        await user.click(await screen.findByRole("button", { name: "E-Mail zur Fläche hinzufügen" }));
+        const grid = await screen.findByRole("table", { name: /^Spalten von/ });
+        const row = (logical: string) =>
+            within(grid)
+                .getAllByRole("row")
+                .find((r) => within(r).queryByText(logical) !== null);
+        // The lookup Dataverse fills itself is not offered as a lookup, the lists have their own place.
+        expect(row("emailsender")?.textContent).toContain("füllt Dataverse selbst");
+        expect(row("to")?.textContent).toContain("unter Absender und Empfänger");
+        expect(row("to")?.textContent).toContain("Liste von Beteiligten");
+    });
+
     it("invites to pick a table before one is selected", async () => {
         render(
             <App

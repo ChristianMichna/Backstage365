@@ -152,6 +152,20 @@ export interface PlanAssociation {
     mode: "all" | "turn";
 }
 
+/**
+ * A card whose records take part in an activity: the recipients of an email, its sender, the attendees of an appointment.
+ * `from` is the activity card, `column` the list of the activity the parties go in (to, cc, from, requiredattendees …) and
+ * `to` the card whose records take part. all: every record of `to` takes part in every activity. turn: the records of `to`
+ * are handed out to the activities in turn, one each. The parties are written with the activity, so `to` is created first.
+ */
+export interface PlanParty {
+    id: string;
+    from: string;
+    to: string;
+    column: string;
+    mode: "all" | "turn";
+}
+
 /** Languages of the generated names and places. German is the default and is not written to the file. */
 export const DATA_LOCALES = ["de", "en", "fr"] as const;
 export type DataLocale = (typeof DATA_LOCALES)[number];
@@ -166,6 +180,8 @@ export interface Scenario {
     locale?: DataLocale;
     /** Many-to-many links between cards; absent means none. */
     associations?: PlanAssociation[];
+    /** Cards that take part in an activity (sender, recipients, attendees); absent means none. */
+    parties?: PlanParty[];
     /** Factor for the count of every card that is not created per parent; absent means 1. */
     scale?: number;
     /** Columns without a setting get the values at their limits (longest text, smallest and largest number, empty); absent means off. */
@@ -185,6 +201,7 @@ export type PlanError =
     | "metadata-missing"
     | "not-a-lookup"
     | "not-settable"
+    | "not-a-party-column"
     | "wrong-target"
     | "self-reference"
     | "cycle"

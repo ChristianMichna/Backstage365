@@ -577,6 +577,7 @@
         /* The dash of a "spread" link, on the canvas and in the legend, so the two cannot drift apart. */
         --link-dash: 7 5;
         --link-dots: 2 6;
+        --link-dashdot: 9 4 2 4;
 
         /*
          * React Flow's stylesheet sits in its own, later layer and wins over rules of ours on its classes, so its look is
@@ -603,6 +604,11 @@
 
         & .react-flow__edge.edge-association .react-flow__edge-path {
             stroke-dasharray: var(--link-dots);
+            stroke-linecap: round;
+        }
+
+        & .react-flow__edge.edge-party .react-flow__edge-path {
+            stroke-dasharray: var(--link-dashdot);
             stroke-linecap: round;
         }
 
@@ -671,6 +677,12 @@
         & .legend-association {
             stroke: var(--muted);
             stroke-dasharray: var(--link-dots);
+            stroke-linecap: round;
+        }
+
+        & .legend-party {
+            stroke: var(--muted);
+            stroke-dasharray: var(--link-dashdot);
             stroke-linecap: round;
         }
     }

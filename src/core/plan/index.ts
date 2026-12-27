@@ -1,8 +1,10 @@
 export { collectionFileName, createCollection, safeFileName, parseCollection, readCollection, serializeCollection, type ImportError } from "./collection";
 export { estimateCardSize, moveBesidePartner, tidyLayout, tidyUp, type CardSizes } from "./layout";
+export { canTakePart, MAX_PARTIES, participantsByRecord, partiesOf, partyChoices, partyColumnsOf, partyPairs, partyRelationshipOf } from "./parties";
 export { associationChoices, associationCount, associationPairs, associationsOf, MAX_ASSOCIATIONS } from "./associations";
 export {
     addNode,
+    addParty,
     associate,
     disassociate,
     setAssociationMode,
@@ -25,6 +27,7 @@ export {
     moveNode,
     pasteCards,
     removeNode,
+    removeParty,
     setAlias,
     setCount,
     setExistingFilter,
@@ -33,6 +36,7 @@ export {
     setMultipliers,
     setScale,
     setEdgeCases,
+    setPartyMode,
     setPool,
     setStatus,
 } from "./commands";

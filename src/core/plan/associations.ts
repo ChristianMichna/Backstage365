@@ -14,24 +14,36 @@ export interface AssociationPair {
     to: number;
 }
 
-/** How many records a card stands for: its total, and one for a card for an existing record. */
-function recordsOf(scenario: Scenario, nodeId: string, totals: ReadonlyMap<string, number>): number {
-    return scenario.nodes.find((n) => n.id === nodeId)?.existing ? 1 : (totals.get(nodeId) ?? 0);
+/** Which ends of a link count a pool of existing records as all its records. N:N links use one record of a pool; party links use them all. */
+export interface LinkOptions {
+    pools?: boolean;
+}
+
+/** How many records a card stands for: its total, and for a card for an existing record one (or the size of its pool). */
+function recordsOf(scenario: Scenario, nodeId: string, totals: ReadonlyMap<string, number>, { pools = false }: LinkOptions): number {
+    const existing = scenario.nodes.find((n) => n.id === nodeId)?.existing;
+    return existing ? (pools ? (existing.pool?.size ?? 1) : 1) : (totals.get(nodeId) ?? 0);
+}
+
+/** How many records of the `to` card each record of the `from` card gets in a link: all of them, or one in turn (none when the card has none). */
+export function perRecord(scenario: Scenario, link: Pick<PlanAssociation, "from" | "to" | "mode">, options: LinkOptions = {}): number {
+    const to = recordsOf(scenario, link.to, recordTotals(scenario), options);
+    return link.mode === "all" ? to : Math.min(to, 1);
 }
 
 /** How many pairs an association joins, without listing them. */
-export function associationCount(scenario: Scenario, association: PlanAssociation): number {
+export function associationCount(scenario: Scenario, association: Pick<PlanAssociation, "from" | "to" | "mode">, options: LinkOptions = {}): number {
     const totals = recordTotals(scenario);
-    const from = recordsOf(scenario, association.from, totals);
-    const to = recordsOf(scenario, association.to, totals);
+    const from = recordsOf(scenario, association.from, totals, options);
+    const to = recordsOf(scenario, association.to, totals, options);
     return association.mode === "all" ? from * to : to === 0 ? 0 : from;
 }
 
 /** The pairs an association joins, in the order the run associates them. */
-export function associationPairs(scenario: Scenario, association: PlanAssociation): AssociationPair[] {
+export function associationPairs(scenario: Scenario, association: Pick<PlanAssociation, "from" | "to" | "mode">, options: LinkOptions = {}): AssociationPair[] {
     const totals = recordTotals(scenario);
-    const from = recordsOf(scenario, association.from, totals);
-    const to = recordsOf(scenario, association.to, totals);
+    const from = recordsOf(scenario, association.from, totals, options);
+    const to = recordsOf(scenario, association.to, totals, options);
     if (association.mode === "turn") return to === 0 ? [] : Array.from({ length: from }, (_, i) => ({ from: i + 1, to: (i % to) + 1 }));
     return Array.from({ length: from }, (_, f) => Array.from({ length: to }, (_, t) => ({ from: f + 1, to: t + 1 }))).flat();
 }

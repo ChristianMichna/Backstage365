@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
 import { loadTableDetail, type TableDetail } from "../../src/core/metadata";
-import { addNode, associate, connect, emptyScenario, markExisting, setCount, setStatus, type Scenario } from "../../src/core/plan";
+import { addNode, addParty, associate, connect, emptyScenario, markExisting, setCount, setStatus, type Scenario } from "../../src/core/plan";
 import type { DataverseWriter } from "../../src/core/ports";
 import { estimateRun, executeRun } from "../../src/core/run";
 import { singlesOnly } from "../support/singlesOnly";
@@ -15,7 +15,7 @@ const tables: Record<string, TableDetail> = {};
 
 beforeAll(async () => {
     const client = createFakeDataverseClient();
-    for (const table of ["contact", "account", "opportunity", "quote", "new_anfrage", "product"]) tables[table] = await loadTableDetail(client, table);
+    for (const table of ["contact", "account", "email", "opportunity", "quote", "new_anfrage", "product"]) tables[table] = await loadTableDetail(client, table);
 });
 
 function must(result: { ok: true; scenario: Scenario } | { ok: false; error: string }): Scenario {
@@ -75,6 +75,31 @@ describe("the estimate of a run", () => {
         const linked = associate(plan, { from: "n1", to: "n2", relationship: "new_anfrage_product", mode: "all" }, tables);
         if (!linked.ok) throw new Error(linked.error);
         expect(estimateRun(linked.scenario, tables, { batches: true }).requests).toMatchObject({ creates: 2, links: 12, total: 14 });
+    });
+
+    it("counts one request for every activity that has participants, because they cannot go in a batch", async () => {
+        let plan = setCount(addNode(emptyScenario(), "contact", { x: 0, y: 0 }).scenario, "n1", 5);
+        plan = setCount(addNode(plan, "email", { x: 300, y: 0 }).scenario, "n2", 250);
+        const withParties = must(addParty(plan, { from: "n2", to: "n1", column: "to", mode: "all" }, tables));
+        // 1 request for the contacts, one for each of the 250 emails; without participants the emails would be 3 requests.
+        expect(estimateRun(plan, tables, { batches: true }).requests.creates).toBe(1 + 3);
+        expect(estimateRun(withParties, tables, { batches: true }).requests.creates).toBe(1 + 250);
+        // The same number a real run sends.
+        const writer = createFakeDataverseWriter();
+        await executeRun(withParties, tables, writer, { seed: 1, now: new Date("2026-12-16T09:00:00Z") });
+        expect(writer.requests.filter((r) => r.method === "create" || r.method === "createMany")).toHaveLength(1 + 250);
+    });
+
+    it("batches the records of the same table that have no participants", async () => {
+        let plan = setCount(addNode(emptyScenario(), "contact", { x: 0, y: 0 }).scenario, "n1", 2);
+        plan = setCount(addNode(plan, "email", { x: 300, y: 0 }).scenario, "n2", 3);
+        plan = setCount(addNode(plan, "email", { x: 300, y: 300 }).scenario, "n3", 250);
+        const withParties = must(addParty(plan, { from: "n2", to: "n1", column: "to", mode: "all" }, tables));
+        // The three emails with recipients go one by one, the 250 without go in three batches.
+        expect(estimateRun(withParties, tables, { batches: true }).requests.creates).toBe(1 + 3 + 3);
+        const writer = createFakeDataverseWriter();
+        await executeRun(withParties, tables, writer, { seed: 1, now: new Date("2026-12-16T09:00:00Z") });
+        expect(writer.requests.filter((r) => r.method === "create" || r.method === "createMany")).toHaveLength(1 + 3 + 3);
     });
 
     it("is faster in batches, and says how much of the five-minute allowance the run uses", () => {

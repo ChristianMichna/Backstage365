@@ -69,6 +69,7 @@ export function diagramFile(
         linkTurn: m.linkTurn,
         linkSentence: m.linkSentence,
         associationSentence: m.associationSentence,
+        partySentence: m.partySentence,
     };
     const text = kind === "svg" ? toSvg(diagram, words, themePalette()) : kind === "mermaid" ? toMermaid(diagram, words) : toDescription(diagram, words);
     return { fileName: `${safeFileName(plan.name)}.${EXTENSION[kind]}`, text };

@@ -228,7 +228,7 @@ describe("table detail", () => {
             expect(
                 detail.columns.filter((c) => c.type === "other").map((c) => c.logicalName),
                 table.logicalName,
-            ).toEqual(detail.columns.filter((c) => c.rawType === "EntityNameType").map((c) => c.logicalName));
+            ).toEqual(detail.columns.filter((c) => c.rawType === "EntityNameType" || c.rawType === "PartyListType").map((c) => c.logicalName));
             for (const lookup of detail.lookups) {
                 expect(lookup.targets.length, `${table.logicalName}.${lookup.column}`).toBeGreaterThan(0);
                 for (const t of lookup.targets) expect(t.navigationProperty, `${table.logicalName}.${lookup.column}`).not.toBe("");

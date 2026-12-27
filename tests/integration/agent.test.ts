@@ -452,6 +452,45 @@ describe("checking a plan", () => {
         expect(check.preview).toHaveLength(2);
     });
 
+    it("tells an AI which lists an activity has and who can take part, and reads a plan that fills them", async () => {
+        const { tables } = await describeTables(client, ["email", "contact", "new_anfrage"]);
+        const [email, contact, anfrage] = tables;
+        expect(email?.parties).toEqual([
+            { column: "bcc", displayName: "Blindkopie (BCC)" },
+            { column: "cc", displayName: "Kopie (CC)" },
+            { column: "from", displayName: "Absender" },
+            { column: "to", displayName: "Empfänger" },
+        ]);
+        expect(email?.lookups.map((l) => l.column)).not.toContain("emailsender");
+        expect([email?.canTakePart, contact?.canTakePart, anfrage?.canTakePart]).toEqual([false, true, false]);
+        expect(anfrage?.parties).toEqual([]);
+
+        const plan = {
+            nodes: [
+                { table: "email", count: 2 },
+                { table: "contact", count: 3 },
+            ],
+            parties: [{ from: "n1", to: "n2", column: "to" }],
+        };
+        const check = await checkPlan(client, planOf(plan), { seed: 7, now });
+        expect(check).toMatchObject({ ok: true, totalRecords: 5 });
+        // The participants come first.
+        expect(check.levels.map((level) => level.map((s) => s.node))).toEqual([["n2"], ["n1"]]);
+    });
+
+    it("tells an AI to use the list from for a sender, not the Sender lookup", async () => {
+        const plan = {
+            nodes: [{ table: "email" }, { table: "contact" }],
+            edges: [{ from: "n1", to: "n2", column: "emailsender" }],
+            parties: [{ from: "n1", to: "n2", column: "sender" }],
+        };
+        const check = await checkPlan(client, planOf(plan), { seed: 7, now });
+        expect(check.problems).toEqual([
+            { node: "n1", table: "email", column: "emailsender", code: "lookup-not-settable", message: containing("remove the edge") },
+            { node: "n1", table: "email", column: "sender", code: "unknown-party-column", message: containing('the list "from"') },
+        ]);
+    });
+
     it("explains every problem in words an AI can act on", async () => {
         const plan = planOf({
             nodes: [{ table: "new_anfrage", fields: { new_spitzname: "x", new_kanal: 7 } }, { table: "new_gibtesnicht" }],

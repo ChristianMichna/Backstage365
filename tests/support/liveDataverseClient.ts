@@ -142,6 +142,7 @@ export function createLiveDataverseWriter(environmentUrl: string): {
     remove(table: string, id: string): Promise<void>;
     read(table: string, id: string, column: string): Promise<unknown>;
     countWhere(table: string, column: string, value: string): Promise<number>;
+    partiesOf(activityId: string): Promise<Array<{ mask: number; id: string }>>;
     hasTable(table: string): Promise<boolean>;
 } {
     const base = environmentUrl.replace(/\/$/, "");
@@ -208,6 +209,15 @@ export function createLiveDataverseWriter(environmentUrl: string): {
                 "@odata.count"?: number;
             };
             return answer["@odata.count"] ?? 0;
+        },
+        async partiesOf(activityId) {
+            const filter = encodeURIComponent(`_activityid_value eq ${activityId}`);
+            const answer = (await send(base, "GET", `activityparties?$select=participationtypemask,_partyid_value&$filter=${filter}`).then((r) =>
+                r.json(),
+            )) as {
+                value: Array<{ participationtypemask: number; _partyid_value: string }>;
+            };
+            return answer.value.map((p) => ({ mask: p.participationtypemask, id: p._partyid_value }));
         },
         async remove(table, id) {
             await send(base, "DELETE", `${await entitySet(table)}(${id})`);

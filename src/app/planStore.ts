@@ -7,10 +7,13 @@ import type { TableDetail } from "../core/metadata";
 import {
     addNode,
     clearField,
+    addParty,
     associate,
     connect,
     disassociate,
     setAssociationMode,
+    setPartyMode,
+    removeParty,
     collectionFileName,
     connectFirstFree,
     copyCards,
@@ -40,6 +43,7 @@ import {
     type CommandResult,
     type FieldSetting,
     type PlanAssociation,
+    type PlanParty,
     type ImportError,
     type PlanError,
     type Position,
@@ -190,6 +194,10 @@ export interface PlanState {
     associate(from: string, to: string, relationship: string): boolean;
     setAssociationMode(associationId: string, mode: PlanAssociation["mode"]): void;
     disassociate(associationId: string): void;
+    /** Puts the records of card `to` in a participant list of the activity card `from` (to, cc, from …); false when the plan refuses it. */
+    addParty(from: string, to: string, column: string): boolean;
+    setPartyMode(partyId: string, mode: PlanParty["mode"]): void;
+    removeParty(partyId: string): void;
     /** Rolls new generated values. */
     reseed(): void;
     /** Saves the collection file; a cancelled dialog changes nothing. */
@@ -210,8 +218,8 @@ export interface PlanState {
     importCollection(): Promise<void>;
 }
 
-/** A link on the canvas: a lookup (by the id of its edge in the plan) or a many-to-many link (by its id). */
-export type LinkRef = { kind: "lookup"; edgeId: string } | { kind: "association"; id: string };
+/** A link on the canvas: a lookup (by the id of its edge in the plan), a many-to-many link or a participant link (by their ids). */
+export type LinkRef = { kind: "lookup"; edgeId: string } | { kind: "association"; id: string } | { kind: "party"; id: string };
 
 export type PlanStore = ReturnType<typeof createPlanStore>;
 
@@ -226,8 +234,10 @@ function freeSlot(scenario: Scenario): Position {
     return { x: 40 + (index % 4) * CARD_SPACING.x, y: 40 + Math.floor(index / 4) * CARD_SPACING.y };
 }
 
-const linkExists = (scenario: Scenario, link: LinkRef) =>
-    link.kind === "lookup" ? scenario.edges.some((e) => e.id === link.edgeId) : (scenario.associations ?? []).some((a) => a.id === link.id);
+const linkExists = (scenario: Scenario, link: LinkRef) => {
+    if (link.kind === "lookup") return scenario.edges.some((e) => e.id === link.edgeId);
+    return (link.kind === "party" ? (scenario.parties ?? []) : (scenario.associations ?? [])).some((a) => a.id === link.id);
+};
 
 /** The record without one key. */
 const without = <T>(record: Record<string, T>, key: string): Record<string, T> => Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
@@ -411,8 +421,8 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             removeLink() {
                 const { link, scenario } = get();
                 if (link === null) return;
-                if (link.kind === "association") {
-                    edit(() => ({ scenario: disassociate(scenario, link.id), link: null, problem: null }));
+                if (link.kind === "association" || link.kind === "party") {
+                    edit(() => ({ scenario: (link.kind === "party" ? removeParty : disassociate)(scenario, link.id), link: null, problem: null }));
                     return;
                 }
                 const edge = scenario.edges.find((e) => e.id === link.edgeId);
@@ -544,6 +554,19 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             },
             disassociate(associationId) {
                 change(disassociate(get().scenario, associationId));
+            },
+            addParty(from, to, column) {
+                const { scenario, tables } = get();
+                const result = addParty(scenario, { from, to, column, mode: "all" }, tables);
+                if (result.ok) change(followPartner(from, to)(result.scenario));
+                else fail(result.error);
+                return result.ok;
+            },
+            setPartyMode(partyId, mode) {
+                change(setPartyMode(get().scenario, partyId, mode));
+            },
+            removeParty(partyId) {
+                change(removeParty(get().scenario, partyId));
             },
             useExisting(nodeId, on) {
                 const result = markExisting(get().scenario, nodeId, on);
