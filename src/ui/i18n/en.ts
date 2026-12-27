@@ -102,8 +102,12 @@ export const en = {
         nameLabel: "Card name",
         nameTitle: "Only the name of this card on the canvas. It is not written to Dataverse.",
         count: "Count",
+        countValue: (count: number) => count.toLocaleString("en-US"),
         countTotal: recordNoun,
         countTitle: "How many records this card creates.",
+        /** Why a card creates more records than its count says. */
+        countScaled: (count: number, scale: number, total: number) =>
+            `${count.toLocaleString("en-US")} × ${scale.toLocaleString("en-US")} = ${total.toLocaleString("en-US")} records, because of “Records ×” above the canvas.`,
         countLimit: (min: number, max: number) => `${min} to ${max.toLocaleString("en-US")}`,
         countClamped: (entered: string, used: number) => `“${entered}” is outside the limit, ${used.toLocaleString("en-US")} was used.`,
         countPer: (parents: readonly string[]) => `per ${parents.join(" × ")}`,
@@ -126,8 +130,8 @@ export const en = {
         helpChangeLabel: (lookup: string) => `Change ${lookup}: for each or in turn`,
         helpEach: (count: number, parent: string, combined: boolean) =>
             combined
-                ? `Creates ${count} ${recordNoun(count)} for every record of ${parent}, in every combination with the other “for each” lookups.`
-                : `Creates ${count} ${recordNoun(count)} for every record of ${parent}.`,
+                ? `Creates ${count.toLocaleString("en-US")} ${recordNoun(count)} for every record of ${parent}, in every combination with the other “for each” lookups.`
+                : `Creates ${count.toLocaleString("en-US")} ${recordNoun(count)} for every record of ${parent}.`,
         helpSpread: (parent: string, total: number) =>
             total === 1
                 ? `All records use the one record of ${parent}.`
@@ -144,7 +148,7 @@ export const en = {
         linkAs: (card: string, activity: string) => `${card} in ${activity} as …`,
         legendPartyText: "records of a card take part in an activity (sender, recipients), in a dash-dot line.",
         /** The label of a link on the canvas; the lookup's name is on the card row the link starts at. */
-        edgeEach: (count: number | null) => (count === null ? "for each" : `for each ×${count}`),
+        edgeEach: (count: number | null) => (count === null ? "for each" : `for each ×${count.toLocaleString("en-US")}`),
         edgeAria: (child: string, parent: string, lookup: string) => `Link ${child} → ${parent} (${lookup})`,
         associationAria: (a: string, b: string, relationship: string) => `Many-to-many link ${a} ↔ ${b} (${relationship})`,
         partyAria: (activity: string, participant: string, list: string) => `${participant} takes part in ${activity} (${list})`,
@@ -191,9 +195,9 @@ export const en = {
         nameLabel: "Collection name",
         cardCount: (n: number) => `${n} ${plural(n, "card", "cards")}`,
         linkCount: (n: number) => `${n} ${plural(n, "link", "links")}`,
-        recordCount: (n: number) => `${n} ${recordNoun(n)}`,
+        recordCount: (n: number) => `${n.toLocaleString("en-US")} ${recordNoun(n)}`,
         size: (cards: number, links: number, records: number) =>
-            `${cards} ${plural(cards, "card", "cards")} · ${links} ${plural(links, "link", "links")} · ${records} ${recordNoun(records)}`,
+            `${cards} ${plural(cards, "card", "cards")} · ${links} ${plural(links, "link", "links")} · ${records.toLocaleString("en-US")} ${recordNoun(records)}`,
         import: "Import",
         export: "Export",
         exportCollection: "Save as collection file",
@@ -283,12 +287,12 @@ export const en = {
             removeParty: "Remove link",
             sharedAncestor: (cards: readonly string[]) => `Only combinations whose records belong to the same ${listOf(cards)} record are created.`,
             question: (child: string, parent: string) => `How many ${child} per ${parent}?`,
-            eachTitle: (parent: string, count: number, child: string) => `Every ${parent} gets ${count} × ${child}`,
+            eachTitle: (parent: string, count: number, child: string) => `Every ${parent} gets ${count.toLocaleString("en-US")} × ${child}`,
             eachDetail: (parent: string, count: number, child: string, parents: number) =>
-                `${count} × ${child} for each ${parent} record (${parents.toLocaleString("en-US")} in the plan).`,
+                `${count.toLocaleString("en-US")} × ${child} for each ${parent} record (${parents.toLocaleString("en-US")} in the plan).`,
             eachDetailCombined: (parent: string, count: number, child: string) =>
-                `${count} × ${child} for each ${parent} record, in every combination with the other “for each” links.`,
-            spreadTitle: (count: number, child: string, parent: string) => `${count} × ${child} in total, ${parent} in turn`,
+                `${count.toLocaleString("en-US")} × ${child} for each ${parent} record, in every combination with the other “for each” links.`,
+            spreadTitle: (count: number, child: string, parent: string) => `${count.toLocaleString("en-US")} × ${child} in total, ${parent} in turn`,
             spreadTitleOpen: (parent: string) => `${parent} in turn`,
             spreadDetail: (parent: string, parents: number) =>
                 parents === 1
@@ -345,7 +349,7 @@ export const en = {
         linksChild: (card: string, column: string) => `points to ${card} (${column})`,
         linksParent: (card: string, column: string) => `${card} points to it (${column})`,
         goTo: (card: string) => `Go to ${card}`,
-        cardRecords: (count: number) => `×${String(count)}`,
+        cardRecords: (count: number) => `×${count.toLocaleString("en-US")}`,
         keys: { move: "move", run: "run", addOnly: "add without link", close: "close" },
         commands: {
             undo: "Undo",
@@ -532,7 +536,7 @@ export const en = {
         moreOptions: "Time, load and running as another user",
         confirmTitle: "Create records?",
         /** The text before and after the environment name, which the dialog shows in bold in between. */
-        confirmBody: (total: number): [before: string, after: string] => [`${total} ${recordNoun(total)} will be created in `, "."],
+        confirmBody: (total: number): [before: string, after: string] => [`${total.toLocaleString("en-US")} ${recordNoun(total)} will be created in `, "."],
         manyRecords: (records: number, limit: number) =>
             `This run creates ${records.toLocaleString("en-US")} records, more than ${limit.toLocaleString("en-US")}.`,
         continueRun: "Continue run",

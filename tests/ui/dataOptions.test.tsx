@@ -86,8 +86,29 @@ describe("language and factor of a plan", () => {
         const factor = screen.getByRole("spinbutton", { name: "Anzahl der Datensätze des ganzen Plans vervielfachen" });
         await user.clear(factor);
         await user.type(factor, "7{Enter}");
-        expect(screen.getByText(/7 Datensätze/)).toBeTruthy();
+        expect(within(screen.getByRole("region", { name: "Sammlung" })).getByText(/7 Datensätze/)).toBeTruthy();
         expect(await exported()).toMatchObject({ locale: "fr", scale: 7 });
+    });
+
+    it("shows the multiplied number on the card and explains it beside the count", async () => {
+        const { user } = await setup();
+        const inspector = within(await editCard(user, "Kontakt"));
+        const count = inspector.getByRole<HTMLInputElement>("spinbutton", { name: "Anzahl" });
+        await user.clear(count);
+        await user.type(count, "2{Enter}");
+        const card = within(screen.getByRole("main", { name: "Plan" }));
+        expect(card.getByTitle("Wie viele Datensätze diese Karte anlegt.").textContent).toBe("×2Datensätze");
+
+        const factor = screen.getByRole("spinbutton", { name: "Anzahl der Datensätze des ganzen Plans vervielfachen" });
+        await user.clear(factor);
+        await user.type(factor, "3{Enter}");
+        const why = "2 × 3 = 6 Datensätze, wegen „Menge ×“ über der Fläche.";
+        expect(card.getByTitle(why).textContent).toBe("×6Datensätze");
+        expect(inspector.getByText(why)).toBeTruthy();
+        const hints = count.getAttribute("aria-describedby")?.split(" ") ?? [];
+        expect(hints.map((hint) => document.getElementById(hint)?.textContent)).toEqual(["1 bis 1.000", why]);
+        // The count itself stays what the user typed.
+        expect(count.value).toBe("2");
     });
 
     it("refuses a factor that is not a whole number from 1 up and shows the factor it keeps", async () => {

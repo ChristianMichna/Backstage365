@@ -148,6 +148,18 @@ describe("choosing for each or spread on the link", () => {
         expect(within(inspector).getByRole("status").textContent).toContain("6 Datensätze");
     });
 
+    it("counts with the multiplier of the plan: per record as set, in total multiplied", async () => {
+        const { user, inspector, anfrage } = await counted();
+        const factor = screen.getByRole("spinbutton", { name: "Anzahl der Datensätze des ganzen Plans vervielfachen" });
+        await user.clear(factor);
+        await user.type(factor, "3{Enter}");
+        expect(within(inspector).getByRole("status").textContent).toContain("18 Datensätze");
+        expect(anfrage().textContent).toContain("×3je Kontakt");
+        await user.click(within(inspector).getByRole("radio", { name: "9 × Anfrage insgesamt, Kontakt abwechselnd" }));
+        expect(within(inspector).getByRole("status").textContent).toContain("9 Datensätze");
+        expect(anfrage().textContent).toContain("×9Datensätze");
+    });
+
     it("does not speak of turns when there is only one record to use", async () => {
         const { user, link } = await setup();
         await user.click(await link());

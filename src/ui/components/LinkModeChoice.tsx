@@ -1,6 +1,15 @@
 import { useId } from "react";
 import type { PlanStore } from "../../app/planStore";
-import { MAX_RECORDS_PER_CARD, multiplierOptions, multipliersOf, planStructure, sharedAncestors, type PlanEdge, type Scenario } from "../../core/plan";
+import {
+    MAX_RECORDS_PER_CARD,
+    fixedTotal,
+    multiplierOptions,
+    multipliersOf,
+    planStructure,
+    sharedAncestors,
+    type PlanEdge,
+    type Scenario,
+} from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 
 /** How many records a picture shows in one box; more are written as "+ n". */
@@ -48,8 +57,7 @@ function Picture({ shares: boxes, parent, parents, ghost }: { shares: readonly n
  * The choice on a lookup link between "every parent record gets the card's count" (for each) and "the records of the card
  * use the parent records in turn", each with a picture and in plain words, and what the whole plan creates with it.
  * The counts and pictures only say what is true: with other "for each" lookups on the card the count is per combination,
- * and with a scale factor the total of a spread card is a multiple of the count, so the words and pictures fall back to
- * what holds regardless (the result line always shows the real total).
+ * so the words and pictures fall back to what holds regardless (the result line always shows the real total).
  */
 export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: LinkModeChoiceProps) {
     const m = useMessages().inspector.link;
@@ -65,7 +73,7 @@ export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: 
     const combined = chosen.some((c) => c !== edge.column);
     // Parents that descend from the same card only make the combinations that agree there; the choice says so.
     const shared = chosen.length > 1 ? sharedAncestors(scenario, edge.from) : [];
-    const countsAsShown = !combined && (scenario.scale ?? 1) === 1;
+    const inTotal = fixedTotal(scenario, node.count);
     const choices = [
         {
             id: `${name}-each`,
@@ -77,9 +85,9 @@ export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: 
         {
             id: `${name}-spread`,
             each: false,
-            title: countsAsShown ? m.spreadTitle(node.count, child, parent) : m.spreadTitleOpen(parent),
+            title: combined ? m.spreadTitleOpen(parent) : m.spreadTitle(inTotal, child, parent),
             detail: m.spreadDetail(parent, parents),
-            boxes: countsAsShown ? shares(node.count, parents, false) : null,
+            boxes: combined ? null : shares(inTotal, parents, false),
         },
     ];
     return (

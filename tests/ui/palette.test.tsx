@@ -66,6 +66,18 @@ describe("command palette", () => {
         expect(screen.queryByRole("dialog", { name: "Befehlspalette" })).toBeNull();
     });
 
+    it("names the same number of records for a card as the card itself, multiplied too", async () => {
+        const { user, canvas, addFromExplorer, openPalette } = await setup();
+        await addFromExplorer("Kontakt");
+        const factor = screen.getByRole("spinbutton", { name: "Anzahl der Datensätze des ganzen Plans vervielfachen" });
+        await user.clear(factor);
+        await user.type(factor, "1000{Enter}");
+        expect((await canvas().findByRole("group", { name: "Karte Kontakt" })).textContent).toContain("×1.000Datensätze");
+        const dialog = await openPalette();
+        await user.keyboard("springen");
+        expect(within(dialog).getByRole("option", { name: /Zu Kontakt springen/ }).textContent).toContain("×1.000");
+    });
+
     it("lists the tables that link to the selected card first, and adds the one picked already linked", async () => {
         const { user, canvas, addFromExplorer, openPalette, optionNames } = await setup();
         await addFromExplorer("Anfrage");

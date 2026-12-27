@@ -49,7 +49,7 @@ describe("a plan with more than 1.000 records", () => {
     it("shows no warning at exactly 1.000", async () => {
         const { addContacts, planSize, user } = await setup();
         await addContacts(1000);
-        expect(planSize().textContent).toBe("1 Karte · 0 Verweise · 1000 Datensätze");
+        expect(planSize().textContent).toBe("1 Karte · 0 Verweise · 1.000 Datensätze");
         expect(planSize().title).toBe("");
         await user.click(screen.getByRole("tab", { name: /^Probleme/ }));
         expect(screen.getByText("Keine Probleme. Der Plan kann laufen.")).toBeTruthy();
@@ -62,7 +62,7 @@ describe("a plan with more than 1.000 records", () => {
         const size = planSize();
         expect(size.title).toBe("Dieser Plan legt 1.001 Datensätze an, mehr als 1.000. Siehe Probleme.");
         expect(size.querySelector("svg")).not.toBeNull();
-        expect(size.textContent).toBe("Warnung: 2 Karten · 0 Verweise · 1001 Datensätze");
+        expect(size.textContent).toBe("Warnung: 2 Karten · 0 Verweise · 1.001 Datensätze");
     });
 
     it("lists a warning in the Problems tab that does not stop the run", async () => {

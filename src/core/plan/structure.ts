@@ -159,11 +159,19 @@ function assigned(graph: Graph, edge: PlanEdge, number: number, seed: number): n
     return total === 0 ? 1 : ((number - 1) % total) + 1;
 }
 
+/** How many records a card with a fixed count creates: its count times the scale of the plan. */
+export const fixedTotal = (scenario: Scenario, count: number): number => count * (scenario.scale ?? 1);
+
+/** The count a card shows: what it creates with a fixed count. Per parent record the count holds as it is, there are just more parents. */
+export function cardCount(scenario: Scenario, node: PlanNode): number {
+    return node.existing || multipliersOf(scenario, node.id).length > 0 ? node.count : fixedTotal(scenario, node.count);
+}
+
 function cardShape(graph: Graph, node: PlanNode): Shape {
     const { count } = node;
     const multipliers = multipliersOf(graph.scenario, node.id);
     if (multipliers.length === 0)
-        return { total: count * (graph.scenario.scale ?? 1), truncated: false, link: (edge, number, seed) => assigned(graph, edge, number, seed) };
+        return { total: fixedTotal(graph.scenario, count), truncated: false, link: (edge, number, seed) => assigned(graph, edge, number, seed) };
     const parents = multipliers.map((e) => graph.shapeOf(e.to));
     const combos = combinations(graph, multipliers, parents, combinationLimit(count));
     const total = count * combos.size;
