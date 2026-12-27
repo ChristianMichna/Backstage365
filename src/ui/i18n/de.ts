@@ -772,6 +772,7 @@ export const de: Messages = {
         abilitiesHint: "Klick auf ein Beispiel, um es zu kopieren, und passe es an.",
         copy: "Kopieren",
         copied: "Kopiert. Füge es in den Chat mit deiner KI ein.",
+        commandCopied: "Kopiert. Führe ihn in einem Terminal aus, mit deinem Token statt TOKEN.",
         copyFailed: "Das Kopieren hat nicht geklappt. Der Text ist jetzt markiert, drücke also Strg+C.",
         close: "Schließen",
         effects: { reads: "Liest nur", confirm: "Du bestätigst" },
@@ -788,7 +789,7 @@ export const de: Messages = {
             },
             run: {
                 title: "Testdaten anlegen",
-                text: "Öffnet den Plan hier auf der Fläche. Die Datensätze entstehen erst, wenn du den Lauf startest.",
+                text: "Öffnet den Plan in einem neuen Tab der ToolBox. Die Datensätze entstehen erst, wenn du dort den Lauf startest.",
                 ask: [
                     "Leg zwei Kontakte mit je einer Aufgabe an, eine davon abgeschlossen.",
                     "Leg fünf Kontakte mit den längsten Namen und Sonderzeichen an, damit ich mein Formular testen kann.",
@@ -796,15 +797,15 @@ export const de: Messages = {
             },
             cleanup: {
                 title: "Testdaten löschen",
-                text: "Öffnet hier einen Lauf, den sie angelegt hat. Gelöscht wird erst, wenn du bestätigst.",
+                text: "Öffnet einen ihrer Läufe in einem neuen Tab der ToolBox. Sobald du dort bestätigst, löscht Dataverse die Datensätze im Hintergrund.",
                 ask: ["Lösch die Testdaten, die du gerade angelegt hast."],
             },
         },
         connect: "KI einmal verbinden",
         steps: (connection) => [
-            "Klick in der ToolBox, die dieses Tool umgibt, unten links auf das MCP-Symbol und setz den Haken bei „Keep MCP Server Running“.",
-            "Klick unter „AI Clients“ bei Claude Desktop oder Visual Studio Code auf „Connect“.",
-            "Starte Claude Desktop neu. In Visual Studio Code führst du „MCP: List Servers“ aus und startest „pptb“.",
+            "Klick in der Desktop-App der ToolBox unten links auf das MCP-Symbol und setz den Haken bei „Keep MCP Server Running“.",
+            "Klick unter „AI Clients“ bei Claude Desktop (braucht dafür Node.js) oder Visual Studio Code auf „Connect“.",
+            "Starte Claude Desktop neu. In Visual Studio Code drückst du Strg+Umschalt+P, wählst „MCP: List Servers“ und startest „pptb“.",
             connection === null
                 ? "Stell deine Frage. Die KI will wissen, welche Verbindung der ToolBox sie nehmen soll."
                 : `Stell deine Frage. Will die KI die Verbindung wissen, wähle „${connection}“.`,
@@ -814,8 +815,8 @@ export const de: Messages = {
         goodToKnow: "Gut zu wissen",
         toolName: "Nimmt deine KI das falsche Tool, nenne ihr dieses:",
         notes: [
-            "Solange die KI auf dich wartet, liegt ihr Plan in einem eigenen Tab der ToolBox.",
-            "Deine KI liest echte Daten der Umgebung, und die gehen an ihren Anbieter. Nimm eine, die deine Firma erlaubt.",
+            "Die KI wartet bis zu fünf Minuten auf dich. Danach erfährt sie nicht mehr, was du in ihrem Tab gemacht hast.",
+            "Der Anbieter deiner KI bekommt die Namen von Tabellen und Spalten, Auswahlwerte, die Ids angelegter Datensätze und Fehlermeldungen. Nimm eine, die deine Firma erlaubt.",
         ],
     },
 };

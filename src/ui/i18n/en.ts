@@ -797,6 +797,7 @@ export const en = {
         abilitiesHint: "Click an example to copy it, and change it to what you need.",
         copy: "Copy",
         copied: "Copied. Paste it into the chat with your AI.",
+        commandCopied: "Copied. Run it in a terminal, with your token in place of TOKEN.",
         copyFailed: "Copying did not work. The text is selected now, so press Ctrl+C.",
         close: "Close",
         effects: { reads: "Only reads", confirm: "You confirm" },
@@ -814,7 +815,7 @@ export const en = {
             },
             run: {
                 title: "Create test data",
-                text: "Opens the plan here on the canvas. The records are only created once you start the run.",
+                text: "Opens the plan in a new tab of the ToolBox. The records are only created once you start the run there.",
                 ask: [
                     "Create two contacts with a task each, one of them completed.",
                     "Create five contacts with the longest names and special characters, so that I can test my form.",
@@ -822,15 +823,15 @@ export const en = {
             },
             cleanup: {
                 title: "Delete test data",
-                text: "Opens a run it has created here. The records are only deleted once you confirm.",
+                text: "Opens one of its runs in a new tab of the ToolBox. Once you confirm there, Dataverse deletes the records in the background.",
                 ask: ["Delete the test data you have just created."],
             },
         },
         connect: "Connect your AI once",
         steps: (connection: string | null) => [
-            'In the ToolBox around this tool, click the MCP icon at the bottom left and tick "Keep MCP Server Running".',
-            'Under "AI Clients", click "Connect" for Claude Desktop or Visual Studio Code.',
-            'Restart Claude Desktop. In Visual Studio Code, run "MCP: List Servers" and start "pptb".',
+            'At the bottom left of the ToolBox desktop app, click the MCP icon and tick "Keep MCP Server Running".',
+            'Under "AI Clients", click "Connect" for Claude Desktop (which needs Node.js for it) or Visual Studio Code.',
+            'Restart Claude Desktop. In Visual Studio Code, press Ctrl+Shift+P, choose "MCP: List Servers" and start "pptb".',
             connection === null
                 ? "Ask your question. The AI wants to know which connection of the ToolBox to use."
                 : `Ask your question. When the AI wants to know the connection, choose "${connection}".`,
@@ -839,8 +840,8 @@ export const en = {
         goodToKnow: "Good to know",
         toolName: "If your AI takes the wrong tool, name this one:",
         notes: [
-            "While the AI waits for you, its plan is in a tab of its own in the ToolBox.",
-            "Your AI reads real data of the environment, and that goes to its provider. Use one your company allows.",
+            "The AI waits up to five minutes for you. After that, it no longer learns what you have done in its tab.",
+            "The provider of your AI gets the names of tables and columns, choices, the ids of created records and error messages. Use one your company allows.",
         ],
     },
 };

@@ -56,6 +56,8 @@ it("copies an example, and says so", async () => {
     await user.click(guide.getByRole("button", { name: example }));
     expect(copied).toEqual([example]);
     expect(guide.getByRole("status").textContent).toContain("Kopiert.");
+    await user.click(guide.getByRole("button", { name: /^claude mcp add/ }));
+    expect(guide.getByRole("status").textContent).toContain("Führe ihn in einem Terminal aus");
     await user.click(guide.getByRole("button", { name: "Schließen" }));
     expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -65,4 +67,8 @@ it("selects the text when the copying fails, so that the user can do it", async 
     await user.click(guide.getByRole("button", { name: /^claude mcp add/ }));
     expect(guide.getByRole("status").textContent).toContain("drücke also Strg+C.");
     expect(getSelection()?.toString()).toMatch(/^claude mcp add .+TOKEN"$/);
+
+    await user.click(guide.getByRole("button", { name: "Schließen" }));
+    await user.click(screen.getByRole("button", { name: "Mit KI nutzen" }));
+    expect(screen.queryByText(/drücke also Strg\+C/)).toBeNull();
 });

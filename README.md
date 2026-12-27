@@ -45,8 +45,7 @@ and clean them up later with a bulk-delete job.
 
 ## Use it from an AI assistant (MCP)
 
-The ToolBox desktop app has a built-in MCP server (preview). Connect your MCP client to it and enable this tool for
-agents. "Use with AI" in the header shows users what they can ask and how to connect an AI. The tool is one MCP tool with an `action`; it needs a connection selected in the ToolBox:
+The ToolBox desktop app has a built-in MCP server (preview). Connect your MCP client to it. "Use with AI" in the header shows users what they can ask and how to connect an AI. The tool is one MCP tool with an `action`; it needs a connection selected in the ToolBox:
 
 | Action     | What happens                                                                                                                                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

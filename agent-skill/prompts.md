@@ -1,7 +1,6 @@
 # Example prompts for the Testdata Designer tool
 
-Paste one of these into your AI assistant once the ToolBox MCP server is connected and the Testdata Designer tool is
-enabled for agents. With the skill in `agent-skill/testdata-designer/` installed, the assistant follows the order
+Paste one of these into your AI assistant once the ToolBox MCP server is connected. With the skill in `agent-skill/testdata-designer/` installed, the assistant follows the order
 describe, check, run on its own; without it, say so in the prompt.
 
 ## Create
