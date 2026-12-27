@@ -90,6 +90,14 @@ describe("validation", () => {
         ]);
     });
 
+    it("reports a lookup that Dataverse cannot set on create, instead of letting the run look as if it set it", () => {
+        let s = build(["systemuser", 1], ["new_anfrage", 1]);
+        s = { ...s, edges: [{ id: "e1", from: "n2", to: "n1", column: "createdby", targetTable: "systemuser", mode: "perParent" }] };
+        expect(validateScenario(s, tables, []).filter((i) => i.column === "createdby")).toEqual([
+            { nodeId: "n2", code: "lookup-not-settable", column: "createdby" },
+        ]);
+    });
+
     it("reports a pattern that leaves no room for the run prefix at the highest record number", () => {
         let s = build(["contact", 1], ["new_anfrage", 100]);
         s = link(s, "n2", "new_kundeid", "n1");

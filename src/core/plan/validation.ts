@@ -31,6 +31,7 @@ export type IssueCode =
     | "status-unreachable"
     | "unknown-lookup"
     | "lookup-target"
+    | "lookup-not-settable"
     | "required-lookup"
     | "no-prefix-column"
     | "prefix-too-long"
@@ -124,6 +125,7 @@ function nodeIssues(scenario: Scenario, node: PlanNode, detail: TableDetail, tot
         const lookup = detail.lookups.find((l) => l.column === edge.column);
         if (!lookup) issue("unknown-lookup", edge.column);
         else if (!lookup.targets.some((t) => t.table === edge.targetTable)) issue("lookup-target", edge.column);
+        else if (!lookup.isValidForCreate) issue("lookup-not-settable", edge.column);
     }
     for (const lookup of detail.lookups) {
         if (isLookupRequired(lookup) && !bound.some((e) => e.column === lookup.column)) issue("required-lookup", lookup.column);

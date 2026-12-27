@@ -308,6 +308,8 @@ describe("finding and describing tables", () => {
         expect(names).not.toContain("new_kundeidname");
         expect(names).not.toContain("new_kundeid");
         expect(anfrage?.lookups).toContainEqual({ column: "new_kundeid", displayName: "Kunde", required: true, targets: ["contact"] });
+        // createdby is filled by Dataverse and cannot be set on create, so an AI is not offered it.
+        expect(anfrage?.lookups.map((l) => l.column)).not.toContain("createdby");
         expect(anfrage?.lookups.map((l) => l.column)).toEqual(expect.arrayContaining(["new_ansprechpartnerid", "new_vermittlerid"]));
         expect(anfrage?.statuses).toContainEqual({ state: 1, stateLabel: "Inaktiv", reason: 2, reasonLabel: "Abgeschlossen" });
         expect(tables.find((t) => t.name === "salesorder")?.lookups.find((l) => l.column === "customerid")?.targets).toEqual(["account", "contact"]);

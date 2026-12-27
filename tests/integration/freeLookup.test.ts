@@ -32,7 +32,7 @@ describe("freeLookupTo", () => {
         const s = build("new_anfrage");
         const locked: TableDetail = {
             ...request,
-            columns: request.columns.map((c) => (c.logicalName.startsWith("new_") ? { ...c, isValidForCreate: false } : c)),
+            lookups: request.lookups.map((l) => (l.column.startsWith("new_") ? { ...l, isValidForCreate: false } : l)),
         };
         expect(freeLookupTo(s, "n1", "contact", request)).toBeDefined();
         expect(freeLookupTo(s, "n1", "contact", locked)).toBeUndefined();

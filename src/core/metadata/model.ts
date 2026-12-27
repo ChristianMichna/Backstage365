@@ -105,6 +105,8 @@ export interface LookupInfo {
     displayName: string;
     type: LookupType;
     requiredLevel: RequiredLevel;
+    /** False for lookups Dataverse fills itself (createdby, modifiedby, …): a binding is accepted on create and silently ignored. */
+    isValidForCreate: boolean;
     targets: LookupTarget[];
 }
 

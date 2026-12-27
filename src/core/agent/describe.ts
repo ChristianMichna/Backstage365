@@ -148,12 +148,15 @@ function describeTable(detail: TableDetail, columnFilter: string | undefined): T
         columns: columns.slice(0, MAX_DESCRIBED_COLUMNS).map(describeColumn),
         columnCount: columns.length,
         columnsTruncated: columns.length > MAX_DESCRIBED_COLUMNS,
-        lookups: detail.lookups.map((l) => ({
-            column: l.column,
-            displayName: l.displayName,
-            required: isLookupRequired(l),
-            targets: l.targets.map((t) => t.table),
-        })),
+        // Lookups Dataverse fills itself (createdby, …) cannot be set on create, so an AI is not shown them.
+        lookups: detail.lookups
+            .filter((l) => l.isValidForCreate)
+            .map((l) => ({
+                column: l.column,
+                displayName: l.displayName,
+                required: isLookupRequired(l),
+                targets: l.targets.map((t) => t.table),
+            })),
         manyToMany: detail.manyToMany.map(({ relationship, otherTable }) => ({ relationship, otherTable })),
         statuses: statusChoices(detail.columns).map(({ state, stateLabel, reason, reasonLabel }) => ({ state, stateLabel, reason, reasonLabel })),
     };

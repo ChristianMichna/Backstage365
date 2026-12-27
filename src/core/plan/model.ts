@@ -184,6 +184,7 @@ export type PlanError =
     | "unknown-node"
     | "metadata-missing"
     | "not-a-lookup"
+    | "not-settable"
     | "wrong-target"
     | "self-reference"
     | "cycle"

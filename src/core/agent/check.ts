@@ -67,6 +67,7 @@ const PROBLEM_TEXT: Record<IssueCode, (table: string, column: string) => string>
     "status-unreachable": (t) => `The allowed status transitions of "${t}" do not lead to the target status.`,
     "unknown-lookup": (t, c) => `Lookup "${c}" does not exist on "${t}". Describe the table to see its lookups.`,
     "lookup-target": (t, c) => `Lookup "${c}" on "${t}" cannot point to that table.`,
+    "lookup-not-settable": (t, c) => `Lookup "${c}" on "${t}" is filled by Dataverse itself and cannot be set when a record is created: remove the edge.`,
     "required-lookup": (t, c) => `Lookup "${c}" on "${t}" is required: add an edge for it.`,
     "bad-reference": (t, c) =>
         `The pattern for "${c}" on "${t}" uses {lookup.column}, but that lookup is not bound on this card, or the parent card does not fill that column. Name a lookup that has an edge and a column the parent card sets or requires.`,
