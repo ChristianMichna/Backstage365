@@ -478,7 +478,7 @@ export function ChainBoard({
                     <span role="status">{deleted !== null && <span className="chip done">{m.chain.deleted(deleted.label)}</span>}</span>
                     {/* What the next one lacks would read like a consequence of the delete. */}
                     {openButton && lack && openButton.id !== deleted?.next && (
-                        <span className="chip">{m.publish.unfinished(openButton.label, m.chain[lack])}</span>
+                        <span className="chip warn">{m.publish.unfinished(openButton.label, m.chain[lack])}</span>
                     )}
                 </div>
             )}
@@ -544,7 +544,7 @@ export function ChainBoard({
                                         <ButtonIcon icon={row.menu.icon} />
                                         <span className="row-text wrap">{row.menu.label}</span>
                                     </span>
-                                    <span className="pill">
+                                    <span className={hidden.has(row.menu.id) ? "pill hidden" : "state"}>
                                         {row.menu.modern ? m.details.modernButton : hidden.has(row.menu.id) ? m.chain.hiddenForAll : m.chain.otherMenu}
                                     </span>
                                 </button>
@@ -561,7 +561,9 @@ export function ChainBoard({
                     const open = button.id === selection?.button;
                     const mark = marks?.get(button.id);
                     const problems = findingsOf(each.chain, findings).length;
-                    const off = each.status === "hidden" || each.status === "missing";
+                    const off = button.isOff || each.status === "hidden" || each.status === "missing";
+                    const status = button.isOff ? m.chain.isOff : statusText(each, barLoading, m.chain);
+                    const normal = [!off && status, button.modern && m.list.modern].filter(Boolean).join(", ");
                     return (
                         <article
                             key={button.id}
@@ -584,8 +586,8 @@ export function ChainBoard({
                                     <span className="row-text wrap">{button.label}</span>
                                 </span>
                                 <span className="pills">
-                                    <span className={`pill ${each.status}`}>{button.isOff ? m.chain.isOff : statusText(each, barLoading, m.chain)}</span>
-                                    {button.modern && <span className="pill">{m.list.modern}</span>}
+                                    {off && <span className="pill hidden">{status}</span>}
+                                    {normal && <span className="state">{normal}</span>}
                                     {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
                                 </span>
                                 {mark && <span className="pill mark">{m.proposal.marks[mark]}</span>}

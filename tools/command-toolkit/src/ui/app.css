@@ -68,6 +68,10 @@ button[aria-disabled="true"] {
     gap: 16px;
     height: 100vh;
     padding: 16px;
+}
+
+/* The canvas the chains stand on. A board without chains is none. */
+.chains:has(.chain-heads) {
     background-image: radial-gradient(var(--dots) 1.2px, transparent 1.3px);
     background-size: 22px 22px;
 }
@@ -108,6 +112,17 @@ button[aria-disabled="true"] {
     border-radius: 14px;
     font-weight: 600;
     white-space: nowrap;
+}
+
+/* What is always there steps back, so that the box is left for where the user is and for what comes next. */
+.tile.quiet {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+}
+
+.tile.quiet:not([aria-pressed="true"]):hover {
+    background: var(--surface-raised);
 }
 
 /* Long names give way, so that the buttons of the header stay in one row. */
@@ -266,6 +281,12 @@ button[aria-disabled="true"] {
 
 .card > .pill {
     align-self: flex-start;
+}
+
+/* What is normal needs no colour; only what is hidden or wrong gets a pill. */
+.state {
+    color: var(--text-secondary);
+    font-size: 12px;
 }
 
 .pills {
@@ -806,7 +827,7 @@ summary {
 .card[aria-pressed="true"],
 .condition[aria-pressed="true"] {
     border-color: var(--accent);
-    box-shadow: 0 0 0 4px var(--accent-glow);
+    box-shadow: 0 0 0 1px var(--accent);
 }
 
 .card-head {
@@ -822,10 +843,6 @@ summary {
 .badge {
     display: grid;
     flex: none;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: var(--accent-surface);
     color: var(--accent-text);
     place-items: center;
 }
@@ -974,10 +991,6 @@ summary {
     color: var(--text-secondary);
 }
 
-.brief span::first-letter {
-    text-transform: uppercase;
-}
-
 .brief span {
     display: block;
 }
@@ -994,7 +1007,7 @@ summary {
 
 .conditions .count {
     flex: none;
-    color: var(--good);
+    color: var(--text-secondary);
     font-size: 12px;
     font-weight: 600;
 }
@@ -1136,7 +1149,8 @@ summary {
     white-space: nowrap;
 }
 
-.bar .own {
+.bar .own:not([aria-pressed="true"]) {
+    border-radius: 0;
     box-shadow: inset 0 -2px 0 var(--app-own);
 }
 
@@ -1273,7 +1287,8 @@ summary {
     white-space: nowrap;
 }
 
-.open-menu > .own {
+.open-menu > .own:not([aria-pressed="true"]) {
+    border-radius: 0;
     box-shadow: inset 2px 0 0 var(--app-own);
 }
 
@@ -1308,12 +1323,21 @@ summary {
     min-height: 24px;
     padding: 4px 10px;
     border-radius: 999px;
-    background: var(--warn-surface);
-    color: var(--warn);
+    background: var(--surface-raised);
+    color: var(--text);
     font-size: 12px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+button.chip:hover {
+    background: var(--surface-active);
+}
+
+.chip.warn {
+    background: var(--warn-surface);
+    color: var(--warn);
 }
 
 .chip.done {
@@ -1322,6 +1346,7 @@ summary {
 }
 
 .chip span {
+    color: var(--text-secondary);
     font-weight: 400;
 }
 

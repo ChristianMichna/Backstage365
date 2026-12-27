@@ -127,7 +127,9 @@ export function IconField({ icon, name, onChange }: { icon: IconReference; name:
         <div className="icon-field">
             <span className="label">{m.icon}</span>
             <ButtonIcon icon={icon} />
-            <span className="technical">{name === null ? m.none : icon.kind === "webResource" ? icon.name : iconName(name)}</span>
+            <span className={name === null ? "secondary" : "technical"}>
+                {name === null ? m.none : icon.kind === "webResource" ? icon.name : iconName(name)}
+            </span>
             <button
                 type="button"
                 className="button"

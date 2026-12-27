@@ -24,6 +24,8 @@ German): https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr. Read it before large
   CSS classes. No tests that restate the implementation or mock internals. Every new Web API query gets a contract assertion.
 - **KISS and clean code.** Nothing "for later". Code, comments and docs are English; UI texts come in German and English.
 - Larger changes are planned in the concept first, UI changes as mockups. Every PR is reviewed by a fresh `code-reviewer` agent, which only reports.
+- **A PR that changes the look or layout of something follows the `no-slop-ui` skill** and is judged by a fresh `design-critic` agent before the `average-user`
+  tries it. Its `MUST` findings are fixed before the merge, one run is enough. The skill and the agent are the same files in all our tools.
 - **A PR that changes something the user sees in `npm run dev`, texts and errors included, is tried by a fresh `average-user` agent before the
   `code-reviewer`.** It runs in cloud sessions only: open its window with `node .claude/average-user/window.cjs <url>` in the background, then give it the
   goal of the PR in everyday words, without naming a button or a way. Fix a `BLOCKS` the PR caused and try again, at most three runs per PR. If the third

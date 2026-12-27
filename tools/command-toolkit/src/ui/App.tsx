@@ -325,10 +325,11 @@ export function App({ host, language }: Props) {
                     {environment && base && (page === "ribbon" || page === "history") && (
                         <button
                             type="button"
-                            className="tile"
+                            className="tile quiet"
                             aria-pressed={page === "history" && !isInSettings}
                             onClick={() => show(page === "history" && !isInSettings ? "ribbon" : "history")}
                         >
+                            <Icon name="history" size={18} />
                             {m.history.open}
                         </button>
                     )}
@@ -336,7 +337,7 @@ export function App({ host, language }: Props) {
                     <button
                         ref={settingsButton}
                         type="button"
-                        className="tile"
+                        className="tile quiet"
                         title={m.settings.open}
                         aria-label={m.settings.open}
                         aria-pressed={isInSettings}
