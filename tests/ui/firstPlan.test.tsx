@@ -44,6 +44,14 @@ describe("the empty canvas", () => {
         await waitFor(() => expect(canvas().queryByRole("list", { name: "So entsteht ein Plan" })).toBeNull());
     });
 
+    it("offers to open the tables while they are hidden, because the first step needs them", async () => {
+        expect(canvas().queryByRole("button", { name: "Tabellen einblenden" })).toBeNull();
+        await user.click(screen.getByRole("button", { name: "Tabellen ausblenden (Strg+B)" }));
+        await user.click(canvas().getByRole("button", { name: "Tabellen einblenden" }));
+        expect(await screen.findByRole("button", { name: "Kontakt zur Fläche hinzufügen" })).toBeTruthy();
+        expect(canvas().queryByRole("button", { name: "Tabellen einblenden" })).toBeNull();
+    });
+
     it("offers a record of the environment as a start", async () => {
         await user.click(canvas().getByRole("button", { name: "Vorhandener Datensatz" }));
         expect(await screen.findByRole("dialog", { name: "Plan aus einem Datensatz ableiten" })).toBeTruthy();
@@ -69,6 +77,12 @@ describe("cards that are not linked", () => {
         expect(canvas().queryByText(hint)).toBeNull();
         expect(inspector.queryByRole("button", { name: /^Verknüpfen:/ })).toBeNull();
         expect(within(await canvas().findByRole("group", { name: "Karte Kontakt" })).getByText(/→ Firma/)).toBeTruthy();
+
+        // A plan with links: only the selected card is meant, so cards that stand alone on purpose do not nag.
+        await add("Anfrage");
+        expect(await canvas().findByText(hint)).toBeTruthy();
+        await editCard(user, "Firma");
+        expect(canvas().queryByText(hint)).toBeNull();
     });
 
     it("stays quiet when the tables have no lookup to each other", async () => {

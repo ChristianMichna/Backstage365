@@ -137,6 +137,9 @@ export function Explorer({ store, onAdd, open, flyout = false, onToggle, onDragF
                     >
                         <Icon name="panelLeft" size={16} />
                     </button>
+                    <span className="rail-title label" aria-hidden="true">
+                        {m.heading}
+                    </span>
                 </div>
             )}
             <aside

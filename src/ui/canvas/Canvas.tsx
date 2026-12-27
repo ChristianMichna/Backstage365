@@ -46,6 +46,8 @@ const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 const MIN_ZOOM = 0.3;
 /** The canvas tools and the link legend sit on the bottom edge of the free area (a 30px strip and its 8px margin); a fitted plan stays above them. */
 const BOTTOM_STRIP = 38;
+/** The sentence about cards without a link stands on the upper edge meanwhile. */
+const HINT_STRIP = 32;
 const edgeTypes = { link: LinkEdge };
 
 /** The lookup column a connection starts from; null for the card-level port, which takes the first free lookup that fits. */
@@ -68,6 +70,8 @@ interface CanvasProps {
     starters: PlanStarters;
     /** Shows the saved collections; undefined while there are none. */
     onOpenLibrary?: () => void;
+    /** Shows the table list; undefined while it is in sight. */
+    onOpenTables?: () => void;
     /** Opens the command palette (Ctrl+K); the button next to "Tidy up" makes it findable without the shortcut. */
     onOpenPalette?: () => void;
 }
@@ -82,6 +86,7 @@ function Flow({
     onTidyReady,
     starters,
     onOpenLibrary,
+    onOpenTables,
     onOpenPalette,
 }: CanvasProps) {
     const messages = useMessages();
@@ -111,8 +116,17 @@ function Flow({
         },
         [store],
     );
-    // The canvas tools and the legend stand on the lower edge of the free rectangle; cards are fitted and kept in view above them.
-    const cardInsets = useMemo(() => ({ ...insets, bottom: insets.bottom + BOTTOM_STRIP }), [insets]);
+    const selectedId = useStore(store, (s) => s.selected);
+    // Cards without a link create records that have nothing to do with each other. Said while no card is linked at all, and in a plan
+    // with links only for the selected card, so cards that stand alone on purpose do not nag.
+    const unlinked = useMemo(() => {
+        const started = scenario.nodes.some((n) => hasLinks(scenario, n.id));
+        const asked = started ? scenario.nodes.filter((n) => n.id === selectedId && !hasLinks(scenario, n.id)) : scenario.nodes;
+        return asked.some((a) => scenario.nodes.some((b) => linkOptions(scenario, a.id, b.id, tables).length > 0));
+    }, [scenario, tables, selectedId]);
+    // The canvas tools and the legend stand on the lower edge of the free rectangle, the hint about links on the upper one; cards are
+    // fitted and kept in view between them.
+    const cardInsets = useMemo(() => ({ ...insets, top: insets.top + (unlinked ? HINT_STRIP : 0), bottom: insets.bottom + BOTTOM_STRIP }), [insets, unlinked]);
     const latestInsets = useRef(cardInsets);
     useEffect(() => {
         latestInsets.current = cardInsets;
@@ -175,7 +189,6 @@ function Flow({
     useCanvasMenuKey(openMenu);
     useUndoShortcuts(store);
     useDeleteShortcut(store);
-    const selectedId = useStore(store, (s) => s.selected);
     const link = useStore(store, (s) => s.link);
     useRevealInFreeArea(stage, selectedId, cardInsets, drawerOpen);
     // After the reveal on purpose: a card that was just added is selected too, and showing the whole plan wins over panning to it.
@@ -331,13 +344,6 @@ function Flow({
             setLinkMenu({ options, anchor: { kind: "point", ...mouse.current }, host: overlayHost(stage.current) });
         else state.connectAny(first, second);
     };
-    // Cards side by side without a link create records that have nothing to do with each other; said while no card is linked at all.
-    const unlinked = useMemo(
-        () =>
-            !scenario.nodes.some((n) => hasLinks(scenario, n.id)) &&
-            scenario.nodes.some((a, i) => scenario.nodes.slice(i + 1).some((b) => linkOptions(scenario, a.id, b.id, tables).length > 0)),
-        [scenario, tables],
-    );
     /** `within` names the element that gets the focus back: the canvas or the card. */
     const openContextMenu = (e: MouseEvent | ReactMouseEvent, within: string) => {
         e.preventDefault();
@@ -403,6 +409,16 @@ function Flow({
                 if (column !== null) state.connect(c.source, column, c.target);
                 else linkCards(c.source, c.target);
             }}
+            // A line let go over a card it cannot link: the plan says why, instead of the line just vanishing.
+            onConnectEnd={(event, line) => {
+                if (line.isValid || !line.fromHandle || !(event instanceof MouseEvent)) return;
+                const over = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".react-flow__node")?.dataset.id;
+                const { nodeId, id: handle, type } = line.fromHandle;
+                if (!over || over === nodeId) return;
+                const column = type === "source" ? lookupColumnOf({ sourceHandle: handle }) : null;
+                if (column !== null) state.connect(nodeId, column, over);
+                else state.connectAny(nodeId, over);
+            }}
             // Programmatic moves come without an event.
             onMoveStart={(event) => {
                 if (event) movedByUserRef.current = true;
@@ -430,7 +446,7 @@ function Flow({
             maxZoom={1.5}
         >
             <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} />
-            {scenario.nodes.length === 0 && <EmptyPlan starters={starters} onOpenLibrary={onOpenLibrary} />}
+            {scenario.nodes.length === 0 && <EmptyPlan starters={starters} onOpenLibrary={onOpenLibrary} onOpenTables={onOpenTables} />}
             <Panel position="bottom-left" className="stage-tools nokey" style={{ margin: `0 0 ${insets.bottom + 8}px ${insets.left + 8}px` }}>
                 <button
                     type="button"
@@ -476,11 +492,7 @@ function Flow({
             {(hasLookups || hasAssociations || hasParties) && (
                 <LinkLegend lookups={hasLookups} associations={hasAssociations} parties={hasParties} insets={insets} />
             )}
-            {unlinked && (
-                <Panel position="bottom-right" className="link-hint" style={{ margin: `0 ${insets.right + 8}px ${insets.bottom + 8}px 0` }}>
-                    {messages.linkHints.canvas}
-                </Panel>
-            )}
+            {unlinked && <p className="link-hint">{messages.linkHints.canvas}</p>}
             <UndoNotice store={store} />
             {columnsOf && (
                 <ColumnList
@@ -502,7 +514,7 @@ function Flow({
                         { id: "which", label: messages.linkHints.which, note: true },
                         ...linkMenu.options.map((o) => ({
                             id: o.column,
-                            label: o.displayName,
+                            label: o.required ? `${o.displayName} *` : o.displayName,
                             detail: `${labels[o.from] ?? ""} → ${labels[o.to] ?? ""}`,
                             onSelect: () => state.connect(o.from, o.column, o.to),
                         })),

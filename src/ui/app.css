@@ -325,8 +325,12 @@
         grid-row: 1 / -1;
         z-index: 1;
         display: flex;
-        justify-content: center;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        min-height: 0;
         padding-top: 10px;
+        overflow: hidden;
         background: var(--surface);
         border: 1px solid var(--line);
         border-radius: var(--radius-card);
@@ -763,6 +767,8 @@
         border-radius: var(--radius-card);
         background: var(--surface);
         box-shadow: var(--shadow-card);
+        max-height: calc(100% - var(--inset-top, 0px) - var(--inset-bottom, 0px) - 38px - 8px);
+        overflow-y: auto;
         transform: translate(-50%, -50%);
 
         & h2 {
@@ -802,6 +808,13 @@
         & li span {
             color: var(--muted);
         }
+
+        & li .btn {
+            grid-column: 2;
+            justify-self: start;
+            min-height: 28px;
+            margin-top: 6px;
+        }
     }
 
     .stage-empty-starts {
@@ -817,15 +830,22 @@
         }
     }
 
-    /* Stands where the legend of the links will be, as long as there is no link. */
+    /* One sentence at the top of the free rectangle, where neither the canvas tools nor the legend stand. */
     .link-hint {
-        max-width: 340px;
+        position: absolute;
+        top: calc(var(--inset-top, 0px) + 4px);
+        z-index: 5;
+        left: calc(var(--inset-left, 0px) + (100% - var(--inset-left, 0px) - var(--inset-right, 0px)) / 2);
+        width: max-content;
+        max-width: calc(100% - var(--inset-left, 0px) - var(--inset-right, 0px) - 16px);
+        margin: 0;
         padding: 5px 12px;
         border: 1px solid var(--accent-line);
         border-radius: var(--radius);
         background: var(--surface);
         box-shadow: var(--shadow-card);
         font-size: 12px;
+        transform: translateX(-50%);
         pointer-events: none;
     }
 
@@ -864,6 +884,7 @@
     }
 
     .planbar {
+        position: relative;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -1008,13 +1029,30 @@
         transform: rotate(90deg);
     }
 
+    /* Below the bar and in full: inside the row a sentence was cut off after three words. */
+    .planbar-messages {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 50%;
+        z-index: 6;
+        display: grid;
+        gap: 6px;
+        justify-items: center;
+        width: max-content;
+        max-width: 100%;
+        transform: translateX(-50%);
+    }
+
     .planbar-message {
-        overflow: hidden;
+        margin: 0;
+        padding: 6px 12px;
+        border: 1px solid var(--accent-line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow-card);
         color: var(--accent-text);
         font-size: 12px;
         font-weight: 600;
-        white-space: nowrap;
-        text-overflow: ellipsis;
     }
 
     /* A dot (with the words as tooltip and for screen readers) instead of a phrase that would push the numbers aside. */
@@ -1493,7 +1531,6 @@
 
         &[aria-disabled="true"] {
             color: var(--muted);
-            font-family: var(--font-mono);
             cursor: default;
             box-shadow: none;
 
@@ -2034,7 +2071,9 @@
         height: 8px;
         border: 1px solid var(--accent-line);
         border-radius: 50%;
-        background: var(--surface);
+
+        /* React Flow's own rule for the fill is unlayered and reads this variable. */
+        --xy-handle-background-color: var(--accent-line);
     }
 
     /* The port is small to look at, the area that catches the pointer is not: an invisible frame around it. */
@@ -2044,14 +2083,11 @@
         inset: -7px -9px;
     }
 
-    .port-in {
-        background: var(--accent-line);
-    }
-
     .port-lookup {
         left: -4px;
-        background: var(--accent);
         border-color: var(--accent);
+
+        --xy-handle-background-color: var(--accent);
     }
 
     /* The ports of the card under the pointer and of the selected one stand out: this is where a link starts. */
@@ -2069,7 +2105,8 @@
     .card-lookup.open .port-lookup {
         width: 10px;
         height: 10px;
-        background: var(--surface);
+
+        --xy-handle-background-color: var(--surface);
     }
 
     /* While a connection is dragged: rows that take it light up and become one big drop target, the others and the cards that do not fit step back. */
@@ -2085,6 +2122,8 @@
             width: 100%;
             height: 100%;
             border: 0;
+            border-radius: 0;
+            box-shadow: none;
             background: transparent !important;
             transform: none !important;
         }
@@ -2114,6 +2153,8 @@
             width: 100%;
             height: 100%;
             border: 0;
+            border-radius: 0;
+            box-shadow: none;
             background: transparent !important;
             transform: none !important;
         }

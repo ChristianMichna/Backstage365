@@ -11,20 +11,27 @@ interface EmptyPlanProps {
     starters: PlanStarters;
     /** Shows the saved collections; undefined while there are none. */
     onOpenLibrary?: () => void;
+    /** Shows the table list; undefined while it is in sight. */
+    onOpenTables?: () => void;
 }
 
 /** What the empty canvas says: the three steps to test data, and the other ways to start. It goes away with the first card. */
-export function EmptyPlan({ starters, onOpenLibrary }: EmptyPlanProps) {
+export function EmptyPlan({ starters, onOpenLibrary, onOpenTables }: EmptyPlanProps) {
     const m = useMessages();
     const t = m.canvas.empty;
     return (
-        <section className="stage-empty nokey nopan" aria-label={t.title}>
+        <section className="stage-empty nokey nopan nowheel" aria-label={t.title}>
             <h2>{t.title}</h2>
             <ol aria-label={t.stepsLabel}>
-                {t.steps.map((step) => (
+                {t.steps.map((step, index) => (
                     <li key={step.title}>
                         <strong>{step.title}</strong>
                         <span>{step.text}</span>
+                        {index === 0 && onOpenTables && (
+                            <button type="button" className="btn" onClick={onOpenTables}>
+                                {t.openTables}
+                            </button>
+                        )}
                     </li>
                 ))}
             </ol>

@@ -430,6 +430,7 @@ export interface LinkOption {
     from: string;
     column: string;
     displayName: string;
+    required: boolean;
     to: string;
 }
 
@@ -444,7 +445,7 @@ export function linkOptions(scenario: Scenario, first: string, second: string, t
         if (!detail) return [];
         return freeLookupsTo(scenario, from, tableOf(to), detail)
             .filter((l) => connect(scenario, { from, column: l.column, to }, detail.lookups).ok)
-            .map((l) => ({ from, column: l.column, displayName: l.displayName, to }));
+            .map((l) => ({ from, column: l.column, displayName: l.displayName, required: isLookupRequired(l), to }));
     };
     const direct = through(first, second);
     return direct.length > 0 ? direct : through(second, first);

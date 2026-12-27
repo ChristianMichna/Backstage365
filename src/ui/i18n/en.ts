@@ -69,6 +69,7 @@ export const en = {
                 { title: "Link the cards", text: "Drag from the dot at a card’s edge onto another card, for example from a contact to its account." },
                 { title: "Start run", text: "The tool creates the records. The Cleanup tab removes them again." },
             ],
+            openTables: "Show tables",
             orStart: "Or start from:",
             fromRecord: "An existing record",
             fromLibrary: "A saved collection",

@@ -397,6 +397,7 @@ export function App({
                         onTidyReady={onTidyReady}
                         onOpenPalette={() => setPaletteOpen(true)}
                         starters={starters}
+                        onOpenTables={explorerShown ? undefined : toggles.toggleExplorer}
                         onOpenLibrary={hasSaved ? () => paletteAreas.openTab("library") : undefined}
                     />
                     {inspectorOpen && !drawer && (

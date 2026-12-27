@@ -167,22 +167,24 @@ export function PlanBar({
                     <span className="visually-hidden">{m.planBar.unsaved}</span>
                 </span>
             )}
-            {libraryProblem && (
-                <p className="planbar-message" role="alert">
-                    {m.library.problems[libraryProblem.code](libraryProblem.detail)}
-                </p>
-            )}
-            {copiedFor === scenario && !problem && (
-                <p className="planbar-message" role="status">
-                    {m.planBar.code.copied}
-                </p>
-            )}
-            {problem && (
-                <p className="planbar-message" role="alert">
-                    {m.planProblems[problem.code]}
-                    {problem.detail && <code className="planbar-detail">{problem.detail}</code>}
-                </p>
-            )}
+            <div className="planbar-messages">
+                {libraryProblem && (
+                    <p className="planbar-message" role="alert">
+                        {m.library.problems[libraryProblem.code](libraryProblem.detail)}
+                    </p>
+                )}
+                {copiedFor === scenario && !problem && (
+                    <p className="planbar-message" role="status">
+                        {m.planBar.code.copied}
+                    </p>
+                )}
+                {problem && (
+                    <p className="planbar-message" role="alert">
+                        {m.planProblems[problem.code]}
+                        {problem.detail && <code className="planbar-detail">{problem.detail}</code>}
+                    </p>
+                )}
+            </div>
             <div className="planbar-actions">
                 <button
                     type="button"

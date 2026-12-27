@@ -60,6 +60,7 @@ export const de: Messages = {
                 { title: "Karten verknüpfen", text: "Zieh vom Punkt am Rand einer Karte auf eine andere Karte, zum Beispiel vom Kontakt zu seiner Firma." },
                 { title: "Lauf starten", text: "Das Tool legt die Datensätze an. Der Reiter Aufräumen entfernt sie wieder." },
             ],
+            openTables: "Tabellen einblenden",
             orStart: "Oder beginne mit:",
             fromRecord: "Vorhandener Datensatz",
             fromLibrary: "Gespeicherte Sammlung",

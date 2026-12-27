@@ -6,8 +6,8 @@ import { motionDuration } from "../motion";
 import { panWithList } from "./columnListPlace";
 import { fitsAt, revealShift } from "./revealShift";
 
-/** The smallest zoom the view picks by itself: below it the text on the cards is too small to read. */
-const READABLE_ZOOM = 0.7;
+/** The smallest zoom the view picks by itself: three linked cards in a row then fit in a 1280px window; below it the names are too small. */
+const READABLE_ZOOM = 0.5;
 
 /**
  * Keeps the cards in view while the plan is built. The whole plan is shown when it is loaded, imported (a new `revision`) or gets
