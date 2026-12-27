@@ -151,7 +151,8 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
     const root = useRef<HTMLDivElement>(null);
     const search = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState("");
-    const choices = columnChoices(node, table, cardModel(scenario, node, table, shown).rows);
+    const tables = useStore(store, (s) => s.tables);
+    const choices = columnChoices(node, table, cardModel(scenario, node, tables, shown));
     // What was on the card when the list opened stands on top. It is not sorted again while the user ticks, so no row jumps away.
     const [first] = useState(() => new Set(choices.filter((c) => c.onCard).map((c) => c.name)));
     useEffect(() => search.current?.focus({ preventScroll: true }), []);
@@ -162,7 +163,7 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
     const toggle = (c: ColumnChoice) => {
         if (!isLocked(c)) (c.onCard ? removeColumn : addColumn)(store, node.id, c);
     };
-    /** Binds the lookup. The card may move next to its new partner then; the view moves along, so the card and this list stay under the pointer. */
+    /** Points the column to a card. The card may move next to its new partner then; the view moves along, so the card and this list stay under the pointer. */
     const link = (c: ColumnChoice, target: string) => {
         store.getState().connect(node.id, c.name, target);
         const now = store.getState().scenario.nodes.find((n) => n.id === node.id)?.position ?? node.position;
@@ -191,9 +192,18 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
     const focusBox = (name: string) => root.current?.querySelector<HTMLInputElement>(`input[type=checkbox][value="${CSS.escape(name)}"]`)?.focus();
 
     const row = (c: ColumnChoice) => {
-        const bound = c.row?.current;
-        const type = c.info ? typeLabel(c.info, displayName, messages) : bound ? `→ ${labels[bound.to] ?? ""}` : targetsOf(c).join(", ");
-        const newTables = (c.lookup?.targets ?? []).map((t) => t.table);
+        const cards = c.row?.current ? [c.row.current.to] : (c.partyRow?.links.map((l) => l.to) ?? []);
+        const type =
+            cards.length > 0
+                ? `→ ${cards.map((id) => labels[id] ?? "").join(", ")}`
+                : c.info
+                  ? typeLabel(c.info, displayName, messages)
+                  : targetsOf(c).join(", ");
+        // A lookup has one target; a list of participants takes more cards as long as some fit.
+        const candidates = (cards.length > 0 ? undefined : c.row?.candidates) ?? c.partyRow?.candidates ?? [];
+        const isOpen = c.pointsToCards && c.onCard && (cards.length === 0 || candidates.length > 0);
+        const targets = (c.lookup?.targets ?? []).map((t) => t.table);
+        const newTables = targets.length <= MAX_NEW_CARDS ? targets : [];
         return (
             <li key={c.name} className="column-choice">
                 <label title={isLocked(c) ? m.requiredTitle : undefined} className={c === best ? "best" : undefined}>
@@ -213,15 +223,15 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
                         </span>{" "}
                         <span className="column-choice-logical">{c.name}</span>
                     </span>{" "}
-                    <span className={c.lookup ? "column-choice-type lookup" : "column-choice-type"}>
-                        {c.lookup && <Icon name="link" size={13} />}
+                    <span className={c.pointsToCards ? "column-choice-type lookup" : "column-choice-type"}>
+                        {c.pointsToCards && <Icon name="link" size={13} />}
                         {type}
                     </span>
                 </label>
-                {c.row && !bound && (
+                {isOpen && (
                     <div className="column-choice-link">
                         <span aria-hidden="true">{m.linkTo}</span>
-                        {c.row.candidates.map((target) => (
+                        {candidates.map((target) => (
                             <button
                                 key={target.id}
                                 type="button"
@@ -232,23 +242,24 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
                                 {labels[target.id] ?? target.table}
                             </button>
                         ))}
-                        {newTables.length <= MAX_NEW_CARDS
-                            ? newTables.map((target) => (
-                                  <button
-                                      key={target}
-                                      type="button"
-                                      className="chip new"
-                                      aria-label={m.linkToNewCard(c.displayName, displayName(target))}
-                                      onClick={() => {
-                                          void store.getState().connectNew(node.id, c.name, target);
-                                          focusBox(c.name);
-                                      }}
-                                  >
-                                      <Icon name="plus" size={12} />
-                                      {m.newCard(displayName(target))}
-                                  </button>
-                              ))
-                            : c.row.candidates.length === 0 && <span>{messages.card.needCard(targetsOf(c).join(", "))}</span>}
+                        {newTables.map((target) => (
+                            <button
+                                key={target}
+                                type="button"
+                                className="chip new"
+                                aria-label={m.linkToNewCard(c.displayName, displayName(target))}
+                                onClick={() => {
+                                    void store.getState().connectNew(node.id, c.name, target);
+                                    focusBox(c.name);
+                                }}
+                            >
+                                <Icon name="plus" size={12} />
+                                {m.newCard(displayName(target))}
+                            </button>
+                        ))}
+                        {candidates.length + newTables.length === 0 && (
+                            <span>{c.lookup ? messages.card.needCard(targetsOf(c).join(", ")) : messages.parties.needCard}</span>
+                        )}
                     </div>
                 )}
             </li>

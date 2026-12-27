@@ -1525,6 +1525,10 @@
         color: var(--muted);
         white-space: nowrap;
         text-overflow: ellipsis;
+
+        &.wrap {
+            white-space: normal;
+        }
     }
 
     /* "each" is solid like its link, "spread" dashed like its link: the shape tells them apart, not the colour. */
@@ -1877,6 +1881,31 @@
         & .inspector-value {
             grid-column: 2;
         }
+    }
+
+    /* The cards in a list of participants stand under its name, each with how its records take part. */
+    .party-cards {
+        display: flex;
+        grid-column: 1 / -1;
+        flex-direction: column;
+        gap: 4px;
+
+        & > li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 112px auto;
+            align-items: center;
+            gap: 8px;
+            padding-left: 12px;
+        }
+
+        & .inspector-value {
+            grid-column: 1;
+        }
+    }
+
+    .party-column-remove {
+        grid-column: 3;
+        grid-row: 1;
     }
 
     .inspector-name {

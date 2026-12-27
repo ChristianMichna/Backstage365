@@ -261,7 +261,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                 ariaLabel: a ? card.associationAria(labels[a.from] ?? tableOf(a.from), labels[a.to] ?? tableOf(a.to), a.relationship) : undefined,
             };
         });
-        const parties = partyEdges(scenario, (p) => `${listName(p)}, ${partyModes[p.mode]}`).map((edge) => {
+        const parties = partyEdges(scenario, (p) => partyModes[p.mode]).map((edge) => {
             const id = partyIdOf(edge.id);
             const p = scenario.parties?.find((o) => o.id === id);
             return {

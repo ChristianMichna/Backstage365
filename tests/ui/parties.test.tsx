@@ -1,20 +1,22 @@
 /**
- * Sender and recipients of an email in the inspector: which cards can take part is read from the metadata, the participants
- * are part of the exported plan, a line on the canvas shows them, and a run writes them with the email.
+ * Sender and recipients of an email: From, To, Cc and Bcc are columns of the card like all others, whose value is one card or
+ * several. The participants are part of the exported plan and a line on the canvas shows them.
  */
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
 import type { Collection } from "../../src/core/plan";
 import { App } from "../../src/ui/App";
 import { editCard } from "../support/inspector";
+import { bindLookup } from "../support/lookups";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 import { pick } from "../support/pick";
+import { installRemeasure } from "../support/remeasure";
 
 async function setup(tables = ["E-Mail", "Kontakt", "Anfrage"]) {
     const user = userEvent.setup();
@@ -41,47 +43,88 @@ async function setup(tables = ["E-Mail", "Kontakt", "Anfrage"]) {
     return { user, exported };
 }
 
-describe("participants of an email in the inspector", () => {
-    it("offers every list of the email with the cards that can take part, and nothing for other cards", async () => {
-        const { user } = await setup();
-        expect(within(await editCard(user, "Kontakt")).queryByRole("combobox", { name: "Beteiligten hinzufügen" })).toBeNull();
-        expect(within(await editCard(user, "Anfrage")).queryByRole("combobox", { name: "Beteiligten hinzufügen" })).toBeNull();
-        const inspector = await editCard(user, "E-Mail");
-        await user.click(within(inspector).getByRole("combobox", { name: "Beteiligten hinzufügen" }));
-        const options = screen.getAllByRole("option").map((o) => o.textContent);
-        // An inquiry cannot take part in an activity; a contact can, in every list.
-        expect(options).toEqual(["+ Beteiligten hinzufügen …", "Blindkopie (BCC): Kontakt", "Kopie (CC): Kontakt", "Absender: Kontakt", "Empfänger: Kontakt"]);
+describe("participants of an email in the column list", () => {
+    const openList = async (user: UserEvent, card: string) => {
+        const canvas = within(screen.getByRole("main", { name: "Plan" }));
+        await user.click(within(await canvas.findByRole("group", { name: `Karte ${card}` })).getByRole("button", { name: `Spalten von ${card}` }));
+        const list = await screen.findByRole("dialog", { name: `Spalten von ${card}` });
+        await within(list).findAllByRole("checkbox");
+        return list;
+    };
+    const cardRow = (name: RegExp) =>
+        within(screen.getByRole("main", { name: "Plan" }))
+            .queryAllByRole("listitem")
+            .find((li) => name.test(li.textContent))?.textContent;
+
+    it("puts a list on the card and several cards in it, and takes them off with the column", async () => {
+        const { user, exported } = await setup(["E-Mail", "Kontakt", "Firma", "Anfrage"]);
+        const list = await openList(user, "E-Mail");
+        const to = within(list).getByRole<HTMLInputElement>("checkbox", { name: /^Empfänger/ });
+        await user.click(to);
+        expect(cardRow(/^Empfänger/)).toBe("Empfängernicht verknüpft");
+        // An inquiry cannot take part in an activity.
+        expect(within(list).queryByRole("button", { name: "Empfänger mit Anfrage verknüpfen" })).toBeNull();
+        await user.click(within(list).getByRole("button", { name: "Empfänger mit Kontakt verknüpfen" }));
+        await user.click(within(list).getByRole("button", { name: "Empfänger mit Firma verknüpfen" }));
+        expect(document.activeElement).toBe(to);
+        expect(cardRow(/^Empfänger/)).toBe("Empfänger→ Kontakt, Firma");
+        expect(to.closest("li")?.textContent).toContain("→ Kontakt, Firma");
+        expect((await exported())?.map((p) => [p.column, p.to, p.mode])).toEqual([
+            ["to", "n2", "all"],
+            ["to", "n3", "all"],
+        ]);
+
+        await user.click(within(await openList(user, "E-Mail")).getByRole("checkbox", { name: /^Empfänger/ }));
+        expect(cardRow(/^Empfänger/)).toBeUndefined();
+        expect(await exported()).toBeUndefined();
+    });
+
+    it("offers no second card for the sender, and a tick is an undo step", async () => {
+        const { user } = await setup(["E-Mail", "Kontakt", "Firma"]);
+        const list = await openList(user, "E-Mail");
+        const from = within(list).getByRole<HTMLInputElement>("checkbox", { name: /^Absender/ });
+        await user.click(from);
+        await user.click(within(list).getByRole("button", { name: "Absender mit Kontakt verknüpfen" }));
+        expect(within(list).queryByRole("button", { name: /^Absender mit/ })).toBeNull();
+        await user.keyboard("{Control>}z{/Control}");
+        expect(within(list).getByRole("button", { name: "Absender mit Firma verknüpfen" })).toBeTruthy();
+        await user.keyboard("{Control>}z{/Control}");
+        expect(from.checked).toBe(false);
     });
 
     it("tells what to do when no card can take part yet, and the hint goes once there is one", async () => {
         const { user } = await setup(["E-Mail"]);
-        const inspector = await editCard(user, "E-Mail");
-        expect(within(inspector).getByText(/Füge eine Karte für die Beteiligten hinzu/)).toBeTruthy();
-        expect(within(inspector).queryByRole("combobox", { name: "Beteiligten hinzufügen" })).toBeNull();
+        const list = await openList(user, "E-Mail");
+        await user.click(within(list).getByRole("checkbox", { name: /^Empfänger/ }));
+        expect(within(list).getByText(/Erst eine Karte für die Beteiligten hinzufügen/)).toBeTruthy();
         await user.click(await screen.findByRole("button", { name: "Kontakt zur Fläche hinzufügen" }));
-        const again = await editCard(user, "E-Mail");
-        expect(within(again).queryByText(/Füge eine Karte für die Beteiligten hinzu/)).toBeNull();
-        expect(within(again).getByRole("combobox", { name: "Beteiligten hinzufügen" })).toBeTruthy();
+        expect(within(await openList(user, "E-Mail")).queryByText(/Erst eine Karte für die Beteiligten/)).toBeNull();
     });
+});
 
-    it("puts a card in the list of recipients, writes it to the plan and takes it off again", async () => {
+describe("participants of an email in the inspector", () => {
+    it("are columns like all others", async () => {
         const { user, exported } = await setup();
-        expect(await exported()).toBeUndefined();
-        await pick(user, within(await editCard(user, "E-Mail")).getByRole("combobox", { name: "Beteiligten hinzufügen" }), "Empfänger: Kontakt");
-        const list = within(await editCard(user, "E-Mail")).getByRole("list", { name: "Absender und Empfänger" });
-        expect(within(list).getByText("Empfänger: Kontakt")).toBeTruthy();
+        const inspector = await editCard(user, "E-Mail");
+        await bindLookup(user, inspector, "Empfänger", "Kontakt");
+        const list = within(inspector).getByRole("list", { name: "Spalten der Karte" });
+        expect(within(list).getByText("→ Kontakt")).toBeTruthy();
         expect(await exported()).toEqual([{ id: "p1", from: "n1", to: "n2", column: "to", mode: "all" }]);
         // The same card can go in another list too.
-        await pick(user, within(await editCard(user, "E-Mail")).getByRole("combobox", { name: "Beteiligten hinzufügen" }), "Absender: Kontakt");
+        await bindLookup(user, await editCard(user, "E-Mail"), "Absender", "Kontakt");
         expect((await exported())?.map((p) => p.column)).toEqual(["to", "from"]);
 
+        // One card out of the list leaves the column on the card, the column takes its cards with it.
         await user.click(within(await editCard(user, "E-Mail")).getByRole("button", { name: "Kontakt aus Empfänger entfernen" }));
         expect((await exported())?.map((p) => p.column)).toEqual(["from"]);
+        expect(within(await editCard(user, "E-Mail")).getByRole("combobox", { name: "Ziel von Empfänger" })).toBeTruthy();
+        await user.click(within(await editCard(user, "E-Mail")).getByRole("button", { name: "Spalte Absender entfernen" }));
+        expect(await exported()).toBeUndefined();
     });
 
     it("lets the records take turns", async () => {
         const { user, exported } = await setup();
-        await pick(user, within(await editCard(user, "E-Mail")).getByRole("combobox", { name: "Beteiligten hinzufügen" }), "Empfänger: Kontakt");
+        await bindLookup(user, await editCard(user, "E-Mail"), "Empfänger", "Kontakt");
         await pick(
             user,
             within(await editCard(user, "E-Mail")).getByRole("combobox", { name: "Welche Datensätze von Kontakt in Empfänger kommen" }),
@@ -91,9 +134,13 @@ describe("participants of an email in the inspector", () => {
     });
 
     it("shows the participants as a line on the canvas that the legend explains, and removes it with the link", async () => {
+        const measure = installRemeasure();
+        onTestFinished(measure.restore);
         const { user, exported } = await setup();
         expect(screen.queryAllByRole("term").map((t) => t.textContent)).not.toContain("Beteiligte");
-        await pick(user, within(await editCard(user, "E-Mail")).getByRole("combobox", { name: "Beteiligten hinzufügen" }), "Empfänger: Kontakt");
+        await bindLookup(user, await editCard(user, "E-Mail"), "Empfänger", "Kontakt");
+        // The line starts at the row of the list, which the canvas has to measure first.
+        measure.remeasure();
         expect(screen.getAllByRole("term").map((t) => t.textContent)).toContain("Beteiligte");
         const line = await within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: "Beteiligte E-Mail ← Kontakt (Empfänger)" });
         await user.click(line);

@@ -285,13 +285,9 @@ export const en = {
         remove: (other: string) => `Remove link with ${other}`,
     },
     parties: {
-        section: "Sender and recipients",
-        /** Shown for an activity when no card of the plan can take part yet. */
-        none: "Add a card for the people who take part (a Contact, an Account or a User), then choose it here for From, To or Cc.",
-        add: "Add participant",
-        addPlaceholder: "+ Add participant …",
-        /** One entry of the add list: the list of the activity (To, Cc …) and the card whose records go in it. */
-        choice: (list: string, other: string) => `${list}: ${other}`,
+        /** Shown for a list of participants when no card of the plan can take part yet. */
+        needCard: "Add a card for the people who take part first (such as a Contact, an Account or a User)",
+        anotherCard: "Another card …",
         modeLabel: (list: string, other: string) => `Which records of ${other} go in ${list}`,
         modes: { all: "all in each", turn: "in turn" },
         remove: (list: string, other: string) => `Remove ${other} from ${list}`,
@@ -369,7 +365,7 @@ export const en = {
     fieldValue: {
         viaLookup: "via lookup",
         filledByDataverse: "filled by Dataverse",
-        viaParties: "under Sender and recipients",
+        viaParties: "via cards",
         onCard: "on the card",
         valueFor: (column: string) => `Value for ${column}`,
         dateHint:

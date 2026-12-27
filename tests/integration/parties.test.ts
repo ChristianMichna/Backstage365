@@ -15,13 +15,14 @@ import {
     connect,
     copyCards,
     createCollection,
+    disconnect,
     emptyScenario,
     markExisting,
     moveBesidePartner,
     parseCollection,
-    partyChoices,
     partyColumnsOf,
     partyPairs,
+    partyRows,
     pasteCards,
     removeNode,
     removeParty,
@@ -320,31 +321,45 @@ describe("plans in files", () => {
     });
 });
 
-describe("choosing a participant", () => {
-    it("offers a list that holds one party, the sender, only until a card is in it", () => {
-        let s = plan(1, 1);
-        s = addNode(s, "account", { x: 300, y: 200 }).scenario;
-        s = ok(addParty(s, { from: "n1", to: "n2", column: "from", mode: "all" }, tables));
-        expect(partyChoices(s, "n1", tables).filter((c) => c.column.column === "from")).toEqual([]);
-        expect(partyChoices(s, "n1", tables).filter((c) => c.column.column === "cc")).toHaveLength(2);
+describe("the lists on an activity card", () => {
+    const row = (s: Scenario, column: string, shown: string[] = [column]) => partyRows(s, "n1", tables, shown).find((r) => r.column === column);
+
+    it("are the ones the user put there, in that order, then the ones that hold a card already", () => {
+        const s = plan(1, 1);
+        expect(partyRows(s, "n1", tables, ["cc", "from"]).map((r) => [r.column, r.links.map((l) => l.to)])).toEqual([
+            ["cc", []],
+            ["from", []],
+            ["to", ["n2"]],
+        ]);
+        // A lookup the user opened is none, and a card that is no activity has none.
+        expect(partyRows(s, "n1", tables, ["regardingobjectid"]).map((r) => r.column)).toEqual(["to"]);
+        expect(partyRows(s, "n2", tables, ["to"])).toEqual([]);
     });
 
-    it("offers every column of the activity with every card that may take part, except the ones already linked", () => {
-        let s = plan(1, 1);
-        s = addNode(s, "account", { x: 300, y: 200 }).scenario;
+    it("keep a row for a list the environment does not know, so that its cards can be taken off", () => {
+        const s = plan(1, 1);
+        const parties = (s.parties ?? []).map((p) => ({ ...p, column: "gone" }));
+        expect(partyRows({ ...s, parties }, "n1", tables, [])).toMatchObject([{ column: "gone", list: null, candidates: [] }]);
+    });
+
+    it("take every card that can take part and is not in the list yet", () => {
+        let s = addNode(plan(1, 1), "account", { x: 300, y: 200 }).scenario;
         s = addNode(s, "new_anfrage", { x: 300, y: 400 }).scenario;
-        const choices = partyChoices(s, "n1", tables);
-        expect(choices.map((c) => [c.column.column, c.other.id])).toEqual([
-            ["bcc", "n2"],
-            ["bcc", "n3"],
-            ["cc", "n2"],
-            ["cc", "n3"],
-            ["from", "n2"],
-            ["from", "n3"],
-            ["to", "n3"],
-        ]);
-        // A card that cannot take part has no choices of its own.
-        expect(partyChoices(s, "n2", tables)).toEqual([]);
+        expect(row(s, "cc")?.candidates.map((n) => n.id)).toEqual(["n2", "n3"]);
+        expect(row(s, "to")?.candidates.map((n) => n.id)).toEqual(["n3"]);
+    });
+
+    it("take one card only where the list holds one party, the sender", () => {
+        let s = addNode(plan(1, 1), "account", { x: 300, y: 200 }).scenario;
+        expect(row(s, "from")?.candidates).toHaveLength(2);
+        s = ok(addParty(s, { from: "n1", to: "n2", column: "from", mode: "all" }, tables));
+        expect(row(s, "from")?.candidates).toEqual([]);
+    });
+
+    it("lose their cards when the column is taken off, the other lists do not", () => {
+        const s = ok(addParty(plan(1, 1), { from: "n1", to: "n2", column: "cc", mode: "all" }, tables));
+        expect(disconnect(s, "n1", "to").parties?.map((p) => p.column)).toEqual(["cc"]);
+        expect(disconnect(disconnect(s, "n1", "to"), "n1", "cc")).not.toHaveProperty("parties");
     });
 });
 

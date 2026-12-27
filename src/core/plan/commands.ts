@@ -429,9 +429,11 @@ export function freeLookupTo(scenario: Scenario, from: string, targetTable: stri
     return free.find(isLookupRequired) ?? free[0];
 }
 
+/** Empties a column that points to other cards: the lookup is unbound, a list of participants loses all its cards. */
 export function disconnect(scenario: Scenario, from: string, column: string): Scenario {
+    const parties = (scenario.parties ?? []).filter((p) => !(p.from === from && p.column === column));
     return {
-        ...scenario,
+        ...withParties(scenario, parties),
         edges: keepPerParent(
             scenario.edges,
             scenario.edges.filter((e) => !(e.from === from && e.column === column)),

@@ -12,9 +12,8 @@ const partyEdgeId = (partyId: string) => `${PREFIX}${partyId}`;
 export const partyIdOf = (edgeId: string): string | null => (edgeId.startsWith(PREFIX) ? edgeId.slice(PREFIX.length) : null);
 
 /**
- * The participant links of a plan as canvas edges, drawn like a lookup: out of the activity's left port into the right port of the
- * card whose records take part, because that card is created first. The activity is never a card for an existing record, so it
- * always has the port; a participant that is one has the port on its right.
+ * The participant links of a plan as canvas edges, drawn like a lookup: out of the port of the list on the activity card into the right
+ * port of the card whose records take part, because that card is created first. A list that holds a card always has its row there.
  */
 export function partyEdges(scenario: Scenario, label: (party: PlanParty) => string): Edge[] {
     const links = scenario.parties ?? [];
@@ -27,7 +26,7 @@ export function partyEdges(scenario: Scenario, label: (party: PlanParty) => stri
                 id: partyEdgeId(party.id),
                 source: party.from,
                 target: party.to,
-                sourceHandle: "out",
+                sourceHandle: party.column,
                 targetHandle: "in",
                 type: "link",
                 data: {

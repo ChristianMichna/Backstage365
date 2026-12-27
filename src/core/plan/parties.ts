@@ -60,11 +60,6 @@ export function canTakePart(detail: TableDetail | undefined): boolean {
     return detail?.referencedBy.some((r) => r.table === "activityparty" && r.column === "partyid") ?? false;
 }
 
-/** The links of a card to the cards that take part in it. */
-export function partiesOf(scenario: Scenario, nodeId: string): PlanParty[] {
-    return (scenario.parties ?? []).filter((p) => p.from === nodeId);
-}
-
 /** How many parties a link writes, without listing them. */
 export function partyCount(scenario: Scenario, party: Pick<PlanParty, "from" | "to" | "mode">): number {
     return associationCount(scenario, party, { pools: true });
@@ -75,27 +70,28 @@ export function partyPairs(scenario: Scenario, party: Pick<PlanParty, "from" | "
     return associationPairs(scenario, party, { pools: true });
 }
 
-/**
- * What a card could still be given: each list of its table with each other card that can take part and is not in that list yet.
- * Empty for a card that is no activity, a card for an existing record, and a card that has no list left to fill.
- */
-export function partyChoices(
-    scenario: Scenario,
-    nodeId: string,
-    tables: Readonly<Record<string, TableDetail>>,
-): Array<{ column: PartyColumn; other: PlanNode }> {
-    const node = scenario.nodes.find((n) => n.id === nodeId);
-    if (!node || node.existing) return [];
-    const taken = scenario.parties ?? [];
-    return partyColumnsOf(tables[node.table]).flatMap((column) =>
-        // A list with room for one party is closed once a card is in it.
-        SINGLE_PARTY.has(column.column) && taken.some((p) => p.from === nodeId && p.column === column.column)
-            ? []
-            : scenario.nodes
-                  .filter((n) => n.id !== nodeId && canTakePart(tables[n.table]))
-                  .filter((n) => !taken.some((p) => p.from === nodeId && p.to === n.id && p.column === column.column))
-                  .map((other) => ({ column, other })),
-    );
+/** A list of an activity on its card. Unlike a lookup it can hold several cards. */
+export interface PartyRow {
+    column: string;
+    /** Null when the environment does not know the list (an imported plan): it can only be taken off. */
+    list: PartyColumn | null;
+    links: PlanParty[];
+    /** The cards that could still be put in the list. */
+    candidates: PlanNode[];
+}
+
+/** The lists an activity card shows: the ones among `shown` (the columns the user put on the card), then the ones that hold a card without that. */
+export function partyRows(scenario: Scenario, nodeId: string, tables: Readonly<Record<string, TableDetail>>, shown: readonly string[]): PartyRow[] {
+    const lists = partyColumnsOf(tables[scenario.nodes.find((n) => n.id === nodeId)?.table ?? ""]);
+    const linked = (scenario.parties ?? []).filter((p) => p.from === nodeId);
+    const columns = new Set([...shown.filter((c) => lists.some((l) => l.column === c)), ...linked.map((p) => p.column)]);
+    return [...columns].map((column) => {
+        const list = lists.find((l) => l.column === column) ?? null;
+        const links = linked.filter((p) => p.column === column);
+        const full = list === null || (SINGLE_PARTY.has(column) && links.length > 0);
+        const fits = (n: PlanNode) => n.id !== nodeId && canTakePart(tables[n.table]) && !links.some((l) => l.to === n.id);
+        return { column, list, links, candidates: full ? [] : scenario.nodes.filter(fits) };
+    });
 }
 
 /** A participant of one activity record: the link it comes from and the number of the participant's record within its card. */

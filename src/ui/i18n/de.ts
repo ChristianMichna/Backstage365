@@ -271,13 +271,10 @@ export const de: Messages = {
         remove: (other) => `Verknüpfung mit ${other} entfernen`,
     },
     parties: {
-        section: "Absender und Empfänger",
-        none: "Füge eine Karte für die Beteiligten hinzu (Kontakt, Firma oder Benutzer) und wähle sie dann hier für Absender, Empfänger oder Kopie.",
-        add: "Beteiligten hinzufügen",
-        addPlaceholder: "+ Beteiligten hinzufügen …",
-        choice: (list, other) => `${list}: ${other}`,
+        needCard: "Erst eine Karte für die Beteiligten hinzufügen (zum Beispiel Kontakt, Firma oder Benutzer)",
+        anotherCard: "Weitere Karte …",
         modeLabel: (list, other) => `Welche Datensätze von ${other} in ${list} kommen`,
-        modes: { all: "alle je Mail", turn: "abwechselnd" },
+        modes: { all: "immer alle", turn: "abwechselnd" },
         remove: (list, other) => `${other} aus ${list} entfernen`,
     },
     palette: {
@@ -350,7 +347,7 @@ export const de: Messages = {
     fieldValue: {
         viaLookup: "über Verweis",
         filledByDataverse: "füllt Dataverse selbst",
-        viaParties: "unter Absender und Empfänger",
+        viaParties: "über Karten",
         onCard: "an der Karte",
         valueFor: (column) => `Wert für ${column}`,
         dateHint:
