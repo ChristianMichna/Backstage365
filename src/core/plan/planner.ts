@@ -38,7 +38,8 @@ export function buildPlan(scenario: Scenario): PlanStep[][] {
         const known = level.get(nodeId);
         if (known !== undefined) return known;
         if (scenario.nodes.find((n) => n.id === nodeId)?.existing) return -1;
-        const parents = scenario.edges.filter((e) => e.from === nodeId).map((e) => levelOf(e.to) + 1);
+        // The cards whose records take part in an activity are created before it: the parties go in the create request.
+        const parents = [...scenario.edges, ...(scenario.parties ?? [])].filter((e) => e.from === nodeId).map((e) => levelOf(e.to) + 1);
         const result = Math.max(0, ...parents);
         level.set(nodeId, result);
         return result;

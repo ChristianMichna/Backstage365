@@ -40,7 +40,10 @@ function optionsOf(column: ColumnInfo): Array<{ value: string; label: string }> 
 
 /** Why a column takes no value here. */
 function noValueText(column: ColumnInfo, m: Messages["fieldValue"]): string {
+    // A lookup Dataverse fills itself (createdby, the sender of an email) cannot be set, so it is not "via lookup".
+    if (column.type === "lookup" && !column.isValidForCreate) return m.filledByDataverse;
     if (column.type === "lookup" || column.type === "customer" || column.type === "owner") return m.viaLookup;
+    if (column.rawType === "PartyListType") return m.viaParties;
     if (column.type === "state" || column.type === "status") return m.onCard;
     return "–";
 }

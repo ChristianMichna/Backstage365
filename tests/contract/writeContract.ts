@@ -22,6 +22,8 @@ export interface WriteTarget {
     read(table: string, id: string, column: string): Promise<unknown>;
     /** How many records of the table have exactly this value in the column. Test support only. */
     countWhere(table: string, column: string, value: string): Promise<number>;
+    /** The participants Dataverse keeps for an activity the test created: the list (participation type mask) and the id of the record. Test support only. */
+    partiesOf(activityId: string): Promise<Array<{ mask: number; id: string }>>;
     /** Whether the environment has the table. Left out where every table is there (the fake). */
     hasTable?(table: string): Promise<boolean>;
 }
@@ -137,6 +139,38 @@ export function describeWriteContract(name: string, createTarget: () => Promise<
             });
             const task = await create(target, "task", { subject: "TDG-CONTR-Aufgabe", "regardingobjectid_contact_task@odata.bind": `/contacts(${contact})` });
             expect([note, task]).toEqual([expect.stringMatching(GUID), expect.stringMatching(GUID)]);
+        });
+
+        it("creates an email together with its sender and recipients in one request, each in the list it was put in", async () => {
+            const target = await createTarget();
+            const [from, to, cc] = [
+                await create(target, "contact", { lastname: "TDG-CONTR-Von" }),
+                await create(target, "contact", { lastname: "TDG-CONTR-An" }),
+                await create(target, "contact", { lastname: "TDG-CONTR-Kopie" }),
+            ];
+            const mail = await create(target, "email", {
+                subject: "TDG-CONTR-Mail",
+                email_activity_parties: [
+                    { "partyid_contact@odata.bind": `/contacts(${from})`, participationtypemask: 1 },
+                    { "partyid_contact@odata.bind": `/contacts(${to})`, participationtypemask: 2 },
+                    { "partyid_contact@odata.bind": `/contacts(${cc})`, participationtypemask: 3 },
+                ],
+            });
+            // Dataverse adds the owner as a party of its own (mask 9); only the lists a plan fills are of interest.
+            const parties = (await target.partiesOf(mail)).filter((p) => p.mask < 9);
+            expect(parties.sort((a, b) => a.mask - b.mask)).toEqual([
+                { mask: 1, id: from },
+                { mask: 2, id: to },
+                { mask: 3, id: cc },
+            ]);
+        });
+
+        it("rejects a participant that does not exist, and takes no participants in a batch of emails", async (context) => {
+            const target = await createTarget();
+            const party = { "partyid_contact@odata.bind": `/contacts(${MISSING_ID})`, participationtypemask: 2 };
+            await expect(target.writer.create("email", { subject: "TDG-CONTR-Mail", email_activity_parties: [party] })).rejects.toThrow();
+            if (!target.writer.createMany) return context.skip("this host has no createMany");
+            await expect(target.writer.createMany("email", [{ subject: "TDG-CONTR-Mail", email_activity_parties: [] }])).rejects.toThrow();
         });
 
         it("rejects a picture that is not a base64 image", async () => {

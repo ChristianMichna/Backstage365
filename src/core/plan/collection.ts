@@ -20,6 +20,7 @@ import {
     type FixedValue,
     type ListItem,
     type PlanAssociation,
+    type PlanParty,
     type PlanEdge,
     type PlanNode,
     type Scenario,
@@ -257,6 +258,22 @@ function readAssociation(value: unknown, path: string, nodeIds: ReadonlySet<stri
     return result;
 }
 
+function readParty(value: unknown, path: string, nodeIds: ReadonlySet<string>): PlanParty {
+    const link = object(value, path);
+    const mode = link.mode ?? "all";
+    if (mode !== "all" && mode !== "turn") throw new ShapeError(`${path}.mode must be "all" or "turn"`);
+    const result: PlanParty = {
+        id: text(link, "id", path),
+        from: text(link, "from", path),
+        to: text(link, "to", path),
+        column: logicalName(link, "column", path, "column"),
+        mode,
+    };
+    for (const end of [result.from, result.to]) if (!nodeIds.has(end)) throw new ShapeError(`${path} points to the unknown node "${end}"`);
+    if (result.from === result.to) throw new ShapeError(`${path} links a node to itself`);
+    return result;
+}
+
 /** Language, scale and edge cases are optional; files written before they existed have neither. */
 function readOptions(scenario: Json, path: string): Pick<Scenario, "locale" | "scale" | "edgeCases"> {
     const options: Pick<Scenario, "locale" | "scale" | "edgeCases"> = {};
@@ -288,6 +305,8 @@ function readScenario(value: unknown, path: string): Scenario {
     const links =
         scenario.associations === undefined ? [] : list(scenario, "associations", path).map((a, i) => readAssociation(a, `${path}.associations[${i}]`, ids));
     if (new Set(links.map((a) => a.id)).size !== links.length) throw new ShapeError(`${path}.associations has duplicate ids`);
+    const parties = scenario.parties === undefined ? [] : list(scenario, "parties", path).map((p, i) => readParty(p, `${path}.parties[${i}]`, ids));
+    if (new Set(parties.map((p) => p.id)).size !== parties.length) throw new ShapeError(`${path}.parties has duplicate ids`);
     const result: Scenario = {
         id: text(scenario, "id", path),
         name: text(scenario, "name", path),
@@ -295,6 +314,7 @@ function readScenario(value: unknown, path: string): Scenario {
         edges,
         ...readOptions(scenario, path),
         ...(links.length > 0 ? { associations: links } : {}),
+        ...(parties.length > 0 ? { parties } : {}),
     };
     const broken = brokenPlanRule(result);
     if (broken) throw new ShapeError(`${path}: ${broken}`);

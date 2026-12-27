@@ -15,7 +15,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import { useStore } from "zustand";
 import type { Insets } from "../../app/floatingLayout";
 import type { PlanStore } from "../../app/planStore";
-import { multipliersOf, type PlanEdge, type Position } from "../../core/plan";
+import { multipliersOf, partyColumnsOf, type PlanEdge, type PlanParty, type Position } from "../../core/plan";
 import { cardLabels } from "../cardLabels";
 import { overlayHost } from "../overlayHost";
 import { TABLE_DRAG_TYPE } from "../components/Explorer";
@@ -27,6 +27,7 @@ import { focusArea } from "../focusAreas";
 import { motionDuration } from "../motion";
 import { useCanvasMenuKey, useCardShortcuts, useDeleteShortcut, useTidyShortcut, useUndoShortcuts } from "./cardShortcuts";
 import { associationEdges, associationIdOf } from "./associationEdges";
+import { partyEdges, partyIdOf } from "./partyEdges";
 import { LABEL_STEP, LANES } from "./linkLayout";
 import { LinkEdge } from "./LinkEdge";
 import { orderedSelection } from "./orderedSelection";
@@ -71,6 +72,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
     const undoText = messages.undo;
     const card = messages.card;
     const associationModes = messages.associations.modes;
+    const partyModes = messages.parties.modes;
     const canUndo = useStore(store, (s) => s.past.length > 0);
     const canRedo = useStore(store, (s) => s.future.length > 0);
     const scenario = useStore(store, (s) => s.scenario);
@@ -191,6 +193,7 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
         const tableOf = (nodeId: string) => scenario.nodes.find((n) => n.id === nodeId)?.table ?? "";
         const existing = new Set(scenario.nodes.filter((n) => n.existing).map((n) => n.id));
         const each = new Set(scenario.nodes.flatMap((n) => multipliersOf(scenario, n.id).map((e) => e.id)));
+        const listName = (p: PlanParty) => partyColumnsOf(tables[tableOf(p.from)]).find((c) => c.column === p.column)?.displayName ?? p.column;
         const lookupName = (e: PlanEdge) => tables[tableOf(e.from)]?.lookups.find((l) => l.column === e.column)?.displayName ?? e.column;
         const edgeLabel = (e: PlanEdge) => {
             const lookup = lookupName(e);
@@ -231,18 +234,33 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                 ariaLabel: a ? card.associationAria(labels[a.from] ?? tableOf(a.from), labels[a.to] ?? tableOf(a.to), a.relationship) : undefined,
             };
         });
-        return [...lookups, ...associations];
-    }, [scenario, tables, card, associationModes, labels, link]);
+        const parties = partyEdges(scenario, (p) => `${listName(p)}, ${partyModes[p.mode]}`).map((edge) => {
+            const id = partyIdOf(edge.id);
+            const p = scenario.parties?.find((o) => o.id === id);
+            return {
+                ...edge,
+                selected: link?.kind === "party" && link.id === id,
+                ariaLabel: p ? card.partyAria(labels[p.from] ?? tableOf(p.from), labels[p.to] ?? tableOf(p.to), listName(p)) : undefined,
+            };
+        });
+        return [...lookups, ...associations, ...parties];
+    }, [scenario, tables, card, associationModes, partyModes, labels, link]);
 
     // A click on a link, or Enter or Space on a focused one, picks it. Only these gestures do: React Flow also reports every
     // link between cards that a dragged box selected, and those are not what the user picked.
     const pickLink = (edgeId: string) => {
         const association = associationIdOf(edgeId);
-        store.getState().selectLink(association !== null ? { kind: "association", id: association } : { kind: "lookup", edgeId });
+        const party = partyIdOf(edgeId);
+        store
+            .getState()
+            .selectLink(
+                party !== null ? { kind: "party", id: party } : association !== null ? { kind: "association", id: association } : { kind: "lookup", edgeId },
+            );
     };
 
     const hasLookups = scenario.edges.length > 0;
     const hasAssociations = (scenario.associations?.length ?? 0) > 0;
+    const hasParties = (scenario.parties?.length ?? 0) > 0;
     const state = store.getState();
     const menuId = useId();
     const closeMenu = useCallback((restoreFocus: boolean) => {
@@ -381,7 +399,9 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
                     </button>
                 )}
             </Panel>
-            {(hasLookups || hasAssociations) && <LinkLegend lookups={hasLookups} associations={hasAssociations} insets={insets} />}
+            {(hasLookups || hasAssociations || hasParties) && (
+                <LinkLegend lookups={hasLookups} associations={hasAssociations} parties={hasParties} insets={insets} />
+            )}
             <UndoNotice store={store} />
             {menu && <MenuList id={menuId} label={m.menuLabel} items={menuItems} anchor={menu.anchor} host={menu.host} onClose={closeMenu} />}
         </ReactFlow>
@@ -392,9 +412,9 @@ function Flow({ store, displayName, onCardOpen, onEmptyClick, insets = NO_INSETS
  * What the two kinds of link mean: a sample line and a word each (never colour alone), the full sentence as tooltip and for
  * screen readers. One row, so it takes little of the canvas.
  */
-function LinkLegend({ lookups, associations, insets }: { lookups: boolean; associations: boolean; insets: Insets }) {
+function LinkLegend({ lookups, associations, parties, insets }: { lookups: boolean; associations: boolean; parties: boolean; insets: Insets }) {
     const m = useMessages().card;
-    const item = (kind: "each" | "spread" | "association", word: string, text: string) => (
+    const item = (kind: "each" | "spread" | "association" | "party", word: string, text: string) => (
         <div title={text}>
             <dt>
                 <svg width="32" height="8" aria-hidden="true">
@@ -412,6 +432,7 @@ function LinkLegend({ lookups, associations, insets }: { lookups: boolean; assoc
                 {lookups && item("each", m.legendEach, m.legendEachText)}
                 {lookups && item("spread", m.legendSpread, m.legendSpreadText)}
                 {associations && item("association", m.legendAssociation, m.legendAssociationText)}
+                {parties && item("party", m.legendParty, m.legendPartyText)}
             </dl>
         </Panel>
     );

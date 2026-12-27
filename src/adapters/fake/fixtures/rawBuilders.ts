@@ -251,6 +251,10 @@ export const A = {
             Targets: ["systemuser", "team"],
         };
     },
+    /** A list of activity parties (from, to, cc …): not a column of its own, the parties are rows of activityparty. */
+    partyList(logical: string, display: string, o: AttrOpts = {}): Raw {
+        return base("AttributeMetadata", "PartyList", "PartyListType", logical, display, o);
+    },
     entityName(logical: string, of: string): Raw {
         return { ...base("EntityNameAttributeMetadata", "EntityName", "EntityNameType", logical, null, { attributeOf: of }) };
     },

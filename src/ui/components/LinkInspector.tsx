@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import type { LinkRef, PlanStore } from "../../app/planStore";
-import type { PlanAssociation, PlanEdge } from "../../core/plan";
+import { partyColumnsOf, type PlanAssociation, type PlanEdge, type PlanParty } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 import { Icon } from "./Icon";
 import { LinkModeChoice } from "./LinkModeChoice";
@@ -19,6 +19,10 @@ export function LinkInspector({ plan, link, labels }: LinkInspectorProps) {
     if (link.kind === "lookup") {
         const edge = scenario.edges.find((e) => e.id === link.edgeId);
         return edge ? <LookupLink plan={plan} edge={edge} labels={labels} /> : <p className="inspector-note">{empty}</p>;
+    }
+    if (link.kind === "party") {
+        const party = scenario.parties?.find((p) => p.id === link.id);
+        return party ? <PartyLink plan={plan} party={party} labels={labels} /> : <p className="inspector-note">{empty}</p>;
     }
     const association = scenario.associations?.find((a) => a.id === link.id);
     return association ? <AssociationLink plan={plan} association={association} labels={labels} /> : <p className="inspector-note">{empty}</p>;
@@ -53,6 +57,16 @@ function AssociationLink({ plan, association, labels }: { plan: PlanStore; assoc
             remove={t.removeAssociation}
         />
     );
+}
+
+function PartyLink({ plan, party, labels }: { plan: PlanStore; party: PlanParty; labels: Record<string, string> }) {
+    const t = useMessages().inspector.link;
+    const scenario = useStore(plan, (s) => s.scenario);
+    const tables = useStore(plan, (s) => s.tables);
+    const node = (nodeId: string) => scenario.nodes.find((n) => n.id === nodeId);
+    const card = (nodeId: string) => labels[nodeId] ?? node(nodeId)?.table ?? "";
+    const list = partyColumnsOf(tables[node(party.from)?.table ?? ""]).find((c) => c.column === party.column)?.displayName ?? party.column;
+    return <LinkBody plan={plan} name={t.party(card(party.from), card(party.to))} detail={list} remove={t.removeParty} />;
 }
 
 function LinkBody({ plan, name, detail, remove, children }: { plan: PlanStore; name: string; detail: string; remove: string; children?: React.ReactNode }) {

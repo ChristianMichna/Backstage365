@@ -4,7 +4,7 @@
  */
 import type { GeneratedValue, PreviewRecord } from "../generate";
 import type { ColumnInfo, TableDetail } from "../metadata";
-import { INITIAL_STATE, type PlanNode, type Scenario } from "../plan";
+import { INITIAL_STATE, partyColumnsOf, partyRelationshipOf, type PlanNode, type PlanParty, type Scenario } from "../plan";
 
 /**
  * A value as the Web API expects it. Columns with the DateOnly behaviour are Edm.Date ("2026-12-16");
@@ -40,6 +40,26 @@ export function lookupBinding(
     const entitySet = edge && tables[edge.targetTable]?.table.entitySetName;
     if (!target || !entitySet) throw new Error(`No navigation property for ${node.table}.${column}.`);
     return { property: `${target.navigationProperty}@odata.bind`, entitySet };
+}
+
+/**
+ * How a party link is written: the property of the activity that carries its parties (`email_activity_parties`), and for a
+ * record of the participant card the row that goes in it. The parties are created with the activity, in the same request.
+ */
+export function partyBinding(
+    scenario: Scenario,
+    tables: Readonly<Record<string, TableDetail>>,
+    party: PlanParty,
+): { property: string; row: (participantId: string) => Record<string, unknown> } {
+    const activity = scenario.nodes.find((n) => n.id === party.from);
+    const participant = scenario.nodes.find((n) => n.id === party.to);
+    const detail = activity && tables[activity.table];
+    const property = partyRelationshipOf(detail);
+    const mask = partyColumnsOf(detail).find((c) => c.column === party.column)?.mask;
+    const entitySet = participant && tables[participant.table]?.table.entitySetName;
+    if (!activity || !participant || !property || mask === undefined || !entitySet)
+        throw new Error(`No way to write the participants of ${activity?.table ?? party.from}.${party.column}.`);
+    return { property, row: (id) => ({ [`partyid_${participant.table}@odata.bind`]: `/${entitySet}(${id})`, participationtypemask: mask }) };
 }
 
 /** A card whose records end in the initial state sets the reason on create; any other target is reached by status steps after the create. */

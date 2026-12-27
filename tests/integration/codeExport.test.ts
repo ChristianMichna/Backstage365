@@ -17,6 +17,7 @@ import { createRunId } from "../../src/core/generate";
 import { loadTableDetail, type TableDetail } from "../../src/core/metadata";
 import {
     addNode,
+    addParty,
     associate,
     connect,
     emptyScenario,
@@ -38,7 +39,7 @@ const seed = 7;
 
 beforeAll(async () => {
     const client = createFakeDataverseClient();
-    for (const table of ["contact", "new_anfrage", "product", "pricelevel", "quote", "opportunity", "lead"])
+    for (const table of ["contact", "new_anfrage", "product", "pricelevel", "quote", "opportunity", "lead", "email", "systemuser"])
         tables[table] = await loadTableDetail(client, table);
 });
 
@@ -103,7 +104,19 @@ function links(): Scenario {
     return ok(associate(s, { from: "n5", to: "n6", relationship: "new_anfrage_product", mode: "all" }, tables));
 }
 
-const plans = { inquiries, wonQuotes, messages, links };
+/** Emails to customers: the recipients of every email (all with all), one of two cc recipients each (in turn) and a sender that exists already. */
+function mails(): Scenario {
+    let s = setCount(addNode(emptyScenario(), "contact", { x: 0, y: 0 }).scenario, "n1", 2);
+    s = setCount(addNode(s, "contact", { x: 0, y: 200 }).scenario, "n2", 2);
+    s = ok(markExisting(addNode(s, "systemuser", { x: 0, y: 400 }).scenario, "n3", true));
+    s = ok(setExistingFilter(s, "n3", column("systemuser", "fullname"), "Anna Admin"));
+    s = setCount(addNode(s, "email", { x: 300, y: 0 }).scenario, "n4", 3);
+    s = ok(addParty(s, { from: "n4", to: "n1", column: "to", mode: "all" }, tables));
+    s = ok(addParty(s, { from: "n4", to: "n2", column: "cc", mode: "turn" }, tables));
+    return ok(addParty(s, { from: "n4", to: "n3", column: "from", mode: "all" }, tables));
+}
+
+const plans = { inquiries, wonQuotes, messages, links, mails };
 
 /** What is left in an environment, without ids: the records by table, state and values, and the links, so two environments can be compared. */
 function snapshot(writer: FakeDataverseWriter) {
@@ -113,12 +126,13 @@ function snapshot(writer: FakeDataverseWriter) {
         return record ? `${record.table}:${String(name ? record.values[name] : id)}` : id;
     };
     const point = (value: unknown) => String(value).replace(/\(([0-9a-f-]{36})\)/, (_, id: string) => `(${label(id)})`);
-    const records = [...writer.records.values()]
-        .map((r) =>
+    const records = [...writer.records]
+        .map(([id, r]) =>
             JSON.stringify({
                 table: r.table,
                 state: r.state,
                 reason: r.reason,
+                parties: (writer.parties.get(id) ?? []).map((p) => `${String(p.mask)}:${label(p.id)}`),
                 values: Object.fromEntries(Object.entries(r.values).map(([key, value]) => [key, key.endsWith("@odata.bind") ? point(value) : value])),
             }),
         )
