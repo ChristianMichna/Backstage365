@@ -94,6 +94,11 @@ export interface Clipboard {
     copyText(text: string): Promise<void>;
 }
 
+/** Opens a web address outside the tool, in the browser the user works with in the connected environment. */
+export interface LinkOpener {
+    open(url: string): Promise<void>;
+}
+
 /**
  * How the host launched the tool. An AI agent launches it with an input (action, plan) and waits
  * for the answer; a user who opens the tool has no launch. Returning the answer ends the launch,

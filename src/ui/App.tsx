@@ -15,7 +15,7 @@ import { createDeriveStore } from "../app/deriveStore";
 import { createRunStore } from "../app/runStore";
 import { createTableDetails } from "../app/tableDetails";
 import { DEFAULT_LOCALE, validateScenario } from "../core/plan";
-import type { Clipboard, DataverseClient, DataverseWriter, FileStore, InvocationHost, Preferences } from "../core/ports";
+import type { Clipboard, DataverseClient, DataverseWriter, FileStore, InvocationHost, LinkOpener, Preferences } from "../core/ports";
 import { AgentBanner } from "./components/AgentBanner";
 import { Canvas } from "./canvas/Canvas";
 import { CommandPalette, type PaletteAreas } from "./components/CommandPalette";
@@ -42,6 +42,8 @@ export interface AppProps {
     writer: DataverseWriter;
     files: FileStore;
     clipboard: Clipboard;
+    /** Opens created records in the browser; without it their links can only be copied. */
+    links?: LinkOpener;
     /** Where the sizes of the work areas and the run log are remembered; without it they start empty every time. */
     preferences?: Preferences;
     /** How an AI agent launched the tool; stays the same for the life of the window. */
@@ -64,6 +66,7 @@ export function App({
     writer,
     files,
     clipboard,
+    links,
     preferences,
     invocation,
     hostMode,
@@ -442,6 +445,7 @@ export function App({
                         log={log}
                         library={library}
                         clipboard={clipboard}
+                        links={links}
                         issues={issues}
                         tab={tab}
                         onTab={(next) => {

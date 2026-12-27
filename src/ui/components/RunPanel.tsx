@@ -1,11 +1,12 @@
 import { useStore } from "zustand";
-import type { EnvironmentInfo } from "../../core/ports";
+import type { Clipboard, EnvironmentInfo, LinkOpener } from "../../core/ports";
 import type { RunStore } from "../../app/runStore";
 import type { CreatedEvent, FailureEvent, RunEvent } from "../../core/run";
 import type { Messages } from "../i18n";
 import { useMessages } from "../i18n/useMessages";
 import { failureHint } from "../failureHint";
 import { ContinueRun } from "./ContinueRun";
+import { CreatedRecord } from "./CreatedRecord";
 import { Icon } from "./Icon";
 import { ReadBack } from "./ReadBack";
 
@@ -19,6 +20,8 @@ interface RunPanelProps {
     onSelect: (nodeId: string) => void;
     /** Where the tool is connected, for continuing a run. */
     environment: EnvironmentInfo | null;
+    clipboard: Clipboard;
+    links: LinkOpener | undefined;
 }
 
 const recordName = (event: RunEvent, labels: Record<string, string>) => `${labels[event.nodeId] ?? event.nodeId} ${String(event.number)}`;
@@ -38,12 +41,13 @@ function failureText(event: FailureEvent, m: Messages["run"], labels: Record<str
 }
 
 /** The run tab: progress of the current run, every failed or skipped record and the records created last. */
-export function RunPanel({ run, labels, onOpenCleanup, onSelect, environment }: RunPanelProps) {
+export function RunPanel({ run, labels, onOpenCleanup, onSelect, environment, clipboard, links }: RunPanelProps) {
     const messages = useMessages();
     const m = messages.run;
     const state = useStore(run);
     if (state.status === "idle") return <p className="dock-note">{m.idle}</p>;
 
+    const tableOf = Object.fromEntries((state.ran?.scenario.nodes ?? []).map((n) => [n.id, n.table]));
     const linked = state.result?.associated ?? 0;
     const succeeded = state.status === "finished" && !state.error && !state.result?.aborted && state.result?.failed === 0 && state.result.skipped === 0;
     const phase = state.status === "running" ? m.phases.running : state.error ? m.phases.failed : state.result?.aborted ? m.phases.aborted : m.phases.done;
@@ -116,8 +120,14 @@ export function RunPanel({ run, labels, onOpenCleanup, onSelect, environment }: 
                 <ul className="run-log" aria-label={m.recentLabel}>
                     {state.recent.map((event) => (
                         <li key={event.id}>
-                            <span>{createdName(event, labels)}</span>
-                            <code>{event.id}</code>
+                            <CreatedRecord
+                                name={createdName(event, labels)}
+                                table={tableOf[event.nodeId] ?? ""}
+                                id={event.id}
+                                environmentUrl={state.environmentUrl}
+                                clipboard={clipboard}
+                                links={links}
+                            />
                         </li>
                     ))}
                 </ul>

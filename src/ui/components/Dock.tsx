@@ -8,7 +8,7 @@ import type { RunLogStore } from "../../app/runLogStore";
 import type { RunStore } from "../../app/runStore";
 import { fitTabs } from "../../app/responsive";
 import { planWarnings, type Issue } from "../../core/plan";
-import type { Clipboard, EnvironmentInfo } from "../../core/ports";
+import type { Clipboard, EnvironmentInfo, LinkOpener } from "../../core/ports";
 import { cardLabels } from "../cardLabels";
 import { rovingTarget } from "../roving";
 import { useMessages } from "../i18n/useMessages";
@@ -35,6 +35,7 @@ interface DockProps {
     log: RunLogStore;
     library: LibraryStore;
     clipboard: Clipboard;
+    links: LinkOpener | undefined;
     issues: Issue[];
     tab: DockTab;
     onTab: (tab: DockTab) => void;
@@ -47,7 +48,7 @@ interface DockProps {
  * The bottom dock with its tabs. Counts are plain text, the name of the card or table sits on the right.
  * Tabs that do not fit the row move into a "more" menu; the selected tab always stays in the row.
  */
-export function Dock({ store, plan, run, cleanup, environment, log, library, clipboard, issues, tab, onTab, open, onToggle }: DockProps) {
+export function Dock({ store, plan, run, cleanup, environment, log, library, clipboard, links, issues, tab, onTab, open, onToggle }: DockProps) {
     const messages = useMessages();
     const m = messages.dock;
     const layout = messages.layout;
@@ -226,9 +227,11 @@ export function Dock({ store, plan, run, cleanup, environment, log, library, cli
                             onOpenCleanup={() => onTab("cleanup")}
                             onSelect={(nodeId) => plan.getState().select(nodeId)}
                             environment={environment}
+                            clipboard={clipboard}
+                            links={links}
                         />
                     )}
-                    {tab === "runlog" && <RunLogPanel log={log} clipboard={clipboard} tableName={tableName} />}
+                    {tab === "runlog" && <RunLogPanel log={log} clipboard={clipboard} links={links} tableName={tableName} />}
                     {tab === "library" && <LibraryPanel library={library} plan={plan} />}
                     {tab === "cleanup" && (
                         <CleanupPanel plan={plan} run={run} cleanup={cleanup} environment={environment} clipboard={clipboard} tableName={tableName} />

@@ -91,6 +91,32 @@ describe("delete the records of the last run", () => {
         expect(writer.records.size).toBe(6);
     });
 
+    it("sends no delete for a record the host named no id for, and deletes the others", async () => {
+        const { writer, plan, run, cleanup } = await ranPlan();
+        await cleanup.getState().deleteLastRun();
+        await plan.getState().addTable("account");
+        const create = writer.create.bind(writer);
+        const createMany = writer.createMany.bind(writer);
+        writer.create = async (table, record, headers) => {
+            const id = await create(table, record, headers);
+            return table === "account" ? "" : id;
+        };
+        writer.createMany = async (table, records, headers) => {
+            const ids = await createMany(table, records, headers);
+            return table === "account" ? ids.map(() => "") : ids;
+        };
+        const before = writer.requests.length;
+        await run.getState().start();
+        await cleanup.getState().deleteLastRun();
+        expect(finished(cleanup).result).toMatchObject({ deleted: 6, failed: [] });
+        const deletes = writer.requests.slice(before).filter((r) => r.method === "delete");
+        expect(deletes.map((r) => r.table)).not.toContain("account");
+        // The run tab already told the user that cleanup finds this record by its prefix.
+        expect(run.getState().failures.map((f) => f.outcome === "failed" && f.message)).toEqual([
+            expect.stringMatching(/cleanup removes it by the run prefix/),
+        ]);
+    });
+
     it("stops when asked to: no request after the stop, and the parents are left alone", async () => {
         const { writer, cleanup } = await ranPlan();
         const release = writer.hold();

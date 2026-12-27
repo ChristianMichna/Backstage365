@@ -10,12 +10,14 @@ import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverse
 import { App } from "../../src/ui/App";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
+import { memoryLinks } from "../support/memoryLinks";
 import { memoryPreferences } from "../support/memoryPreferences";
 import { editCard } from "../support/inspector";
 
-async function setup(preferences = memoryPreferences().preferences, writer = createFakeDataverseWriter(), board = memoryClipboard()) {
+async function setup(preferences = memoryPreferences().preferences, writer = createFakeDataverseWriter(), board = memoryClipboard(), browser = memoryLinks()) {
     const user = userEvent.setup();
     const { clipboard, copied } = board;
+    const { links, opened } = browser;
     const view = render(
         <App
             invocation={createNoInvocation()}
@@ -25,6 +27,7 @@ async function setup(preferences = memoryPreferences().preferences, writer = cre
             locale="de"
             files={memoryFiles().files}
             clipboard={clipboard}
+            links={links}
             preferences={preferences}
         />,
     );
@@ -51,8 +54,24 @@ async function setup(preferences = memoryPreferences().preferences, writer = cre
             .filter((item) => item.parentElement === list);
     };
     const openLog = () => user.click(screen.getByRole("tab", { name: /^Letzte Läufe/ }));
-    return { user, writer, view, addContacts, run, entries, openLog, copied };
+    return { user, writer, view, addContacts, run, entries, openLog, copied, opened };
 }
+
+describe("run tab", () => {
+    it("opens a record it just created, and copies its link", async () => {
+        const { user, writer, addContacts, run, copied, opened } = await setup();
+        await addContacts(1);
+        await run();
+        const [id] = [...writer.records.keys()] as [string];
+        const link = `https://contoso-dev.crm4.dynamics.com/main.aspx?pagetype=entityrecord&etn=contact&id=${id}`;
+        const list = within(screen.getByRole("list", { name: "Zuletzt angelegt" }));
+        await user.click(list.getByText(id));
+        expect(opened).toEqual([link]);
+        await user.click(list.getByRole("button", { name: /^Link zu TDG-.* kopieren$/ }));
+        expect(copied).toEqual([link]);
+        expect(await list.findByText("Link kopiert")).toBeTruthy();
+    });
+});
 
 describe("run log tab", () => {
     it("tells that there is no run yet", async () => {
@@ -61,8 +80,8 @@ describe("run log tab", () => {
         expect(screen.getByText(/Noch kein Lauf/)).toBeTruthy();
     });
 
-    it("shows what a run created, with a link to each record in the environment", async () => {
-        const { user, writer, addContacts, run, entries, openLog, copied } = await setup();
+    it("shows what a run created, and opens a record or copies its link", async () => {
+        const { user, writer, addContacts, run, entries, openLog, copied, opened } = await setup();
         await addContacts(2);
         const runId = await run();
         await openLog();
@@ -83,8 +102,13 @@ describe("run log tab", () => {
         const [first] = records as [HTMLElement];
         const id = first.querySelector("code")?.textContent ?? "";
         expect([...writer.records.keys()]).toContain(id);
+        const link = `https://contoso-dev.crm4.dynamics.com/main.aspx?pagetype=entityrecord&etn=contact&id=${id}`;
+        await user.click(within(first).getByText(id));
+        expect(opened).toEqual([link]);
+        expect(copied).toEqual([]);
         await user.click(within(first).getByRole("button", { name: /^Link zu .* kopieren$/ }));
-        expect(copied).toEqual([`https://contoso-dev.crm4.dynamics.com/main.aspx?pagetype=entityrecord&etn=contact&id=${id}`]);
+        expect(copied).toEqual([link]);
+        expect(opened).toEqual([link]);
         expect((await screen.findByRole("status")).textContent).toBe("Link kopiert");
     });
 
@@ -97,6 +121,47 @@ describe("run log tab", () => {
         await openLog();
         await user.click(await screen.findByRole("button", { name: /^Link zu .* kopieren$/ }));
         expect((await screen.findByRole("alert")).textContent).toBe("Der Link konnte nicht kopiert werden: Kein Zugriff.");
+    });
+
+    it("tells when the browser could not be opened", async () => {
+        const links = { open: () => Promise.reject(new Error("Kein Browser.")) };
+        const { user, addContacts, run, openLog } = await setup(undefined, undefined, undefined, { links, opened: [] });
+        await addContacts(1);
+        await run();
+        await openLog();
+        await user.click(await screen.findByRole("button", { name: /^TDG-/ }));
+        expect((await screen.findByRole("alert")).textContent).toBe("Der Datensatz konnte nicht geöffnet werden: Kein Browser.");
+    });
+
+    it("offers no link for a record that was saved without its id", async () => {
+        // Runs before PR 110 saved activities with an empty id.
+        const entry = {
+            runId: "NCJKY",
+            at: "2026-12-27T03:38:00.000Z",
+            environment: { name: "CDX Dev", url: "https://org.crm3.dynamics.com" },
+            outcome: "done",
+            error: null,
+            created: 1,
+            failed: 0,
+            skipped: 0,
+            cards: [
+                {
+                    nodeId: "n1",
+                    table: "email",
+                    alias: null,
+                    status: null,
+                    createdCount: 1,
+                    created: [{ number: 1, id: "", name: "TDG-NCJKY-Test" }],
+                    failed: [],
+                    skipped: 0,
+                },
+            ],
+        };
+        const { openLog } = await setup(memoryPreferences({ runLog: [entry] }).preferences);
+        await openLog();
+        expect(await screen.findByText("TDG-NCJKY-Test")).toBeTruthy();
+        expect(screen.getByText("Kein Link: Die Id wurde nicht gespeichert.")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /TDG-NCJKY-Test/ })).toBeNull();
     });
 
     it("marks an aborted run", async () => {
@@ -143,7 +208,7 @@ describe("run log tab", () => {
         expect(head.textContent).toContain("Unterbrochen");
         expect(screen.getByText("Der Lauf wurde unterbrochen: Out of memory")).toBeTruthy();
         expect(screen.getByText("TDG-ABCDE-Test")).toBeTruthy();
-        expect(screen.queryByRole("button", { name: /^Link zu/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: /TDG-ABCDE-Test/ })).toBeNull();
         expect(screen.getByText("und 2 weitere")).toBeTruthy();
     });
 
