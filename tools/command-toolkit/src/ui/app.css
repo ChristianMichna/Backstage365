@@ -1,0 +1,2787 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font: 13px/1.45 var(--font);
+    scrollbar-color: var(--line-off) transparent;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+ol,
+ul {
+    margin: 0;
+    padding: 0;
+}
+
+h1 {
+    font-size: 24px;
+    line-height: 1.3;
+}
+
+h2 {
+    font-size: 14px;
+}
+
+button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: 600 13px/1.3 var(--font);
+    text-align: left;
+    cursor: pointer;
+}
+
+button:disabled,
+button[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.5;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.icon {
+    flex: none;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.app {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100vh;
+    padding: 16px;
+}
+
+/* The canvas the chains stand on. A board without chains is none. */
+.chains:has(.chain-heads) {
+    background-image: radial-gradient(var(--dots) 1.2px, transparent 1.3px);
+    background-size: 22px 22px;
+}
+
+.app > header {
+    display: flex;
+    flex: none;
+    gap: 12px;
+}
+
+.app > header > * {
+    flex-shrink: 0;
+}
+
+.space {
+    flex: 1;
+}
+
+.panel,
+.tile,
+.card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.panel {
+    min-width: 0;
+    border-radius: 16px;
+}
+
+.tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* What is always there steps back, so that the box is left for where the user is and for what comes next. */
+.tile.quiet {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+}
+
+.tile.quiet:not([aria-pressed="true"]):hover {
+    background: var(--surface-raised);
+}
+
+/* Long names give way, so that the buttons of the header stay in one row. */
+.tile:has(.name) {
+    flex-shrink: 1000;
+    min-width: 128px;
+}
+
+/* The user must see where a publish goes. */
+.tile.environment {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.tile .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tile.brand {
+    flex-shrink: 0;
+    min-width: auto;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.brand-body {
+    fill: var(--brand-body);
+}
+
+.brand-button {
+    fill: var(--brand-button);
+}
+
+.brand-red {
+    fill: var(--brand-red);
+}
+
+.brand-violet {
+    fill: var(--brand-violet);
+}
+
+.secondary,
+.hint {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+.secondary,
+.technical {
+    font-size: 12px;
+}
+
+.technical {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.label,
+.kicker {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.kicker {
+    color: var(--accent-text);
+}
+
+.notice,
+.failure {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--warn-surface);
+    color: var(--warn);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.notice .more {
+    display: block;
+    margin-top: 6px;
+    color: var(--text);
+    font-weight: 400;
+}
+
+.failure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bad-surface);
+    color: var(--bad);
+    overflow-wrap: anywhere;
+}
+
+.button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+}
+
+.button[aria-pressed="true"],
+.row[aria-pressed="true"] {
+    background: var(--accent-surface);
+    color: var(--accent-text);
+}
+
+.field {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-raised);
+    color: var(--text);
+    font: 400 13px/1.2 var(--font);
+}
+
+.plain {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    list-style: none;
+}
+
+.pill {
+    align-self: flex-start;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--surface-raised);
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.pill.visible {
+    background: var(--good-surface);
+    color: var(--good);
+}
+
+.pill.hidden,
+.pill.missing,
+.pill.stage {
+    align-self: center;
+    background: var(--warn-surface);
+    color: var(--warn);
+}
+
+.card > .pill {
+    align-self: flex-start;
+}
+
+/* What is normal needs no colour; only what is hidden or wrong gets a pill. */
+.state {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* Rows and segments */
+.row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: 10px;
+}
+
+.row[aria-pressed="false"]:hover {
+    background: var(--surface-raised);
+}
+
+.row.off {
+    color: var(--text-secondary);
+}
+
+.row.sub {
+    width: calc(100% - var(--depth) * 21px);
+    margin-left: calc(var(--depth) * 21px);
+    border-left: 2px solid var(--border);
+    border-radius: 0 10px 10px 0;
+}
+
+.row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.row-text > span,
+.row-text:not(:has(span)) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row-text.wrap,
+.row-text.wrap > span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.row-text:not(:has(span)) {
+    display: block;
+}
+
+.segments {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--surface-raised);
+}
+
+.segments.vertical {
+    flex-direction: column;
+}
+
+.segments.vertical button {
+    height: auto;
+    min-height: 32px;
+    padding-block: 6px;
+    white-space: normal;
+}
+
+.segments.vertical .row-text {
+    white-space: normal;
+}
+
+.segments button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.segments button[aria-pressed="true"] {
+    background: var(--surface-active);
+    color: var(--text-strong);
+}
+
+.segments.wide {
+    flex-wrap: wrap;
+}
+
+.segments.wide button {
+    flex: 1;
+    justify-content: center;
+}
+
+.segments .count {
+    font-size: 12px;
+    font-weight: 400;
+}
+
+/* Start */
+.start {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 20px;
+    width: min(1080px, 100%);
+    min-height: 0;
+    margin: 0 auto;
+    padding: 24px 0;
+}
+
+.start-columns {
+    display: grid;
+    flex: 0 1 620px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 0;
+}
+
+.start-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 20px;
+}
+
+.start-column + .start-column {
+    border-left: 1px solid var(--border-soft);
+}
+
+.pick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 -6px;
+    padding: 2px 6px;
+    overflow: auto;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.row.place {
+    min-height: 52px;
+    border: 1px solid var(--border);
+    background: var(--surface-raised);
+}
+
+.row.whole-app {
+    flex: none;
+    min-height: 44px;
+}
+
+.pick-list:has(.place) {
+    gap: 8px;
+}
+
+/* Workspace */
+.workspace {
+    --drawer-size: min(var(--details-size, 300px), calc(100% - 60px));
+    --gap: 16px;
+
+    position: relative;
+    display: flex;
+    flex: 1;
+    gap: var(--gap);
+    min-height: 0;
+}
+
+.side {
+    display: flex;
+    flex: 0 1 var(--list-size, 244px);
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px;
+    overflow: auto;
+}
+
+.side section {
+    margin: 0 -6px;
+}
+
+.side-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    margin: -8px -6px -10px 0;
+    background: var(--surface);
+
+    /* The rows go under it, up to the edge of the panel. */
+    box-shadow: 0 -14px 0 var(--surface);
+}
+
+/* What is left of a panel the user has put away. */
+.put-away {
+    flex: none;
+    padding: 6px;
+}
+
+/* The edge between a panel and the part beside it. It takes no room of its own, and the mouse finds it in the whole gap. */
+.splitter {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--gap);
+    margin: 0 calc(-1 * var(--gap));
+    outline: none;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+}
+
+.splitter.flat {
+    width: auto;
+    height: 12px;
+    margin: -12px 0;
+    cursor: row-resize;
+}
+
+.splitter::before {
+    width: 4px;
+    height: 36px;
+    border-radius: 2px;
+    background: var(--border);
+    content: "";
+}
+
+.splitter.flat::before {
+    width: 36px;
+    height: 4px;
+}
+
+.splitter:hover::before,
+.splitter:active::before,
+.splitter:focus-visible::before {
+    height: 100%;
+    background: var(--accent);
+}
+
+.splitter.flat:hover::before,
+.splitter.flat:active::before,
+.splitter.flat:focus-visible::before {
+    width: 100%;
+    height: 4px;
+}
+
+/* At the edge of the drawer */
+.splitter.over {
+    position: absolute;
+    z-index: 3;
+    inset: 0 calc(var(--drawer-size) - var(--gap) / 2) 0 auto;
+    margin: 0;
+}
+
+.side .hint,
+.side .plain {
+    padding: 0 10px;
+}
+
+.list-title {
+    padding: 6px 10px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+summary {
+    padding: 8px 10px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.center {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-width: min(380px, 50%);
+    container-type: inline-size;
+}
+
+/* It only takes the focus of something that went away. The selected card is marked. */
+.center:focus {
+    outline: none;
+}
+
+.details {
+    display: flex;
+    flex: 0 1 var(--details-size, 300px);
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px;
+    overflow: auto;
+}
+
+/* In a narrow window, or when the user has put them away, the details lie over the chains while the user needs them. */
+.details.drawer {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 0 auto;
+    width: var(--drawer-size);
+    box-shadow: var(--shadow-drawer);
+}
+
+.details.drawer:focus {
+    outline: none;
+}
+
+.details > .close,
+.details > .panel-toggle {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+}
+
+.details > .close + div,
+.details > .panel-toggle + div {
+    padding-right: 36px;
+}
+
+/* It scrolls instead of pressing its parts together. */
+.details > * {
+    flex-shrink: 0;
+}
+
+.center > .failure,
+.details .failure {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.details h2 {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 18px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.details dl,
+.details dl > div {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.details .detail {
+    gap: 2px;
+}
+
+.details dt {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.details dd {
+    color: var(--text);
+}
+
+.explanation {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--accent-surface);
+}
+
+.assume,
+.editor,
+.editor label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.editor {
+    gap: 14px;
+}
+
+.editor.pair {
+    flex-direction: row;
+}
+
+.editor.pair label {
+    flex: 1;
+    min-width: 0;
+}
+
+.mover {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.mover span {
+    flex: 1;
+    text-align: center;
+}
+
+.mover .button {
+    padding: 0 9px;
+}
+
+.details > .button {
+    align-self: flex-start;
+    height: auto;
+    min-height: 36px;
+    padding-block: 6px;
+}
+
+.assume button {
+    flex: 1;
+    justify-content: center;
+}
+
+/* Chains */
+.board {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+}
+
+.board-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* It says what is missing at its end, so a long name must not cut it off. */
+.board-tools .chip {
+    display: inline-block;
+    border-radius: 12px;
+    white-space: normal;
+}
+
+.empty-bar {
+    display: grid;
+    gap: 12px;
+    max-width: 420px;
+    margin: 32px auto 0;
+    text-align: center;
+    text-wrap: balance;
+    justify-items: center;
+}
+
+.empty-bar .row.add {
+    width: auto;
+    min-height: 40px;
+    padding-inline: 18px;
+    background: var(--accent-fill);
+    color: var(--text-strong);
+}
+
+.chains {
+    flex: 1;
+    min-height: 0;
+    padding: 0 6px 6px;
+    overflow: auto;
+
+    /* The heads stay on top of what scrolls into sight. */
+    scroll-padding: 40px 0 12px;
+}
+
+.chain,
+.chain-heads {
+    display: grid;
+    grid-template-columns: minmax(150px, 200px) 52px minmax(200px, 300px) 52px minmax(150px, 200px);
+    align-items: center;
+    justify-content: safe center;
+}
+
+.chain {
+    isolation: isolate;
+    margin-bottom: 20px;
+}
+
+.chain-heads {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    margin-bottom: 8px;
+    padding: 4px 0;
+    background: var(--background);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.chain-heads span:nth-child(2) {
+    grid-column: 3;
+}
+
+.chain-heads span:nth-child(3) {
+    grid-column: 5;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    justify-content: center;
+    min-width: 0;
+    padding: 12px;
+    border-radius: 16px;
+}
+
+.card[aria-pressed="true"],
+.condition[aria-pressed="true"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.badge {
+    display: grid;
+    flex: none;
+    color: var(--accent-text);
+    place-items: center;
+}
+
+.connector {
+    position: relative;
+    height: 0;
+    margin: 0 9px;
+    border-top: 2px solid var(--accent);
+}
+
+.connector::before,
+.connector::after {
+    position: absolute;
+    top: -5px;
+    left: -8px;
+    width: 8px;
+    height: 8px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    content: "";
+}
+
+.connector::after {
+    right: -8px;
+    left: auto;
+}
+
+.connector.broken {
+    border-top-style: dashed;
+}
+
+.connector.broken,
+.connector.broken::before,
+.connector.broken::after {
+    border-color: var(--line-off);
+}
+
+/* Menus: the entries stand under the menu, further to the right, on lines that come out of it. */
+.chain.entry > .branch {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: stretch;
+}
+
+.chain.entry > .branch + * {
+    grid-area: 1 / 1;
+    margin-left: calc(var(--depth) * 28px);
+}
+
+.branch,
+.trunk {
+    z-index: -1;
+    pointer-events: none;
+}
+
+.branch {
+    display: flex;
+    margin-top: -20px;
+}
+
+.trunk {
+    grid-area: 1 / 1;
+    align-self: end;
+    height: 50%;
+    margin-left: calc(var(--depth) * 28px + 13px);
+    border-left: 2px solid var(--accent);
+}
+
+.trunk + .card {
+    grid-area: 1 / 1;
+}
+
+.branch > span {
+    position: relative;
+    flex: none;
+    width: 28px;
+}
+
+.rail::before,
+.rail.stub::after {
+    position: absolute;
+    left: 13px;
+    border: 0 solid var(--accent);
+    content: "";
+}
+
+.rail::before {
+    top: 0;
+    bottom: 0;
+    border-left-width: 2px;
+}
+
+.rail.last::before {
+    bottom: calc(50% - 10px);
+}
+
+.rail.stub::after {
+    top: calc(50% + 9px);
+    right: 0;
+    border-top-width: 2px;
+}
+
+.chain.entry > .add-entry,
+.chain.entry > .take-in {
+    grid-column: 1 / 4;
+}
+
+.add-entry {
+    display: flex;
+    gap: 8px;
+}
+
+.chain.entry > .app-entries {
+    grid-column: 1 / 4;
+}
+
+.chain > .hint {
+    grid-column: 3 / 6;
+}
+
+.app-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 10px;
+    background: var(--surface-raised);
+}
+
+.app-entry.off .row-text {
+    color: var(--text-secondary);
+    text-decoration: line-through;
+}
+
+.take-in .offers {
+    max-height: 240px;
+    overflow: auto;
+}
+
+.take-in .button {
+    align-self: flex-start;
+}
+
+.brief {
+    min-height: 58px;
+    color: var(--text-secondary);
+}
+
+.brief span {
+    display: block;
+}
+
+.chain:has(.card.hidden) .brief {
+    color: var(--warn);
+}
+
+.group-head {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+}
+
+.conditions .count {
+    flex: none;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.conditions .count.unmet {
+    color: var(--warn);
+}
+
+.condition-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.condition-group strong {
+    color: var(--text);
+}
+
+.condition {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--surface-raised);
+}
+
+.condition > .icon {
+    color: var(--good);
+    stroke-width: 2;
+}
+
+.condition.assumed > .icon {
+    color: var(--accent-text);
+}
+
+.condition.no > .icon {
+    color: var(--warn);
+}
+
+/* Preview */
+.dock {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 10px;
+    height: var(--preview-size, auto);
+    max-height: calc(100% - 150px);
+    padding: 12px 14px;
+    overflow: auto;
+}
+
+.dock.closed {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: auto;
+    padding-block: 4px;
+}
+
+.dock > * {
+    flex-shrink: 0;
+}
+
+.dock:not(.closed) > .dock-head {
+    padding-right: 36px;
+}
+
+.dock:not(.closed) .panel-toggle {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+}
+
+.dock-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.dock-head > .segments {
+    flex-wrap: wrap;
+}
+
+.record {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+}
+
+.record .row-text {
+    max-width: 220px;
+}
+
+.record-search {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.record-search .pick-list {
+    max-height: 150px;
+}
+
+.bar {
+    display: flex;
+    align-items: flex-start;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--app-surface);
+    color: var(--app-text);
+}
+
+.bar-buttons {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 4px;
+    height: 38px;
+    padding: 2px;
+    overflow: hidden;
+}
+
+.bar.expanded .bar-buttons {
+    height: auto;
+    max-height: 160px;
+    overflow: auto;
+}
+
+.bar button {
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.bar .own:not([aria-pressed="true"]) {
+    border-radius: 0;
+    box-shadow: inset 0 -2px 0 var(--app-own);
+}
+
+.bar button[aria-pressed="true"] {
+    background: var(--app-selected);
+    box-shadow: 0 0 0 2px var(--app-own);
+}
+
+.bar .bar-more {
+    flex: none;
+    max-width: 45%;
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--app-own);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The bar at the very top: Microsoft's own buttons, then the ones of the ribbon, all of them without a label */
+.bar.at-top {
+    --app-own: var(--app-header-own);
+    --app-selected: var(--app-header-selected);
+
+    gap: 4px;
+    align-items: center;
+    background: var(--app-header);
+    color: var(--app-header-text);
+}
+
+.bar.at-top .app-name {
+    flex: 1;
+    min-width: 40px;
+    margin-left: 6px;
+    padding-left: 10px;
+    border-left: 1px solid var(--app-header-selected);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bar.at-top .bar-buttons {
+    flex: 0 1 auto;
+}
+
+.bar.at-top .bar-buttons button,
+.bar.at-top li,
+.bar.at-top .app-button {
+    display: grid;
+    flex: none;
+    width: 40px;
+    height: 34px;
+    padding: 0;
+    place-items: center;
+}
+
+.bar.at-top .button-icon {
+    margin: 0;
+    color: inherit;
+}
+
+/* An own button on its way to another place */
+.dock button[draggable="true"] {
+    cursor: grab;
+}
+
+.dock .button-icon {
+    /* Otherwise the user would drag the picture. */
+    pointer-events: none;
+}
+
+.dock .drop-before,
+.dock .drop-after {
+    position: relative;
+}
+
+.dock .drop-before::before,
+.dock .drop-after::after {
+    position: absolute;
+    inset: 2px auto 2px -3px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--app-own);
+    content: "";
+}
+
+.dock .drop-after::after {
+    inset: 2px -3px 2px auto;
+}
+
+.open-menu > .drop-before::before,
+.open-menu > .drop-after::after {
+    inset: -3px 2px auto;
+    width: auto;
+    height: 3px;
+}
+
+.open-menu > .drop-after::after {
+    inset: auto 2px -3px;
+}
+
+/* The menus the user has opened in the preview */
+.open-menus {
+    display: flex;
+    align-self: flex-start;
+    gap: 6px;
+    max-width: 100%;
+    max-height: 200px;
+    margin-top: -6px;
+    overflow: auto;
+}
+
+.open-menu {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 180px;
+    padding: 6px;
+    border-radius: 10px;
+    background: var(--app-surface);
+    color: var(--app-text);
+}
+
+.open-menu > span {
+    padding: 6px 8px;
+}
+
+.open-menu > button {
+    justify-content: flex-start;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.open-menu > .own:not([aria-pressed="true"]) {
+    border-radius: 0;
+    box-shadow: inset 2px 0 0 var(--app-own);
+}
+
+.open-menu > button[aria-pressed="true"] {
+    background: var(--app-selected);
+}
+
+.bar .button-icon,
+.open-menu .button-icon {
+    width: 18px;
+    margin-right: 6px;
+    background: none;
+}
+
+.bar button > .icon,
+.open-menu button > .icon {
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
+.not-visible {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    max-height: var(--preview-size, 62px);
+    overflow: auto;
+}
+
+.chip {
+    max-width: 340px;
+    min-height: 24px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-raised);
+    color: var(--text);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+button.chip:hover {
+    background: var(--surface-active);
+}
+
+.chip.warn {
+    background: var(--warn-surface);
+    color: var(--warn);
+}
+
+.chip.done {
+    background: var(--accent-surface);
+    color: var(--accent-text);
+}
+
+.chip span {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+/* Icons of the environment are drawn for the light bar of the app, so they stand on a light tile here. */
+.button-icon {
+    display: inline-grid;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--app-surface);
+    color: var(--app-text);
+    place-items: center;
+    vertical-align: middle;
+}
+
+.button-icon:empty {
+    background: none;
+}
+
+.button-icon img {
+    width: 16px;
+    height: 16px;
+}
+
+.button-icon.glyph {
+    font:
+        400 16px/1 "App icons",
+        sans-serif;
+}
+
+.button-icon.lost {
+    border: 1px dashed var(--warn);
+    background: none;
+    color: var(--warn);
+    font-size: 12px;
+}
+
+.card-head > .button-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+}
+
+.card-head > .button-icon img {
+    width: 20px;
+    height: 20px;
+}
+
+.card-head > .button-icon.glyph {
+    font-size: 20px;
+}
+
+/* New buttons and what the user can add to them */
+.row.add {
+    color: var(--accent-text);
+}
+
+.kinds {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.kind {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-raised);
+    text-align: left;
+}
+
+.kind .hint {
+    padding: 0;
+}
+
+.kind:hover {
+    border-color: var(--accent);
+}
+
+.dashed {
+    border: 1px dashed var(--border);
+    background: none;
+    box-shadow: none;
+}
+
+.conditions > .dashed {
+    justify-content: center;
+}
+
+/* Only there to be found; its fields stand in the panel like all others. */
+.fields {
+    display: contents;
+}
+
+.offers,
+.picked-file {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.picked-file .button,
+.editor > .button {
+    align-self: flex-start;
+}
+
+/* What a function gets, in its order. */
+.parameters {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: position;
+}
+
+.parameters li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    counter-increment: position;
+}
+
+.parameters li::before {
+    width: 14px;
+    color: var(--text-secondary);
+    content: counter(position);
+}
+
+.parameters li > :first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.button.bare {
+    width: 30px;
+    height: 30px;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-secondary);
+}
+
+.offer > .icon {
+    color: var(--accent-text);
+}
+
+.details .start-column {
+    flex: none;
+    padding: 0;
+}
+
+.details .pick-list {
+    max-height: 320px;
+}
+
+.button.two-lines {
+    height: auto;
+    padding: 8px 12px;
+}
+
+.icon-field {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 6px 10px;
+    align-items: center;
+}
+
+.icon-field .label {
+    grid-column: 1 / -1;
+}
+
+.icon-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    min-height: 0;
+    max-height: 380px;
+    padding: 2px;
+    overflow: auto;
+}
+
+.icon-grid:empty {
+    display: none;
+}
+
+.icon-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--surface-raised);
+    color: var(--text);
+    font-size: 12px;
+}
+
+.icon-choice:hover {
+    background: var(--surface-active);
+}
+
+.icon-choice[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--surface-active);
+    color: var(--text-strong);
+}
+
+.icon-choice .button-icon {
+    width: 100%;
+    height: 40px;
+    border-radius: 8px;
+}
+
+.icon-choice .button-icon img {
+    width: 20px;
+    height: 20px;
+}
+
+.icon-choice > span:last-child {
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row.technical {
+    display: block;
+    flex: none;
+    color: var(--text);
+}
+
+/* Publishing */
+.primary {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--text-strong);
+}
+
+.primary:disabled {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+.counter {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--text-strong);
+    color: var(--accent-fill);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.pill.bad {
+    background: var(--bad-surface);
+    color: var(--bad);
+}
+
+.changes h1 {
+    font-size: 16px;
+}
+
+.changes .button {
+    justify-content: center;
+}
+
+.changes .hint {
+    padding: 0;
+}
+
+.changes h2 {
+    margin-bottom: 8px;
+}
+
+.side.changes {
+    flex-basis: var(--changes-size, 272px);
+    padding: 18px;
+}
+
+.side.changes section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 6px 0 0;
+}
+
+.change {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    border-radius: 10px;
+    background: var(--surface-raised);
+}
+
+.change .take-back {
+    display: flex;
+    align-items: center;
+    align-self: flex-end;
+    gap: 6px;
+    min-height: 28px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    color: var(--accent-text);
+    font-size: 12px;
+}
+
+.change .take-back:hover:enabled {
+    background: var(--surface-active);
+}
+
+.take-back-along {
+    padding: 0 10px 8px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.take-back-along .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.changes .checks {
+    padding: 0;
+}
+
+.checks li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checks .icon,
+.proof.good .icon {
+    color: var(--good);
+}
+
+.diff-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Beside a list the user has made wide. */
+.workspace > .diff-panel {
+    min-width: min(380px, 50%);
+}
+
+.diff-panel > footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px 14px;
+    padding: 16px;
+    border-top: 1px solid var(--border-soft);
+}
+
+.diff-panel > footer > .icon {
+    color: var(--good);
+}
+
+/* The buttons go below the text before it gets narrow. */
+.diff-panel > footer > .row-text {
+    flex-basis: 260px;
+}
+
+.nothing-changed {
+    flex: 1;
+    padding: 24px;
+}
+
+.diff {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.diff-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+}
+
+.diff-head .pill {
+    align-self: center;
+    font-weight: 600;
+}
+
+.diff-names {
+    display: flex;
+    flex: none;
+    border-top: 1px solid var(--border-soft);
+}
+
+.diff-names > span {
+    flex: 1;
+    padding: 8px 14px;
+}
+
+.diff-names.inline > span {
+    flex: none;
+}
+
+.diff-body {
+    flex: 1;
+    overflow: auto;
+}
+
+.diff-body h2 {
+    position: sticky;
+    top: 0;
+    padding: 8px 14px;
+    background: var(--surface-raised);
+    font-size: 13px;
+}
+
+.diff-body section:focus-visible {
+    outline-offset: -2px;
+}
+
+.diff table {
+    width: 100%;
+    border-collapse: collapse;
+    font: 12px/1.7 var(--font-mono);
+    table-layout: fixed;
+}
+
+.diff table + table {
+    border-top: 1px dashed var(--border-soft);
+}
+
+.diff td {
+    padding: 0 10px 0 0;
+    vertical-align: top;
+}
+
+.diff .number {
+    width: 64px;
+    padding-left: 14px;
+    color: var(--text-secondary);
+    user-select: none;
+}
+
+.diff .sign {
+    float: right;
+}
+
+.diff code {
+    font: inherit;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.diff .added {
+    background: var(--good-surface);
+}
+
+.diff .removed {
+    background: var(--bad-surface);
+}
+
+.diff .nothing {
+    background: repeating-linear-gradient(135deg, transparent 0 6px, var(--border-soft) 6px 7px);
+}
+
+.diff .tag {
+    color: var(--code-tag);
+}
+
+.diff .attribute {
+    color: var(--code-attribute);
+}
+
+.diff .value {
+    color: var(--code-value);
+}
+
+.diff .comment {
+    color: var(--text-secondary);
+}
+
+.diff .marked {
+    border-radius: 3px;
+}
+
+.diff .added .marked {
+    background: var(--good-mark);
+}
+
+.diff .removed .marked {
+    background: var(--bad-mark);
+}
+
+/* The history */
+.tile[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-surface);
+    color: var(--accent-text);
+}
+
+.side.history {
+    flex-basis: var(--history-size, 380px);
+    gap: 4px;
+    padding: 18px;
+}
+
+.history > .button {
+    align-self: flex-start;
+    margin-bottom: 14px;
+}
+
+.history h1 {
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+.history .hint {
+    padding: 0;
+}
+
+.version {
+    display: flex;
+    flex: none;
+    gap: 14px;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    text-align: left;
+}
+
+.version .number {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--surface-raised);
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+.version .row-text > span:first-child {
+    font-weight: 600;
+}
+
+.version .pill {
+    margin-top: 4px;
+    font-weight: 400;
+}
+
+.version.current .number {
+    background: var(--good-surface);
+    color: var(--good);
+}
+
+.version.unsaved .number {
+    border: 1px dashed var(--warn);
+    background: none;
+    color: var(--warn);
+}
+
+button.version:hover {
+    background: var(--surface-raised);
+}
+
+.version[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-surface);
+}
+
+.state-head {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.state-head h1 {
+    margin-bottom: 6px;
+    font-size: 22px;
+}
+
+.state-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 0;
+    padding: 20px 24px;
+    overflow: auto;
+}
+
+.state-body h2 {
+    font-size: 14px;
+}
+
+.state-body .bar {
+    margin-top: 10px;
+}
+
+.bar li {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.bar ul {
+    list-style: none;
+}
+
+.state-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.effects {
+    gap: 0;
+    margin: 10px 0;
+}
+
+.effects li {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-soft);
+}
+
+.effects .secondary {
+    overflow-wrap: anywhere;
+}
+
+.effect {
+    flex: 0 0 96px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.effect.returns {
+    color: var(--good);
+}
+
+.effect.goes {
+    color: var(--bad);
+}
+
+.effect.changes,
+.effect.dropped {
+    color: var(--warn);
+}
+
+.with-diff .diff {
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.publish {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+}
+
+.publish-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: min(760px, 100%);
+    max-height: 100%;
+    padding: 32px 34px;
+    overflow: auto;
+}
+
+.publish-panel.wide {
+    width: min(1240px, 100%);
+}
+
+.publish-panel h1:focus {
+    outline: none;
+}
+
+.publish-panel h1 + .hint,
+.publish-panel h1 ~ .notice {
+    margin-top: 6px;
+    font-size: 14px;
+}
+
+.publish-panel > footer {
+    display: flex;
+    flex: none;
+    gap: 10px;
+}
+
+.publish-panel .diff {
+    flex: 1 1 auto;
+    min-height: 160px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.trial-run {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.open-app {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+}
+
+.open-app:focus {
+    outline: none;
+}
+
+.open-app .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+/* The names of apps can be longer than the details are wide. */
+.open-app .button {
+    flex: 0 1 auto;
+    height: auto;
+    min-height: 36px;
+    padding-block: 7px;
+    text-align: left;
+}
+
+.steps {
+    gap: 14px;
+}
+
+.steps li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-weight: 600;
+}
+
+.steps .mark {
+    display: grid;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    place-items: center;
+}
+
+.steps .done .mark {
+    background: var(--good-surface);
+    color: var(--good);
+}
+
+.steps .doubtful .mark {
+    background: var(--warn-surface);
+    color: var(--warn);
+}
+
+.steps .running .mark {
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    animation: turn 1s linear infinite;
+}
+
+@keyframes turn {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .steps .running .mark {
+        animation: none;
+    }
+}
+
+.proofs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.proof {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--good-surface);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.proof.doubtful {
+    background: var(--warn-surface);
+}
+
+.proof.doubtful .icon {
+    color: var(--warn);
+}
+
+.proof h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+/* Settings */
+.page {
+    display: contents;
+}
+
+.page[hidden] {
+    display: none;
+}
+
+.settings {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    min-height: 0;
+    padding: 26px 30px;
+    overflow: auto;
+}
+
+.settings > * {
+    flex-shrink: 0;
+}
+
+.settings-head {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.settings h1 {
+    margin-bottom: 6px;
+    font-size: 22px;
+}
+
+.settings .primary {
+    padding: 0 20px;
+}
+
+.settings .hint {
+    line-height: 1.5;
+}
+
+.modes,
+.feature-groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.feature-groups {
+    gap: 40px;
+}
+
+.mode {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface-raised);
+}
+
+.mode[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-surface);
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+.mode strong {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 18px;
+}
+
+.mode .pill {
+    align-self: center;
+    background: var(--accent-fill);
+    color: var(--text-strong);
+}
+
+.feature-groups h2,
+.added h2 {
+    padding-bottom: 10px;
+    font-size: 14px;
+}
+
+.feature {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-soft);
+}
+
+.switch {
+    flex: none;
+    width: 38px;
+    height: 22px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--line-off);
+}
+
+.switch::before {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text-strong);
+    content: "";
+}
+
+.feature[aria-checked="true"] .switch {
+    background: var(--accent-fill);
+}
+
+.feature[aria-checked="true"] .switch::before {
+    margin-left: 16px;
+}
+
+.added {
+    width: 100%;
+}
+
+/* What an AI proposes */
+.tile.proposal {
+    border: 1px dashed var(--good);
+    color: var(--good);
+}
+
+.side.proposal {
+    flex-basis: var(--changes-size, 272px);
+    padding: 18px;
+}
+
+.proposal h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+}
+
+.proposal h1 .icon {
+    color: var(--accent-text);
+}
+
+.proposal h2,
+.before-after h2 {
+    margin-bottom: 6px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.proposal .hint,
+.proposal .plain {
+    padding: 0;
+}
+
+.proposal .summary {
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--accent-surface);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.proposal .safe {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--good-surface);
+}
+
+.chain.new > .card,
+.chain.changed > .card[aria-pressed] {
+    border: 1px dashed var(--good);
+}
+
+.pill.mark {
+    background: var(--good-surface);
+    color: var(--good);
+}
+
+.before-after {
+    flex: none;
+    padding: 14px;
+}
+
+.before-after .bar + h2 {
+    margin-top: 10px;
+}
+
+.bar .new {
+    border-radius: 8px;
+    outline: 2px dashed var(--app-own);
+    outline-offset: -2px;
+}
+
+/* It is still there now, so it is not crossed out. */
+.bar .gone {
+    border-radius: 8px;
+    outline: 2px dashed var(--bad-mark);
+    outline-offset: -2px;
+}
+
+.proposed fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.proposed legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-weight: 700;
+}
+
+.proposed label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--surface-raised);
+}
+
+.proposed input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent-fill);
+}
+
+.proposal .safe .icon {
+    color: var(--good);
+}
+
+/* It stays in sight, however many changes there are. */
+.decide {
+    position: sticky;
+    bottom: -18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: -18px;
+    padding: 12px 0 18px;
+    background: var(--surface);
+}
+
+.decide .button {
+    justify-content: center;
+}
+
+/* The user may have made the panels beside the chains wider. */
+@container (width < 640px) {
+    .chain,
+    .chain-heads {
+        grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.5fr) 30px minmax(0, 0.95fr);
+    }
+
+    .connector {
+        margin: 0 7px;
+    }
+}
+
+/* PPTB leaves about 840 pixels when it opens. useIsNarrow.ts has the same limit. */
+@media (width < 1240px) {
+    .app {
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .workspace {
+        --gap: 12px;
+    }
+
+    .app > header {
+        gap: 8px;
+    }
+
+    .tile.brand:has(+ button),
+    .tile.brand .name,
+    .tile .spare {
+        display: none;
+    }
+
+    /* The hint is a tooltip too. At the very top there are no situations, so it has room. */
+    .dock-head:has(.segments) > h2,
+    .dock-head:has(.segments) > .secondary {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    .side {
+        flex-basis: var(--list-size, clamp(180px, 20vw, 244px));
+        padding: 10px;
+    }
+
+    .side.changes {
+        flex-basis: var(--changes-size, clamp(220px, 25vw, 272px));
+        padding: 14px;
+    }
+
+    .side.history {
+        flex-basis: var(--history-size, 300px);
+    }
+
+    /* There is no room for both, and the name matters more. */
+    .side .count {
+        display: none;
+    }
+
+    .details {
+        padding: 14px;
+    }
+
+    .board {
+        gap: 8px;
+    }
+
+    .dock {
+        padding: 10px 12px;
+    }
+
+    /* The situations and the real record share one row. */
+    .dock-head .segments button {
+        padding: 0 9px;
+    }
+
+    /* What the AI says lies above the chains, so that they have more room. */
+    .workspace:has(> .proposal) {
+        display: grid;
+        grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(var(--details-size, 280px), 50%);
+    }
+
+    .workspace > .proposed {
+        grid-area: 1 / 2 / 3 / 3;
+    }
+
+    .workspace > .proposal + .splitter {
+        display: none;
+    }
+
+    .workspace > .center + .splitter {
+        grid-area: 1 / 2 / 3 / 3;
+    }
+
+    .side.proposal {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 6px 16px;
+        padding: 12px 14px;
+    }
+
+    .proposal > .summary {
+        flex-basis: 100%;
+        order: 1;
+        max-height: 78px;
+        padding: 8px 12px;
+        overflow: auto;
+    }
+
+    .proposal > .hint,
+    .proposal > div,
+    .proposal .plain {
+        display: flex;
+        gap: 6px;
+        order: 2;
+        font-size: 12px;
+    }
+
+    /* The window says it when it happens. */
+    .proposal > .hint ~ .hint {
+        display: none;
+    }
+
+    .proposal > .safe {
+        padding: 4px 10px;
+    }
+
+    .decide {
+        flex-flow: row wrap;
+    }
+
+    .decide > * {
+        flex: 1 1 auto;
+        padding-inline: 8px;
+    }
+
+    .decide > .hint {
+        padding: 0;
+    }
+
+    .before-after {
+        max-height: 50%;
+        overflow: auto;
+    }
+
+    .publish-panel {
+        gap: 14px;
+        padding: 20px 24px;
+    }
+
+    .steps {
+        gap: 8px;
+    }
+
+    /* One row that goes on to the right. */
+    .not-visible {
+        flex-wrap: nowrap;
+    }
+
+    .not-visible > * {
+        flex: none;
+    }
+
+    .not-visible .chip {
+        max-width: 240px;
+    }
+}
+
+/* What an AI can do with the tool */
+.ai-guide:modal {
+    width: min(660px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 20px 24px 12px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--text);
+    white-space: normal;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.ai-guide::backdrop {
+    background: var(--scrim);
+}
+
+.ai-guide :where(h1, h2, p, ol) {
+    margin: 0;
+}
+
+.ai-guide h1 {
+    font-size: 18px;
+}
+
+.ai-guide h2 {
+    font-size: 12px;
+}
+
+.ai-guide code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+}
+
+.ai-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.ai-head + p {
+    margin-bottom: 14px;
+    color: var(--text-secondary);
+}
+
+.ai-head + p code {
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.ai-guide details {
+    border-top: 1px solid var(--border-soft);
+}
+
+.ai-guide summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+}
+
+.ai-guide summary > code {
+    flex: none;
+    width: 84px;
+    color: var(--accent-text);
+}
+
+.ai-short {
+    flex: 1;
+    font-weight: 600;
+}
+
+.ai-guide summary > svg {
+    flex: none;
+    color: var(--text-secondary);
+}
+
+.ai-guide details[open] > summary > svg {
+    transform: rotate(90deg);
+}
+
+/* Under the short text of the line above. */
+.ai-guide details > :not(summary) {
+    margin: 0 0 10px 96px;
+}
+
+.ai-guide .ai-connect > :not(summary) {
+    margin-left: 0;
+}
+
+.ai-guide details > :is(h2, p) {
+    color: var(--text-secondary);
+}
+
+.ai-connect ol {
+    display: grid;
+    gap: 6px;
+    padding-left: 18px;
+}
+
+.ai-effect {
+    flex: none;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--surface-raised);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ai-effect:not([data-effect="reads"]) {
+    background: var(--accent-surface);
+    color: var(--accent-text);
+}
+
+.ai-copy button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-raised);
+    color: var(--text);
+    font: 400 13px/1.45 var(--font);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ai-copy button:hover {
+    border-color: var(--accent);
+}
+
+.ai-copy svg {
+    flex: none;
+    color: var(--text-secondary);
+}
+
+.ai-copy .ai-command {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.ai-copy p {
+    color: var(--good);
+}
+
+.ai-copy p[data-result="failed"] {
+    color: var(--warn);
+}

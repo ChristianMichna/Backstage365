@@ -1,0 +1,11 @@
+node_modules
+dist
+marketplace
+.wrangler
+coverage
+*.log
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+.claude/settings.local.json
