@@ -102,11 +102,12 @@ export const en = {
         nameLabel: "Card name",
         nameTitle: "Only the name of this card on the canvas. It is not written to Dataverse.",
         count: "Count",
+        countValue: (count: number) => count.toLocaleString("en-US"),
         countTotal: recordNoun,
         countTitle: "How many records this card creates.",
         /** Why a card creates more records than its count says. */
         countScaled: (count: number, scale: number, total: number) =>
-            `${count} × ${scale} = ${total.toLocaleString("en-US")} records, because of “Records ×” above the canvas.`,
+            `${count.toLocaleString("en-US")} × ${scale.toLocaleString("en-US")} = ${total.toLocaleString("en-US")} records, because of “Records ×” above the canvas.`,
         countLimit: (min: number, max: number) => `${min} to ${max.toLocaleString("en-US")}`,
         countClamped: (entered: string, used: number) => `“${entered}” is outside the limit, ${used.toLocaleString("en-US")} was used.`,
         countPer: (parents: readonly string[]) => `per ${parents.join(" × ")}`,
@@ -291,7 +292,7 @@ export const en = {
                 `${count} × ${child} for each ${parent} record (${parents.toLocaleString("en-US")} in the plan).`,
             eachDetailCombined: (parent: string, count: number, child: string) =>
                 `${count} × ${child} for each ${parent} record, in every combination with the other “for each” links.`,
-            spreadTitle: (count: number, child: string, parent: string) => `${count} × ${child} in total, ${parent} in turn`,
+            spreadTitle: (count: number, child: string, parent: string) => `${count.toLocaleString("en-US")} × ${child} in total, ${parent} in turn`,
             spreadTitleOpen: (parent: string) => `${parent} in turn`,
             spreadDetail: (parent: string, parents: number) =>
                 parents === 1
@@ -348,7 +349,7 @@ export const en = {
         linksChild: (card: string, column: string) => `points to ${card} (${column})`,
         linksParent: (card: string, column: string) => `${card} points to it (${column})`,
         goTo: (card: string) => `Go to ${card}`,
-        cardRecords: (count: number) => `×${String(count)}`,
+        cardRecords: (count: number) => `×${count.toLocaleString("en-US")}`,
         keys: { move: "move", run: "run", addOnly: "add without link", close: "close" },
         commands: {
             undo: "Undo",

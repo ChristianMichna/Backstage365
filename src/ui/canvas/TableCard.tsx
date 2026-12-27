@@ -2,7 +2,7 @@ import { Handle, Position, useConnection, useUpdateNodeInternals, type Connectio
 import { useEffect } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
-import { fixedTotal, multipliersOf } from "../../core/plan";
+import { cardCount, multipliersOf } from "../../core/plan";
 import { cardModel } from "../cardModel";
 import { Icon } from "../components/Icon";
 import { RequiredMark } from "../components/RequiredMark";
@@ -65,10 +65,9 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     // The cards this card is created for each record of; the chips of its lookup rows say the same row by row.
     const forEach = multipliersOf(scenario, id);
     const perParents = forEach.map((e) => labels[e.to] ?? "");
-    // A card with a fixed count shows what it creates; per parent record the count holds as it is, there are just more parents.
-    const scale = scenario.scale ?? 1;
-    const count = perParents.length > 0 ? node.count : fixedTotal(scenario, node.count);
-    const countTitle = scale > 1 ? m.countScaled(node.count, scale, count) : m.countTitle;
+    const count = cardCount(scenario, node);
+    const fixedTitle = count === node.count ? m.countTitle : m.countScaled(node.count, scenario.scale ?? 1, count);
+    const perParent = perParents.length > 0;
     const existingIds = new Set(scenario.nodes.filter((n) => n.existing).map((n) => n.id));
     const state = store.getState();
     // Dragging from a lookup row marks the cards that row may point to, dragging from a card the ones it can be linked to at all.
@@ -154,10 +153,10 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                                 <span className="card-count-unit">{node.existing.pool ? m.existingPoolBadge(node.existing.pool.size) : m.existingBadge}</span>
                             </span>
                         ) : (
-                            <span className="card-count-badge" title={perParents.length > 0 ? m.countPerTitle(perParents) : countTitle}>
+                            <span className="card-count-badge" title={perParent ? m.countPerTitle(perParents) : fixedTitle}>
                                 <span aria-hidden="true">×</span>
-                                <span className="card-count-value">{count}</span>
-                                <span className="card-count-unit">{perParents.length > 0 ? m.countPer(perParents) : m.countTotal(count)}</span>
+                                <span className="card-count-value">{m.countValue(count)}</span>
+                                <span className="card-count-unit">{perParent ? m.countPer(perParents) : m.countTotal(count)}</span>
                             </span>
                         )}
                     </div>

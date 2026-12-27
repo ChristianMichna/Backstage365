@@ -4,7 +4,7 @@ import type { LibraryStore } from "../../app/libraryStore";
 import { rankMatches } from "../../app/paletteSearch";
 import type { PlanStore } from "../../app/planStore";
 import type { TableSummary } from "../../core/metadata";
-import { freeLookupTo } from "../../core/plan";
+import { cardCount, freeLookupTo } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 import type { DockTab } from "./Dock";
 import { Icon } from "./Icon";
@@ -194,7 +194,7 @@ export function CommandPalette({ plan, library, catalog, labels, areas, open, on
             key: `card:${n.id}`,
             group: "cards",
             label: p.goTo(labels[n.id] ?? n.table),
-            detail: `${n.table} ${p.cardRecords(n.count)}`,
+            detail: `${n.table} ${p.cardRecords(cardCount(scenario, n))}`,
             texts: [n.table],
             run: () => plan.getState().select(n.id),
         }));

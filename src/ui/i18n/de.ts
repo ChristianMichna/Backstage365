@@ -92,9 +92,11 @@ export const de: Messages = {
         nameRow: "Bezeichnung",
         nameLabel: "Name der Karte",
         count: "Anzahl",
+        countValue: (count) => count.toLocaleString("de-DE"),
         countTotal: recordNoun,
         countTitle: "Wie viele Datensätze diese Karte anlegt.",
-        countScaled: (count, scale, total) => `${count} × ${scale} = ${total.toLocaleString("de-DE")} Datensätze, wegen „Menge ×“ über der Fläche.`,
+        countScaled: (count, scale, total) =>
+            `${count.toLocaleString("de-DE")} × ${scale.toLocaleString("de-DE")} = ${total.toLocaleString("de-DE")} Datensätze, wegen „Menge ×“ über der Fläche.`,
         countLimit: (min, max) => `${min} bis ${max.toLocaleString("de-DE")}`,
         countClamped: (entered, used) => `„${entered}“ liegt außerhalb des Limits, übernommen wurde ${used.toLocaleString("de-DE")}.`,
         countPer: (parents) => `je ${parents.join(" × ")}`,
@@ -274,7 +276,7 @@ export const de: Messages = {
                 `${count} × ${child} für jeden Datensatz von ${parent} (${parents.toLocaleString("de-DE")} im Plan).`,
             eachDetailCombined: (parent, count, child) =>
                 `${count} × ${child} für jeden Datensatz von ${parent}, in jeder Kombination mit den anderen „je“-Verweisen.`,
-            spreadTitle: (count, child, parent) => `${count} × ${child} insgesamt, ${parent} abwechselnd`,
+            spreadTitle: (count, child, parent) => `${count.toLocaleString("de-DE")} × ${child} insgesamt, ${parent} abwechselnd`,
             spreadTitleOpen: (parent) => `${parent} abwechselnd`,
             spreadDetail: (parent, parents) =>
                 parents === 1
@@ -326,7 +328,7 @@ export const de: Messages = {
         linksChild: (card, column) => `zeigt auf ${card} (${column})`,
         linksParent: (card, column) => `${card} zeigt darauf (${column})`,
         goTo: (card) => `Zu ${card} springen`,
-        cardRecords: (count) => `×${String(count)}`,
+        cardRecords: (count) => `×${count.toLocaleString("de-DE")}`,
         keys: { move: "bewegen", run: "ausführen", addOnly: "ohne Verknüpfung hinzufügen", close: "schließen" },
         commands: {
             undo: "Rückgängig",

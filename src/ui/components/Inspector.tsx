@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import type { TableDetail } from "../../core/metadata";
-import { clampCount, fixedTotal, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, recordTotals, type ExistingRecord } from "../../core/plan";
+import { cardCount, clampCount, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, recordTotals, type ExistingRecord } from "../../core/plan";
 import { addColumn, cardModel, columnChoices, findableColumns, MAX_NEW_CARDS } from "../cardModel";
 import { useMessages } from "../i18n/useMessages";
 import { useCollapseFocus } from "../useCollapseFocus";
@@ -57,6 +57,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
     const hasColumns = model !== undefined && model.rows.length + model.partyRows.length + model.fieldRows.length > 0;
 
     const countHint = useId();
+    const scaledHint = useId();
     /** The last count typed and committed on a card; the hint below is derived from it (see `clamped`). */
     const [typed, setTyped] = useState<{ node: string; text: string } | null>(null);
     // Another card starts without a hint.
@@ -121,7 +122,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
     const multipliers = node ? multipliersOf(scenario, node.id) : [];
     const perParents = multipliers.map((e) => labels[e.to] ?? "");
     const totals = recordTotals(scenario);
-    const scale = scenario.scale ?? 1;
+    const cardNumber = node ? cardCount(scenario, node) : 0;
     const id = node?.id ?? "";
 
     // "nokey": React Flow ignores keys typed in inputs and selects; without it Backspace on a button in here would delete the selected card.
@@ -172,7 +173,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                 min={MIN_COUNT}
                                                 max={MAX_COUNT}
                                                 value={String(node.count)}
-                                                aria-describedby={countHint}
+                                                aria-describedby={cardNumber === node.count ? countHint : `${countHint} ${scaledHint}`}
                                                 commitWhile={(text) => clampCount(Number(text)) === Number(text)}
                                                 onCommit={(count) => {
                                                     state.setCount(id, Number(count));
@@ -185,8 +186,10 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                     <p id={countHint} className={clamped ? "inspector-hint alert" : "inspector-hint"} role={clamped ? "status" : undefined}>
                                         {clamped ? m.countClamped(clamped.entered, clamped.used) : m.countLimit(MIN_COUNT, MAX_COUNT)}
                                     </p>
-                                    {scale > 1 && perParents.length === 0 && (
-                                        <p className="inspector-hint">{m.countScaled(node.count, scale, fixedTotal(scenario, node.count))}</p>
+                                    {cardNumber !== node.count && (
+                                        <p id={scaledHint} className="inspector-hint">
+                                            {m.countScaled(node.count, scenario.scale ?? 1, cardNumber)}
+                                        </p>
                                     )}
                                 </>
                             )}

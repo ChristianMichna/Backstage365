@@ -105,6 +105,8 @@ describe("language and factor of a plan", () => {
         const why = "2 × 3 = 6 Datensätze, wegen „Menge ×“ über der Fläche.";
         expect(card.getByTitle(why).textContent).toBe("×6Datensätze");
         expect(inspector.getByText(why)).toBeTruthy();
+        const hints = count.getAttribute("aria-describedby")?.split(" ") ?? [];
+        expect(hints.map((hint) => document.getElementById(hint)?.textContent)).toEqual(["1 bis 1.000", why]);
         // The count itself stays what the user typed.
         expect(count.value).toBe("2");
     });
