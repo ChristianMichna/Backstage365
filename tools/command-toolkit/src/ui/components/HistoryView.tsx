@@ -25,6 +25,8 @@ interface Props {
     /** The state the environment holds, and what the user has changed at it. */
     current: OwnRibbon;
     draft: OwnRibbon;
+    /** How many changes the draft has. */
+    changes: number;
     history: Loadable<HistoryEntry[]>;
     /** Whether a publish of this table is running, and its state on the way. */
     isPublishing: boolean;
@@ -82,14 +84,14 @@ interface EntryProps extends Omit<Props, "history" | "isPublishing" | "onLoad" |
     isAppBehind: boolean;
 }
 
-function Entry({ entry, ribbon, isCurrent, isAppBehind, state, table, current, draft, onExport, onOpenAsDraft, onGoBack, onRepeat }: EntryProps) {
+function Entry({ entry, ribbon, isCurrent, isAppBehind, state, table, current, draft, changes, onExport, onOpenAsDraft, onGoBack, onRepeat }: EntryProps) {
     const m = useMessages();
     const { number } = entry;
     const [isXmlShown, setIsXmlShown] = useState(false);
     const [failure, setFailure] = useState<string | null>(null);
     const effects = useMemo(() => groupChanges(current, ribbon), [current, ribbon]);
     const isSame = !effects.length;
-    const openChanges = useMemo(() => (changesBetween(draft, ribbon).length ? groupChanges(current, draft).length : 0), [current, draft, ribbon]);
+    const openChanges = changesBetween(draft, ribbon).length ? changes : 0;
     const canRepeat = isCurrent && isUnconfirmed(entry);
 
     return (
@@ -187,7 +189,7 @@ function Entry({ entry, ribbon, isCurrent, isAppBehind, state, table, current, d
 
 export function HistoryView({ history, isPublishing, onLoad, onLeave, ...props }: Props) {
     const m = useMessages();
-    const { table, current, draft } = props;
+    const { table, current, changes } = props;
     const [picked, setPicked] = useState<number | null>(null);
     const entries = history.status === "ready" ? history.value : [];
     const inEnvironment = useMemo(
@@ -202,7 +204,6 @@ export function HistoryView({ history, isPublishing, onLoad, onLeave, ...props }
     const inApp = entries.find((entry) => !isUnconfirmed(entry) && entry.state !== "found");
     if (picked === null && first) setPicked(first.number);
     const selected = entries.find(({ number }) => number === picked);
-    const openChanges = useMemo(() => groupChanges(current, draft).length, [current, draft]);
 
     function detailsOf(entry: HistoryEntry): string {
         const { state, savedAt, ribbon, lacksModern } = entry;
@@ -224,12 +225,12 @@ export function HistoryView({ history, isPublishing, onLoad, onLeave, ...props }
                 <h1>{m.history.of(tableText(table, m))}</h1>
                 <LoadState of={history} what={m.history.failed} onRetry={onLoad} />
                 {history.status === "ready" && !entries.length && <p className="hint">{m.history.none}</p>}
-                {openChanges > 0 && entries.length > 0 && (
+                {changes > 0 && entries.length > 0 && (
                     <div className="version unsaved">
                         <span className="number">–</span>
                         <span className="row-text wrap">
                             <span>{m.changes.draft}</span>
-                            <span className="secondary">{m.history.unpublished(m.changes.count(openChanges))}</span>
+                            <span className="secondary">{m.history.unpublished(m.changes.count(changes))}</span>
                         </span>
                     </div>
                 )}

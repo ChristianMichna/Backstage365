@@ -110,13 +110,19 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
     const changes = changesBetween(before, after);
     if (!changes.length) return [];
     const [old, current] = [ownChains(before, null), ownChains(after, null)];
-    const buttonsOf = (chains: Chain[]) => new Map(chains.map((chain) => [keyOf(chain.button), chain]));
+    // A menu or group of an installed solution may not tell its bar. A button that goes there is still the one that stood somewhere else before.
+    const sameKeyOf = (button: OwnButton) => {
+        if (button.location !== null) return keyOf(button);
+        const known = [...new Set([...old, ...current].flatMap((each) => (each.button.id === button.id ? (each.button.location ?? []) : [])))];
+        return keyOf({ ...button, location: known.length === 1 ? (known[0] ?? null) : null });
+    };
+    const buttonsOf = (chains: Chain[]) => new Map(chains.map((chain) => [sameKeyOf(chain.button), chain]));
     const [oldChains, currentChains] = [buttonsOf(old), buttonsOf(current)];
 
     /** An action whose button now stands in another one, such as an entry taken into a menu, belongs to that one. */
     const homeOf = (action: string): string => {
         if (after.parts.some(({ id, xml }) => xml.name === "CustomAction" && id === action)) return action;
-        const moved = old.flatMap(({ button }) => (button.action === action ? (currentChains.get(keyOf(button)) ?? []) : []));
+        const moved = old.flatMap(({ button }) => (button.action === action ? (currentChains.get(sameKeyOf(button)) ?? []) : []));
         // An own version keeps the icon the button had been given before.
         const restyled = before.parts.flatMap(({ id, xml }) => (id === action ? (restyledBy(xml) ?? []) : []))[0];
         const version = current.find(({ button }) => button.id === restyled && ownVersions(after)(button));
@@ -205,7 +211,7 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
         const sharing = own.flatMap(homesOf).filter((each) => !byHome.has(each) && !named.has(each));
         sharing.forEach((each) => named.add(each));
         const buttons = [home, ...new Set(sharing)].flatMap(buttonsAt);
-        return [{ button: buttons[0] ?? null, facts: [...new Set(buttons.map(keyOf))].flatMap(factsOf), changes: own }];
+        return [{ button: buttons[0] ?? null, facts: [...new Set(buttons.map(sameKeyOf))].flatMap(factsOf), changes: own }];
     });
     return [...withButton, ...others];
 }

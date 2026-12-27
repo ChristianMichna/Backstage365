@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { bar, openWindow, type, undo } from "../support/openWindow";
@@ -76,6 +76,42 @@ describe("before the publish", () => {
         expect(bar()).not.toContain("Freigeben");
         await window.user.click(undo());
         expect(bar()).toContain("Freigeben");
+    });
+
+    it("lets the user take one change back and keep the others", async () => {
+        const window = await renamed();
+        await window.user.click(within(screen.getByRole("article", { name: "Drei" })).getAllByRole("button")[0]!);
+        await window.user.keyboard("{Delete}");
+        await click(window, "Prüfen und veröffentlichen 2");
+        await click(window, "Zurücknehmen: Drei");
+        expect(await heading("1 Änderung")).toBeVisible();
+        expect(screen.queryByRole("button", { name: "Zurücknehmen: Drei" })).toBeNull();
+        expect(screen.getByRole("button", { name: /^Uno/ })).toBeVisible();
+        await click(window, "Zurück zum Entwurf");
+        expect(await screen.findByRole("article", { name: "Drei" })).toBeVisible();
+    });
+
+    it("does not take the next change back with the second half of a double click", async () => {
+        const window = await renamed();
+        await window.user.click(within(screen.getByRole("article", { name: "Drei" })).getAllByRole("button")[0]!);
+        await window.user.keyboard("{Delete}");
+        await click(window, "Prüfen und veröffentlichen 2");
+        await click(window, "Zurücknehmen: Drei");
+        // The list has closed up, so the pointer is over the next one.
+        fireEvent.click(await screen.findByRole("button", { name: /^Zurücknehmen: Uno/ }), { detail: 2 });
+        expect(await heading("1 Änderung")).toBeVisible();
+    });
+
+    it("counts only what the user has done, not the buttons that make room for it", async () => {
+        const window = await openWindow(/^Formular/);
+        await window.user.click(within(screen.getByRole("article", { name: "F1" })).getAllByRole("button")[0]!);
+        await click(window, "Neuer Button");
+        await window.user.keyboard("Freigeben{Enter}");
+        await click(window, "Prüfen und veröffentlichen 1");
+        expect(await heading("1 Änderung")).toBeVisible();
+        expect(screen.getByText(/^15 weitere Buttons bekommen nur eine neue Nummer/)).toBeVisible();
+        await click(window, "Zurücknehmen: Freigeben");
+        expect(await screen.findByText(/^Es gibt nichts zu veröffentlichen/)).toBeVisible();
     });
 
     it("says why nothing can be sent while the connection is not known, and asks again", async () => {

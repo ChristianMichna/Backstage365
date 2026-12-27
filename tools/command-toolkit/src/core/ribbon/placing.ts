@@ -147,9 +147,11 @@ interface BarOrder {
 interface Entry extends Pick<BarControl, "id" | "sequence" | "modern" | "isHidden"> {
     /** Null for one whose number is given. */
     own: OwnButton | null;
+    /** The number it has in the environment. */
+    published?: number;
 }
 
-type Shown = Omit<Entry, "own">;
+type Shown = Omit<Entry, "own" | "published">;
 
 /** The buttons of a list, with the numbers the own ones have in the ribbon. */
 const entriesIn = ({ id: list, modern: place, controls }: Omit<BarList, "controls"> & { controls: Shown[] }, all: OwnButton[]): Entry[] =>
@@ -179,7 +181,8 @@ function numbersWith(button: Entry, before: Entry[], behind: Entry[]): Array<Map
     const run = [...before.slice(previous + 1), button, ...(next < 0 ? behind : behind.slice(0, next))];
     const { from, to } = roomBetween(orderAt(previous, before[previous]), orderAt(before.length + next, behind[next]), run[0], run.at(-1));
     const sequences = run.map(({ sequence }) => sequence);
-    return numbersFor(sequences, run.indexOf(button), from, to).map((numbers) => new Map(run.map(({ id }, index) => [id, numbers[index] ?? 0])));
+    const published = run.map((each) => each.published);
+    return numbersFor(sequences, run.indexOf(button), from, to, published).map((numbers) => new Map(run.map(({ id }, index) => [id, numbers[index] ?? 0])));
 }
 
 const withNumbers = (ribbon: OwnRibbon, entries: Entry[], numbers: Map<string, number>): OwnRibbon =>
@@ -219,8 +222,16 @@ export const setApp = (ribbon: OwnRibbon, button: ButtonName, app: App | null): 
  * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, or the
  * button cannot stand, it goes on to the next place on that side. Without any, it stays. A menu only takes entries of its own kind.
  * @param bar Null while it is not there. Own menus are in the ribbon itself, everything else only the bar knows.
+ * @param published What the environment has, as far as it is known. A moved button does not get its number from there again.
  */
-export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonName, place: Place, surroundings: Surroundings | null): OwnRibbon {
+export function moveButton(
+    ribbon: OwnRibbon,
+    bar: AppBar | null,
+    name: ButtonName,
+    place: Place,
+    surroundings: Surroundings | null,
+    published?: OwnRibbon,
+): OwnRibbon {
     const start = settled(ribbon, name);
     const { button, all } = withNeighbours(start, name) ?? { all: [] };
     const isMeant = (id: string, controls: Array<{ id: string }>) => ("into" in place ? id === place.into : controls.some((each) => each.id === place.beside));
@@ -263,11 +274,19 @@ export function moveButton(ribbon: OwnRibbon, bar: AppBar | null, name: ButtonNa
     }
 
     if (!bar || !inApp) return ribbon;
+    const oldNumbers = new Map(
+        ownButtons(published ?? start).flatMap(({ id, location, sequence }) =>
+            sameBar(location, button.location) && sequence !== null ? [[id, sequence]] : [],
+        ),
+    );
+    const withPublished = (entry: Entry): Entry => ({ ...entry, published: oldNumbers.get(entry.id) });
     for (let at = indexIn(entries); at >= 0 && at <= entries.length; at += isBefore ? -1 : 1) {
         const [before, behind] = [entries.slice(0, at), entries.slice(at)];
         // The app gets no hidden button, so modern ones may only fit when those do not count.
         const isShown = ({ isHidden }: Entry) => !isHidden;
-        const numbers = [isStaying, () => true, isShown].flatMap((counts) => numbersWith(moved, before.filter(counts), behind.filter(counts)));
+        const numbers = [isStaying, () => true, isShown].flatMap((counts) =>
+            numbersWith(withPublished(moved), before.filter(counts).map(withPublished), behind.filter(counts).map(withPublished)),
+        );
         const isRight = (each: Map<string, number>, counts: (entry: Entry) => boolean) =>
             isOrder([...before, moved, ...behind].filter(counts).map((entry) => ({ ...entry, sequence: each.get(entry.id) ?? entry.sequence })));
         const possible = numbers.filter((each) => isRight(each, () => true));

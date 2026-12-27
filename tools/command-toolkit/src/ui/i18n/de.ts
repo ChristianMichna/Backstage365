@@ -551,6 +551,15 @@ export const de: Messages = {
         calls: (call) => `Ein Klick ruft ${call} auf`,
         onlyInXml: "Nur im XML zu sehen",
         discard: "Alles verwerfen",
+        takeBack: "Zurücknehmen",
+        takeBackOf: (title) => `Zurücknehmen: ${title}`,
+        takesAlong: (titles) => `Das nimmt auch alle Änderungen an ${titles.map((title) => `„${title}“`).join(", ")} zurück, weil sie zusammengehören.`,
+        takeAllBack: "Alle zurücknehmen",
+        keep: "Behalten",
+        pushedAside: (count) =>
+            count === 1
+                ? "Ein weiterer Button bekommt nur eine neue Nummer, um Platz zu machen. Er bleibt, wo er ist."
+                : `${count} weitere Buttons bekommen nur eine neue Nummer, um Platz zu machen. Sie bleiben, wo sie sind.`,
         view: "Ansicht",
         sideBySide: "Nebeneinander",
         inline: "Untereinander",

@@ -157,7 +157,7 @@ export function moveAny(ribbon: OwnRibbon, { id, action }: Omit<Movable, "canBeE
     const own = ownButtons(ribbon).find((button) => button.id === id && button.action === action);
     if (own && own.list !== null) {
         if (isBound(own)) return ribbon;
-        const moved = moveButton(ribbon, barOf(ribbon), own, place, surroundings);
+        const moved = moveButton(ribbon, barOf(ribbon), own, place, surroundings, published);
         const hasLeft = moved !== ribbon && takenOriginals(ribbon, surroundings)(own) && !isInAction(moved, own);
         // It may as well be an entry the user has added, which nothing must hide.
         if (hasLeft && !surroundings) return ribbon;
@@ -166,7 +166,7 @@ export function moveAny(ribbon: OwnRibbon, { id, action }: Omit<Movable, "canBeE
     }
     const taken = takenOver(ribbon, id, base);
     if (!taken) return ribbon;
-    const moved = moveButton(taken.ribbon, barOf(taken.ribbon), taken.button, place, surroundings);
+    const moved = moveButton(taken.ribbon, barOf(taken.ribbon), taken.button, place, surroundings, published);
     return moved === taken.ribbon || orderIn(barOf(moved)) === orderIn(barOf(ribbon)) ? ribbon : moved;
 }
 
@@ -215,7 +215,7 @@ function backInMoved(ribbon: OwnRibbon, id: string, own: OwnButton | null, { id:
         .at(-1);
     const behind = ids.slice(ids.indexOf(id) + 1).find((each) => isThere.has(each));
     const place: Place = before ? { beside: before, side: "after" } : behind ? { beside: behind, side: "before" } : { into: list };
-    const back = moveButton(start, barOf(start), own ?? { id, action }, place, surroundings);
+    const back = moveButton(start, barOf(start), own ?? { id, action }, place, surroundings, published);
     const placed = ownButtons(back).find((button) => button.id === id && button.list === list);
     if (!placed) return null;
     // Whatever the user has changed in the own version goes, as far as Microsoft's is known.

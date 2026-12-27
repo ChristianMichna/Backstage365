@@ -1,6 +1,6 @@
 /** Two states of a ribbon beside or below each other, with the changes under the name of the button they belong to. */
 import { useMemo, useState } from "react";
-import { groupChanges } from "../../core/ribbon/changeGroups";
+import { groupChanges, type ChangeGroup } from "../../core/ribbon/changeGroups";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import type { RibbonChange } from "../../core/ribbon/ribbonChanges";
 import { ribbonDiff, type DiffLine, type DiffRow } from "../../core/ribbon/ribbonDiff";
@@ -10,6 +10,8 @@ import { useMessages } from "../i18n";
 interface Props {
     before: OwnRibbon;
     after: OwnRibbon;
+    /** The changes between them, where the order matters. */
+    changes?: ChangeGroup[];
     /** What the two states are called. */
     names: { before: string; after: string };
     /** Gives each group an id to jump to. */
@@ -102,16 +104,16 @@ function inlineSides(rows: DiffRow[]): SideProps[] {
 const KINDS = ["CustomAction", "HideCustomAction", "GroupTemplate", "CommandDefinition", "TabDisplayRule", "DisplayRule", "EnableRule", "LocLabel"];
 const byKind = (a: RibbonChange, b: RibbonChange) => KINDS.indexOf(a.part.kind) - KINDS.indexOf(b.part.kind);
 
-export function RibbonDiff({ before, after, names, idOf }: Props) {
+export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
     const m = useMessages();
     const [isInline, setIsInline] = useState(false);
     const groups = useMemo(() => {
         const rowsOf = ribbonDiff(before, after);
-        return groupChanges(before, after).map((group) => ({
+        return (changes ?? groupChanges(before, after)).map((group) => ({
             group,
             parts: [...group.changes].sort(byKind).map((change) => ({ change, rows: rowsOf(change) })),
         }));
-    }, [before, after]);
+    }, [before, after, changes]);
     const changed = groups.flatMap(({ parts }) => parts.flatMap(({ rows }) => rows.filter((row) => row.isChanged)));
 
     return (

@@ -302,8 +302,8 @@ interface Props {
     canHide: (id: string) => boolean;
     /** Whether the user wants to try buttons in the app. */
     canTry: boolean;
-    /** The label of the button the user has just deleted. */
-    deleted: string | null;
+    /** The label of the button the user has just deleted, and the one the board has gone on with. */
+    deleted: { label: string; next: string | null } | null;
     findings: Finding[];
     /** Stands there instead of the chains when there are none. */
     empty: ReactNode;
@@ -475,9 +475,11 @@ export function ChainBoard({
                             {m.trial.open}
                         </button>
                     )}
-                    <span role="status">{deleted !== null && <span className="chip done">{m.chain.deleted(deleted)}</span>}</span>
-                    {/* Right after a delete the next button is selected. What it lacks would read like a consequence. */}
-                    {deleted === null && openButton && lack && <span className="chip">{m.publish.unfinished(openButton.label, m.chain[lack])}</span>}
+                    <span role="status">{deleted !== null && <span className="chip done">{m.chain.deleted(deleted.label)}</span>}</span>
+                    {/* What the next one lacks would read like a consequence of the delete. */}
+                    {openButton && lack && openButton.id !== deleted?.next && (
+                        <span className="chip">{m.publish.unfinished(openButton.label, m.chain[lack])}</span>
+                    )}
                 </div>
             )}
             {!chains.length && empty}

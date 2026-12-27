@@ -8,6 +8,9 @@ import { loadColumns, type Column } from "../core/columns";
 import { loadLanguages, loadUserLanguage, type Languages } from "../core/languages";
 import { loadApps, type App } from "../core/apps";
 import type { DataverseClient } from "../core/ports";
+import { groupChanges, type ChangeGroup } from "../core/ribbon/changeGroups";
+import { comparePlaces } from "../core/ribbon/pushedAside";
+import { takenBack } from "../core/ribbon/takingBack";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadOriginals, type AppBar, type BarContent } from "../core/ribbon/appBar";
 import { withIcon } from "../core/ribbon/buttonIcons";
@@ -91,6 +94,8 @@ export interface RibbonState extends Slots {
     solution: Solution | null;
     table: Table | null;
     location: BarLocation;
+    /** The bars of the open table the user has looked at. */
+    bars: Partial<Record<BarLocation, AppBar>>;
     /** How the buttons look that the published ribbon hides, as far as another table knows. By place, and only once they are needed. */
     originals: Partial<Record<BarLocation, BarContent>>;
     /** The icons that are web resources. One that is not in here yet is on its way. */
@@ -179,6 +184,14 @@ export interface RibbonState extends Slots {
     loadPicturesOf: (ribbon: OwnRibbon) => Promise<void>;
     /** Puts another state in the place of the draft, such as the one before the last publish. Undo brings the draft back. */
     replaceDraft: (ribbon: OwnRibbon) => void;
+    /** While a change is being taken back, which may need another bar first. */
+    isTakingBack: boolean;
+    /**
+     * Takes one change of the draft back and keeps the others. Opens the bar it is about, because only that tells the order of the buttons.
+     * @param withOthers Whether changes that make no sense without it may go along.
+     * @returns Those, when they may not. Then nothing has happened.
+     */
+    takeBack: (change: ChangeGroup, withOthers?: boolean) => Promise<ChangeGroup[]>;
     /** After a publish: from now on the published state is the one of the environment. What the user has changed since stays a draft. */
     settle: (table: Table, published: OwnRibbon) => void;
     /**
@@ -193,6 +206,14 @@ export interface RibbonState extends Slots {
      * @returns False when the changes do not fit on top. Then everything stays as it is.
      */
     startFrom: (table: Table, states: { base: OwnRibbon; current: OwnRibbon }, changes: "keep" | "drop") => boolean;
+}
+
+export interface DraftChanges {
+    groups: ChangeGroup[];
+    /** The last ones of them, which only give buttons another number, because one beside them needs the room. Known for the bars the user has seen. */
+    pushedAside: ReadonlySet<ChangeGroup>;
+    /** Those that only change because they share a part with a button the user has changed. */
+    alongWithOthers: ReadonlySet<ChangeGroup>;
 }
 
 /** A ribbon as it was loaded, and what the user has changed at it. */
@@ -213,6 +234,30 @@ function rebased({ own, edits }: OpenRibbon, published: OwnRibbon): RibbonState[
 /** The own ribbon with what the user has changed. Null while there is none. */
 export const draftOf = ({ own, edits }: Pick<RibbonState, "own" | "edits">) => edits?.draft ?? (own.status === "ready" ? own.value : null);
 
+/** What is different in the draft. */
+export function changesOf({ own, edits, bars, originals }: Pick<RibbonState, "own" | "edits" | "bars" | "originals">): DraftChanges {
+    if (own.status !== "ready" || !edits) return { groups: [], pushedAside: new Set(), alongWithOthers: new Set() };
+    const states: [OwnRibbon, OwnRibbon] = [own.value, edits.draft];
+    const all = groupChanges(...states);
+    let groups = all;
+    const numbered = new Set<number>();
+    for (const bar of Object.values(bars)) {
+        const [before, after] = states.map((ribbon) => draftBar(bar, own.value, ribbon, originals[bar.location]));
+        if (!before || !after) continue;
+        const places = comparePlaces(groups, states, [before, after]);
+        groups = places.groups;
+        places.pushedAside.forEach((index) => numbered.add(index));
+    }
+    // What is left to tell of these comes from a part they share with a button the user has changed.
+    const isAlong = (group: ChangeGroup, index: number) => numbered.has(index) && group.facts.length > 0;
+    const aside = all.filter((_, index) => numbered.has(index) && !groups[index]?.facts.length);
+    return {
+        groups: [...groups.filter((group, index) => !numbered.has(index) || isAlong(group, index)), ...aside],
+        pushedAside: new Set(aside),
+        alongWithOthers: new Set(groups.filter(isAlong)),
+    };
+}
+
 const IDLE = { status: "idle" } as const;
 const LOADING = { status: "loading" } as const;
 
@@ -230,6 +275,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
      */
     const seenBars = new Map<string, { bar: AppBar; request: number }>();
     let barRequests = 0;
+    /** What was asked for a table up to here is from before a publish. */
+    const outdatedRequests = new Map<string, number>();
     const seenBar = (table: Table, location: BarLocation): Loadable<AppBar> => {
         const seen = seenBars.get(`${table.name}|${location}`);
         return seen ? { status: "ready", value: seen.bar, outdated: true } : LOADING;
@@ -425,13 +472,27 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             else void checkOwn();
         }
 
-        function edit(change: (draft: OwnRibbon) => OwnRibbon) {
+        /** Buttons that have made room for one that is gone again are no change to publish. */
+        function settled(draft: OwnRibbon): OwnRibbon {
+            const { own } = get();
+            const { groups, pushedAside } = changesOf({ ...get(), edits: { draft, past: [] } });
+            return own.status === "ready" && groups.length === pushedAside.size ? own.value : draft;
+        }
+
+        function takeDraft(draft: OwnRibbon) {
             const { edits } = get();
             const before = draftOf(get());
-            const draft = before && change(before);
-            if (draft && changesBetween(before, draft).length) showDraft({ draft, past: [...(edits?.past ?? []), before] });
+            if (before && changesBetween(before, draft).length) showDraft({ draft, past: [...(edits?.past ?? []), before] });
             // Some changes bring buttons back, and a picture that did not load gets another try.
             void showPictures();
+        }
+
+        function edit(change: (draft: OwnRibbon) => OwnRibbon) {
+            const before = draftOf(get());
+            const changed = before && change(before);
+            // One that changes nothing leaves a state from the history as it is, too.
+            if (changed && changesBetween(before, changed).length) takeDraft(settled(changed));
+            else void showPictures();
         }
 
         function withImage(draft: OwnRibbon, button: IconOwner, image: string | null): OwnRibbon {
@@ -457,7 +518,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             const isUnnamed = field.attribute === "LabelText" && label?.language === null && label.text === givenNames.get(button.id);
             const target = isUnnamed ? { ...field, language: null } : field;
             // Without its last text a tooltip is taken away. The user who empties the field mostly wants to write another one.
-            const draft = isTyping && !textFrom(value) ? from : setText(from, button, target, value, surroundings, languages);
+            const typed = isTyping && !textFrom(value) ? from : setText(from, button, target, value, surroundings, languages);
+            const draft = isTyping ? typed : settled(typed);
             const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), from] } : before;
             if (after !== edits) showDraft(after, isTyping);
             typing = isTyping ? { field: name, before, after } : null;
@@ -490,9 +552,10 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             setOpen(table.name, left && { own: stored, edits: left });
             // The bars of the app belong to the old state.
             for (const place of barsOf(table.name)) seenBars.delete(`${table.name}|${place}`);
+            outdatedRequests.set(table.name, barRequests);
             if (!isOpen) return true;
             asked = new Set();
-            set({ own: { status: "ready", value: stored }, edits: left, restored: null, bar: LOADING });
+            set({ own: { status: "ready", value: stored }, edits: left, restored: null, bar: LOADING, bars: {} });
             latest.delete("own");
             void Promise.all([checkOwn(), fillBar(opened, location)]);
             return true;
@@ -504,7 +567,9 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const request = ++barRequests;
                 const bar = await loadBar(client, table, location);
                 // Answers may overtake each other; the one asked for last counts.
-                if (request > (seenBars.get(key)?.request ?? 0)) seenBars.set(key, { bar, request });
+                const isNewest = request > (seenBars.get(key)?.request ?? outdatedRequests.get(table.name) ?? 0);
+                if (isNewest) seenBars.set(key, { bar, request });
+                if (isNewest && get().table?.name === table.name) set(({ bars }) => ({ bars: { ...bars, [location]: bar } }));
                 return bar;
             });
             await Promise.all([showPictures(), showOriginals()]);
@@ -517,6 +582,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             table: null,
             location: "form",
             pictures: {},
+            bars: {},
+            isTakingBack: false,
             originals: {},
             own: IDLE,
             findings: IDLE,
@@ -574,7 +641,17 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 // Somebody who has taken every change back starts afresh.
                 if (kept?.edits && !changesBetween(kept.own, kept.edits.draft).length) open.delete(table.name);
                 const edits = open.get(table.name)?.edits ?? null;
-                const fresh = { own: LOADING, findings: IDLE, columns: IDLE, screens: IDLE, apps: IDLE, originals: {}, restored: null, surroundings: null };
+                const fresh = {
+                    own: LOADING,
+                    findings: IDLE,
+                    columns: IDLE,
+                    screens: IDLE,
+                    apps: IDLE,
+                    bars: {},
+                    originals: {},
+                    restored: null,
+                    surroundings: null,
+                };
                 set({ table, location, bar: seenBar(table, location), edits, ...fresh });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
@@ -643,7 +720,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const isInModern = place && "into" in place ? isMenuOfModern(draft, barWith(draft), place.into) : null;
                 const wanted = { kind, location, prefix: solution?.prefix ?? "", label, isModern: isInModern ?? isModern };
                 const { ribbon, button } = addButton(draft, own.value, wanted, surroundings);
-                const placed = place ? moveButton(ribbon, barWith(ribbon), button, place, surroundings) : ribbon;
+                const placed = place ? moveButton(ribbon, barWith(ribbon), button, place, surroundings, own.value) : ribbon;
                 // A button of the bar may stand anywhere there, but an entry must not end up outside of its menu.
                 if (place && "into" in place && placed === ribbon) return null;
                 edit(() => placed);
@@ -712,7 +789,28 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             loadPicturesOf: (ribbon) => showPictures(ribbon),
             replaceDraft(ribbon) {
                 const { own, surroundings } = get();
-                edit(() => (own.status === "ready" ? withPartsOfOthers(ribbon, own.value, surroundings) : ribbon));
+                // A state from the history is taken as it is.
+                takeDraft(own.status === "ready" ? withPartsOfOthers(ribbon, own.value, surroundings) : ribbon);
+            },
+            async takeBack(change, withOthers = false) {
+                const { table, location, edits, isTakingBack, selectLocation, own: stored } = get();
+                if (isTakingBack || !edits || stored.status !== "ready") return [];
+                // Its new place may not tell the bar.
+                const published = ownButtons(stored.value).find(({ id }) => id === change.button?.id);
+                const place = change.button?.location ?? published?.location ?? location;
+                set({ isTakingBack: true });
+                try {
+                    if (place !== location) await selectLocation(place);
+                } finally {
+                    set({ isTakingBack: false });
+                }
+                const { own, bar, surroundings, ...now } = get();
+                const isAsBefore = now.table === table && now.location === place && now.edits === edits;
+                if (!isAsBefore || own.status !== "ready" || bar.status !== "ready") return [];
+                const { ribbon, losingMore } = takenBack({ base: own.value, draft: edits.draft, barOf: barWith }, change, surroundings);
+                if (losingMore.length && !withOthers) return losingMore;
+                edit(() => ribbon);
+                return [];
             },
             settle: (table, published) => void takeStored(table, published, (kept) => rebased(kept, published)),
             takePlan({ published, ribbon: start }, draft) {

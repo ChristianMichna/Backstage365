@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { everyControl, everyList, loadOriginals, type AppBar } from "../../src/core/ribbon/appBar";
+import { everyControl, everyList, everyPlace, loadOriginals, type AppBar, type BarList } from "../../src/core/ribbon/appBar";
 import { checkRibbon } from "../../src/core/ribbon/check";
 import {
     addCondition,
@@ -24,13 +24,15 @@ import { ownChains, type Chain } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { deleteButton, type Place } from "../../src/core/ribbon/placing";
 import { movableIn, moveAny, ownVersions, shownAgain, takenOriginals, withoutOwnVersion, withOwnVersion } from "../../src/core/ribbon/movingOriginals";
-import { groupChanges } from "../../src/core/ribbon/changeGroups";
+import { groupChanges, type ChangeGroup } from "../../src/core/ribbon/changeGroups";
+import { comparePlaces } from "../../src/core/ribbon/pushedAside";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonChanges";
 import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { filledIn, type Parameter } from "../../src/core/ribbon/parameters";
 import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
-import { loadSurroundings } from "../../src/core/ribbon/surroundings";
+import { loadSurroundings, type Surroundings } from "../../src/core/ribbon/surroundings";
+import { takenBack } from "../../src/core/ribbon/takingBack";
 import { element, parseXml, writeXml } from "../../src/core/xml/xml";
 import { asInApp } from "../support/bars";
 import { edited, EVERY_KIND, menu, mixedMenu, ownGroup, withParts } from "../support/drafts";
@@ -180,6 +182,116 @@ function showsEveryChange(before: OwnRibbon, after: OwnRibbon) {
     }
 }
 
+interface States {
+    base: OwnRibbon;
+    draft: OwnRibbon;
+    barOf: (ribbon: OwnRibbon) => AppBar;
+}
+
+/** The changes as the review shows them, without those that only make room for another button. */
+function groupsOfUser(base: OwnRibbon, draft: OwnRibbon, barOf: States["barOf"]): ChangeGroup[] {
+    const { groups, pushedAside } = comparePlaces(groupChanges(base, draft), [base, draft], [barOf(base), barOf(draft)]);
+    return groups.filter((_, index) => !pushedAside.has(index));
+}
+
+/** The buttons that stand somewhere else as the review tells it, and the lists of written entries with another order. */
+const placedAnew = (groups: ChangeGroup[]) => {
+    const facts = groups.flatMap((group) => group.facts);
+    const inOtherWords = ["text", "icon", "app", "command", "conditionAdded", "conditionRemoved", "conditionChanged", "function", "entryOrder"];
+    return {
+        ids: new Set(facts.flatMap(({ kind, button }) => (inOtherWords.includes(kind) ? [] : [button.id]))),
+        lists: new Set(facts.flatMap(({ kind, button }) => (kind === "entryOrder" ? (button.menu ?? []) : []))),
+    };
+};
+
+/** Apart from what the review tells, the user sees the buttons in the same order. */
+function hasOrderOf(is: AppBar, was: AppBar, told: ChangeGroup[]) {
+    const { ids: moved, lists } = placedAnew(told);
+    // Nobody sees when a hidden one is passed.
+    const hidden = [is, was].flatMap(everyControl).flatMap(({ id, isHidden }) => (isHidden ? [id] : []));
+    const ignored = new Set([...moved, ...hidden]);
+    const [now, old] = [idsIn(is, ignored), idsIn(was, ignored)];
+    // Beside a button without a number the only way to a place may have been that another one was hidden.
+    const seen = new Set(everyControl(was).flatMap(({ id, isHidden }) => (isHidden ? [] : [id])));
+    const isOutOfReach = ({ controls }: BarList) =>
+        controls.some(({ sequence }) => sequence === null) && controls.some(({ id, isHidden }) => !isHidden && !seen.has(id));
+    const outOfReach = new Set(everyList(is).flatMap((list) => (isOutOfReach(list) ? [list.id] : [])));
+    for (const [list, ids] of Object.entries(now).filter(([each]) => !lists.has(each) && !outOfReach.has(each))) {
+        const both = ids.filter((id) => old[list]?.includes(id));
+        expect(both).toEqual(old[list]?.filter((id) => both.includes(id)) ?? []);
+    }
+}
+
+/** What must be true once the user has taken one change of a draft back. */
+function keepsTheRest({ base, draft, barOf }: States, group: ChangeGroup, surroundings: Surroundings) {
+    const { ribbon: rest, along, losingMore } = takenBack({ base, draft, barOf }, group, surroundings);
+    const visibleIn = (ribbon: OwnRibbon) => everyControl(barOf(ribbon)).flatMap(({ id, isHidden }) => (isHidden ? [] : [id]));
+    const [was, is, now] = [visibleIn(base), visibleIn(draft), visibleIn(rest)];
+    // Nothing gets lost, nothing is there twice, and nothing comes along that neither of the two has.
+    expect(now).toEqual(expect.arrayContaining(was.filter((id) => is.includes(id))));
+    expect(new Set(now).size).toBe(now.length);
+    expect(now.filter((id) => !was.includes(id) && !is.includes(id))).toEqual([]);
+    expect(new Set(placesOfHides(rest)).size).toBe(placesOfHides(rest).length);
+    expect(checkRibbon(rest, surroundings, { ...rest, parts: [] }).filter(({ blocks }) => blocks)).toEqual([]);
+    const { button } = group;
+    if (button) expect(chainButtons(rest).some(({ id }) => id === button.id)).toBe(chainButtons(base).some(({ id }) => id === button.id));
+    // Whatever goes along is named, and stands in the menu of the change or the other way round.
+    const nameOf = ({ part }: RibbonChange) => `${part.kind}|${part.id}`;
+    const gone = new Set([group, ...along].flatMap(({ changes }) => changes.map(nameOf)));
+    const left = new Set(changesBetween(base, rest).map(nameOf));
+    // A part nobody needed any more is back when the change needs it.
+    const isMore = ({ facts, changes }: ChangeGroup) => facts.some(({ kind }) => kind !== "moved") && changes.some(({ after }) => after);
+    const others = groupsOfUser(base, draft, barOf).filter(({ changes }) => !changes.some((change) => gone.has(nameOf(change))));
+    expect(others.filter((each) => isMore(each) && !each.changes.some((change) => left.has(nameOf(change))))).toEqual([]);
+    const namesIn = ({ changes }: ChangeGroup, attribute: string) =>
+        changes.flatMap(({ before: old, after: current }) =>
+            [old, current].flatMap((xml) =>
+                (xml ? [...writeXml(xml).matchAll(new RegExp(` ${attribute}="(.*?)(?:\\._children)?"`, "g"))] : []).map((found) => found[1]),
+            ),
+        );
+    const placesOf = ({ button: about, facts: said }: ChangeGroup) =>
+        everyPlace(barOf(base)).filter(({ control }) => [about, ...said.map((fact) => fact.button)].some((each) => each?.id === control.id));
+    const homesOf = (each: ChangeGroup) => [
+        ...namesIn(each, "Id"),
+        ...namesIn(each, "Location"),
+        ...placesOf(each).flatMap(({ menus }) => menus.map(({ id }) => id)),
+    ];
+    const isIn = (a: ChangeGroup, b: ChangeGroup) => namesIn(b, "Id").some((id) => homesOf(a).includes(id));
+    const tied = [group];
+    for (const each of tied) tied.push(...along.filter((other) => !tied.includes(other) && (isIn(other, each) || isIn(each, other))));
+    expect(along.filter((each) => !tied.includes(each))).toEqual([]);
+    // Nothing else the review tells is lost without a question. Conditions and functions may be shared with the change.
+    const told = (groups: ChangeGroup[]) =>
+        groups.flatMap(({ facts: said }) =>
+            said.flatMap(({ kind, button: about }) =>
+                ["text", "icon", "added", "deleted", "hidden", "version"].includes(kind) ? [`${kind} ${about.id}`] : [],
+            ),
+        );
+    // A button that goes to another bar is new there and deleted here.
+    const allowed = [...told([group, ...losingMore]), ...group.facts.map((fact) => `deleted ${fact.button.id}`)];
+    const still = told(groupChanges(base, rest));
+    expect(told(groupChanges(base, draft)).filter((each) => !allowed.includes(each) && !still.includes(each))).toEqual([]);
+    const { groups: shown } = comparePlaces([group, ...losingMore], [base, draft], [barOf(base), barOf(draft)]);
+    // The others stay in the order the draft has them in, unless the user is asked.
+    hasOrderOf(barOf(rest), barOf(draft), shown);
+    // A change that has nothing to do with the order leaves it alone, and does not let the review call other buttons moved.
+    const { ids, lists } = placedAnew([group]);
+    if (ids.size || lists.size || along.length || losingMore.length) return;
+    hasOrderOf(barOf(rest), barOf(draft), []);
+    // Once a hidden one is back, everybody sees who has passed it.
+    if (now.some((id) => !is.includes(id))) return;
+    const placesIn = (ribbon: OwnRibbon) => placedAnew(groupsOfUser(base, ribbon, barOf)).ids;
+    const calledBefore = placesIn(draft);
+    const calledNow = [...placesIn(rest)].filter((id) => !calledBefore.has(id));
+    // Of two that have only changed places, either may be called the moved one.
+    const isSwapped = (id: string) =>
+        [-1, 1].some((step) => {
+            const other = now[now.indexOf(id) + step];
+            return other !== undefined && calledBefore.has(other) && was.indexOf(id) - was.indexOf(other) === step;
+        });
+    expect(calledNow.filter((id) => !isSwapped(id))).toEqual([]);
+}
+
 describe("whatever a user does with the buttons of a bar and its menus", () => {
     it.each(["form", "view"] as const)(
         "a move does what it says, and the app shows the %s as the preview did",
@@ -239,7 +351,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
             }
 
             await fc.assert(
-                fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 12 }), async (steps) => {
+                fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 12 }), fc.option(pick, { freq: 2 }), async (steps, back) => {
                     let draft = base;
                     for (const each of steps) {
                         const buttons = chainButtons(draft).filter((button) => sameBar(button.location, location));
@@ -349,6 +461,21 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                         // Some of Microsoft's commands name files of the server, which only get a remark.
                         expect(checkRibbon(draft, surroundings, { ...draft, parts: [] }).filter(({ blocks }) => blocks)).toEqual([]);
                         expect(new Set(placesOfHides(draft)).size).toBe(placesOfHides(draft).length);
+                    }
+                    hasOrderOf(shown(draft), shown(base), groupsOfUser(base, draft, shown));
+                    if (back !== null) {
+                        const states = { base, barOf: shown };
+                        const groups = groupsOfUser(base, draft, shown);
+                        const start = back % Math.max(groups.length, 1);
+                        for (const group of groups.slice(start, start + 3)) keepsTheRest({ ...states, draft }, group, surroundings);
+                        // One after the other, nothing is left in the end. One that shares a part with another one may need a second try.
+                        let rest = draft;
+                        for (let count = 0; count < groups.length * 2; count++) {
+                            const [first] = groupsOfUser(base, rest, shown);
+                            if (first) rest = takenBack({ ...states, draft: rest }, first, surroundings).ribbon;
+                        }
+                        expect(groupsOfUser(base, rest, shown)).toEqual([]);
+                        if (groups[start]) draft = takenBack({ ...states, draft }, groups[start], surroundings).ribbon;
                     }
                     showsEveryChange(base, draft);
                     const current = await stored();

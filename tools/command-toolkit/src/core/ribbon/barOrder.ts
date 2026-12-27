@@ -76,20 +76,27 @@ const STEP = 10;
  * @param index The new one.
  * @param from The first number that is free.
  * @param to The first one behind it that is not, or Infinity.
+ * @param published The numbers they have in the environment. A button that gets it back somewhere else would not count as changed, and its
+ * neighbours would seem to have moved instead. So it is avoided, unless there is no room.
  * @returns None when there is not enough room.
  */
-export function numbersFor(run: Array<number | null>, index: number, from: number, to: number): number[][] {
+export function numbersFor(run: Array<number | null>, index: number, from: number, to: number, published: Array<number | undefined> = []): number[][] {
     const found: number[][] = [];
+    const isBack = (number: number, each: number) => number === published[each] && (each === index || number !== run[each]);
     const known = run.flatMap((sequence, each) => (sequence === null && each !== index ? [] : [sequence ?? 0]));
     if (known.length === run.length) {
         const low = Math.max(from, (known[index - 1] ?? -1) + 1);
         const high = Math.min(to, known[index + 1] ?? to) - 1;
-        const number = high === Infinity ? low + STEP - 1 : Math.floor((low + high) / 2);
+        const middle = high === Infinity ? low + STEP - 1 : Math.floor((low + high) / 2);
+        const number = isBack(middle, index) && middle < high ? middle + 1 : middle;
         if (low <= high) found.push(known.map((sequence, each) => (each === index ? number : sequence)));
     }
     if (to - from >= run.length) {
         const step = Math.min(STEP, Math.floor((to - from) / (run.length + 1)));
-        found.push(run.map((_, each) => (step ? from + step * (each + 1) : from + each)));
+        const shiftedBy = (shift: number) => run.map((_, each) => (step ? from + step * (each + 1) - shift : from + each));
+        const costOf = (numbers: number[]) => numbers.reduce((cost, number, each) => cost + (isBack(number, each) ? (each === index ? run.length : 1) : 0), 0);
+        const possible = Array.from({ length: step + 1 }, (_, shift) => shiftedBy(shift));
+        found.push(possible.reduce((best, each) => (costOf(each) < costOf(best) ? each : best)));
     }
-    return found;
+    return found.sort((a, b) => Number(isBack(a[index] ?? 0, index)) - Number(isBack(b[index] ?? 0, index)));
 }

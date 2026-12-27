@@ -486,6 +486,13 @@ export interface Messages {
         calls: (call: string) => string;
         onlyInXml: string;
         discard: string;
+        takeBack: string;
+        takeBackOf: (title: string) => string;
+        /** Which other changes go when one is taken back. */
+        takesAlong: (titles: string[]) => string;
+        takeAllBack: string;
+        keep: string;
+        pushedAside: (count: number) => string;
         view: string;
         sideBySide: string;
         inline: string;
@@ -1257,6 +1264,15 @@ export const en: Messages = {
         calls: (call) => `A click calls ${call}`,
         onlyInXml: "Only to be seen in the XML",
         discard: "Discard everything",
+        takeBack: "Take back",
+        takeBackOf: (title) => `Take back: ${title}`,
+        takesAlong: (titles) => `This also takes back all changes to ${titles.map((title) => `“${title}”`).join(", ")}, because they belong together.`,
+        takeAllBack: "Take all back",
+        keep: "Keep",
+        pushedAside: (count) =>
+            count === 1
+                ? "One more button only gets a new number to make room. It stays where it is."
+                : `${count} more buttons only get a new number to make room. They stay where they are.`,
         view: "View",
         sideBySide: "Side by side",
         inline: "Inline",

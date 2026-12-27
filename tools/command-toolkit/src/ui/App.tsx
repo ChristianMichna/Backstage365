@@ -6,7 +6,7 @@ import { createRecordStore } from "../app/recordStore";
 import { createRightsStore } from "../app/rightsStore";
 import { createPublishStore, isRunning, sentFrom, type PublishHost } from "../app/publishStore";
 import { createProposalStore } from "../app/proposalStore";
-import { createRibbonStore, draftOf } from "../app/ribbonStore";
+import { changesOf, createRibbonStore, draftOf } from "../app/ribbonStore";
 import { createAddedStore } from "../app/addedStore";
 import { createLayoutStore } from "../app/layoutStore";
 import { createSettingsStore } from "../app/settingsStore";
@@ -14,7 +14,6 @@ import { createTableStore } from "../app/tableStore";
 import { createUploadStore, type UploadHost } from "../app/uploadStore";
 import { isSending } from "../core/ribbon/publish";
 import type { CopyText, DataverseRemover, DataverseRows, DataverseWriter, SaveFile } from "../core/ports";
-import { groupChanges } from "../core/ribbon/changeGroups";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import { ribbonText } from "../core/ribbon/ribbonDiff";
 import { IconSourcesContext, useAppFont } from "./components/ButtonIcon";
@@ -96,7 +95,9 @@ export function App({ host, language }: Props) {
 
     const base = own.status === "ready" ? own.value : null;
     const draft = draftOf(state);
-    const changes = useMemo(() => (base && draft ? groupChanges(base, draft).length : 0), [base, draft]);
+    const { edits, bars, originals } = state;
+    const draftChanges = useMemo(() => changesOf({ own, edits, bars, originals }), [own, edits, bars, originals]);
+    const changes = draftChanges.groups.length - draftChanges.pushedAside.size;
     // A publish that broke off may have brought something along that the user has taken back since.
     const isInDoubt = useMemo(() => base !== null && sentFrom({ inDoubt }, base).length > 0, [base, inDoubt]);
     const isPublishing = isRunning({ publishing });
@@ -207,6 +208,7 @@ export function App({ host, language }: Props) {
             return (
                 <ChangesView
                     state={state}
+                    changes={draftChanges}
                     before={base}
                     draft={draft}
                     environment={environment}
@@ -224,6 +226,7 @@ export function App({ host, language }: Props) {
                     table={table}
                     current={base}
                     draft={draft ?? base}
+                    changes={changes}
                     history={history?.table === table.name ? history.states : { status: "loading" }}
                     isPublishing={isPublishing && isSent}
                     onLoad={() => void publisher.loadHistory(table)}
@@ -354,7 +357,7 @@ export function App({ host, language }: Props) {
                         </button>
                     )}
                     {table && (page === "ribbon" || page === "history") && !publishing && (
-                        <button type="button" className="tile primary" disabled={!changes && !isInDoubt} onClick={() => show("publish")}>
+                        <button type="button" className="tile primary" disabled={!draftChanges.groups.length && !isInDoubt} onClick={() => show("publish")}>
                             {m.publish.review} {changes > 0 && <span className="counter">{changes}</span>}
                         </button>
                     )}

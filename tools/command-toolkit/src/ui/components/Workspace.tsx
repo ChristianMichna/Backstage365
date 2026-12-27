@@ -325,13 +325,13 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));
 
     /** What the user has deleted last, and the draft that came of it. */
-    const [deleted, setDeleted] = useState<{ label: string; draft: OwnRibbon | null } | null>(null);
+    const [deleted, setDeleted] = useState<{ label: string; next: string | null; draft: OwnRibbon | null } | null>(null);
     /** Goes on with the next button, like any list. */
     const deleteOwn = (button: OwnButton) => {
         const isGone = ({ chain }: (typeof chains)[number]) => [chain, ...ownMenusOf(chain, everyChain)].some((each) => each.button.id === button.id);
         const index = chains.findIndex(({ chain }) => chain.button.id === button.id);
         const next = chains.slice(index).find((each) => !isGone(each)) ?? chains[index - 1];
-        setDeleted({ label: button.label, draft: state.deleteButton(button) });
+        setDeleted({ label: button.label, next: next?.chain.button.id ?? null, draft: state.deleteButton(button) });
         setPicked(next ? { button: next.chain.button.id } : null);
         setIsOpen(false);
     };
@@ -788,7 +788,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         onUndo={state.edits && (() => state.undo())}
                         removal={removal}
                         // Only while it is the last thing that has changed.
-                        deleted={state.edits && state.edits.draft === deleted?.draft ? deleted.label : null}
+                        deleted={state.edits && state.edits.draft === deleted?.draft ? deleted : null}
                         findings={findings}
                         empty={<EmptyBar canCustomize={location !== "top"} {...adding} />}
                         canEdit={state.surroundings !== null}

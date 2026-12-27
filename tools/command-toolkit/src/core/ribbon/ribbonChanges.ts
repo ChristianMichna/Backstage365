@@ -86,7 +86,7 @@ function byArrival(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon) {
 }
 
 /** The places a ribbon writes anew more than once, or hides as well. Only one of both can have an effect. */
-function contestedPlaces({ parts, table }: OwnRibbon): string[] {
+export function contestedPlaces({ parts, table }: OwnRibbon): string[] {
     const placesIn = (kind: string) => parts.flatMap(({ xml }) => (xml.name === kind ? [idIn(table, xml.attributes.Location ?? "")] : []));
     const written = placesIn("CustomAction").filter((place) => !place.endsWith("._children"));
     const hidden = new Set(placesIn("HideCustomAction"));
@@ -120,6 +120,16 @@ export function carryOver(base: OwnRibbon, draft: OwnRibbon, current: OwnRibbon)
     const both = withNeeded(withChanges(current, open), base, [draft, current]);
     const before = new Set([draft, current].flatMap(contestedPlaces));
     return contestedPlaces(both).every((place) => before.has(place)) ? both : null;
+}
+
+/** A draft without some of its changes. What the others need of them stays. */
+export function withoutChanges(base: OwnRibbon, draft: OwnRibbon, changes: RibbonChange[]): OwnRibbon {
+    const back = changes.map(({ part, before, after }) => ({ part, before: after, after: before }));
+    const rest = withNeeded(withChanges(draft, back), { ...draft, parts: [...draft.parts, ...base.parts] }, [base, draft]);
+    // Among buttons with the same number, the first part comes first.
+    const order = new Map(base.parts.map(({ id, xml }, index) => [`${xml.name}|${id}`, index]));
+    const placeOf = ({ id, xml }: RibbonPart) => order.get(`${xml.name}|${id}`) ?? base.parts.length;
+    return { ...rest, parts: [...rest.parts].sort((a, b) => placeOf(a) - placeOf(b)) };
 }
 
 /** The state a draft was made from, with the changes that have arrived. What is different in the current one comes from somebody else. */

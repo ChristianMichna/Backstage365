@@ -726,6 +726,13 @@ summary {
     gap: 8px;
 }
 
+/* It says what is missing at its end, so a long name must not cut it off. */
+.board-tools .chip {
+    display: inline-block;
+    border-radius: 12px;
+    white-space: normal;
+}
+
 .empty-bar {
     display: grid;
     gap: 12px;
@@ -1611,13 +1618,40 @@ summary {
     margin: 6px 0 0;
 }
 
-.row.change {
+.change {
+    display: flex;
     flex: none;
+    flex-direction: column;
+    border-radius: 10px;
     background: var(--surface-raised);
 }
 
-.row.change:hover {
+.change .take-back {
+    display: flex;
+    align-items: center;
+    align-self: flex-end;
+    gap: 6px;
+    min-height: 28px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    color: var(--accent-text);
+    font-size: 12px;
+}
+
+.change .take-back:hover:enabled {
     background: var(--surface-active);
+}
+
+.take-back-along {
+    padding: 0 10px 8px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.take-back-along .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
 }
 
 .changes .checks {

@@ -49,7 +49,13 @@ describe("what has just happened", () => {
         expect(board()).toContain("Zwei");
         await user.click(screen.getByRole("button", { name: "Neuer Button" }));
         expect(gone()).toBeNull();
-        expect(screen.getByText("„Neuer Button“: noch keine Aktion")).toBeVisible();
+        const lack = () => screen.queryByText("„Neuer Button“: noch keine Aktion");
+        expect(lack()).toBeVisible();
+        await user.click(chain("Zwei").getAllByRole("button")[0]!);
+        await user.keyboard("{Delete}");
+        expect(gone()).toBeVisible();
+        await user.click(chain("Neuer Button").getAllByRole("button")[0]!);
+        expect(lack()).toBeVisible();
     });
 
     it("can be undone with the usual key, except while the user is typing", async () => {

@@ -1,6 +1,8 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { addClassic, bar, details, openWindow, undo } from "../support/openWindow";
+import { menu, withParts } from "../support/drafts";
+import { publish } from "../support/publishing";
+import { addClassic, bar, details, openWindow, type, undo } from "../support/openWindow";
 
 const group = (name: string) => within(screen.getByRole("group", { name }));
 const inBar = (name: string) => group("Leiste").getByRole("button", { name });
@@ -63,6 +65,26 @@ describe("dragging in the preview", () => {
         await user.click(undo());
         await user.click(undo());
         expect(bar()).toEqual(before);
+    });
+
+    it("takes an entry back into its menu, and asks first because the menu goes along", async () => {
+        const { world } = await publish((ribbon) => withParts(ribbon, menu("own.Flyout", "A", "B")));
+        const { user } = await openWindow(/^Formular/, (demo) => Object.assign(demo, world));
+        await user.click(inBar("Menu"));
+        await user.click(inMenu("Menu", "B"));
+        await type(user, "Beschriftung", "Prüfen{Enter}");
+        expect(drag(inMenu("Menu", "A"), inBar("Drei"), "after")).toBe(true);
+        await user.click(screen.getByRole("button", { name: "Prüfen und veröffentlichen 2" }));
+        const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
+        await user.click(await screen.findByRole("button", { name: "Zurücknehmen: A" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("Das nimmt auch alle Änderungen an „Menu“ zurück, weil sie zusammengehören.");
+        await user.click(screen.getByRole("button", { name: "Behalten" }));
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(document.activeElement).not.toBe(document.body);
+        expect(await heading("2 Änderungen")).toBeVisible();
+        await user.click(screen.getByRole("button", { name: "Zurücknehmen: A" }));
+        await user.click(await screen.findByRole("button", { name: "Alle zurücknehmen" }));
+        expect(await screen.findByText(/^Es gibt nichts zu veröffentlichen/)).toBeVisible();
     });
 
     it("refuses what cannot be: a button beside itself, a menu in itself, a menu of Microsoft in a menu", async () => {
