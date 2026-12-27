@@ -15,11 +15,18 @@ export interface LinkQuestion {
 /** The lookup column a port stands for; null for the ports of the card itself, which stand for all of them (`linkOptions`). */
 const lookupColumnOf = (handle: string | null | undefined) => (handle && handle !== "out" && handle !== "in" ? handle : null);
 
-/** The card at a point of the window and the lookup row of it, if the point is on one. A card that takes a line lays a port over its rows, so all layers count. */
+/**
+ * The card in sight at a point of the window (none where a panel covers the canvas) and the lookup row of it the point is on. A card that
+ * takes a line lays a port over its rows, so the row is looked for in the layers below, but only in that card.
+ */
 function cardAt({ clientX, clientY }: { clientX: number; clientY: number }) {
-    const layers = document.elementsFromPoint(clientX, clientY);
-    const closest = (selector: string) => layers.map((e) => e.closest<HTMLElement>(selector)).find((e) => e !== null);
-    return { card: closest(".react-flow__node")?.dataset.id, column: closest("[data-lookup]")?.dataset.lookup };
+    const card = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>(".react-flow__node");
+    if (!card) return { card: undefined, column: undefined };
+    const row = document
+        .elementsFromPoint(clientX, clientY)
+        .map((e) => e.closest<HTMLElement>("[data-lookup]"))
+        .find((r) => r !== null && card.contains(r));
+    return { card: card.dataset.id, column: row?.dataset.lookup };
 }
 
 /**

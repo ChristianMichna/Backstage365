@@ -15,12 +15,13 @@ import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 
 let user: ReturnType<typeof userEvent.setup>;
-let underPointer: Element | null = null;
+/** What lies under the pointer, the topmost first. */
+let underPointer: Element[] = [];
 
 beforeEach(async () => {
     user = userEvent.setup();
-    document.elementFromPoint = () => underPointer;
-    document.elementsFromPoint = () => (underPointer ? [underPointer] : []);
+    document.elementFromPoint = () => underPointer[0] ?? null;
+    document.elementsFromPoint = () => underPointer;
     render(
         <App
             invocation={createNoInvocation()}
@@ -37,7 +38,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-    underPointer = null;
+    underPointer = [];
     Reflect.deleteProperty(document, "elementFromPoint");
     Reflect.deleteProperty(document, "elementsFromPoint");
 });
@@ -55,9 +56,9 @@ async function add(...names: string[]) {
     }
 }
 
-function draw(from: Element, to: Element) {
+function draw(from: Element, to: Element, ...below: Element[]) {
     fireEvent.mouseDown(from, { button: 0, clientX: 10, clientY: 10 });
-    underPointer = to;
+    underPointer = [to, ...below];
     for (const clientX of [400, 500]) {
         fireEvent.pointerMove(to, { clientX, clientY: 300 });
         fireEvent.mouseMove(to, { clientX, clientY: 300 });
@@ -135,6 +136,24 @@ describe("a line from card to card", () => {
         expect(ways).toHaveLength(2);
         await user.click(within(await menu()).getByRole("menuitem", { name: (n) => n.includes(`${names[1] ?? ""} → ${names[0] ?? ""}`) }));
         expect(await within(await card(names[1] ?? "")).findByText((t) => t.includes(`→ ${names[0] ?? ""}`))).toBeTruthy();
+    });
+
+    it("does nothing when it ends on a panel, also with a card behind the panel", async () => {
+        await add("Kontakt", "Anfrage", "Firma");
+        const inspector = screen.getByRole("complementary", { name: "Inspector" });
+        for (const hidden of ["Anfrage", "Firma"]) draw(target("Kontakt"), inspector, await card(hidden));
+        expect(screen.queryByRole("menu")).toBeNull();
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(within(await card("Anfrage")).queryByText(/→ Kontakt/)).toBeNull();
+    });
+
+    it("means the card on top, not a row of the card below it", async () => {
+        await add("Kontakt", "Anfrage");
+        const lower = row("Kunde");
+        await user.click(screen.getByRole("button", { name: "Anfrage zur Fläche hinzufügen" }));
+        const upper = await canvas().findByRole("group", { name: /^Karte Anfrage.*2/ });
+        draw(target("Kontakt"), upper, lower);
+        expect(within(await menu()).getAllByRole("menuitem", { name: /Anfrage.*2.* → Kontakt/ })).toHaveLength(3);
     });
 
     const row = (lookup: string) => canvas().getByRole("img", { name: `Anschluss des Verweises ${lookup}` }).parentElement as HTMLElement;
