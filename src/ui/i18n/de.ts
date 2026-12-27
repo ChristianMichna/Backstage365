@@ -415,6 +415,8 @@ export const de: Messages = {
                 `Die Datensätze dieser Karte können nicht an „${c}“ teilnehmen: An einer Aktivität nehmen nur Firmen, Kontakte, Benutzer und Ähnliches teil.`,
             "too-many-parties": (c) =>
                 `Die Liste „${c}“ bekäme mehr als ${MAX_PARTIES.toLocaleString("de")} Beteiligte. Senke eine Anzahl oder lass die Datensätze abwechselnd teilnehmen.`,
+            "party-single": (c) =>
+                `Die Liste „${c}“ nimmt nur einen Beteiligten auf, aber ein Datensatz bekäme mehrere. Nimm einen Datensatz, oder lass die Datensätze abwechselnd mit nur einer Karte teilnehmen.`,
             "bad-reference": (c) =>
                 `„${c}“ nutzt einen Wert eines übergeordneten Datensatzes, den es nicht gibt: Der Verweis muss an dieser Karte gebunden sein und der übergeordnete Datensatz muss diese Spalte füllen.`,
             "too-many-records": () =>
@@ -439,7 +441,7 @@ export const de: Messages = {
         "not-existing-record": "Diese Karte steht nicht für einen vorhandenen Datensatz.",
         "no-relationship": "Diese beiden Tabellen haben keine N:N-Beziehung mit diesem Namen.",
         "already-associated": "Diese beiden Karten sind auf diese Weise bereits verknüpft.",
-        "has-lookups": "Löse zuerst die Verweise dieser Karte: ein vorhandener Datensatz behält seine Verweise.",
+        "has-lookups": "Löse zuerst die Verweise dieser Karte und entferne Absender und Empfänger: ein vorhandener Datensatz behält, was er hat.",
         "invalid-json": "Die Datei ist kein gültiges JSON.",
         "wrong-format": "Die Datei ist keine Testdata-Sammlung.",
         "unsupported-version": "Diese Sammlung stammt aus einer neueren Version des Tools.",

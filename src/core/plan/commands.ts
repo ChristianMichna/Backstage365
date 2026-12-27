@@ -205,7 +205,8 @@ export function markExisting(scenario: Scenario, nodeId: string, on: boolean): C
     if (!node) return { ok: false, error: "unknown-node" };
     if (on) {
         if (node.existing) return { ok: true, scenario };
-        if (scenario.edges.some((e) => e.from === nodeId)) return { ok: false, error: "has-lookups" };
+        if (scenario.edges.some((e) => e.from === nodeId) || (scenario.parties ?? []).some((p) => p.from === nodeId))
+            return { ok: false, error: "has-lookups" };
         return { ok: true, scenario: updateNode(scenario, nodeId, { existing: { column: null, value: null }, count: 1, fields: {}, status: null }) };
     }
     const plain = { ...node };

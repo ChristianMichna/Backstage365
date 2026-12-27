@@ -141,12 +141,17 @@ export function describeWriteContract(name: string, createTarget: () => Promise<
             expect([note, task]).toEqual([expect.stringMatching(GUID), expect.stringMatching(GUID)]);
         });
 
-        it("creates an email together with its recipients in one request, each in the list it was put in", async () => {
+        it("creates an email together with its sender and recipients in one request, each in the list it was put in", async () => {
             const target = await createTarget();
-            const [to, cc] = [await create(target, "contact", { lastname: "TDG-CONTR-An" }), await create(target, "contact", { lastname: "TDG-CONTR-Kopie" })];
+            const [from, to, cc] = [
+                await create(target, "contact", { lastname: "TDG-CONTR-Von" }),
+                await create(target, "contact", { lastname: "TDG-CONTR-An" }),
+                await create(target, "contact", { lastname: "TDG-CONTR-Kopie" }),
+            ];
             const mail = await create(target, "email", {
                 subject: "TDG-CONTR-Mail",
                 email_activity_parties: [
+                    { "partyid_contact@odata.bind": `/contacts(${from})`, participationtypemask: 1 },
                     { "partyid_contact@odata.bind": `/contacts(${to})`, participationtypemask: 2 },
                     { "partyid_contact@odata.bind": `/contacts(${cc})`, participationtypemask: 3 },
                 ],
@@ -154,6 +159,7 @@ export function describeWriteContract(name: string, createTarget: () => Promise<
             // Dataverse adds the owner as a party of its own (mask 9); only the lists a plan fills are of interest.
             const parties = (await target.partiesOf(mail)).filter((p) => p.mask < 9);
             expect(parties.sort((a, b) => a.mask - b.mask)).toEqual([
+                { mask: 1, id: from },
                 { mask: 2, id: to },
                 { mask: 3, id: cc },
             ]);

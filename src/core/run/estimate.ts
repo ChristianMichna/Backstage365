@@ -57,6 +57,7 @@ export function estimateRun(scenario: Scenario, tables: Readonly<Record<string, 
     let statusRequests = 0;
     for (const level of buildPlan(scenario)) {
         // An activity with participants is sent alone: Dataverse takes the parties of a record only in its own create request.
+        // Its table's other records still go in batches.
         const byTable = new Map<string, { batched: number; alone: number }>();
         for (const step of level) {
             const sums = byTable.get(step.table) ?? { batched: 0, alone: 0 };

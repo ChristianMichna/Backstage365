@@ -432,6 +432,8 @@ export const en = {
                 `The records of this card cannot take part in “${c}”: only accounts, contacts, users and the like can take part in an activity.`,
             "too-many-parties": (c) =>
                 `The list “${c}” would get more than ${MAX_PARTIES.toLocaleString("en")} parties. Lower a count or let the records take turns.`,
+            "party-single": (c) =>
+                `The list “${c}” holds one participant, but a record would get several. Use one record, or let the records take turns with a single card.`,
             "bad-reference": (c) =>
                 `“${c}” uses a value of a parent record that does not exist: the lookup must be bound on this card, and the parent must fill that column.`,
             "too-many-records": () =>
@@ -456,7 +458,7 @@ export const en = {
         "not-existing-record": "This card does not stand for an existing record.",
         "no-relationship": "These two tables have no many-to-many relationship with this name.",
         "already-associated": "These two cards are already linked this way.",
-        "has-lookups": "Unbind the lookups of this card first: an existing record keeps the lookups it has.",
+        "has-lookups": "Unbind the lookups and remove the sender and recipients of this card first: an existing record keeps what it has.",
         "invalid-json": "The file is not valid JSON.",
         "wrong-format": "The file is not a testdata collection.",
         "unsupported-version": "This collection comes from a newer version of the tool.",

@@ -196,21 +196,30 @@ export async function executeRun(
         const items = prepared.flatMap((p) => ("item" in p ? [p.item] : []));
         // A record that is created already (only its status steps failed) is not sent again.
         const fresh = items.filter((item) => !resume.statusOnly.has(recordKey(item.ref)));
-        const answered = await batchOrSingles(fresh, {
+        const create = (item: Item) => writer.create(table, item.body, options.headers);
+        // Dataverse takes the parties of an activity only in its own create request, so those records leave the batch.
+        const plain = fresh.filter((item) => !item.withParties);
+        const alone = fresh.filter((item) => item.withParties);
+        const plainAnswers = await batchOrSingles(plain, {
             key: `create:${table}`,
             givenUp,
             signal: options.signal,
-            batch:
-                createMany && !fresh.some((item) => item.withParties)
-                    ? (group) =>
-                          createMany(
-                              table,
-                              group.map((i) => i.body),
-                              options.headers,
-                          )
-                    : undefined,
-            single: (item) => writer.create(table, item.body, options.headers),
+            batch: createMany
+                ? (group) =>
+                      createMany(
+                          table,
+                          group.map((i) => i.body),
+                          options.headers,
+                      )
+                : undefined,
+            single: create,
         });
+        const aloneAnswers = await batchOrSingles(alone, { key: `create-alone:${table}`, givenUp, signal: options.signal, single: create });
+        const answers = new Map<Item, Outcome<string>>([
+            ...plain.map((item, i) => [item, plainAnswers[i] as Outcome<string>] as const),
+            ...alone.map((item, i) => [item, aloneAnswers[i] as Outcome<string>] as const),
+        ]);
+        const answered = fresh.map((item) => answers.get(item) as Outcome<string>);
         // A host that answers without the id (the record exists) must not look like a created record: its children could not be linked.
         const freshOutcomes = answered.map((o): Outcome<string> =>
             o.ok && !o.value

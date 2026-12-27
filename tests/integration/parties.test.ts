@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
+import { demoEnvironment } from "../../src/adapters/fake/fixtures/demoEnvironment";
 import { loadTableDetail, type ColumnInfo, type TableDetail } from "../../src/core/metadata";
 import {
     addNode,
@@ -28,12 +29,13 @@ import {
     setCount,
     setExistingFilter,
     setPartyMode,
+    setPool,
     tidyUp,
     validateScenario,
     type CommandResult,
     type Scenario,
 } from "../../src/core/plan";
-import { executeRun, type RunEvent } from "../../src/core/run";
+import { executeRun, recordKey, type CreatedEvent, type RunEvent } from "../../src/core/run";
 
 const tables: Record<string, TableDetail> = {};
 const now = new Date("2026-12-16T09:00:00Z");
@@ -157,6 +159,16 @@ describe("making a card a participant of an activity", () => {
     });
 });
 
+describe("an activity that has participants", () => {
+    it("cannot become the card of an existing record, which keeps what it has", () => {
+        const s = plan(1, 1);
+        expect(markExisting(s, "n1", true)).toEqual({ ok: false, error: "has-lookups" });
+        // A participant card can: it only takes part.
+        expect(markExisting(s, "n2", true).ok).toBe(true);
+        expect(markExisting(removeParty(s, "p1"), "n1", true).ok).toBe(true);
+    });
+});
+
 describe("copying cards", () => {
     it("keeps the participants of a copied email, the same cards or their copies", () => {
         const s = plan(1, 2);
@@ -242,10 +254,41 @@ describe("what the plan check says", () => {
         expect(validateScenario(wrongTable, tables, [])).toContainEqual({ nodeId: "n1", code: "party-target", column: "to" });
     });
 
+    it("reports an activity whose table has no relationship that carries its participants", () => {
+        const mail = tables.email as TableDetail;
+        const without = { ...tables, email: { ...mail, referencedBy: mail.referencedBy.filter((r) => r.table !== "activityparty") } };
+        expect(validateScenario(plan(1, 1), without, [])).toContainEqual({ nodeId: "n1", code: "unknown-party-column", column: "to" });
+    });
+
     it("reports a list that would need more parties than a run may write", () => {
         const s = plan(2, 2);
         const big = setCount(setCount(s, "n1", 100), "n2", 101);
         expect(validateScenario(big, tables, []).map((i) => i.code)).toContain("too-many-parties");
+    });
+});
+
+describe("a list that holds one participant", () => {
+    const sender = (s: Scenario, to: string) => ok(addParty(s, { from: "n1", to, column: "from", mode: "all" }, tables));
+    const crowded = (s: Scenario) => validateScenario(s, tables, []).filter((i) => i.code === "party-single");
+
+    it("reports a sender card that stands for several records, however it got into the plan", () => {
+        const s = sender(setCount(plan(1, 1), "n2", 3), "n2");
+        expect(crowded(s)).toEqual([{ nodeId: "n1", code: "party-single", column: "from" }]);
+    });
+
+    it("reports two cards in the sender list, as it can be in an imported file", () => {
+        let s = addNode(plan(1, 1), "contact", { x: 300, y: 300 }).scenario;
+        s = sender(s, "n2");
+        const twice: Scenario = { ...s, parties: [...(s.parties ?? []), { id: "p9", from: "n1", to: "n3", column: "from", mode: "all" }] };
+        expect(crowded(twice)).toHaveLength(1);
+    });
+
+    it("accepts one sender for every email, whether one record or several take turns", () => {
+        expect(crowded(sender(setCount(plan(3, 1), "n2", 1), "n2"))).toEqual([]);
+        const turns = ok(addParty(setCount(plan(5, 1), "n2", 2), { from: "n1", to: "n2", column: "from", mode: "turn" }, tables));
+        expect(crowded(turns)).toEqual([]);
+        // Several recipients are no problem in a list for many.
+        expect(crowded(plan(2, 4))).toEqual([]);
     });
 });
 
@@ -365,5 +408,53 @@ describe("a run", () => {
         const result = await executeRun(plan(2, 1), tables, writer, { seed: 1, now, client: createFakeDataverseClient(), onEvent: (e) => events.push(e) });
         expect(result).toMatchObject({ created: 0, failed: 1, skipped: 2 });
         expect(events.filter((e) => e.nodeId === "n1").map((e) => e.outcome)).toEqual(["skipped", "skipped"]);
+    });
+
+    it("hands out a pool of existing records as senders, one after the other", async () => {
+        const ids = [1, 2, 3].map((n) => `00000000-0000-4000-8000-00000000b${String(n).padStart(3, "0")}`);
+        const environment = {
+            ...demoEnvironment,
+            records: {
+                ...demoEnvironment.records,
+                contact: [...(demoEnvironment.records?.contact ?? []), ...ids.map((contactid) => ({ contactid, lastname: "Pool" }))],
+            },
+        };
+        const lastname = tables.contact?.columns.find((c) => c.logicalName === "lastname") as ColumnInfo;
+        let s = ok(markExisting(addNode(emptyScenario(), "contact", { x: 0, y: 0 }).scenario, "n1", true));
+        s = ok(setPool(ok(setExistingFilter(s, "n1", lastname, "Pool")), "n1", 3, "turn"));
+        s = setCount(addNode(s, "email", { x: 300, y: 0 }).scenario, "n2", 4);
+        s = ok(addParty(s, { from: "n2", to: "n1", column: "from", mode: "turn" }, tables));
+        const writer = createFakeDataverseWriter(environment);
+        const result = await executeRun(s, tables, writer, { seed: 1, now, client: createFakeDataverseClient(environment) });
+        expect(result.failed).toBe(0);
+        const senders = [...writer.records].filter(([, r]) => r.table === "email").map(([id]) => writer.parties.get(id)?.find((p) => p.mask === 1)?.id);
+        expect(senders).toEqual([ids[0], ids[1], ids[2], ids[0]]);
+    });
+
+    it("creates what is missing when a failed run is continued, with the right participants and nothing twice", async () => {
+        const writer = createFakeDataverseWriter();
+        writer.failNext("contact", "A plug-in refused the contact.");
+        const s = plan(2, 1);
+        const first: RunEvent[] = [];
+        const options = { seed: 1, now, client: createFakeDataverseClient() };
+        await executeRun(s, tables, writer, { ...options, onEvent: (e) => first.push(e) });
+        expect(first.filter((e) => e.nodeId === "n1").map((e) => e.outcome)).toEqual(["skipped", "skipped"]);
+        const done = first.filter((e): e is CreatedEvent => e.outcome === "created");
+        const result = await executeRun(s, tables, writer, {
+            ...options,
+            resume: { done: new Map(done.map((e) => [recordKey(e), e.id])), statusOnly: new Map() },
+        });
+        expect(result).toMatchObject({ created: 3, failed: 0, skipped: 0 });
+        const contact = [...writer.records].find(([, r]) => r.table === "contact")?.[0];
+        const mails = [...writer.records].filter(([, r]) => r.table === "email");
+        expect(mails).toHaveLength(2);
+        for (const [id] of mails)
+            expect(
+                writer.parties
+                    .get(id)
+                    ?.filter((p) => p.mask === 2)
+                    .map((p) => p.id),
+            ).toEqual([contact]);
+        expect(writer.records.size).toBe(3);
     });
 });

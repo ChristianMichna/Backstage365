@@ -20,6 +20,18 @@ const MASKS: Readonly<Record<string, number>> = { from: 1, to: 2, cc: 3, bcc: 4,
 /** Lists that hold one party at most: an email has one sender, an appointment one organizer. */
 const SINGLE_PARTY = new Set(["from", "organizer"]);
 
+/** The lists some activity record would get more than one participant in, although they hold one: (activity card, column). */
+export function crowdedLists(scenario: Scenario): Array<{ from: string; column: string }> {
+    const crowded: Array<{ from: string; column: string }> = [];
+    for (const [from, records] of participantsByRecord(scenario)) {
+        for (const column of SINGLE_PARTY) {
+            const tooMany = [...records.values()].some((list) => list.filter((p) => p.party.column === column).length > 1);
+            if (tooMany) crowded.push({ from, column });
+        }
+    }
+    return crowded;
+}
+
 /** A list of an activity that records can be put in on create. */
 export interface PartyColumn {
     column: string;
@@ -53,12 +65,12 @@ export function partiesOf(scenario: Scenario, nodeId: string): PlanParty[] {
 
 /** How many parties a link writes, without listing them. */
 export function partyCount(scenario: Scenario, party: Pick<PlanParty, "from" | "to" | "mode">): number {
-    return associationCount(scenario, party);
+    return associationCount(scenario, party, { pools: true });
 }
 
 /** Which record of the participant card goes in which record of the activity card, in the order the run writes them. */
 export function partyPairs(scenario: Scenario, party: Pick<PlanParty, "from" | "to" | "mode">): AssociationPair[] {
-    return associationPairs(scenario, party);
+    return associationPairs(scenario, party, { pools: true });
 }
 
 /**
@@ -98,7 +110,11 @@ export function participantsByRecord(scenario: Scenario): Map<string, Map<number
     const result = new Map<string, Map<number, Participant[]>>();
     for (const party of scenario.parties ?? []) {
         const records = result.get(party.from) ?? new Map<number, Participant[]>();
-        for (const pair of partyPairs(scenario, party)) records.set(pair.from, [...(records.get(pair.from) ?? []), { party, number: pair.to }]);
+        for (const pair of partyPairs(scenario, party)) {
+            const list = records.get(pair.from) ?? [];
+            list.push({ party, number: pair.to });
+            records.set(pair.from, list);
+        }
         result.set(party.from, records);
     }
     return result;

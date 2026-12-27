@@ -90,6 +90,18 @@ describe("the estimate of a run", () => {
         expect(writer.requests.filter((r) => r.method === "create" || r.method === "createMany")).toHaveLength(1 + 250);
     });
 
+    it("batches the records of the same table that have no participants", async () => {
+        let plan = setCount(addNode(emptyScenario(), "contact", { x: 0, y: 0 }).scenario, "n1", 2);
+        plan = setCount(addNode(plan, "email", { x: 300, y: 0 }).scenario, "n2", 3);
+        plan = setCount(addNode(plan, "email", { x: 300, y: 300 }).scenario, "n3", 250);
+        const withParties = must(addParty(plan, { from: "n2", to: "n1", column: "to", mode: "all" }, tables));
+        // The three emails with recipients go one by one, the 250 without go in three batches.
+        expect(estimateRun(withParties, tables, { batches: true }).requests.creates).toBe(1 + 3 + 3);
+        const writer = createFakeDataverseWriter();
+        await executeRun(withParties, tables, writer, { seed: 1, now: new Date("2026-12-16T09:00:00Z") });
+        expect(writer.requests.filter((r) => r.method === "create" || r.method === "createMany")).toHaveLength(1 + 3 + 3);
+    });
+
     it("is faster in batches, and says how much of the five-minute allowance the run uses", () => {
         const plan = { ...cards("contact", 1000), scale: 20 };
         const batched = estimateRun(plan, tables, { batches: true });

@@ -19,7 +19,7 @@ import {
 import { associationCount, MAX_ASSOCIATIONS } from "./associations";
 import { prefixColumn, PREFIX_LENGTH } from "./identifier";
 import type { ExistingRecord, FieldSetting, PlanAssociation, PlanNode, PlanParty, Scenario } from "./model";
-import { canTakePart, MAX_PARTIES, partyColumnsOf, partyCount } from "./parties";
+import { canTakePart, crowdedLists, MAX_PARTIES, partyColumnsOf, partyCount, partyRelationshipOf } from "./parties";
 import { recordTotals } from "./planner";
 import { MAX_RECORDS_PER_CARD } from "./structure";
 
@@ -43,7 +43,8 @@ export type IssueCode =
     | "too-many-associations"
     | "unknown-party-column"
     | "party-target"
-    | "too-many-parties";
+    | "too-many-parties"
+    | "party-single";
 
 export interface Issue {
     nodeId: string;
@@ -154,6 +155,7 @@ export function validateScenario(scenario: Scenario, tables: Readonly<Record<str
         ...cards,
         ...(scenario.associations ?? []).flatMap((a) => associationIssues(scenario, a, tables)),
         ...(scenario.parties ?? []).flatMap((p) => partyIssues(scenario, p, tables)),
+        ...crowdedLists(scenario).map(({ from, column }): Issue => ({ nodeId: from, code: "party-single", column })),
     ];
 }
 
@@ -164,7 +166,8 @@ function partyIssues(scenario: Scenario, party: PlanParty, tables: Readonly<Reco
     const detail = from && tables[from.table];
     if (!from || !to || !detail) return [];
     const issue = (code: IssueCode): Issue[] => [{ nodeId: from.id, code, column: party.column }];
-    if (!partyColumnsOf(detail).some((c) => c.column === party.column)) return issue("unknown-party-column");
+    // The lists come with the relationship that carries them in the create request; without it nothing can be written.
+    if (!partyColumnsOf(detail).some((c) => c.column === party.column) || !partyRelationshipOf(detail)) return issue("unknown-party-column");
     const other = tables[to.table];
     if (other && !canTakePart(other)) return issue("party-target");
     return partyCount(scenario, party) > MAX_PARTIES ? issue("too-many-parties") : [];
