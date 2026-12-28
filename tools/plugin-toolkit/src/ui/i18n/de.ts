@@ -6,7 +6,6 @@ const place = (line: number, file: string | null, code: string | null) => `Zeile
 
 export const de: Messages = {
     language: "Sprache",
-    settings: { open: "Einstellungen", darkMode: "Dunkelmodus", close: "Schließen" },
     retry: "Erneut versuchen",
     loading: "Lädt …",
     problems: {

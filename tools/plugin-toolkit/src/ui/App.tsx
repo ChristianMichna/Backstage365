@@ -23,7 +23,6 @@ import { Icon } from "./components/Icon";
 import { FailureNote } from "./components/LoadState";
 import { PluginBar } from "./components/PluginBar";
 import type { ClassCode } from "./components/RunPanel";
-import { Settings, type Choices } from "./components/Settings";
 import { Setup } from "./components/Setup";
 import { StepFacts } from "./components/StepFacts";
 import { TriggerFields } from "./components/TriggerFields";
@@ -31,7 +30,6 @@ import { Workspace } from "./components/Workspace";
 import { CATALOGS, MessagesContext, useMessages, type Locale } from "./i18n";
 
 export const LANGUAGE = "language";
-export const APPEARANCE = "appearance";
 
 /** The runs of a project. */
 const ofBuild = ({ runs }: RunState, build: KnownBuild | null): Run[] => runs.filter((run) => run.build.assembly === build?.assembly);
@@ -68,9 +66,8 @@ function createStores(host: WorkspaceHost) {
     };
 }
 
-export function App({ host, locale: firstLocale, isDark: isDarkFirst }: { host: WorkspaceHost; locale: Locale; isDark: boolean }) {
+export function App({ host, locale: firstLocale }: { host: WorkspaceHost; locale: Locale }) {
     const [locale, setLocale] = useState(firstLocale);
-    const [isDark, setDark] = useState(isDarkFirst);
     /** How often the window has got another connection. */
     const [moves, setMoves] = useState(0);
     /** The environment whose settings nobody could put back, because the window has another one now. */
@@ -78,26 +75,16 @@ export function App({ host, locale: firstLocale, isDark: isDarkFirst }: { host: 
     useEffect(() => {
         document.documentElement.lang = locale;
     }, [locale]);
-    useEffect(() => {
-        document.documentElement.dataset.theme = isDark ? "graphit" : "studio";
-    }, [isDark]);
     return (
         <MessagesContext value={CATALOGS[locale].messages}>
             {/* Nothing of one environment is left when another one takes its place. */}
             <Workbench
                 key={moves}
                 host={host}
-                choices={{
-                    locale,
-                    onLocale: (chosen) => {
-                        setLocale(chosen);
-                        void host.localStore.set(LANGUAGE, chosen).catch(() => {});
-                    },
-                    isDark,
-                    onDark: (chosen) => {
-                        setDark(chosen);
-                        void host.localStore.set(APPEARANCE, chosen ? "dark" : "light").catch(() => {});
-                    },
+                locale={locale}
+                onLocale={(chosen) => {
+                    setLocale(chosen);
+                    void host.localStore.set(LANGUAGE, chosen).catch(() => {});
                 }}
                 leftOn={leftOn}
                 onMoved={(from, { phase, leftOn, isClean }) => {
@@ -132,12 +119,13 @@ function useCode(files: ProjectFiles, build: KnownBuild | null, className: strin
 
 interface Props {
     host: WorkspaceHost;
-    choices: Choices;
+    locale: Locale;
+    onLocale: (locale: Locale) => void;
     leftOn: Environment | null;
     onMoved: (from: Environment | null, capture: CaptureState) => void;
 }
 
-function Workbench({ host, choices, leftOn, onMoved }: Props) {
+function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
     const [stores] = useState(() => createStores(bindToEnvironment(host)));
     const workspace = useStore(stores.workspace);
     const runs = useStore(stores.runs);
@@ -247,9 +235,8 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
     const next = debug.place?.recording.steps[debug.place.open[0]?.step ?? -1];
     return (
         <div className="app">
-            <Header environment={environment} build={isReady ? build : null} onChangeProject={() => setSetup(true)}>
+            <Header environment={environment} build={isReady ? build : null} locale={locale} onLocale={onLocale} onChangeProject={() => setSetup(true)}>
                 <AiGuide copyText={(text) => host.copyText(text)} />
-                <Settings {...choices} />
             </Header>
             {capture.leftOn && (
                 <FailureNote of={capture.leftOn} title={m.capture.leftOn} onRetry={capture.phase === "off" ? () => void capture.restore() : undefined} />

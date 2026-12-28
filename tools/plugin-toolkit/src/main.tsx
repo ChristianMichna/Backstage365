@@ -2,7 +2,6 @@ import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
-import "./ui/theme/studio.css";
 import "./ui/theme/graphit.css";
 import "./ui/app.css";
 import { StrictMode } from "react";
@@ -56,7 +55,7 @@ if (import.meta.env.PROD && !hasPptbHost()) {
         .then((saved) => {
             createRoot(root).render(
                 <StrictMode>
-                    <App host={host} locale={isLocale(saved) ? saved : "en"} isDark={!location.search.includes("light")} />
+                    <App host={host} locale={isLocale(saved) ? saved : "en"} />
                 </StrictMode>,
             );
         });

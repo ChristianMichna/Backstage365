@@ -1,5 +1,5 @@
 /** How much of the tool the user wants to see. */
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FEATURES, isShown, type Feature, type SettingsState } from "../../app/settingsStore";
 import { CATALOGS, useMessages } from "../i18n";
 
@@ -24,10 +24,6 @@ interface Props {
 export function SettingsView({ settings, onDone, children }: Props) {
     const { settings: m, locale } = useMessages();
     const { features } = settings;
-    const [isDark, setDark] = useState(document.documentElement.dataset.theme === "graphit");
-    useEffect(() => {
-        document.documentElement.dataset.theme = isDark ? "graphit" : "studio";
-    }, [isDark]);
     const modes = [
         { ...m.simple, isOn: !features.length, choose: () => settings.show([]) },
         { ...m.expert, isOn: features === "all", choose: () => settings.show("all") },
@@ -40,9 +36,9 @@ export function SettingsView({ settings, onDone, children }: Props) {
                     <p className="hint">{m.hint}</p>
                 </div>
                 <div className="window-choices">
-                    <button type="button" role="switch" aria-checked={isDark} onClick={() => setDark(!isDark)}>
+                    <button type="button" role="switch" aria-checked={settings.isDark} onClick={() => settings.darken(!settings.isDark)}>
                         <span className="switch" />
-                        {locale === "de" ? "Dunkelmodus" : "Dark mode"}
+                        {m.darkMode}
                     </button>
                     <div className="segments" role="group" aria-label={m.language}>
                         {Object.values(CATALOGS).map(({ locale: code, settings: { ownName } }) => (

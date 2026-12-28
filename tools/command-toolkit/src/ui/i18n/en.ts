@@ -49,6 +49,7 @@ export interface Messages {
     settings: {
         open: string;
         language: string;
+        darkMode: string;
         /** What the language of the catalog calls itself. */
         ownName: string;
         title: string;
@@ -750,6 +751,7 @@ export const en: Messages = {
     settings: {
         open: "Settings",
         language: "Language",
+        darkMode: "Dark mode",
         ownName: "English",
         title: "How much should the tool show?",
         hint: "What is off only disappears from the window. Whatever is in your ribbon always stays.",

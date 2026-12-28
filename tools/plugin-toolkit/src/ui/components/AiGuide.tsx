@@ -51,7 +51,7 @@ function AiGuideDialog({ copyText, onClose }: Props & { onClose: () => void }) {
     }, []);
 
     return (
-        <dialog ref={dialog} className="dialog ai-guide" aria-labelledby="ai-title" onClose={onClose}>
+        <dialog ref={dialog} className="ai-guide" aria-labelledby="ai-title" onClose={onClose}>
             <div className="ai-head">
                 <h1 id="ai-title">{m.open}</h1>
                 <button type="button" className="button" onClick={() => dialog.current?.close()}>
