@@ -167,6 +167,20 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                 <p className="card-name">{labels[node.id] ?? node.table}</p>
                                 <p className="card-logical">{node.table}</p>
                             </div>
+                            <button
+                                type="button"
+                                className="icon-btn"
+                                aria-label={m.duplicate(selection.length)}
+                                title={m.duplicateTitle(selection.length)}
+                                data-focus="duplicate"
+                                onClick={() => {
+                                    // The inspector shows the copy now; the focus stays on the button, so it can be pressed again.
+                                    focusNext.current = '[data-focus="duplicate"]';
+                                    void state.duplicateSelection();
+                                }}
+                            >
+                                <Icon name="copy" size={14} />
+                            </button>
                             <button type="button" className="icon-btn" aria-label={m.remove} title={m.remove} onClick={() => state.remove(id)}>
                                 <Icon name="close" size={14} />
                             </button>

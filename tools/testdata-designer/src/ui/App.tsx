@@ -29,6 +29,7 @@ import { Explorer } from "./components/Explorer";
 import { Inspector } from "./components/Inspector";
 import { CATALOGS, type Locale } from "./i18n";
 import { MessagesProvider } from "./i18n/useMessages";
+import { NameDialog, type SaveNamed } from "./components/NameDialog";
 import { PlanBar } from "./components/PlanBar";
 import { Settings } from "./components/Settings";
 import { RunButton } from "./components/RunButton";
@@ -123,6 +124,9 @@ export function App({
     useEffect(() => {
         paletteIsOpen.current = paletteOpen;
     }, [paletteOpen]);
+    const saveNamedRef = useRef<SaveNamed | null>(null);
+    const saveNamed = useCallback<SaveNamed>((save) => saveNamedRef.current?.(save) ?? Promise.resolve(false), []);
+    const savePlan = useCallback(() => saveNamed(() => library.getState().saveCurrent()), [saveNamed, library]);
     // The plan bar owns the dialogs that start a plan; the empty canvas opens them too.
     const planStartersRef = useRef<PlanStarters | null>(null);
     const starters = useMemo<PlanStarters>(
@@ -264,16 +268,18 @@ export function App({
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "s") {
+                const answered = event.defaultPrevented;
                 event.preventDefault();
-                if (event.repeat) return;
+                // Behind an open dialog there is nothing to save, and the question for the name has taken the press as its answer.
+                if (event.repeat || answered || dialogOpen()) return;
                 // A name still being typed is committed when its field loses focus; save after that, not before.
                 if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
-                void library.getState().saveCurrent();
+                void savePlan();
             }
         };
         document.addEventListener("keydown", onKeyDown);
         return () => document.removeEventListener("keydown", onKeyDown);
-    }, [library]);
+    }, [savePlan]);
 
     useEffect(() => followSelection(plan, explorer), [plan, explorer]);
 
@@ -295,12 +301,13 @@ export function App({
         () => ({
             ...toggles,
             tidy: () => tidyCanvas.current?.(),
+            save: () => void savePlan(),
             openTab: (next) => {
                 setTab(next);
                 layout.getState().setDockOpen(true);
             },
         }),
-        [layout, toggles],
+        [layout, toggles, savePlan],
     );
 
     /** A host without settings (or an older PPTB) simply does not remember the choice. */
@@ -401,6 +408,7 @@ export function App({
                             displayName={displayName}
                             clipboard={clipboard}
                             startersRef={planStartersRef}
+                            onSave={savePlan}
                         />
                     </div>
                     <Canvas
@@ -454,9 +462,9 @@ export function App({
                             onReset={() => layout.getState().resetDockHeight()}
                         />
                     )}
+                    <NameDialog plan={plan} saveNamedRef={saveNamedRef} />
                     <CommandPalette
                         plan={plan}
-                        library={library}
                         catalog={catalog}
                         labels={labels}
                         areas={paletteAreas}
@@ -471,6 +479,7 @@ export function App({
                         environment={environment}
                         log={log}
                         library={library}
+                        saveNamed={saveNamed}
                         clipboard={clipboard}
                         links={links}
                         issues={issues}

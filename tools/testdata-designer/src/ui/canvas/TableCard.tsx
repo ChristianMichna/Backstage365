@@ -1,4 +1,14 @@
-import { Handle, Position, useConnection, useUpdateNodeInternals, type ConnectionState, type InternalNode, type Node, type NodeProps } from "@xyflow/react";
+import {
+    Handle,
+    Position,
+    useConnection,
+    useUpdateNodeInternals,
+    useViewportStore,
+    type ConnectionState,
+    type InternalNode,
+    type Node,
+    type NodeProps,
+} from "@xyflow/react";
 import { useEffect } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
@@ -22,6 +32,8 @@ interface TableCardData extends Record<string, unknown> {
 }
 
 const NONE: readonly string[] = [];
+/** Below this zoom the text on a card is too small to read, so its name and count are drawn larger. */
+const FAR_ZOOM = 0.75;
 
 /** What is being dragged from a port while a connection is in progress; a string so the card only renders when it changes. */
 const draggedFrom = (c: ConnectionState<InternalNode>) => (c.inProgress ? `${c.fromHandle.type}|${c.fromNode.id}|${c.fromHandle.id ?? ""}` : "");
@@ -44,6 +56,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const shown = useStore(store, (s) => s.shownLookups[id]) ?? NONE;
     const alone = useStore(store, (s) => s.selection.length === 1 && s.selection[0] === id);
     const dragged = useConnection(draggedFrom);
+    const far = useViewportStore((s) => s.transform[2] < FAR_ZOOM);
     const node = scenario.nodes.find((n) => n.id === id);
     const model = node ? cardModel(scenario, node, tables, shown) : null;
     // The canvas measures the ports of a card only when its size changes. Rows can also change places or make way for others at
@@ -108,6 +121,18 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
         </button>
     );
 
+    const countBadge = node.existing ? (
+        <span className="card-count-badge" title={m.existingTitle}>
+            <span className="card-count-unit">{node.existing.pool ? m.existingPoolBadge(node.existing.pool.size) : m.existingBadge}</span>
+        </span>
+    ) : (
+        <span className="card-count-badge" title={isPerParent ? m.countPerTitle(perParents) : fixedTitle}>
+            <span aria-hidden="true">×</span>
+            <span className="card-count-value">{m.countValue(count)}</span>
+            <span className="card-count-unit">{isPerParent ? m.countPer(perParents) : m.countTotal(count)}</span>
+        </span>
+    );
+
     return (
         <div className={`card${selected ? " selected" : ""}${alone ? " alone" : ""}${cardDrop}`} role="group" aria-label={m.label(label)}>
             <Handle type="target" position={Position.Right} id="in" className="port port-in" title={m.dragPortTitle} role="img" aria-label={m.portIn(label)} />
@@ -146,18 +171,14 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                     <p className="card-name">{label}</p>
                     <div className="card-meta">
                         <p className="card-logical">{logicalName}</p>
-                        {node.existing ? (
-                            <span className="card-count-badge" title={m.existingTitle}>
-                                <span className="card-count-unit">{node.existing.pool ? m.existingPoolBadge(node.existing.pool.size) : m.existingBadge}</span>
-                            </span>
-                        ) : (
-                            <span className="card-count-badge" title={isPerParent ? m.countPerTitle(perParents) : fixedTitle}>
-                                <span aria-hidden="true">×</span>
-                                <span className="card-count-value">{m.countValue(count)}</span>
-                                <span className="card-count-unit">{isPerParent ? m.countPer(perParents) : m.countTotal(count)}</span>
-                            </span>
-                        )}
+                        {countBadge}
                     </div>
+                    {/* Drawn over the lines above, which keep their room: a card is as high from afar as it is up close, so zooming never changes the layout. */}
+                    {far && (
+                        <p className="card-from-afar" aria-hidden="true">
+                            {label} {countBadge}
+                        </p>
+                    )}
                 </div>
                 <button type="button" className="nodrag icon-btn" aria-label={m.remove} title={m.remove} onClick={() => state.remove(id)}>
                     <Icon name="close" size={14} />

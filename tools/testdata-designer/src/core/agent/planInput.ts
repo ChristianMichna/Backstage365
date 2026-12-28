@@ -4,7 +4,7 @@
  * reader checks the result, so an AI gets exactly the rules a user gets on import, with the path of
  * the first problem in the words of its own input.
  */
-import { buildPlan, parseCollection, type Scenario } from "../plan";
+import { parseCollection, placeNewCards, type Scenario } from "../plan";
 
 type AgentPlanResult = { ok: true; name: string; scenario: Scenario } | { ok: false; error: string };
 
@@ -13,18 +13,6 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => value !== null && typeof value === "object" && !Array.isArray(value);
 
 const DEFAULT_NAME = "AI plan";
-const COLUMN_SPACING = 300;
-const CANVAS_MARGIN = 40;
-/**
- * What a card on the canvas needs in height: the card itself, each bound lookup row, and some air below.
- * Generous estimates of the card in src/ui/app.css (core cannot read it): a card with status and the
- * add-lookup and add-field selects is about 240 px, a lookup row 28 px.
- */
-const CARD_HEIGHT = 240;
-const LOOKUP_ROW_HEIGHT = 40;
-/** A field row on a card is 28 px; rounded up like the others. */
-const FIELD_ROW_HEIGHT = 32;
-const CARD_GAP = 40;
 
 /** A plain value means a fixed value, a list one of several values (`[{ value, weight }]` or plain values), `{ pattern }` a pattern; the full form `{ kind, … }` stays as it is. */
 function completeField(value: unknown): unknown {
@@ -88,36 +76,12 @@ function completeParties(parties: unknown): unknown {
     return parties.map((link: unknown, index) => (isObject(link) ? { ...link, id: link.id ?? `p${String(index + 1)}`, mode: link.mode ?? "all" } : link));
 }
 
-/**
- * Cards without a position go to the column of their plan level, so parents stand left of their children; a column stacks its
- * cards without overlap. Cards for existing records stand in a first column of their own, and the levels move one column right.
- */
-function layOut(scenario: Scenario, placed: ReadonlySet<string>): Scenario {
-    const lookupRows = (nodeId: string) => scenario.edges.filter((edge) => edge.from === nodeId).length;
-    const fieldRows = (nodeId: string) => Object.keys(scenario.nodes.find((n) => n.id === nodeId)?.fields ?? {}).length;
-    const positions = new Map<string, { x: number; y: number }>();
-    const stack = (nodeIds: readonly string[], column: number) => {
-        let y = CANVAS_MARGIN;
-        for (const nodeId of nodeIds) {
-            positions.set(nodeId, { x: CANVAS_MARGIN + column * COLUMN_SPACING, y });
-            y += CARD_HEIGHT + lookupRows(nodeId) * LOOKUP_ROW_HEIGHT + fieldRows(nodeId) * FIELD_ROW_HEIGHT + CARD_GAP;
-        }
-    };
-    const existing = scenario.nodes.filter((n) => n.existing).map((n) => n.id);
-    const shift = existing.length > 0 ? 1 : 0;
-    stack(existing, 0);
-    buildPlan(scenario).forEach((level, column) =>
-        stack(
-            level.map((step) => step.nodeId),
-            column + shift,
-        ),
+/** Cards without a position find a place clear of the others, which stay where they are. */
+const layOut = (scenario: Scenario, placed: ReadonlySet<string>): Scenario =>
+    placeNewCards(
+        scenario,
+        scenario.nodes.filter((n) => !placed.has(n.id)).map((n) => n.id),
     );
-    const nodes = scenario.nodes.map((node) => {
-        const position = positions.get(node.id);
-        return placed.has(node.id) || !position ? node : { ...node, position };
-    });
-    return { ...scenario, nodes };
-}
 
 /**
  * Reads a plan or a whole collection file; a collection contributes its first scenario. Ids that

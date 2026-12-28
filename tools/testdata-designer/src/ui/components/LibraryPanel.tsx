@@ -7,10 +7,12 @@ import { totalRecords } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 import { useUnsavedChanges } from "../useUnsavedChanges";
 import { Icon } from "./Icon";
+import type { SaveNamed } from "./NameDialog";
 
 interface LibraryPanelProps {
     library: LibraryStore;
     plan: PlanStore;
+    saveNamed: SaveNamed;
 }
 
 /** What waits for the user's confirmation: a row's open or delete, or starting a new collection (no row). */
@@ -21,7 +23,7 @@ type Pending = { kind: "open" | "delete"; id: string } | { kind: "new" };
  * the plan on the canvas, so both ask first when that plan has unsaved changes; deleting asks too. Focus never
  * falls back to the page: a confirmation takes it (on Cancel, the safe choice) and gives it back when it ends.
  */
-export function LibraryPanel({ library, plan }: LibraryPanelProps) {
+export function LibraryPanel({ library, plan, saveNamed }: LibraryPanelProps) {
     const m = useMessages().library;
     const entries = useStore(library, (s) => s.entries);
     const damaged = useStore(library, (s) => s.damaged);
@@ -90,8 +92,8 @@ export function LibraryPanel({ library, plan }: LibraryPanelProps) {
                             type="button"
                             className="btn primary"
                             onClick={() => {
-                                finish("new");
-                                void actions.saveCurrent().then(async (saved) => {
+                                void saveNamed(() => actions.saveCurrent()).then(async (saved) => {
+                                    finish("new");
                                     if (saved) await actions.startNew();
                                 });
                             }}
@@ -104,7 +106,7 @@ export function LibraryPanel({ library, plan }: LibraryPanelProps) {
                     </>
                 ) : (
                     <>
-                        <button type="button" className="btn" onClick={() => void actions.saveAsNew()}>
+                        <button type="button" className="btn" onClick={() => void saveNamed(() => actions.saveAsNew())}>
                             {m.saveAsNew}
                         </button>
                         <button
@@ -148,8 +150,8 @@ export function LibraryPanel({ library, plan }: LibraryPanelProps) {
                                     onOpen={() => (unsaved ? setPending({ kind: "open", id: entry.id }) : open(entry.id))}
                                     onDiscardAndOpen={() => open(entry.id)}
                                     onSaveAndOpen={() => {
-                                        finish(`open:${entry.id}`);
-                                        void actions.saveCurrent().then(async (saved) => {
+                                        void saveNamed(() => actions.saveCurrent()).then(async (saved) => {
+                                            finish(`open:${entry.id}`);
                                             if (saved) await actions.open(entry.id);
                                         });
                                     }}

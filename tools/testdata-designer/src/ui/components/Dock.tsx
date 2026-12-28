@@ -18,6 +18,7 @@ import { Icon } from "./Icon";
 import { MenuButton } from "./MenuButton";
 import { ColumnsPanel } from "./ColumnsPanel";
 import { LibraryPanel } from "./LibraryPanel";
+import type { SaveNamed } from "./NameDialog";
 import { PreviewPanel } from "./PreviewPanel";
 import { CleanupPanel } from "./CleanupPanel";
 import { ProblemsPanel } from "./ProblemsPanel";
@@ -34,6 +35,7 @@ interface DockProps {
     environment: EnvironmentInfo | null;
     log: RunLogStore;
     library: LibraryStore;
+    saveNamed: SaveNamed;
     clipboard: Clipboard;
     links: LinkOpener;
     issues: Issue[];
@@ -48,7 +50,7 @@ interface DockProps {
  * The bottom dock with its tabs. Counts are plain text, the name of the card or table sits on the right.
  * Tabs that do not fit the row move into a "more" menu; the selected tab always stays in the row.
  */
-export function Dock({ store, plan, run, cleanup, environment, log, library, clipboard, links, issues, tab, onTab, open, onToggle }: DockProps) {
+export function Dock({ store, plan, run, cleanup, environment, log, library, saveNamed, clipboard, links, issues, tab, onTab, open, onToggle }: DockProps) {
     const messages = useMessages();
     const m = messages.dock;
     const layout = messages.layout;
@@ -241,7 +243,7 @@ export function Dock({ store, plan, run, cleanup, environment, log, library, cli
                         />
                     )}
                     {tab === "runlog" && <RunLogPanel log={log} clipboard={clipboard} links={links} tableName={tableName} />}
-                    {tab === "library" && <LibraryPanel library={library} plan={plan} />}
+                    {tab === "library" && <LibraryPanel library={library} plan={plan} saveNamed={saveNamed} />}
                     {tab === "cleanup" && (
                         <CleanupPanel plan={plan} run={run} cleanup={cleanup} environment={environment} clipboard={clipboard} tableName={tableName} />
                     )}
