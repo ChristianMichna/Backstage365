@@ -136,6 +136,7 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
                     const hasBreakpoint = stops.has(line);
                     const canStop = hasBreakpoint || (stoppable ? stoppable.has(line) : guessed.has(line));
                     const hasNotRun = Boolean(stoppable?.has(line)) && (time === undefined || time.inPass === null) && recording?.skipped === 0;
+                    const missed = !hasNotRun ? undefined : time ? m.notInPass : m.didNotRun;
                     const isCrash = crashLine?.file === file && crashLine.line === line;
                     const colour = [isNow && "now", isCrash && "bad", hasNotRun && "idle"].filter(Boolean).join(" ");
                     const indented = { "--indent": `${Math.max(indentOf(text) - indent, 0)}ch` } as React.CSSProperties;
@@ -145,7 +146,7 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
                         </code>
                     );
                     return (
-                        <li key={line} ref={isNow ? current : null} className={colour || undefined} aria-current={isNow ? "step" : undefined}>
+                        <li key={line} ref={isNow ? current : null} className={colour || undefined} aria-current={isNow ? "step" : undefined} title={missed}>
                             {canStop ? (
                                 <button
                                     type="button"
@@ -169,7 +170,7 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
                                 </button>
                             )}
                             <span className="line-notes">
-                                {hasNotRun && <span className="unseen">{time ? m.notInPass : m.didNotRun}</span>}
+                                {missed && <span className="unseen">{missed}</span>}
                                 <Notes of={notes.get(line) ?? []} />
                             </span>
                         </li>

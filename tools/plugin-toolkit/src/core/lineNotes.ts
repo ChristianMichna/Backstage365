@@ -166,12 +166,15 @@ export function notesOf(recording: Recording, first: number, code: string[] = []
     const own = changes.filter(({ isContext }) => !isContext);
     const values = (own.length ? own : changes).map(({ kind, name, before, text }): LineNote => ({ kind, name, before, text }));
     const isMet = conditionOf(recording, first, code);
+    const made = calls.filter(isHere);
+    // The refused call says the same as the error the code has got of it.
+    const isTold = (thrown: (typeof exceptions)[number]) => thrown !== crash?.origin && made.some(({ error }) => error === thrown.message);
     return [
         ...exceptions
-            .filter(isHere)
+            .filter((thrown) => isHere(thrown) && !isTold(thrown))
             .map((thrown): LineNote => ({ kind: "thrown", type: thrown.type, message: thrown.message, isCrash: thrown === crash?.origin })),
         ...values,
-        ...calls.filter(isHere).map((call): LineNote => ({ kind: "call", call })),
+        ...made.map((call): LineNote => ({ kind: "call", call })),
         ...traces.filter(isHere).map(({ text }): LineNote => ({ kind: "trace", text })),
         ...(isMet === null ? [] : [{ kind: "condition" as const, isMet }]),
     ];

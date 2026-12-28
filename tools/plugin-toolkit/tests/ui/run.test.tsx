@@ -223,7 +223,12 @@ const createsOf = ({ events }: Recorded) => events.filter(([kind, , message]) =>
 
 test("says at the top, in the changes and in the list that D365 has refused a call the code got over", async () => {
     const { start, click, user } = await openProject((world) =>
-        rerecord(world, (recording) => createsOf(recording)[1]!.splice(5, 2, null, "The subject is too long.")),
+        rerecord(world, (recording) => {
+            const refused = createsOf(recording)[1]!;
+            refused.splice(5, 2, null, "The subject is too long.");
+            const { events } = recording;
+            events.splice(events.indexOf(refused) + 1, 0, ["x", 2, "System.ServiceModel.FaultException", "The subject is too long."]);
+        }),
     );
     await start("Service contract");
     expect(result().getByRole("heading")).toHaveTextContent("Durchgelaufen, aber D365 hat 1 Aufruf abgelehnt");
@@ -232,7 +237,8 @@ test("says at the top, in the changes and in the list that D365 has refused a ca
     expect(details().getByText("Abgelehnt: The subject is too long.")).toBeVisible();
     expect(details().getByRole("button", { name: /^Aufrufe an D365/ })).toHaveTextContent("Aufrufe an D365 4, 1 abgelehnt");
     await user.click(result().getByRole("button", { name: "Zeile 20" }));
-    expect(currentLine()).toContain("The subject is too long.");
+    // The error the code gets says the same once more.
+    expect(currentLine()?.match(/The subject is too long\./g)).toHaveLength(1);
     expect(value("step")).toBe("2");
     await click("Frühere Läufe");
     expect(runs()[0]).toHaveTextContent("Erfolgreich, 1 Aufruf abgelehnt");
@@ -242,8 +248,8 @@ test("counts of a run that was too long only what is recorded, and says so", asy
     const { start } = await openProject((world) => rerecord(world, ({ events }) => events.splice(-3, 0, ["skip", 96_523])));
     await start("Service contract");
     expect(screen.getByText(/96\.523 Einträge in der Mitte fehlen.*Aufrufe/)).toBeVisible();
-    expect(details().getByRole("button", { name: /^Aufrufe an D365/ })).toHaveTextContent("Aufrufe an D365 mindestens 4");
-    expect(details().getByRole("button", { name: /^Trace/ })).toHaveTextContent("Trace mindestens 1");
+    expect(details().getByRole("button", { name: /^Aufrufe an D365/ })).toHaveTextContent("Aufrufe an D365 4+");
+    expect(details().getByRole("button", { name: /^Trace/ })).toHaveTextContent("Trace 1+");
 });
 
 test("names the record of every change, also of those a crash has undone", async () => {

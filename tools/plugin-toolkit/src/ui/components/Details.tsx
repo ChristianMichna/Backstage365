@@ -39,6 +39,7 @@ const NewRecord = ({ of, onOpen }: { of: ReturnType<typeof newRecord>; onOpen: O
 
 function Changes({ run, onStep, onOpenRecord }: { run: Run; onStep: (step: number) => void; onOpenRecord: OpenRecordPage }) {
     const m = useMessages();
+    const [isWhole, setWhole] = useState(false);
     const { recording, target, inputs, call, keep } = run;
     const { crash, calls } = recording;
     const outputs = crash ? [] : recording.outputs;
@@ -79,15 +80,23 @@ function Changes({ run, onStep, onOpenRecord }: { run: Run; onStep: (step: numbe
                         {text}
                     </Fact>
                 ))}
-                {writes.slice(0, MOST_ROWS).map((call, index) => (
-                    <Fact key={index} name={callName(call)} note={<LineLink recording={recording} of={call.step} onStep={onStep} />}>
-                        {inBrief(call.request, true)}
+                {(isWhole ? writes : writes.slice(0, MOST_ROWS)).map((call, index) => (
+                    <Fact
+                        key={index}
+                        name={call.error === null ? callName(call) : <span className="note-bad">{callName(call)}</span>}
+                        note={<LineLink recording={recording} of={call.step} onStep={onStep} />}
+                    >
                         {call.error !== null && <div className="note-bad">{`${m.code.refused}: ${call.error}`}</div>}
+                        {inBrief(call.request, true)}
                         {keep && !crash && <NewRecord of={newRecord(call)} onOpen={onOpenRecord} />}
                     </Fact>
                 ))}
             </dl>
-            {writes.length > MOST_ROWS && <p className="hint">{m.details.more(writes.length - MOST_ROWS)}</p>}
+            {!isWhole && writes.length > MOST_ROWS && (
+                <button type="button" className="button" onClick={() => setWhole(true)}>
+                    {m.details.showAll(writes.length)}
+                </button>
+            )}
         </>
     );
 }

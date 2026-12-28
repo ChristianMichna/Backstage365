@@ -76,17 +76,18 @@ function Finished({
                     {crash.origin.message} <span className="technical">{crash.origin.type}</span>
                 </p>
             )}
-            {firstRefused && (
-                <p>
-                    {`${callName(firstRefused)}: ${firstRefused.error}`} <LineLink recording={recording} of={firstRefused.step} onStep={onStep} />
-                </p>
-            )}
+            {firstRefused && <p>{`${callName(firstRefused)}: ${firstRefused.error}`}</p>}
             {crash && crash.origin.message !== crash.message && (
                 <p className="hint">
                     {m.result.reported} {crash.message}
                 </p>
             )}
             <p className="hint">
+                {firstRefused?.step != null && (
+                    <>
+                        <LineLink recording={recording} of={firstRefused.step} onStep={onStep} />,{" "}
+                    </>
+                )}
                 {facts.join(", ")}
                 {call && `. ${m.capture.with(m.exactTime(call.at))}`}
                 {isNewBuild && `. ${m.result.newBuild(m.time(build.builtAt))}`}

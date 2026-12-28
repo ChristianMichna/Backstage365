@@ -444,7 +444,7 @@ export const de: Messages = {
         visit: (visit, all, isCut) => `${count(visit)}. von ${count(all)} ${isCut ? "aufgezeichneten " : ""}Malen`,
         failed: "Der Lauf ist abgestürzt, deshalb hat sich nichts geändert.",
         undone: "Bis dahin hatte dein Code das geschrieben:",
-        number: (number, isCut) => `${isCut ? "mindestens " : ""}${count(number)}`,
+        number: (number, isCut) => `${count(number)}${isCut ? "+" : ""}`,
         refused: (number) => `${count(number)} abgelehnt`,
         nothing: "Dein Code hat nichts verändert und nichts geschrieben.",
         inTarget: "im Target geändert",
