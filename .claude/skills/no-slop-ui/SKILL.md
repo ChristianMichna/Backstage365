@@ -6,7 +6,7 @@ description: The design rules that keep our PPTB tools from looking generated. U
 # No slop in the interface
 
 Our tools are workplaces for Dynamics 365 developers who spend hours in them. They look generated as soon as a default sits where nobody decided anything. The
-fix is never another fashion, it is a decision that comes from the task. This file is the same in all our tools; change it in all of them.
+fix is never another fashion, it is a decision that comes from the task.
 
 ## What is decided and stays
 
@@ -19,7 +19,7 @@ Christian chose the look. Refine it, never replace it on your own. Another accen
 
 ## Before you write
 
-1. Read `DESIGN.md` if the repo has one, the theme file and the component next to the one you change. An existing class beats a new one.
+1. Read `DESIGN.md` if the tool has one, the theme file and the component next to the one you change. An existing class beats a new one.
 2. Say in one sentence what the user comes to this screen to do. That gets the most weight, and there is one primary button at most.
 3. Look at the screen as it is now, at 1280x800, in every look the tool has.
 

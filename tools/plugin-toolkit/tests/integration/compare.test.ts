@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import approveCrash from "../../src/adapters/fake/demo/approveCrash.json?raw";
-import approve from "../../src/adapters/fake/demo/approve.json?raw";
+import approveCrash from "../../helper/Tests/Demo/approveCrash.json?raw";
+import approve from "../../helper/Tests/Demo/approve.json?raw";
 import { compareRuns, type ComparedRun } from "../../src/core/compare";
 import { compareTexts } from "../../src/core/matching";
 import { readRecording, type RawRecording } from "../../src/core/recording";

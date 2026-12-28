@@ -36,27 +36,13 @@ Product truth is in `PRODUCT.md`, the visual system in `DESIGN.md`. Read them be
 
 ## How we work
 
-- **Architecture first.** Larger changes are planned in the architecture doc and approved before code is written.
-- **Test-driven, meaningful tests only.** Write the failing test first. Prefer integration tests through public
-  entry points (`loadTableCatalog`, stores, rendered components) against the fake environment, property tests
-  (fast-check) for search and generators, and the Dataverse contract suite (`tests/contract/`) that runs the same
-  assertions against the fake and a live environment. No tests that only restate the implementation or mock
-  internals. When the fake learns a new query, add a contract assertion so fake and live cannot drift apart.
-- UI tests use Testing Library with roles and visible text (render `App` with `locale="de"`), never CSS classes or test ids.
+The rules in the root `CLAUDE.md` apply. For this tool also:
+
+- Tests go through `loadTableCatalog`, the stores and rendered components against the fake environment (render `App` with `locale="de"`). Property tests
+  (fast-check) cover search and generators.
 - Use the `tdd-increment` skill for a new feature slice.
-- **Browser checks never take over Christian's screen.** UI behaviour: headless Playwright against `npm run dev`.
-  Real PPTB: attach over CDP with `npm run pptb` (needs PPTB started once with the debug port, so ask Christian to
-  close it first). Remote Control only for what neither covers (e.g. a first sign-in).
-- **Look:** a PR that changes the look or layout of something follows the `no-slop-ui` skill and is judged by a fresh `design-critic` agent before the `average-user`
-  tries it. Its `MUST` findings are fixed before the merge, one run is enough. The skill and the agent are the same files in all our tools.
-- **Average user:** a PR that changes something the user sees in `npm run dev`, texts and errors included, is tried by a
-  fresh `average-user` agent before the `code-reviewer`. It runs in cloud sessions only: open its
-  window with `node .claude/average-user/window.cjs <url>` in the background, then give it the goal of the PR in
-  everyday words, without naming a button or a way. Fix a `BLOCKS` the PR caused and try again, at most three runs per
-  PR. If the third still has one, the owner decides. A `BLOCKS` that was there before the PR does not hold up the
-  merge: tell the owner. The PR description names the result.
-- **PR acceptance:** every PR is accepted by a fresh `code-reviewer` agent instance, never by hand. The reviewer
-  only reports; the implementer fixes the findings and a new fresh reviewer checks again until it accepts.
+- Check UI behaviour with headless Playwright against `npm run dev`. For the real PPTB, attach over CDP with `npm run pptb` (needs PPTB started once with the debug
+  port, so ask Christian to close it first). Remote Control only for what neither covers (e.g. a first sign-in).
 
 ## Product rules that must not be broken
 
@@ -65,11 +51,6 @@ Product truth is in `PRODUCT.md`, the visual system in `DESIGN.md`. Read them be
   as several plan nodes with an alias. Edges are unique by (from node, lookup column).
 - Every statecode/statuscode must be settable, including special transitions (salesorder fulfill/cancel, quote
   win/close, opportunity win/lose, incident close, lead qualify) and EnforceStateTransitions.
-- Security: no backend, no telemetry, no external endpoints, fonts self-hosted. The tool never reads, logs or
-  stores tokens; all Dataverse access goes through the PPTB host APIs.
-- The only exception is test support, never shipped: the live contract test's device-code sign-in keeps its
-  refresh token in the machine's temp folder (owner-only) so one confirmation covers a work session. The owner
-  chose this on 2026-12-16 over a stored password or secret. Nothing else may persist a token.
 - Plans are exportable/importable collection files. They are never stored in this repo.
 
 ## Design and theming

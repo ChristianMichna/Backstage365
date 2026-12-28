@@ -1,0 +1,32 @@
+# Checks what all tools share: the scripts, and the format of the files in the root folder. See testdata-designer.yml for when it runs.
+name: Shared files
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+        paths:
+            - "**"
+            - "!tools/**"
+
+permissions:
+    contents: read
+
+concurrency:
+    # A run of a draft does nothing. In a group of its own it cannot cancel the real one when a push and "ready" arrive together.
+    group: shared-${{ github.ref }}-${{ github.event.pull_request.draft }}
+    cancel-in-progress: true
+
+jobs:
+    check:
+        if: ${{ !github.event.pull_request.draft }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Check (types, lint, format, tests)
+              run: npm run check

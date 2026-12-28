@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import approveCode from "../../helper/Samples/Sales/ApproveOpportunity.cs?raw";
 import cleanPhoneCode from "../../helper/Samples/Sales/CleanPhone.cs?raw";
-import approve from "../../src/adapters/fake/demo/approve.json?raw";
-import approveCrash from "../../src/adapters/fake/demo/approveCrash.json?raw";
-import cleanPhone from "../../src/adapters/fake/demo/cleanPhone.json?raw";
-import cleanPhoneRefused from "../../src/adapters/fake/demo/cleanPhoneRefused.json?raw";
+import approve from "../../helper/Tests/Demo/approve.json?raw";
+import approveCrash from "../../helper/Tests/Demo/approveCrash.json?raw";
+import cleanPhone from "../../helper/Tests/Demo/cleanPhone.json?raw";
+import cleanPhoneRefused from "../../helper/Tests/Demo/cleanPhoneRefused.json?raw";
 import { codeOnly, insideOf, statementsIn } from "../../src/core/code";
 import { notesOf, visitsOf, type LineNote } from "../../src/core/lineNotes";
 import { readRecording, type RawRecording } from "../../src/core/recording";

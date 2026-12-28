@@ -176,13 +176,6 @@ and gets plain data, never XML. It can read the buttons, have a plan checked, an
 
 Nothing the AI can call writes to an environment or to the draft (`src/core/agent/`). The log of PPTB gets the name of the action and how it ended, nothing from the input.
 
-## Share it with your team (private marketplace)
-
-The team gets this tool and all others from one private marketplace in the ToolBox desktop app. The address, the setup and the rules for the key are in the
-[README of the Dataverse Testdata Designer](https://github.com/ChristianMichna/dataverse-testdata-designer#share-it-with-your-team-private-marketplace).
-
-A merge alone changes nothing for the team: a new version goes out when somebody starts a deployment at Cloudflare. That README says how.
-
 ## Development
 
 Needs Node 22.13 or newer, and `npm ci` once in the root folder of the repository.

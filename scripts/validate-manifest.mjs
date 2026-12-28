@@ -1,4 +1,5 @@
-// Runs pptb-validate and fails on every error except an unreachable readmeUrl: the README is not reachable while the repository is private.
+// Runs pptb-validate in the folder of a tool and fails on every error except an unreachable readmeUrl: it points at main, so a new
+// one is not there yet on a branch, and none can be reached while the repository is private.
 import { spawnSync } from "node:child_process";
 
 const result = spawnSync("npx", ["pptb-validate"], { encoding: "utf8", shell: process.platform === "win32" });

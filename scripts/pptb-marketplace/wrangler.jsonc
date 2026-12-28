@@ -1,4 +1,4 @@
-// The one address of the private marketplace (README, "Share it with your team"). A new tool needs one more line in `services`, and its worker has to exist first.
+// The one address of the private marketplace ("Share the tools with your team" in the README). A new tool needs one more line in `services`, and its worker has to exist first.
 {
     "name": "pptb-marketplace",
     "main": "worker.mjs",

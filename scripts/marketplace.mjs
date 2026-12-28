@@ -1,4 +1,4 @@
-// Writes marketplace/<MARKETPLACE_KEY>/ with the archive the ToolBox installs and the registry.json that lists it. `wrangler deploy` puts it on Cloudflare.
+// Runs in the folder of a built tool. Writes marketplace/<MARKETPLACE_KEY>/ with the archive the ToolBox installs and the registry.json that lists it. `wrangler deploy` puts it on Cloudflare.
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

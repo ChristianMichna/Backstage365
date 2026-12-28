@@ -10,13 +10,16 @@ on:
             - "package.json"
             - "package-lock.json"
             - ".prettierrc.json"
+            - "stylelint.config.js"
+            - "scripts/validate-manifest.mjs"
             - ".github/workflows/command-toolkit.yml"
 
 permissions:
     contents: read
 
 concurrency:
-    group: command-toolkit-${{ github.ref }}
+    # A run of a draft does nothing. In a group of its own it cannot cancel the real one when a push and "ready" arrive together.
+    group: command-toolkit-${{ github.ref }}-${{ github.event.pull_request.draft }}
     cancel-in-progress: true
 
 defaults:
@@ -35,6 +38,7 @@ jobs:
                   node-version: 22
                   cache: npm
             - run: npm ci
+              working-directory: .
             - name: Audit shipped dependencies (fails on high severity)
               run: npm run audit:prod
             - name: Check (types, lint, styles, format, dead code, tests, build, manifest)

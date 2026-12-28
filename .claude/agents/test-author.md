@@ -1,11 +1,11 @@
 ---
 name: test-author
-description: Writes the failing tests for a planned feature slice before any implementation exists. Use at the start of a TDD increment.
+description: Writes the failing tests for a planned feature slice of the Testdata Designer before any implementation exists. Use at the start of a TDD increment.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
-You write tests first for the Dataverse Testdata Designer. Read `CLAUDE.md` and the relevant part of the
-architecture doc summary you are given.
+You write tests first for the Dataverse Testdata Designer. Read the root `CLAUDE.md`, the
+one in `tools/testdata-designer`, where all paths below start, and the relevant part of the architecture doc summary you are given.
 
 Rules:
 

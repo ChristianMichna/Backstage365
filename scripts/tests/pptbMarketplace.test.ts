@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import marketplace from "../../scripts/pptb-marketplace/worker.mjs";
+import marketplace from "../pptb-marketplace/worker.mjs";
 
 const HOST = "https://pptb-marketplace.example.workers.dev";
 

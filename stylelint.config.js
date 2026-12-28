@@ -21,7 +21,7 @@ export default {
     },
     overrides: [
         {
-            files: ["src/ui/theme/themes/*.css"],
+            files: ["tools/*/src/ui/theme/**/*.css"],
             rules: { "color-no-hex": null, "function-disallowed-list": null },
         },
     ],
