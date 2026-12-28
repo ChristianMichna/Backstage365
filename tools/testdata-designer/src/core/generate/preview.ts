@@ -144,6 +144,13 @@ function recordValues(card: CardOfRun, columns: ReadonlyMap<string, FilledColumn
             : edge === null
               ? generateValue(column, random, options.now, context)
               : edge;
+        // Drawn first all the same, so that the values of the records after this one stay as they were.
+        const change = node.records?.[number];
+        const own = change?.fields?.[name];
+        if (own !== undefined && fitsColumn(column, { kind: "fixed", value: own })) {
+            const text = settingValue(column, { kind: "fixed", value: own }, { ...context, random, now: options.now, total: card.total, reference });
+            return name === prefix ? mark + String(text) : text;
+        }
         return value !== undefined && name === prefix ? mark + String(value) : value;
     }
 

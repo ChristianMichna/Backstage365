@@ -21,6 +21,7 @@ import {
     type TargetStatus,
     type PlanError,
 } from "./model";
+import { withoutRecordValues } from "./records";
 import { multipliersOf } from "./structure";
 
 export const MIN_COUNT = 1;
@@ -212,7 +213,9 @@ export function markExisting(scenario: Scenario, nodeId: string, on: boolean, co
         if (node.existing) return { ok: true, scenario };
         if (scenario.edges.some((e) => e.from === nodeId) || (scenario.parties ?? []).some((p) => p.from === nodeId))
             return { ok: false, error: "has-lookups" };
-        return { ok: true, scenario: updateNode(scenario, nodeId, { existing: { column, value: null }, count: 1, fields: {}, status: null }) };
+        const existing: PlanNode = { ...node, existing: { column, value: null }, count: 1, fields: {}, status: null };
+        delete existing.records;
+        return { ok: true, scenario: { ...scenario, nodes: scenario.nodes.map((n) => (n.id === nodeId ? existing : n)) } };
     }
     const plain = { ...node };
     delete plain.existing;
@@ -289,18 +292,18 @@ export function setField(scenario: Scenario, nodeId: string, column: ColumnInfo,
     if (node.existing) return { ok: false, error: "existing-record" };
     if (!editableKind(column)) return { ok: false, error: "not-editable" };
     if (setting === null) {
-        const fields = Object.fromEntries(Object.entries(node.fields).filter(([name]) => name !== column.logicalName));
-        return { ok: true, scenario: updateNode(scenario, nodeId, { fields }) };
+        return { ok: true, scenario: clearField(scenario, nodeId, column.logicalName) };
     }
     if (!fitsColumn(column, setting)) return { ok: false, error: "invalid-value" };
     return { ok: true, scenario: updateNode(scenario, nodeId, { fields: { ...node.fields, [column.logicalName]: setting } }) };
 }
 
-/** Takes a column off a card, also one the environment does not know (a plan from another environment). */
+/** Takes a column off a card with the values single records have for it, also one the environment does not know (a plan from another environment). */
 export function clearField(scenario: Scenario, nodeId: string, column: string): Scenario {
     const node = scenario.nodes.find((n) => n.id === nodeId);
     if (!node) return scenario;
-    return updateNode(scenario, nodeId, { fields: Object.fromEntries(Object.entries(node.fields).filter(([name]) => name !== column)) });
+    const fields = Object.fromEntries(Object.entries(node.fields).filter(([name]) => name !== column));
+    return { ...scenario, nodes: scenario.nodes.map((n) => (n === node ? { ...withoutRecordValues(node, column), fields } : n)) };
 }
 
 /** Sets the status a card's records end in; null keeps the status of a new record. */
@@ -332,7 +335,7 @@ function reaches(edges: ReadonlyArray<{ from: string; to: string }>, start: stri
 export function brokenPlanRule(scenario: Scenario): string | null {
     const tableOf = new Map(scenario.nodes.map((n) => [n.id, n.table]));
     for (const n of scenario.nodes) {
-        if (n.existing && (n.count !== 1 || n.status !== null || Object.keys(n.fields).length > 0))
+        if (n.existing && (n.count !== 1 || n.status !== null || n.records || Object.keys(n.fields).length > 0))
             return `node ${n.id} stands for an existing record, so it has no count, fields or status`;
         if (n.existing && scenario.edges.some((e) => e.from === n.id)) return `node ${n.id} stands for an existing record, so its lookups cannot be bound`;
     }

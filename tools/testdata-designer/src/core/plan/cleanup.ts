@@ -8,6 +8,7 @@ import type { TableDetail } from "../metadata";
 import { createsInvoice } from "./fields";
 import { prefixColumn, runPrefixPattern } from "./identifier";
 import type { Scenario } from "./model";
+import { someStatus } from "./records";
 import { buildPlan } from "./planner";
 
 export interface CleanupQuery {
@@ -40,7 +41,7 @@ export function cleanupQueries(scenario: Scenario, tables: Readonly<Record<strin
         .reverse()
         .flatMap((level) => level.map((step) => step.table));
     // Invoices created by an order run to Invoiced point to their order, so they are deleted first.
-    const invoices = scenario.nodes.some((n) => createsInvoice(n.table, n.status)) && !inOrder.includes("invoice") ? ["invoice"] : [];
+    const invoices = scenario.nodes.some((n) => someStatus(n, (s) => createsInvoice(n.table, s))) && !inOrder.includes("invoice") ? ["invoice"] : [];
     return tableQueries([...new Set([...invoices, ...inOrder])], tables, runId);
 }
 

@@ -309,6 +309,7 @@ export function App({
         }),
         [layout, toggles, savePlan],
     );
+    const showRecords = useCallback(() => paletteAreas.openTab("preview"), [paletteAreas]);
 
     /** A host without settings (or an older PPTB) simply does not remember the choice. */
     const remember = (key: string, value: unknown) =>
@@ -416,6 +417,7 @@ export function App({
                         displayName={displayName}
                         // A click on a card opens the drawer, unless the user collapsed the inspector on purpose.
                         onCardOpen={() => drawer && inspectorOpen && showOverlay("inspector", false)}
+                        onRecords={showRecords}
                         onEmptyClick={() => layout.getState().closeOverlay()}
                         insets={insets}
                         drawerOpen={drawerCover > 0}
@@ -443,6 +445,7 @@ export function App({
                         plan={plan}
                         labels={labels}
                         displayName={displayName}
+                        onRecords={showRecords}
                         findValues={findExisting}
                         open={inspectorShown}
                         drawer={drawer}

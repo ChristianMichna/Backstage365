@@ -26,6 +26,8 @@ import {
     setCount,
     setExistingFilter,
     setField,
+    setRecordStatus,
+    setRecordValue,
     setStatus,
     type CommandResult,
     type Scenario,
@@ -122,7 +124,16 @@ function teams(): Scenario {
     return ok(connect(s, { from: "n2", column: "businessunitid", to: "n1" }, tables.team?.lookups ?? []));
 }
 
-const plans = { inquiries, wonQuotes, messages, links, mails, teams };
+/** Four quotes that differ: two are won like the card says, one is closed, and one stays a draft with a name of its own. */
+function mixedQuotes(): Scenario {
+    const quote = tables.quote as TableDetail;
+    let s = setCount(wonQuotes(), "n2", 4);
+    s = ok(setRecordStatus(s, "n2", 2, { state: 3, reason: 5 }, quote));
+    s = ok(setRecordStatus(s, "n2", 3, { state: 0, reason: 1 }, quote));
+    return ok(setRecordValue(s, "n2", 3, column("quote", "name"), "Umbau Halle 4", quote));
+}
+
+const plans = { inquiries, wonQuotes, messages, links, mails, teams, mixedQuotes };
 
 /** What is left in an environment, without ids: the records by table, state and values, and the links, so two environments can be compared. */
 function snapshot(writer: FakeDataverseWriter) {
@@ -325,7 +336,7 @@ describe("the code", () => {
                     '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>',
                 );
                 // Plans with names that are also names of the helper types must compile too.
-                const files = { inquiries: "Test data", wonQuotes: "Row", messages: "Dataverse", links: "Task", teams: "Team" } as const;
+                const files = { inquiries: "Test data", wonQuotes: "Row", messages: "Dataverse", links: "Task", teams: "Team", mixedQuotes: "Mixed" } as const;
                 for (const [plan, name] of Object.entries(files))
                     writeFileSync(join(dir, `${plan}.cs`), generated(plans[plan as keyof typeof files](), "csharp", name));
                 execFileSync("dotnet", ["build", "--nologo", "-v", "q"], { cwd: dir, stdio: "pipe" });
@@ -354,5 +365,8 @@ describe("what a developer reads", () => {
     it("with an existing record, a message that needs the name, and special characters", async () => {
         await expect(generated(wonQuotes(), "typescript", "Angebote")).toMatchFileSnapshot(golden("Angebote.ts.txt"));
         await expect(generated(messages(), "typescript", "Nachrichten")).toMatchFileSnapshot(golden("Nachrichten.ts.txt"));
+    });
+    it("takes single records to statuses of their own in C#", async () => {
+        await expect(generated(mixedQuotes(), "csharp", "Gemischt")).toMatchFileSnapshot(golden("Gemischt.cs"));
     });
 });

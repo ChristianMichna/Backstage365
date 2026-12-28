@@ -93,7 +93,7 @@ flowchart LR
 ```
 
 The messages cannot be batched, so there is one request per record. A record that was created but did not reach its status counts as failed and keeps its id, so
-that the cleanup finds it.
+that the cleanup finds it. [Single records](values.md#one-record-that-is-different) can have a status of their own; each gets only the steps it needs.
 
 ## Going on
 
@@ -107,7 +107,8 @@ again. The run then sends only what is missing:
 | Failed, skipped or never sent  | Everything              |
 | Linked                         | Nothing                 |
 
-Most errors come from a value. So the run goes on with the values, the status and the existing record that its cards have on the canvas now:
+Most errors come from a value. So the run goes on with the values, the status and the existing record that its cards have on the canvas now, those of
+single records included:
 
 ```mermaid
 flowchart LR

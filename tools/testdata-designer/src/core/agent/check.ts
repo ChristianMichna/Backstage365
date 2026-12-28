@@ -96,7 +96,9 @@ const PROBLEM_TEXT: Record<IssueCode, (table: string, column: string) => string>
 
 function toProblem(issue: Issue, scenario: Scenario): PlanProblem {
     const table = scenario.nodes.find((n) => n.id === issue.nodeId)?.table ?? "";
-    return { node: issue.nodeId, table, column: issue.column, code: issue.code, message: PROBLEM_TEXT[issue.code](table, issue.column ?? "") };
+    const text = PROBLEM_TEXT[issue.code](table, issue.column ?? "");
+    const message = issue.record === undefined ? text : `Record ${String(issue.record)}: ${text}`;
+    return { node: issue.nodeId, table, column: issue.column, code: issue.code, message };
 }
 
 export async function checkPlan(client: DataverseClient, scenario: Scenario, options: CheckOptions): Promise<PlanCheck> {

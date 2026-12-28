@@ -32,6 +32,8 @@ interface TableCardData extends Record<string, unknown> {
     columnsOpen: boolean;
     /** Opens the list of the card's columns, or closes it; `opener` gets the focus back. */
     onColumns: (nodeId: string, opener: HTMLElement) => void;
+    /** Shows the records of the card, where single ones can differ from it. */
+    onRecords: (nodeId: string) => void;
 }
 
 const NONE: readonly string[] = [];
@@ -56,7 +58,7 @@ const inputOf = (field: HTMLElement) => field.querySelector<HTMLElement>("input,
 export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const messages = useMessages();
     const m = messages.card;
-    const { store, label, logicalName, labels, columnsOpen, onColumns } = data;
+    const { store, label, logicalName, labels, columnsOpen, onColumns, onRecords } = data;
     const scenario = useStore(store, (s) => s.scenario);
     const tables = useStore(store, (s) => s.tables);
     const table = tables[logicalName];
@@ -96,7 +98,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const [dragType = "", dragNode = "", dragHandle = ""] = dragged.split("|");
     const dragFrom = dragged ? { type: dragType, nodeId: dragNode, handle: dragHandle } : null;
 
-    const { rows, partyRows, fieldRows, statuses } = model;
+    const { rows, partyRows, fieldRows, statuses, statusDiffer } = model;
     const existing = node.existing;
     const existingColumn = existing?.column ? table?.columns.find((c) => c.logicalName === existing.column) : undefined;
     const existingText = existingColumn && existing?.value != null ? settingText(existingColumn, { kind: "fixed", value: existing.value }, messages) : "";
@@ -164,6 +166,14 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
             {text}
         </button>
     );
+
+    /** Says that single records have another value than the card, and leads to them. Pointer only: the inspector has the same for the keyboard. */
+    const differMark = (records: number) =>
+        records > 0 && (
+            <button type="button" tabIndex={-1} className="nodrag link-btn card-differ" title={m.differTitle} onClick={() => onRecords(id)}>
+                {m.differ(records)}
+            </button>
+        );
 
     const countBadge = node.existing ? (
         <span className="card-count-badge" title={m.existingTitle}>
@@ -302,7 +312,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                             </li>
                         );
                     })}
-                    {fieldRows.map(({ name, column }) => {
+                    {fieldRows.map(({ name, column, differ }) => {
                         const text = column ? settingText(column, node.fields[name], messages) : m.unknownLookup;
                         return (
                             <li key={name} data-column={name} className="card-field">
@@ -324,16 +334,18 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                                 ) : (
                                     valueText(name, text, isChosen(node.fields[name]))
                                 )}
+                                {differMark(differ)}
                                 {removeButton(column?.displayName ?? name, () => state.setField(id, name, null))}
                             </li>
                         );
                     })}
                 </ul>
             )}
-            {status && (
+            {(status || statusDiffer > 0) && (
                 <p className="card-status">
                     <span className="card-status-dot" aria-hidden="true" />
-                    {m.statusOnCard(`${status.stateLabel}: ${status.reasonLabel}`)}
+                    {m.statusOnCard(status ? `${status.stateLabel}: ${status.reasonLabel}` : m.statusDefault)}
+                    {differMark(statusDiffer)}
                 </p>
             )}
         </div>

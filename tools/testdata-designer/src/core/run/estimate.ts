@@ -7,7 +7,7 @@
  * high; time assumes four requests always run side by side, so a run of one small request is shorter than the real round trip.
  */
 import type { TableDetail } from "../metadata";
-import { associationCount, buildPlan, INITIAL_STATE, totalRecords, type Scenario } from "../plan";
+import { associationCount, buildPlan, INITIAL_STATE, statusCounts, totalRecords, type Scenario } from "../plan";
 import { BATCH_SIZE, PARALLEL_REQUESTS } from "./batching";
 import { existingCardsInUse } from "./existing";
 import { statusSteps } from "./statusSteps";
@@ -69,10 +69,13 @@ export function estimateRun(scenario: Scenario, tables: Readonly<Record<string, 
         for (const step of level) {
             const node = scenario.nodes.find((n) => n.id === step.nodeId);
             const detail = tables[step.table];
-            if (!node?.status || node.status.state === INITIAL_STATE || !detail) continue;
-            for (const part of statusSteps({ detail, id: "", status: node.status, subject: "" })) {
-                // An update goes with the batch of its records; a message is one request per record.
-                statusRequests += write(step.total, part.kind === "update" ? batchSize : 1);
+            if (!node || !detail) continue;
+            for (const { status, numbers } of statusCounts(node, step.total)) {
+                if (status.state === INITIAL_STATE) continue;
+                for (const part of statusSteps({ detail, id: "", status, subject: "" })) {
+                    // An update goes with the batch of its records; a message is one request per record.
+                    statusRequests += write(numbers.length, part.kind === "update" ? batchSize : 1);
+                }
             }
         }
     }

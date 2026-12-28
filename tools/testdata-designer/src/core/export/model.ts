@@ -20,6 +20,10 @@ import {
     type PlanAssociation,
     type PlanNode,
     type Scenario,
+    someStatus,
+    statusCounts,
+    statusOf,
+    type TargetStatus,
 } from "../plan";
 import { existingCardsInUse, existingRecordUrl } from "../run/existing";
 import { OWN_RECORDS, ownBindings, ownRecordsUrl } from "../run/ownRecords";
@@ -39,7 +43,8 @@ export interface ExportCard {
     entitySet: string;
     /** One body per record, in the order of the records of the card. */
     rows: Array<Record<string, Json>>;
-    steps: Step[];
+    /** The requests after the create, for each status the records end in; `records` are the positions in `rows`, null for all of them. */
+    statuses: Array<{ records: number[] | null; steps: Step[] }>;
 }
 
 /** Records that exist already, found before anything is created: those of a card, or the user who runs the code and the business unit. */
@@ -124,9 +129,14 @@ export function buildModel(
                         const entry = partyRow(token.ref(names.get(party.to) as string, number - 1)) as Record<string, Json>;
                         row[property] = [...((row[property] as Json[] | undefined) ?? []), entry];
                     }
-                    return { ...row, ...statusOnCreate(node) };
+                    return { ...row, ...statusOnCreate(statusOf(node, record.number)) };
                 });
-            return { variable: names.get(node.id) as string, entitySet: detail.table.entitySetName, rows, steps: stepsOf(node, detail, nameColumn) };
+            return {
+                variable: names.get(node.id) as string,
+                entitySet: detail.table.entitySetName,
+                rows,
+                statuses: statusesOf(node, detail, nameColumn, step.total),
+            };
         });
 
     const ownUsed = new Set(scenario.nodes.flatMap((node) => ownLookups(scenario, node, detailOf(node)).map(({ own }) => own)));
@@ -159,20 +169,29 @@ export function buildModel(
         cards,
         links,
         totalRecords: records.length,
-        createsInvoices: scenario.nodes.some((n) => createsInvoice(n.table, n.status)),
+        createsInvoices: scenario.nodes.some((n) => someStatus(n, (s) => createsInvoice(n.table, s))),
         createsBusinessUnits: scenario.nodes.some((n) => n.table === "businessunit" && !n.existing),
     };
 }
 
-/** The requests that take a created record to the card's status, written for the record in the loop. */
-function stepsOf(node: PlanNode, detail: TableDetail, nameColumn: string | null): Step[] {
-    if (!node.status || node.status.state === INITIAL_STATE) return [];
+/** What takes the created records of a card to their status; most cards have one for all of them. */
+function statusesOf(node: PlanNode, detail: TableDetail, nameColumn: string | null, total: number): ExportCard["statuses"] {
+    return statusCounts(node, total)
+        .filter(({ status }) => status.state !== INITIAL_STATE)
+        .map(({ status, numbers }) => ({
+            records: numbers.length === total ? null : numbers.map((n) => n - 1),
+            steps: stepsOf(status, detail, nameColumn),
+        }));
+}
+
+/** The requests that take a created record to a status, written for the record in the loop. */
+function stepsOf(status: TargetStatus, detail: TableDetail, nameColumn: string | null): Step[] {
     const { entitySetName: entitySet } = detail.table;
     // The close activity of a message is named after the record, so it carries the run prefix. A long name is cut like a run cuts it.
     const nameInfo = detail.columns.find((c) => c.logicalName === nameColumn);
     const capped = nameInfo !== undefined && (maxLengthOf(nameInfo) ?? Infinity) > SUBJECT_LENGTH;
     const subject = nameColumn === null ? token.prefix : token.subject(nameColumn, capped);
-    return statusSteps({ detail, id: token.id, status: node.status, subject }).map((step): Step => {
+    return statusSteps({ detail, id: token.id, status, subject }).map((step): Step => {
         if (step.kind === "update") return { kind: "update", entitySet, values: step.values };
         const { name, bound, parameters } = step.action;
         const path = bound ? `${entitySet}(${token.id})/Microsoft.Dynamics.CRM.${name}` : name;

@@ -1,0 +1,98 @@
+/**
+ * What a user types into the cell of a record, or copies there from a spreadsheet, and the value it stands for. A cell holds a value and
+ * never one of the forms of the value box (see fieldSyntax): those say how the values of all records differ. A text that can mean two values,
+ * such as 1.500 or 03/04/2026, is not guessed at.
+ */
+import type { ColumnInfo } from "../metadata";
+import { editableKind, statusChoices } from "./fields";
+import type { FixedValue, TargetStatus } from "./model";
+import { isRelativeDate } from "./relativeDate";
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** One separator and exactly three digits after it: thousands in one language, a fraction in the other. */
+const TWO_NUMBERS = /^[+-]?[1-9]\d{0,2}[.,]\d{3}$/;
+
+/** A number as people and spreadsheets write it: 1500, 1500.00, 1500,00, 1,500.00, 1.500,00 €. */
+function readNumber(text: string): number | null {
+    const bare = text.replace(/[\s\u00a0\u202f'’]/g, "").replace(/^([+-]?)\p{Sc}|\p{Sc}$/gu, "$1");
+    if (TWO_NUMBERS.test(bare)) return null;
+    const plain = /^[+-]?\d+([.,]\d+)?$/;
+    const grouped = /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$|^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/;
+    if (plain.test(bare)) return Number(bare.replace(",", "."));
+    if (!grouped.test(bare)) return null;
+    // The last separator is the one of the fraction, unless it is there twice.
+    const last = Math.max(bare.lastIndexOf(","), bare.lastIndexOf("."));
+    const mark = bare.charAt(last);
+    const isFraction = bare.indexOf(mark) === last;
+    const digits = (part: string) => part.replace(/[.,]/g, "");
+    return Number(isFraction ? `${digits(bare.slice(0, last))}.${bare.slice(last + 1)}` : digits(bare));
+}
+
+const two = (part: string) => part.padStart(2, "0");
+
+/** A date with or without a time: 2026-12-31, 31.12.2026, 12/31/2026 (only where one of the two cannot be a month), each with 14:30. */
+function readDate(text: string, dateOnly: boolean): string | null {
+    const typed = text.trim();
+    if (isRelativeDate(typed)) return typed;
+    const [, day = "", hour, minute] = /^(\S+?)(?:[T ]+(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/.exec(typed) ?? [];
+    const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(day);
+    const dotted = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(day);
+    const slashed = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(day);
+    let parts: [string, string, string] | null = null;
+    if (iso) parts = [iso[1] ?? "", iso[2] ?? "", iso[3] ?? ""];
+    else if (dotted) parts = [dotted[3] ?? "", dotted[2] ?? "", dotted[1] ?? ""];
+    else if (slashed) {
+        const [, a = "", b = "", year = ""] = slashed;
+        if (Number(a) > 12 || a === b) parts = [year, b, a];
+        else if (Number(b) > 12) parts = [year, a, b];
+    }
+    if (!parts) return null;
+    const date = parts.map(two).join("-");
+    if (dateOnly) return hour === undefined || Number(hour) + Number(minute) === 0 ? date : null;
+    // Noon is the same day in nearly every time zone, as when a day is typed into the box of a column.
+    return `${date}T${hour === undefined ? "12:00" : `${two(hour)}:${minute ?? "00"}`}`;
+}
+
+const YES = ["true", "yes", "ja", "wahr", "1", "x"];
+const NO = ["false", "no", "nein", "falsch", "0"];
+
+/** The value a text stands for in a column; null when it stands for none. Whether the column allows it (length, range) is not asked here. */
+export function readCell(column: ColumnInfo, text: string): FixedValue | null {
+    const typed = text.trim();
+    switch (editableKind(column)) {
+        case "text":
+            return text;
+        case "number":
+            return readNumber(text);
+        case "date":
+            return column.type === "datetime" ? readDate(text, column.dateOnly) : null;
+        case "boolean":
+            if (column.type !== "boolean") return null;
+            if (same(typed, column.trueOption.label)) return true;
+            if (same(typed, column.falseOption.label)) return false;
+            return YES.includes(typed.toLowerCase()) ? true : NO.includes(typed.toLowerCase()) ? false : null;
+        case "choice":
+            return column.type === "choice" ? (column.options.find((o) => same(o.label, typed) || String(o.value) === typed)?.value ?? null) : null;
+        case "choices": {
+            if (column.type !== "choices") return null;
+            const values = typed.split(/[;,]/).map((part) => column.options.find((o) => same(o.label, part) || String(o.value) === part.trim())?.value);
+            return values.includes(undefined) ? null : [...new Set(values)].join(",");
+        }
+        case "image":
+        case null:
+            return null;
+    }
+}
+
+/** The status a text names: "Fulfilled: Complete", or the reason or the status alone where only one fits. */
+export function readStatusCell(columns: readonly ColumnInfo[], text: string): TargetStatus | null {
+    const choices = statusChoices(columns);
+    const state = columns.find((c) => c.type === "state");
+    const defaultOf = (value: number) => (state?.type === "state" ? state.options.find((o) => o.value === value)?.defaultReason : undefined);
+    const exact = choices.filter((c) => same(`${c.stateLabel}: ${c.reasonLabel}`, text));
+    const byReason = choices.filter((c) => same(c.reasonLabel, text));
+    const byState = choices.filter((c) => same(c.stateLabel, text) && c.reason === defaultOf(c.state));
+    const found = [exact, byReason, byState].find((group) => group.length === 1)?.[0];
+    return found ? { state: found.state, reason: found.reason } : null;
+}

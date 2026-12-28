@@ -58,6 +58,8 @@ interface CanvasProps {
     displayName: (table: string) => string;
     /** A card was clicked (without Ctrl, Cmd or Shift): a narrow window opens the inspector's drawer then. */
     onCardOpen?: () => void;
+    /** Shows the records of a card; the card is selected by then. */
+    onRecords: () => void;
     /** The empty canvas was clicked: a drawer or flyout over the canvas closes. */
     onEmptyClick?: () => void;
     /** What the panels cover on each edge of the canvas; cards are fitted and kept in view in the free rectangle that is left. */
@@ -80,6 +82,7 @@ function Flow({
     store,
     displayName,
     onCardOpen,
+    onRecords,
     onEmptyClick,
     insets = NO_INSETS,
     drawerOpen = false,
@@ -196,6 +199,14 @@ function Flow({
     useViewFollowsPlan(stage, scenario, cardSizes, revision, fitPlan, cardInsets, columnsOf?.nodeId ?? null, movedByUserRef);
     const labels = useMemo(() => cardLabels(scenario, displayName), [scenario, displayName]);
 
+    const showRecords = useCallback(
+        (nodeId: string) => {
+            store.getState().select(nodeId);
+            onRecords();
+        },
+        [store, onRecords],
+    );
+
     // The plan is the source of truth. React Flow only adds what it measures and the position of a card while
     // it is being dragged; both are kept per card and laid over the plan's nodes.
     const [live, setLive] = useState<Record<string, Partial<TableCardNode>>>({});
@@ -206,7 +217,7 @@ function Flow({
                 scenario.nodes.map((n) => ({
                     id: n.id,
                     // Must list everything `make` reads; a value missing here would leave the card showing stale data.
-                    inputs: [n, selection.includes(n.id), labels, store, live[n.id], columnsOf?.nodeId === n.id, toggleColumns],
+                    inputs: [n, selection.includes(n.id), labels, store, live[n.id], columnsOf?.nodeId === n.id, toggleColumns, showRecords],
                     make: () => ({
                         id: n.id,
                         type: "table" as const,
@@ -219,12 +230,13 @@ function Flow({
                             labels,
                             columnsOpen: columnsOf?.nodeId === n.id,
                             onColumns: toggleColumns,
+                            onRecords: showRecords,
                         },
                         ...live[n.id],
                     }),
                 })),
             ),
-        [stableNodes, scenario, selection, labels, store, live, columnsOf, toggleColumns],
+        [stableNodes, scenario, selection, labels, store, live, columnsOf, toggleColumns, showRecords],
     );
     const onNodesChange = (changes: NodeChangeset<TableCardNode>) => {
         const next = changes.applyTo(nodes);

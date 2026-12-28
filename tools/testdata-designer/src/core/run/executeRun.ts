@@ -22,6 +22,7 @@ import {
     type PlanAssociation,
     type PlanNode,
     type Scenario,
+    statusOf,
 } from "../plan";
 import { messageOf } from "../errors";
 import type { DataverseClient, DataverseWriter, RequestHeaders } from "../ports";
@@ -191,7 +192,7 @@ export async function executeRun(
             const participating = parties(record);
             if (!links || !participating) return { event: { ...ref, outcome: "skipped" } };
             const ownLinks = ownBindings(scenario, node, detail, (which) => own.ids.get(which) as string);
-            const body = { ...webApiValues(record.values, detail), ...links, ...ownLinks, ...participating, ...statusOnCreate(node) };
+            const body = { ...webApiValues(record.values, detail), ...links, ...ownLinks, ...participating, ...statusOnCreate(statusOf(node, record.number)) };
             return { item: { record, node, detail, ref, body, withParties: Object.keys(participating).length > 0 } };
         } catch (error) {
             return { event: { ...ref, outcome: "failed", message: messageOf(error) } };
@@ -249,7 +250,7 @@ export async function executeRun(
             const { detail, node, record } = item;
             // The create request takes a record to an active status; one that exists already may have got stuck on the way to another.
             const stuck = resume.statusOnly.has(recordKey(item.ref));
-            const status = node.status ?? (stuck ? initialStatus(detail) : null);
+            const status = statusOf(node, record.number) ?? (stuck ? initialStatus(detail) : null);
             if (!status || (status.state === INITIAL_STATE && !stuck)) return [];
             const prefix = prefixColumn(detail);
             const subject = (prefix ? String(record.values[prefix]) : runPrefix(runId)).slice(0, SUBJECT_LENGTH);

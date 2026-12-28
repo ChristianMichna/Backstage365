@@ -34,12 +34,12 @@ async function setup() {
     const card = (name: string) => within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: `Karte ${name}` });
     const openPreview = () => user.click(screen.getByRole("tab", { name: /^Datenvorschau/ }));
     const rows = async (name: string) =>
-        within(await screen.findByRole("table", { name: `Vorschau von ${name}` }))
+        within(await screen.findByRole("grid", { name: `Vorschau von ${name}` }))
             .getAllByRole("row")
             .slice(1)
             .map((row) =>
                 within(row)
-                    .getAllByRole("cell")
+                    .getAllByRole("gridcell")
                     .map((c) => c.textContent),
             );
     return { user, add, card, openPreview, rows };
@@ -60,9 +60,11 @@ describe("data preview tab", () => {
         await user.type(count, "3{Enter}");
         await openPreview();
         const runId = /Lauf-ID ([2-9A-HJ-NP-Z]{5})/.exec(screen.getByText(/^Lauf-ID/).textContent)?.[1];
-        const contacts = await rows("Kontakt");
-        expect(contacts.map((r) => r[0])).toEqual(["1", "2", "3"]);
-        for (const row of contacts) expect(row[1]).toMatch(new RegExp(`^TDG-${runId}-`));
+        const grid = within(screen.getByRole("grid", { name: "Vorschau von Kontakt" }));
+        expect(grid.getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["1", "2", "3"]);
+        // Said once for the column, not in every cell.
+        expect(grid.getByRole("columnheader", { name: `Nachname TDG-${runId}-…` })).toBeTruthy();
+        for (const row of await rows("Kontakt")) expect(row[0]).not.toContain("TDG-");
     });
 
     it("shows the business unit and the user the run fills in for a required lookup that is left empty", async () => {

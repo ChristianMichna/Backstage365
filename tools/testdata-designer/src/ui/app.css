@@ -1889,6 +1889,25 @@
         }
     }
 
+    /* Leads to the records that have a value of their own; beside the value of the card, which the others keep. */
+    .card-differ {
+        flex: none;
+        align-self: center;
+        margin-right: 21px;
+        font-size: 12px;
+        white-space: nowrap;
+
+        .card-field > .card-input + &,
+        .card-field > .editable + & {
+            margin-left: -17px;
+        }
+
+        .card-status > & {
+            margin-right: 0;
+            margin-left: auto;
+        }
+    }
+
     /* The field of a value on the selected card, exactly where the text of the value was. */
     .card-input {
         flex: 1;
@@ -2781,8 +2800,17 @@
         font-weight: 600;
     }
 
-    .preview-limit {
+    .preview-hint {
         color: var(--muted);
+
+        &.refused {
+            color: var(--danger-text);
+        }
+
+        & svg {
+            margin-right: 4px;
+            vertical-align: -2px;
+        }
     }
 
     .problems {
@@ -3430,6 +3458,27 @@
         background: var(--scrim);
         overflow: hidden;
         overscroll-behavior: contain;
+    }
+
+    .paste:modal {
+        width: min(600px, calc(100vw - 32px));
+
+        & textarea {
+            box-sizing: border-box;
+            width: 100%;
+            margin: 10px 0 6px;
+            padding: 6px 8px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 18px;
+            resize: vertical;
+        }
+
+        /* Keeps its room, so the buttons stay where they are when the rows are read. */
+        & [role="status"] {
+            min-height: 44px;
+            overflow-wrap: anywhere;
+        }
     }
 
     .derive:modal {
@@ -4343,6 +4392,114 @@
             height: 28px;
             vertical-align: middle;
             cursor: help;
+        }
+    }
+
+    /* The records of a card, a table to type into. The number of a record stays in sight when the columns scroll sideways. */
+    .record-grid {
+        & tbody th {
+            top: auto;
+            left: 0;
+            padding-block: 0;
+            border-bottom-color: var(--line-2);
+            background: var(--surface);
+            font-weight: 400;
+        }
+
+        & thead th {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        & thead th:first-child {
+            left: 0;
+            z-index: 2;
+        }
+
+        & .run-prefix {
+            font-family: var(--font-mono);
+            font-weight: 400;
+        }
+
+        & td {
+            position: relative;
+            padding: 2px;
+            outline: none;
+        }
+
+        & .cell-text {
+            display: block;
+            overflow: hidden;
+            padding: 0 8px;
+            border: 1px solid transparent;
+            border-radius: var(--radius);
+            line-height: 26px;
+            text-overflow: ellipsis;
+        }
+
+        & .editable {
+            cursor: text;
+
+            &:hover .cell-text {
+                border-color: var(--line);
+            }
+        }
+
+        /* A value that only this record has. */
+        & .own .cell-text {
+            background: var(--accent-tint);
+            color: var(--accent-text);
+            font-weight: 600;
+        }
+
+        & td:focus-visible .cell-text,
+        & td:focus .cell-text {
+            border-color: var(--accent);
+            box-shadow: inset 0 0 0 1px var(--accent);
+        }
+
+        /* The box of an open cell lies over its neighbours when a text needs more room, so that all of it can be read. */
+        & .open {
+            z-index: 1;
+            overflow: visible;
+        }
+
+        & .open :is(textarea, .select-trigger) {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 28px;
+            border: 2px solid var(--accent);
+            border-radius: var(--radius);
+            background: var(--surface);
+            color: var(--ink);
+            font: inherit;
+        }
+
+        & textarea {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: calc(100% - 4px);
+            max-height: 116px;
+            padding: 4px 7px;
+            line-height: 16px;
+            outline: none;
+            resize: none;
+            field-sizing: content;
+        }
+
+        & .open textarea[aria-invalid] {
+            border-color: var(--danger-text);
+        }
+
+        & .cell-date textarea {
+            padding-right: 24px;
+        }
+
+        & .cell-date .value-more {
+            position: absolute;
+            top: 4px;
+            right: 6px;
         }
     }
 }

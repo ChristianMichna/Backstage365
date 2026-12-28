@@ -41,6 +41,8 @@ interface InspectorProps {
     labels: Record<string, string>;
     /** The display name of a table, for hints that name the tables a lookup can point to. */
     displayName: (table: string) => string;
+    /** Shows the records of the selected card. */
+    onRecords: () => void;
     /** Reads what an existing record can be chosen from. */
     findValues: FindValues;
     /** False collapses the inspector to a narrow rail with a button to open it. */
@@ -54,7 +56,7 @@ interface InspectorProps {
  * Where the selected card is edited: how many records, its canvas name, the status they end in, its lookups and
  * its columns. The card on the canvas only shows the result, so the canvas stays a readable overview.
  */
-export function Inspector({ plan, labels, displayName, findValues, open, drawer = false, onToggle }: InspectorProps) {
+export function Inspector({ plan, labels, displayName, onRecords, findValues, open, drawer = false, onToggle }: InspectorProps) {
     const messages = useMessages();
     const m = messages.card;
     const t = messages.inspector;
@@ -157,6 +159,15 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
         if (pool) return pool.order === "random" ? m.helpChance(parent, pool.size) : m.helpSpread(parent, pool.size);
         return mode === "perParent" ? m.helpEach(node?.count ?? 1, parent, multipliers.length > 1) : m.helpSpread(parent, totals.get(edge.to) ?? 0);
     };
+    /** Says that single records differ from the card in a column, and leads to them. */
+    const differHelp = (records: number, column: string) => (
+        <p className="lookup-help">
+            {m.differHelp(records)}{" "}
+            <button type="button" className="link-btn" aria-label={m.differShowLabel(column)} onClick={onRecords}>
+                {m.differShow}
+            </button>
+        </p>
+    );
     const perParents = multipliers.map((e) => labels[e.to] ?? "");
     const totals = recordTotals(scenario);
     const cardNumber = node ? cardCount(scenario, node) : 0;
@@ -276,6 +287,7 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                     />
                                 </div>
                             )}
+                            {model.statusDiffer > 0 && differHelp(model.statusDiffer, m.status)}
                             <label className="inspector-row inspector-existing" title={m.existingTitle}>
                                 <span>{m.existingToggle}</span>
                                 {/* Not `disabled`: it keeps the focus, and the reason can be read. */}
@@ -401,7 +413,7 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                                 onFocusNext={(selector) => (focusNext.current = selector)}
                                             />
                                         ))}
-                                        {model.fieldRows.map(({ name, column }) => (
+                                        {model.fieldRows.map(({ name, column, differ }) => (
                                             <li key={name} data-field={name} className="inspector-item">
                                                 <span className="inspector-name" title={name}>
                                                     {column?.displayName ?? name}
@@ -431,6 +443,7 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                                 >
                                                     <Icon name="close" size={12} />
                                                 </button>
+                                                {differ > 0 && differHelp(differ, column?.displayName ?? name)}
                                             </li>
                                         ))}
                                     </ul>

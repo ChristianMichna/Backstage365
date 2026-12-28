@@ -72,14 +72,13 @@ describe("export of a plan as code", () => {
         const { choose, copied } = await setup();
         const user = userEvent.setup();
         await user.click(screen.getByRole("tab", { name: /^Datenvorschau/ }));
-        const table = await screen.findByRole("table", { name: "Vorschau von Firma" });
-        const names = within(table)
-            .getAllByRole("cell")
-            .map((cell) => cell.textContent)
-            .filter((text) => /^TDG-[A-Z2-9]{5}-/.test(text))
-            .map((text) => text.replace(/^TDG-[A-Z2-9]{5}-/, ""));
+        const grid = await screen.findByRole("grid", { name: "Vorschau von Firma" });
+        const names = within(grid)
+            .getAllByRole("row")
+            .slice(1)
+            .map((row) => within(row).getAllByRole("gridcell")[0]?.textContent ?? "");
         await choose("TypeScript-Code kopieren");
         expect(names).toHaveLength(3);
-        for (const name of names) expect(copied[0]).toContain(name);
+        for (const name of names) expect(copied[0]).toMatch(new RegExp(`${name}\\W`));
     });
 });

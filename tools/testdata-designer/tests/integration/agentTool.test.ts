@@ -48,6 +48,21 @@ describe("check", () => {
         expect(answer).toMatchObject({ status: "success", result: { ok: false, problems: [{ code: "required-lookup", column: "new_kundeid" }] } });
     });
 
+    it("takes values and a status for single records, and names the record that has a wrong one", async () => {
+        const withRecords = (volume: unknown) => ({
+            ...plan,
+            nodes: [plan.nodes[0], { ...plan.nodes[1], count: 1, records: { "2": { fields: { new_volumen: volume }, status: { state: 1, reason: 2 } } } }],
+        });
+        const good = await run({ action: "check", plan: withRecords(12000) });
+        expect(good).toMatchObject({ status: "success", result: { ok: true } });
+        expect(JSON.stringify(good)).toContain("12000");
+        const bad = await run({ action: "check", plan: withRecords("much") });
+        expect(bad).toMatchObject({
+            status: "success",
+            result: { ok: false, problems: [{ code: "invalid-value", column: "new_volumen", message: expect.stringMatching(/^Record 2: /) as string }] },
+        });
+    });
+
     it("reports a plan that cannot be read as an error with the path of the problem", async () => {
         const answer = await run({ action: "check", plan: { nodes: [{ count: 2 }] } });
         expect(answer).toEqual({ status: "error", error: expect.stringContaining("plan.nodes[0].table") as string });

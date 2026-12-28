@@ -1,0 +1,69 @@
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { useMessages } from "../i18n/useMessages";
+
+interface PasteDialogProps {
+    /** What the rows would do to the card, a sentence each, and whether that is anything at all. */
+    describe: (text: string) => { lines: string[]; fits: boolean };
+    onApply: (text: string) => void;
+}
+
+/** "Paste from Excel": a box for copied rows that says what they fill before they do. (Ctrl+V in the table does the same without asking.) */
+export function PasteDialog({ describe, onApply }: PasteDialogProps) {
+    const m = useMessages().preview.paste;
+    const id = useId();
+    const dialog = useRef<HTMLDialogElement>(null);
+    /** The copied rows; null while the dialog is closed, so that it adds no hidden text to the page. */
+    const [text, setText] = useState<string | null>(null);
+    const { lines, fits } = text?.trim() ? describe(text) : { lines: [], fits: false };
+    return (
+        <>
+            <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                    flushSync(() => setText(""));
+                    dialog.current?.showModal();
+                }}
+            >
+                {m.open}
+            </button>
+            <dialog ref={dialog} className="confirm paste" aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`} onClose={() => setText(null)}>
+                {text !== null && (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            onApply(text);
+                            dialog.current?.close();
+                        }}
+                    >
+                        <h1 id={`${id}-title`}>{m.open}</h1>
+                        <p id={`${id}-body`}>{m.body}</p>
+                        <textarea
+                            className="field-input"
+                            aria-label={m.box}
+                            rows={7}
+                            wrap="off"
+                            spellCheck={false}
+                            value={text}
+                            onChange={(e) => setText(e.target.value)}
+                        />
+                        <div role="status">
+                            {lines.map((line) => (
+                                <p key={line}>{line}</p>
+                            ))}
+                        </div>
+                        <div className="confirm-actions">
+                            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
+                                {m.cancel}
+                            </button>
+                            <button type="submit" className="btn primary" disabled={!fits}>
+                                {m.confirm}
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </dialog>
+        </>
+    );
+}

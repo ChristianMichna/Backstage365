@@ -15,6 +15,8 @@ interface SelectProps {
     value: string;
     options: SelectOption[];
     onChange: (value: string) => void;
+    /** Called when the list closes, whether or not something was chosen. */
+    onClose?: () => void;
     /** Classes of the closed dropdown; the callers size and frame it. */
     className?: string;
 }
@@ -30,7 +32,7 @@ const PAGE = 10;
  * at the active option; the list is drawn in the themed app (not the bare page; in the dialog under an open modal one, see
  * `useFloatingList` for its place).
  */
-export function Select({ label, value, options, onChange, className = "" }: SelectProps) {
+export function Select({ label, value, options, onChange, onClose, className = "" }: SelectProps) {
     const id = useId();
     const search = useRef({ text: "", at: 0 });
     const [open, setOpen] = useState(false);
@@ -40,6 +42,7 @@ export function Select({ label, value, options, onChange, className = "" }: Sele
     const close = () => {
         search.current = { text: "", at: 0 };
         setOpen(false);
+        if (open) onClose?.();
     };
     const { control: button, list, placement } = useFloatingList<HTMLButtonElement, HTMLUListElement>(open, close);
     const selectedIndex = Math.max(
@@ -57,8 +60,8 @@ export function Select({ label, value, options, onChange, className = "" }: Sele
     };
     const choose = (index: number) => {
         const option = options[index];
-        close();
         if (option && option.value !== value) onChange(option.value);
+        close();
     };
 
     useEffect(() => {

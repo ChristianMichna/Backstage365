@@ -31,6 +31,7 @@ import {
     moveNode,
     onlyExisting,
     parseCollection,
+    pasteRecords,
     partyColumnsOf,
     pasteCards,
     removeNode,
@@ -40,6 +41,8 @@ import {
     setExistingFilter,
     setPool,
     setField,
+    setRecordStatus,
+    setRecordValue,
     setLocale,
     setLinkMode,
     setScale,
@@ -50,6 +53,8 @@ import {
     type CardSizes,
     type CommandResult,
     type FieldSetting,
+    type FixedValue,
+    type PastePlace,
     type PlanEdge,
     type PlanAssociation,
     type PlanParty,
@@ -212,6 +217,12 @@ export interface PlanState {
     /** Sets or clears (null) the value of one column of a card's records. */
     setField(nodeId: string, column: string, setting: FieldSetting | null): void;
     setStatus(nodeId: string, status: TargetStatus | null): void;
+    /** Gives one record of a card a value of its own; null goes back to what the card says. */
+    setRecordValue(nodeId: string, record: number, column: string, value: FixedValue | null): void;
+    /** Gives one record of a card a status of its own; null goes back to the one of the card. */
+    setRecordStatus(nodeId: string, record: number, status: TargetStatus | null): void;
+    /** Puts copied rows into the records of a card, as one step of the history (see pasteRecords in core). */
+    pasteRecords(nodeId: string, text: string, place: PastePlace): void;
     /** Makes a card stand for one record that already exists, found by its name until the user picks another column (or a normal card again, if the rules allow one). */
     useExisting(nodeId: string, on: boolean): void;
     /** Names the column and value that find the existing record; a column alone clears the value. */
@@ -639,6 +650,21 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             },
             setStatus(nodeId, status) {
                 applyWithTable(nodeId, (scenario, table) => setStatus(scenario, nodeId, status, table.columns));
+            },
+            setRecordValue(nodeId, record, column, value) {
+                applyWithTable(nodeId, (scenario, table) => {
+                    const info = table.columns.find((c) => c.logicalName === column);
+                    return info ? setRecordValue(scenario, nodeId, record, info, value, table) : { ok: false, error: "not-editable" };
+                });
+            },
+            setRecordStatus(nodeId, record, status) {
+                applyWithTable(nodeId, (scenario, table) => setRecordStatus(scenario, nodeId, record, status, table));
+            },
+            pasteRecords(nodeId, text, place) {
+                applyWithTable(nodeId, (scenario, table) => {
+                    const pasted = pasteRecords(scenario, nodeId, table, text, place);
+                    return pasted ? { ok: true, scenario: pasted.scenario } : { ok: false, error: "unknown-node" };
+                });
             },
             async exportCollection() {
                 const { name, scenario, otherScenarios } = get();

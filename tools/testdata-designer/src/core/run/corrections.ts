@@ -13,7 +13,29 @@ const ordered = (value: unknown): string =>
  * What a card says about its own records: this can change on the way. How many there are and what they point to cannot, because the
  * records that exist were made with it. (The size of a pool is not a count of the run: whoever points to it counts it as one.)
  */
-const settingsOf = (node: PlanNode) => ({ fields: node.fields, status: node.status, ...(node.existing ? { existing: node.existing } : {}) });
+const settingsOf = (node: PlanNode) => ({
+    fields: node.fields,
+    status: node.status,
+    records: node.records ?? {},
+    ...(node.existing ? { existing: node.existing } : {}),
+});
+
+/** The statuses single records have of their own. */
+const ownStatuses = (node: PlanNode) =>
+    Object.fromEntries(Object.entries(node.records ?? {}).flatMap(([number, { status }]) => (status ? [[number, status] as const] : [])));
+
+/** The records of `ran` with the statuses they have in `now`: what a card needs whose records are all there. */
+function withStatusesOf(ran: PlanNode, now: PlanNode): PlanNode["records"] {
+    const statuses = ownStatuses(now);
+    const numbers = new Set([...Object.keys(ran.records ?? {}), ...Object.keys(statuses)]);
+    return Object.fromEntries(
+        [...numbers].map((number) => {
+            const fields = ran.records?.[number]?.fields;
+            const status = statuses[number];
+            return [number, { ...(fields ? { fields } : {}), ...(status ? { status } : {}) }];
+        }),
+    );
+}
 
 /** What the run still has to do for a card: create records, only take created ones to their status, or nothing. */
 export type OpenWork = "records" | "status" | "nothing";
@@ -35,10 +57,10 @@ export function withCorrections(ran: Scenario, current: Scenario, openWork: (nod
         const open = openWork(node);
         // A card that was made one for an existing record since, or the other way round, is another card.
         if (!now || Boolean(now.existing) !== Boolean(node.existing) || open === "nothing") return node;
-        const next = { ...node, ...(open === "status" ? { status: now.status } : settingsOf(now)) };
+        const next = { ...node, ...(open === "status" ? { status: now.status, records: withStatusesOf(node, now) } : settingsOf(now)) };
         if (ordered(settingsOf(next)) === ordered(settingsOf(node))) return node;
         corrected.push(node.id);
-        if (ordered(next.status) !== ordered(node.status)) newStatus.push(node.id);
+        if (ordered([next.status, ownStatuses(next)]) !== ordered([node.status, ownStatuses(node)])) newStatus.push(node.id);
         return next;
     });
     return { scenario: { ...ran, nodes }, corrected, newStatus };

@@ -1,0 +1,142 @@
+/**
+ * Rows copied from a spreadsheet, one per record. With the names of the columns in the first row they go where these say; without, they fill
+ * the cells from the place they are pasted at to the right and down. An empty cell leaves the record as the card has it. Nothing is
+ * dropped in silence: what has no column or record and what cannot be read is part of the result.
+ */
+import type { ColumnInfo, TableDetail } from "../metadata";
+import { readCell, readStatusCell } from "./cellText";
+import { setCount } from "./commands";
+import { editableKind, statusChoices } from "./fields";
+import type { PlanNode, Scenario } from "./model";
+import { recordTotals } from "./planner";
+import { setRecordStatus, setRecordValue } from "./records";
+import { multipliersOf } from "./structure";
+
+/** The column of the status in the rows of a card: the reason, which says the status, too. */
+export const STATUS_COLUMN = "statuscode";
+
+export interface PastePlace {
+    /** The record the first row belongs to. */
+    record: number;
+    /** The columns from the place to the right, for rows without names; null for one that takes no value here. */
+    columns: ReadonlyArray<string | null>;
+}
+
+export interface PasteResult {
+    scenario: Scenario;
+    /** The records that got a value or a status. */
+    records: number;
+    /** The columns something was written to, by logical name (STATUS_COLUMN for the status). */
+    columns: string[];
+    /** The headings (or, without names, the first values) of columns that take no value here. */
+    unknown: string[];
+    /** Cells whose text the column does not take. */
+    unread: Array<{ record: number; column: string; text: string }>;
+    /** Rows beyond the records the card creates. */
+    left: number;
+}
+
+/** The cells of a copied range: tabs between columns, line breaks between rows, and quotes around a cell that has one of them inside. */
+function readRows(text: string): string[][] {
+    const rows: string[][] = [[]];
+    const cell = /(?:"((?:[^"]|"")*)"(?=[\t\r\n]|$)|([^\t\r\n]*))(\t|\r\n|\r|\n|$)/gy;
+    for (let match = cell.exec(text); match; match = cell.exec(text)) {
+        const [, quoted, plain = "", end] = match;
+        rows.at(-1)?.push(quoted === undefined ? plain : quoted.replaceAll('""', '"'));
+        if (end === "") break;
+        if (end !== "\t") rows.push([]);
+    }
+    while (rows.length > 0 && rows.at(-1)?.every((c) => c.trim() === "")) rows.pop();
+    return rows;
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+const namesColumn = (column: ColumnInfo, heading: string) => same(column.displayName, heading) || same(column.logicalName, heading);
+
+/** The column a heading names, by its display name or logical name; one that is on the card wins where two have the same name. */
+function columnNamed(heading: string, node: PlanNode, detail: TableDetail): string | null {
+    if (heading.trim() === "") return null;
+    const named = (c: ColumnInfo) => namesColumn(c, heading);
+    if (
+        statusChoices(detail.columns).length > 0 &&
+        (same(heading, "status") || detail.columns.some((c) => (c.type === "status" || c.type === "state") && named(c)))
+    )
+        return STATUS_COLUMN;
+    const columns = detail.columns.filter((c) => editableKind(c) !== null && named(c));
+    return (columns.find((c) => c.logicalName in node.fields) ?? columns[0])?.logicalName ?? null;
+}
+
+/**
+ * The columns the first row names, or null when it is a record like the others. Most of its cells have to name one, and not all of these may
+ * be choices of the columns they would go to: "E-Mail" is a column of a contact and a channel of its request.
+ */
+function headingsOf(rows: readonly string[][], node: PlanNode, detail: TableDetail, placed: PastePlace["columns"]): Array<string | null> | null {
+    const first = rows[0] ?? [];
+    if (rows.length < 2) return null;
+    const columns = first.map((heading) => columnNamed(heading, node, detail));
+    const names = columns.flatMap((column, index) => (column === null ? [] : [index]));
+    const isChoice = (index: number) => {
+        const column = detail.columns.find((c) => c.logicalName === placed[index]);
+        const text = first[index] ?? "";
+        return placed[index] === STATUS_COLUMN ? readStatusCell(detail.columns, text) !== null : column?.type === "choice" && readCell(column, text) !== null;
+    };
+    const most = names.length * 2 > first.filter((heading) => heading.trim() !== "").length;
+    return most && !names.every(isChoice) ? columns : null;
+}
+
+/** The plan with the rows in the records of a card. A card with a fixed count grows to hold them all; elsewhere the count has another reason. */
+export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDetail, text: string, place: PastePlace): PasteResult | null {
+    const node = scenario.nodes.find((n) => n.id === nodeId);
+    if (!node || node.existing) return null;
+    const rows = readRows(text);
+    const headings = headingsOf(rows, node, detail, place.columns);
+    const named = headings !== null;
+    const columnAt = (index: number): string | null => (headings ?? place.columns)[index] ?? null;
+    // A view has the status and its reason side by side. The reason says more, so it is read last.
+    const isReason = (index: number) => named && detail.columns.some((c) => c.type === "status" && namesColumn(c, rows[0]?.[index] ?? ""));
+    const data = named ? rows.slice(1) : rows;
+    const last = place.record + data.length - 1;
+    const grows = multipliersOf(scenario, nodeId).length === 0 && (scenario.scale ?? 1) === 1 && last > node.count;
+    let next = grows ? setCount(scenario, nodeId, last) : scenario;
+    const total = recordTotals(next).get(nodeId) ?? 0;
+
+    const filled = new Set<number>();
+    const columns = new Set<string>();
+    const unread: PasteResult["unread"] = [];
+    for (const [row, cells] of data.entries()) {
+        const record = place.record + row;
+        if (record > total) break;
+        for (const [index, cell] of [...cells.entries()].sort(([a], [b]) => Number(isReason(a)) - Number(isReason(b)))) {
+            const column = columnAt(index);
+            if (column === null || cell.trim() === "") continue;
+            const changed = withCell(next, nodeId, record, column, cell, detail);
+            if (!changed) {
+                unread.push({ record, column, text: cell.trim() });
+                continue;
+            }
+            next = changed;
+            filled.add(record);
+            columns.add(column);
+        }
+    }
+    const first = rows[0] ?? [];
+    const unknown = first.filter((heading, index) => heading.trim() !== "" && columnAt(index) === null);
+    return { scenario: next, records: filled.size, columns: [...columns], unknown, unread, left: Math.max(0, last - total) };
+}
+
+/** The plan with a text in the cell of a record; an empty one gives the record back to its card. Null when the column does not take it. */
+function withCell(scenario: Scenario, nodeId: string, record: number, column: string, text: string, detail: TableDetail): Scenario | null {
+    const empty = text.trim() === "";
+    if (column === STATUS_COLUMN) {
+        const status = readStatusCell(detail.columns, text);
+        if (!status && !empty) return null;
+        const result = setRecordStatus(scenario, nodeId, record, status, detail);
+        return result.ok ? result.scenario : null;
+    }
+    const info = detail.columns.find((c) => c.logicalName === column);
+    const value = info && !empty ? readCell(info, text) : null;
+    if (!info || (value === null && !empty)) return null;
+    const result = setRecordValue(scenario, nodeId, record, info, value, detail);
+    return result.ok ? result.scenario : null;
+}
