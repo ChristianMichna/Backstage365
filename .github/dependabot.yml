@@ -28,7 +28,7 @@ updates:
           interval: weekly
       open-pull-requests-limit: 5
       ignore:
-          # Parts of .NET itself. They move with the .NET that `helper/Local` runs on: the newer ones do not support .NET 8.
+          # Parts of .NET itself. They move with the .NET that `helper/Local` runs on: 11 does not support .NET 8, and System.ServiceModel 10 does not compile.
           - dependency-name: "System.*"
             update-types: ["version-update:semver-major"]
       groups:
