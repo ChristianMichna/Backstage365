@@ -6,11 +6,10 @@
 import { isLookupRequired, isRequired, ownRecordOf, type TableDetail } from "../metadata";
 import {
     editableKind,
-    fillReferences,
+    fillPattern,
     fitsColumn,
     fitsSearchValue,
     maxLengthOf,
-    PATTERN_NUMBER,
     patternReferences,
     statusChoices,
     statusPath,
@@ -57,7 +56,7 @@ export interface Issue {
 
 /** The longest text a setting produces for a card with `total` records; null for non-text values. */
 function longestText(setting: FieldSetting, total: number): number | null {
-    if (setting.kind === "pattern") return fillReferences(setting.pattern, () => "").replaceAll(PATTERN_NUMBER, String(total)).length;
+    if (setting.kind === "pattern") return fillPattern(setting.pattern, total, () => "").length;
     return setting.kind === "fixed" && typeof setting.value === "string" ? setting.value.length : null;
 }
 
@@ -77,7 +76,7 @@ function isWritten(node: PlanNode, detail: TableDetail, name: string): boolean {
 }
 
 /** True when the patterns of a card lead from `column` back to `target`: neither of them can be made first. */
-function leadsTo(node: PlanNode, column: string, target: string, seen: ReadonlySet<string> = new Set()): boolean {
+export function leadsTo(node: PlanNode, column: string, target: string, seen: ReadonlySet<string> = new Set()): boolean {
     if (column === target) return true;
     const setting = node.fields[column];
     if (seen.has(column) || setting?.kind !== "pattern") return false;

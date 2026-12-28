@@ -1,19 +1,10 @@
 /**
  * The value one record gets from the setting the user chose for a column: a fixed value, a pattern, a
  * pick from a list, a step of a sequence, a draw from a range or a kind of fake text. Everything that
- * needs chance draws from the card's seeded Random, so the preview and the run agree.
+ * needs chance draws from the seeded Random of its column, so the preview and the run agree.
  */
 import type { ColumnInfo } from "../metadata";
-import {
-    fillReferences,
-    maxLengthOf,
-    PATTERN_NUMBER,
-    resolveRelativeDate,
-    sampleFile,
-    type FieldSetting,
-    type FixedValue,
-    type PatternReference,
-} from "../plan";
+import { fillPattern, maxLengthOf, resolveRelativeDate, sampleFile, type FieldSetting, type FixedValue, type PatternReference } from "../plan";
 import { integerIn, type Random } from "./random";
 import { fakerValue, type GeneratedValue, type RecordContext } from "./values";
 
@@ -114,7 +105,7 @@ export function settingValue(column: ColumnInfo, setting: Exclude<FieldSetting, 
         case "fixed":
             return fixed(column, setting.value, ctx.now);
         case "pattern": {
-            const text = fillReferences(setting.pattern, ctx.reference).replaceAll(PATTERN_NUMBER, String(ctx.number));
+            const text = fillPattern(setting.pattern, ctx.number, ctx.reference);
             // A parent's value can be longer than the pattern promised, so the text is cut to the column.
             const max = maxLengthOf(column);
             return max === null ? text : text.slice(0, Math.max(0, max - ctx.room));

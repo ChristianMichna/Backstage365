@@ -20,7 +20,7 @@ export interface RecordContext {
     called: { label: string; number: number };
     /** Characters of a text column that are already taken (the run prefix). */
     room: number;
-    /** The first and last name the record has, if it is about a person. */
+    /** The first and last name the record has, if it is about a person; empty where there is none to use. */
     person: () => { first: string; last: string };
     /** The names the addresses of the card's records were made of so far. */
     addresses: Set<string>;
@@ -108,7 +108,7 @@ const TEXT_RULES: Array<{ match: RegExp; make: (faker: Faker) => string }> = [
     { match: /street|straße|strasse|line1/, make: (f) => f.location.streetAddress() },
     { match: /postal|zip|\bplz\b/, make: (f) => f.location.zipCode() },
     { match: /country|\bland\b/, make: (f) => f.location.country() },
-    { match: /company|account.?name|(?<!con)firm|unternehmen|société|entreprise|compte/, make: (f) => f.company.name() },
+    { match: /company|account.?name|\bfirm(a|en|enname)?\b|unternehmen|société|entreprise|compte/, make: (f) => f.company.name() },
 ];
 
 /** The kinds of fake text a "faker" setting can ask for. E-mail, phone and web addresses stay in the reserved ranges. */

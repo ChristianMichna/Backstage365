@@ -16,7 +16,7 @@ export async function createTestData(environmentUrl: string, token: string, runI
 
     try {
         const opportunity = await create("opportunities", [
-            { name: `${prefix}Chance 'Ü' "1" \`x\` \${y} {{z}} back\\slash \\"quoted\\"` },
+            { name: `${prefix}Chance 'Ü' "1" \`x\` \${{y}} {{z}} back\\slash \\"quoted\\"` },
         ]);
         await all(opportunity, (row) => post("WinOpportunity", {
             OpportunityClose: {

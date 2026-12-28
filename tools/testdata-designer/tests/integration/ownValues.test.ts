@@ -44,7 +44,8 @@ describe("a value of the same record in a pattern", () => {
     });
 
     it("is a problem when the column does not exist, stays empty or leads back to itself", () => {
-        expect(issues(plan("contact", 1, { description: "{vorname}" }))).toEqual(["bad-reference:description"]);
+        for (const text of ["{vorname}", "{Vorname}", "{First Name}"])
+            expect(issues(plan("contact", 1, { description: text })), text).toEqual(["bad-reference:description"]);
         expect(issues(plan("contact", 1, { description: "{firstname}" }))).toEqual(["bad-reference:description"]);
         expect(issues(plan("contact", 1, { firstname: "{description}", description: "{firstname}" })).sort()).toEqual([
             "bad-reference:description",
@@ -53,9 +54,9 @@ describe("a value of the same record in a pattern", () => {
     });
 
     it("leaves other braces alone", () => {
-        const s = plan("contact", 1, { description: '{{firstname}} {0} { "a": 1 }' });
+        const s = plan("contact", 1, { description: '{{firstname}} {{n}} {0} { "a": 1 }' });
         expect(issues(s)).toEqual([]);
-        expect(values(s, "description")).toEqual(['{{firstname}} {0} { "a": 1 }']);
+        expect(values(s, "description")).toEqual(['{{firstname}} {{n}} {0} { "a": 1 }']);
     });
 });
 
@@ -68,6 +69,15 @@ describe("a generated e-mail address", () => {
     it("takes the last name even when the first name is not filled", () => {
         const [address] = values(plan("contact", 1, { lastname: "Meyer", emailaddress1: "faker(email)" }), "emailaddress1");
         expect(address).toMatch(/^[a-z-]+\.meyer@example\.invalid$/);
+    });
+
+    it("can be used in the name itself, which then has a made-up address", () => {
+        for (const typed of ["", "faker(email)"]) {
+            const s = plan("contact", 1, { firstname: "Anna", lastname: "Contact {emailaddress1}", emailaddress1: typed });
+            expect(issues(s)).toEqual([]);
+            expect(values(s, "lastname")).toEqual([`Contact ${String(values(s, "emailaddress1")[0])}`]);
+            expect(values(s, "emailaddress1")[0]).toMatch(/^anna\.(?!contact)[a-z-]+@example\.invalid$/);
+        }
     });
 });
 

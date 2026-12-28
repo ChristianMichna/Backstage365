@@ -506,7 +506,7 @@ export const en = {
             "party-single": (c) =>
                 `The list “${c}” holds one participant, but a record would get several. Use one record, or let the records take turns with a single card.`,
             "bad-reference": (c) =>
-                `“${c}” uses a value in braces that does not exist. {column} needs that column on this card, {lookup.column} needs the linked card and the column on it. A column cannot use itself, not even through another one. Write {{…}} for braces that are text.`,
+                `“${c}” uses a value in braces that does not exist. {firstname} needs the column with this logical name on this card, {customerid.name} the linked card and the column on it. A column cannot use itself, not even through another one. Text in double braces stays as it is: {{firstname}}.`,
             "too-many-records": () =>
                 `This card would create more than ${MAX_RECORDS_PER_CARD.toLocaleString("en")} records. Lower a count or “Records ×” in the plan bar: counts multiply along lookups.`,
         } satisfies Record<IssueCode, (column: string) => string>,

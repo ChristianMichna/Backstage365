@@ -10,6 +10,7 @@ import {
     DEFAULT_LOCALE,
     editableKind,
     fitsColumn,
+    leadsTo,
     prefixColumn,
     PREFIX_LENGTH,
     planStructure,
@@ -23,7 +24,7 @@ import {
 import { attachmentValues } from "./attachment";
 import { edgeValue } from "./edgeValues";
 import { settingValue } from "./setting";
-import { createFaker, generateValue, personColumns, type GeneratedValue } from "./values";
+import { createFaker, generateValue, personColumns, type GeneratedValue, type RecordContext } from "./values";
 import { deriveSeed, integerIn, seededRandom, type Random } from "./random";
 
 /** Digits and capitals without look-alikes (0/O, 1/I), safe in FetchXML "like" conditions. */
@@ -68,82 +69,107 @@ function columnsToFill(node: PlanNode, detail: TableDetail, prefix: string | nul
     return detail.columns.filter((c) => editableKind(c) && (edgeCases || c.logicalName in node.fields || isRequired(c) || c.logicalName === prefix));
 }
 
-function cardRecords(
-    scenario: Scenario,
-    node: PlanNode,
-    detail: TableDetail,
-    total: number,
-    structure: PlanStructure,
-    runId: string,
-    options: PreviewOptions,
+/** A column that gets a value, with a chance of its own: a column that is added or set leaves the values of the others as they were. */
+interface FilledColumn {
+    column: ColumnInfo;
+    random: Random;
+    faker: Faker;
+    /** See RecordContext. */
+    addresses: Set<string>;
+}
+
+/** A card of the run and what its records are made from. */
+interface CardOfRun {
+    scenario: Scenario;
+    node: PlanNode;
+    detail: TableDetail;
+    total: number;
+    /** What records without a better name are called, and how many records of the cards before this one are called the same. */
+    called: { label: string; before: number };
+    structure: PlanStructure;
+    runId: string;
+    options: PreviewOptions;
     /** The records of the cards created before this one, by card id and record number: where a pattern finds its parent's values. */
-    made: ReadonlyMap<string, PreviewRecord>,
-    /** What records without a better name are called, and how many of the cards before this one are called the same. */
-    called: { label: string; before: number },
-) {
-    const locale = scenario.locale ?? DEFAULT_LOCALE;
+    made: ReadonlyMap<string, PreviewRecord>;
+}
+
+/** The values of record `number` of a card, by column. */
+function recordValues(card: CardOfRun, columns: ReadonlyMap<string, FilledColumn>, number: number, links: PreviewRecord["links"]) {
+    const { scenario, node, detail, options, called } = card;
     const prefix = prefixColumn(detail);
-    const edgeCases = scenario.edgeCases === true;
-    const edges = scenario.edges.filter((e) => e.from === node.id);
-    // Every column draws from a chance of its own: a column that is added or set leaves the values of the others as they were.
-    const columns = new Map(
-        columnsToFill(node, detail, prefix, edgeCases).map((column) => {
-            const random = seededRandom(deriveSeed(options.seed, `${node.id}|${column.logicalName}`));
-            return [column.logicalName, { column, random, faker: createFaker(random, locale), addresses: new Set<string>() }] as const;
-        }),
-    );
+    const mark = runPrefix(card.runId);
     const names = personColumns([...columns.values()].map((c) => c.column));
+    const values = new Map<string, GeneratedValue | undefined>();
+
     /** A value as designed: the run prefix is left off, because the text that uses it has its own. */
     const designed = (value: GeneratedValue | undefined) => {
         const text = String(value ?? "");
-        return text.startsWith(runPrefix(runId)) ? text.slice(runPrefix(runId).length) : text;
+        return text.startsWith(mark) ? text.slice(mark.length) : text;
     };
+    /** The value of a column, made when it is first asked for: a pattern can need one that comes later. */
+    function valueOf(name: string): GeneratedValue | undefined {
+        const filled = columns.get(name);
+        if (filled && !values.has(name)) {
+            // Columns that need each other are a problem of the plan; the preview of such a plan only has to end.
+            values.set(name, undefined);
+            values.set(name, make(filled));
+        }
+        return values.get(name);
+    }
+    function reference({ lookup, column }: PatternReference): string {
+        if (lookup === null) return designed(valueOf(column));
+        const parent = links[lookup];
+        return designed(parent && card.made.get(recordKey(parent))?.values[column]);
+    }
+    function make({ column, random, faker, addresses }: FilledColumn): GeneratedValue | undefined {
+        const name = column.logicalName;
+        const setting = node.fields[name];
+        const room = name === prefix ? PREFIX_LENGTH : 0;
+        /** A name that itself uses this column cannot be used for it. */
+        const nameFor = (source: string | undefined) => (source === undefined || leadsTo(node, source, name) ? "" : designed(valueOf(source)));
+        const context: RecordContext = {
+            faker,
+            locale: scenario.locale ?? DEFAULT_LOCALE,
+            number,
+            called: { label: called.label, number: called.before + number },
+            room,
+            person: () => ({ first: nameFor(names.first), last: nameFor(names.last) }),
+            addresses,
+        };
+        const chosen = setting && setting.kind !== "generated" && fitsColumn(column, setting);
+        // A column the user set stays as set; the others take the edge value when the plan asks for it.
+        const edge = chosen || !scenario.edgeCases ? null : edgeValue(column, number, room, isRequired(column) || name === prefix);
+        const value = chosen
+            ? settingValue(column, setting, { ...context, random, now: options.now, total: card.total, reference })
+            : edge === null
+              ? generateValue(column, random, options.now, context)
+              : edge;
+        return value !== undefined && name === prefix ? mark + String(value) : value;
+    }
 
+    const record: Record<string, GeneratedValue> = {};
+    for (const name of columns.keys()) {
+        const value = valueOf(name);
+        if (value !== undefined) record[name] = value;
+    }
+    return { ...record, ...attachmentValues(node, detail, number, prefix) };
+}
+
+function cardRecords(card: CardOfRun): PreviewRecord[] {
+    const { scenario, node, detail, total, structure, options } = card;
+    const edges = scenario.edges.filter((e) => e.from === node.id);
+    const columns = new Map(
+        columnsToFill(node, detail, prefixColumn(detail), scenario.edgeCases === true).map((column): [string, FilledColumn] => {
+            const random = seededRandom(deriveSeed(options.seed, `${node.id}|${column.logicalName}`));
+            return [column.logicalName, { column, random, faker: createFaker(random, scenario.locale), addresses: new Set() }];
+        }),
+    );
     return Array.from({ length: Math.min(total, options.maxPerCard ?? total) }, (_, index): PreviewRecord => {
         const number = index + 1;
         // The structure knows which record of the other card each record points to: for each parent record or
         // combination of parent records (the first records belong to the first one), or handed out in turn.
         const links = Object.fromEntries(edges.map((e) => [e.column, { nodeId: e.to, number: structure.parentNumber(e, number, options.seed) }]));
-        const values = new Map<string, GeneratedValue | undefined>();
-        /** The value of a column of this record, made when it is first asked for: a pattern can need one that comes later. */
-        const own = (name: string): string => {
-            const entry = columns.get(name);
-            if (entry && !values.has(name)) {
-                // Columns that need each other are a problem of the plan; here it only has to end.
-                values.set(name, undefined);
-                values.set(name, make(entry));
-            }
-            return designed(values.get(name));
-        };
-        const reference = ({ lookup, column }: PatternReference) => {
-            if (lookup === null) return own(column);
-            const parent = links[lookup];
-            return designed(parent && made.get(recordKey(parent))?.values[column]);
-        };
-        const person = () => ({ first: names.first ? own(names.first) : "", last: names.last ? own(names.last) : "" });
-        const make = ({ column, random, faker, addresses }: { column: ColumnInfo; random: Random; faker: Faker; addresses: Set<string> }) => {
-            const name = column.logicalName;
-            const setting = node.fields[name];
-            const room = name === prefix ? PREFIX_LENGTH : 0;
-            const ctx = { faker, locale, number, called: { label: called.label, number: called.before + number }, room, person, addresses };
-            const chosen = setting && setting.kind !== "generated" && fitsColumn(column, setting);
-            // A column the user set stays as set; the others take the edge value when the plan asks for it.
-            const edge = chosen || !edgeCases ? null : edgeValue(column, number, room, isRequired(column) || name === prefix);
-            const value = chosen
-                ? settingValue(column, setting, { ...ctx, random, now: options.now, total, reference })
-                : edge === null
-                  ? generateValue(column, random, options.now, ctx)
-                  : edge;
-            return value !== undefined && name === prefix ? runPrefix(runId) + String(value) : value;
-        };
-        const filled: Record<string, GeneratedValue> = {};
-        for (const name of columns.keys()) {
-            own(name);
-            const value = values.get(name);
-            if (value !== undefined) filled[name] = value;
-        }
-        for (const [name, value] of Object.entries(attachmentValues(node, detail, number, prefix))) filled[name] = value;
-        const record = { nodeId: node.id, number, values: filled, links };
+        const record = { nodeId: node.id, number, values: recordValues(card, columns, number, links), links };
         return options.kept?.get(recordKey(record)) ?? record;
     });
 }
@@ -167,7 +193,7 @@ export function previewRun(
             const label = node.alias ?? detail.table.displayName;
             const before = labels.get(label) ?? 0;
             labels.set(label, before + step.total);
-            const created = cardRecords(scenario, node, detail, step.total, structure, runId, options, made, { label, before });
+            const created = cardRecords({ scenario, node, detail, total: step.total, called: { label, before }, structure, runId, options, made });
             for (const record of created) made.set(recordKey(record), record);
             return created;
         });

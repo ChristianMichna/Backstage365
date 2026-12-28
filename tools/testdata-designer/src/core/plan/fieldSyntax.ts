@@ -18,7 +18,7 @@
  * commits when its text changed, so showing such a value and leaving the box does not rewrite it.
  */
 import type { ChoiceOption, ColumnInfo } from "../metadata";
-import { editableKind, patternReferences, PATTERN_NUMBER, splitOptionValues } from "./fields";
+import { editableKind, isPattern, splitOptionValues } from "./fields";
 import { isFakerCategory, isFileFormat, type FieldSetting, type FixedValue } from "./model";
 
 const FUNCTION = /^(seq|range|faker|file)\((.*)\)$/s;
@@ -74,9 +74,9 @@ export function parseSetting(column: ColumnInfo, text: string): FieldSetting | n
         if (name === "file" && (kind === "text" || kind === "image") && isFileFormat(category)) return { kind: "file", format: category };
     }
     if (kind === "choices" && column.type === "choices") return { kind: "fixed", value: optionValues(column.options, text) ?? text };
-    const isPattern = kind === "text" && (text.includes(PATTERN_NUMBER) || patternReferences(text).length > 0);
+    const pattern = kind === "text" && isPattern(text);
     // A text with {n} or a parent value is a pattern even when it has a pipe: the pipe is part of the text.
-    if ((kind === "text" || kind === "number" || kind === "date") && text.includes("|") && !isPattern) {
+    if ((kind === "text" || kind === "number" || kind === "date") && text.includes("|") && !pattern) {
         const items = text
             .split("|")
             .map((part) => part.trim())
@@ -89,7 +89,7 @@ export function parseSetting(column: ColumnInfo, text: string): FieldSetting | n
             });
         if (items.length >= 2) return { kind: "list", items };
     }
-    if (kind === "text") return isPattern ? { kind: "pattern", pattern: text } : { kind: "fixed", value: text };
+    if (kind === "text") return pattern ? { kind: "pattern", pattern: text } : { kind: "fixed", value: text };
     // Text that is no number stays as typed: the plan flags it, and the box and a saved file keep what was typed.
     return { kind: "fixed", value: kind === "number" && isNumber(text) ? Number(text) : text };
 }

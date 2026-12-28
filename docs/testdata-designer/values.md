@@ -61,8 +61,8 @@ the run, with the card and the column.
 ## A text that uses other columns
 
 A column in braces is made first, whatever the order of the columns, and it can itself be a text that uses others. Three things are a problem before the run: a
-column the table does not have, one the card leaves empty, and two columns that need each other. Double braces and `${…}` are text, because mail templates and
-scripts are written like that.
+column the table does not have, one the card leaves empty, and two columns that need each other. Double braces are text and stay double, because mail templates
+are written like that. A mail address does not use a name that itself uses the address.
 
 ## Nobody gets mail
 

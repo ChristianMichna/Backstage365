@@ -479,7 +479,7 @@ export const de: Messages = {
             "party-single": (c) =>
                 `Die Liste „${c}“ nimmt nur einen Beteiligten auf, aber ein Datensatz bekäme mehrere. Nimm einen Datensatz, oder lass die Datensätze abwechselnd mit nur einer Karte teilnehmen.`,
             "bad-reference": (c) =>
-                `„${c}“ nutzt einen Wert in geschweiften Klammern, den es nicht gibt. {spalte} braucht diese Spalte auf dieser Karte, {verweis.spalte} braucht die verknüpfte Karte und die Spalte auf ihr. Eine Spalte kann sich nicht selbst nutzen, auch nicht über eine andere. Klammern, die Text sind, schreibst du als {{…}}.`,
+                `„${c}“ nutzt einen Wert in geschweiften Klammern, den es nicht gibt. {firstname} braucht die Spalte mit diesem logischen Namen auf dieser Karte, {customerid.name} die verknüpfte Karte und die Spalte auf ihr. Eine Spalte kann sich nicht selbst nutzen, auch nicht über eine andere. Text in doppelten Klammern bleibt, wie er ist: {{firstname}}.`,
             "too-many-records": () =>
                 `Diese Karte würde mehr als ${MAX_RECORDS_PER_CARD.toLocaleString("de")} Datensätze erzeugen. Senke eine Anzahl oder „Menge ×“ in der Planleiste: Anzahlen multiplizieren sich entlang der Lookups.`,
         },
