@@ -20,9 +20,28 @@ import {
 const NAME = /^[a-zA-Z_$][\w$]*$/;
 const GLOBALS = new Set(["window", "self", "globalThis", "top", "parent"]);
 
+/** What a function gets, as it is written. */
+interface Signature {
+    /** Their names, in their order. */
+    takes: string[];
+    /** How many of them have no value of their own. */
+    required: number;
+    /** Whether it also uses what comes after them. */
+    takesMore: boolean;
+}
+
+/** A function a button can call. */
+export interface ScriptFunction extends Signature {
+    name: string;
+}
+
+/** How many values a call still owes the function. */
+export const missingIn = ({ required }: Signature, given: number) => Math.max(0, required - given);
+
 /** What the script may put behind a name, as far as it matters here. */
 interface Value {
-    isFunction: boolean;
+    /** Null for all that is no function. */
+    signature: Signature | null;
     members: Map<string, Value>;
     /** Set once it has turned out to be the same as another one, which stands for both from then on. */
     same: Value | null;
@@ -30,7 +49,7 @@ interface Value {
 /** The names a function or block declares, and those around it. All others are members of the window. */
 type Scope = ReadonlyMap<string, Value>;
 
-const newValue = (): Value => ({ isFunction: false, members: new Map(), same: null });
+const newValue = (): Value => ({ signature: null, members: new Map(), same: null });
 
 function currentOf(value: Value): Value {
     let current = value;
@@ -53,7 +72,7 @@ function unite(a: Value, b: Value): void {
         if (one === other) continue;
         const [kept, gone] = one.members.size < other.members.size ? [other, one] : [one, other];
         gone.same = kept;
-        kept.isFunction ||= gone.isFunction;
+        kept.signature ??= gone.signature;
         for (const [name, member] of gone.members) {
             const known = kept.members.get(name);
             if (known) pairs.push([known, member]);
@@ -87,8 +106,25 @@ function returnedBy(node: Node): Node | null {
     return returned?.type === "Identifier" ? returned : null;
 }
 
-export function functionsIn(script: string): string[] {
+/** What a function takes apart has no name. */
+const PATTERNS: Partial<Record<Pattern["type"], string>> = { ObjectPattern: "{…}", ArrayPattern: "[…]" };
+const parameterName = (pattern: Pattern): string => {
+    if (pattern.type === "AssignmentPattern") return parameterName(pattern.left);
+    return pattern.type === "Identifier" ? pattern.name : (PATTERNS[pattern.type] ?? "");
+};
+
+export function functionsIn(script: string): ScriptFunction[] {
     const page = newValue();
+
+    function signatureOf({ params, start, end }: FunctionNode): Signature {
+        const own = params.filter(({ type }) => type !== "RestElement");
+        const optional = own.findIndex(({ type }) => type === "AssignmentPattern");
+        return {
+            takes: own.map(parameterName),
+            required: optional < 0 ? own.length : optional,
+            takesMore: own.length < params.length || /\barguments\b/.test(script.slice(start, end)),
+        };
+    }
 
     /** The value an expression names, or null when it is none that has a name. */
     function valueOf(node: Node, scope: Scope): Value | null {
@@ -112,15 +148,15 @@ export function functionsIn(script: string): string[] {
         }
     }
 
-    function addFunction(value: Value | null) {
-        if (value) currentOf(value).isFunction = true;
+    function addFunction(value: Value | null, node: FunctionNode) {
+        if (value) currentOf(value).signature = signatureOf(node);
     }
 
     /** Only the static methods can be called without an object of the class. */
     function addMethods(value: Value | null, { body }: Class) {
         for (const member of body.body)
             if (value && member.type === "MethodDefinition" && member.kind === "method" && member.static && member.key.type === "Identifier")
-                addFunction(memberOf(value, member.key.name));
+                addFunction(memberOf(value, member.key.name), member.value);
     }
 
     /** Notes what a value consists of. */
@@ -128,7 +164,7 @@ export function functionsIn(script: string): string[] {
         const expression = node as Expression;
         const named = valueOf(node, scope);
         if (named) unite(value, named);
-        if (isFunction(expression)) return addFunction(value);
+        if (isFunction(expression)) return addFunction(value, expression);
         switch (expression.type) {
             case "ClassExpression":
                 return addMethods(value, expression);
@@ -174,7 +210,7 @@ export function functionsIn(script: string): string[] {
         const statement = node as Statement | Expression;
         switch (statement.type) {
             case "FunctionDeclaration":
-                return addFunction(valueOf(statement.id, scope));
+                return addFunction(valueOf(statement.id, scope), statement);
             case "ClassDeclaration":
                 return addMethods(valueOf(statement.id, scope), statement);
             case "VariableDeclaration":
@@ -223,9 +259,9 @@ export function functionsIn(script: string): string[] {
     return reachable(page);
 }
 
-/** The names of all functions behind a value. Where several ways lead to an object, the shortest counts; it may even hold itself. */
-function reachable(page: Value): string[] {
-    const found: string[] = [];
+/** All functions behind a value. Where several ways lead to an object, the shortest counts; it may even hold itself. */
+function reachable(page: Value): ScriptFunction[] {
+    const found: ScriptFunction[] = [];
     const objects = [{ path: "", value: currentOf(page) }];
     const seen = new Set(objects.map(({ value }) => value));
     for (const { path, value } of objects)
@@ -233,11 +269,11 @@ function reachable(page: Value): string[] {
             const inside = currentOf(member);
             // What stands behind "prototype" needs an object.
             if (!NAME.test(name) || name === "prototype") continue;
-            if (inside.isFunction) found.push(path + name);
+            if (inside.signature) found.push({ name: path + name, ...inside.signature });
             if (!seen.has(inside)) objects.push({ path: `${path}${name}.`, value: inside });
             seen.add(inside);
         }
-    return found.sort();
+    return found.sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
 const namesOf = ({ declarations }: VariableDeclaration) => declarations.flatMap(({ id }) => (id.type === "Identifier" ? [id.name] : []));

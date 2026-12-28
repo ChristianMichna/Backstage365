@@ -1,6 +1,8 @@
 /** The own buttons as chains: button, conditions, click. Only the selected chain is open, the others say the one thing that matters. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { RibbonState } from "../../app/ribbonStore";
 import { entriesIn, type BarControl } from "../../core/ribbon/appBar";
+import { isMisfit, type Fit } from "../../core/ribbon/menuKinds";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import type { Finding } from "../../core/ribbon/check";
 import type { BarLocation } from "../../core/ribbon/location";
@@ -12,11 +14,11 @@ import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
 import {
     boardRows,
-    canStandIn,
     canAct,
     canHaveConditions,
     findingsOf,
     lackOf,
+    missingParameters,
     type BoardRow,
     type ChainState,
     type ConditionState,
@@ -175,9 +177,12 @@ function ActionCard({
     onAddEntry,
     open,
     choosing,
+    missing,
     onChoose,
 }: {
     chain: ChainState["chain"];
+    /** How many parameters its functions still lack, as far as the tool has seen them. */
+    missing: number;
     /** How many the menu has. */
     entries: number;
     /** Null when the menu cannot get any. */
@@ -211,6 +216,7 @@ function ActionCard({
                     </span>
                 </span>
             ))}
+            {missing > 0 && <span className="pill missing">{m.parametersMissing(missing)}</span>}
         </>
     );
     const onClick = onAddFirst ?? onChoose;
@@ -300,6 +306,10 @@ interface Props {
     onAddEntry: (list: string) => void;
     /** Takes a button into a menu. */
     onTakeIn: (button: OwnButton, list: string) => void;
+    /** Tells whether a button can go into a menu, or why not. */
+    fitsInto: (list: string) => (button: OwnButton) => Fit;
+    /** Adds a classic menu for buttons that do not fit into another one, beside a button of the bar. Null for the open menu. */
+    onAddMenu: (beside: string | null) => void;
     /** What the draft hides for everybody. */
     hidden: ReadonlySet<string>;
     onHide: (id: string) => void;
@@ -308,9 +318,10 @@ interface Props {
     canHide: (id: string) => boolean;
     /** Whether the user wants to try buttons in the app. */
     canTry: boolean;
-    /** What to say about the button the user has just deleted, and the one the board has gone on with. */
-    deleted: { text: string; next: string | null } | null;
+    /** What to say about the last change, and the button the board has gone on with after a delete. */
+    done: { text: string; next: string | null } | null;
     findings: Finding[];
+    functions?: RibbonState["functions"];
     /** Stands there instead of the chains when there are none. */
     empty: ReactNode;
 }
@@ -327,11 +338,25 @@ const Branch = ({ rails }: Pick<BoardRow, "rails">) => (
 /** The start of these lines, below the card of the menu. */
 const Trunk = () => <span className="trunk" aria-hidden="true" />;
 
-/** What can come into a menu: a new entry, or a button of the bar. */
-function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "add" }>; buttons: OwnButton[] } & Pick<Props, "onAddEntry" | "onTakeIn">) {
+/**
+ * What can come into a menu: a new entry, or a button of the bar.
+ * @param inBar The buttons of the bar.
+ */
+function AddEntry({
+    row,
+    inBar,
+    fitsInto,
+    ...props
+}: { row: Extract<BoardRow, { kind: "add" }>; inBar: OwnButton[] } & Pick<Props, "onAddEntry" | "onTakeIn" | "onAddMenu" | "fitsInto">) {
     const { chain: m } = useMessages();
     const [wanted, setWanted] = useState(false);
-    const canTakeIn = buttons.length > 0;
+    const fitOf = fitsInto(row.list);
+    const others = row.takesIn ? inBar.filter((button) => button.id !== row.root).map((button) => ({ button, fit: fitOf(button) })) : [];
+    const buttons = others.flatMap(({ button, fit }) => (fit === "fits" || fit === "turnsClassic" ? [button] : []));
+    // The menu is of one kind, so all of them have the same reason.
+    const misfits = others.flatMap(({ button, fit }) => (isMisfit(fit) ? [{ label: button.label, fit }] : []));
+    const reason = misfits[0]?.fit;
+    const canTakeIn = buttons.length > 0 || reason !== undefined;
     const isOpen = canTakeIn && (row.isEmpty || wanted);
     const add = (
         <button type="button" className="button dashed" onClick={() => props.onAddEntry(row.list)}>
@@ -362,7 +387,7 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
         <div className="card take-in" role="group" aria-label={m.takeInTitle}>
             {add}
             <strong>{m.takeInTitle}</strong>
-            <span className="secondary">{m.takeInHint}</span>
+            {buttons.length > 0 && <span className="secondary">{m.takeInHint}</span>}
             <div className="offers">
                 {buttons.map((button) => (
                     <button
@@ -380,6 +405,20 @@ function AddEntry({ row, buttons, ...props }: { row: Extract<BoardRow, { kind: "
                     </button>
                 ))}
             </div>
+            {reason && <p className="secondary">{m.misfits[reason](misfits.map(({ label }) => label))}</p>}
+            {reason && reason !== "classicMenu" && (
+                <button
+                    type="button"
+                    className="button"
+                    onClick={() => {
+                        setWanted(false);
+                        props.onAddMenu(row.root);
+                    }}
+                >
+                    <Icon name="plus" />
+                    {m.menuForThem(misfits.length)}
+                </button>
+            )}
         </div>
     );
 }
@@ -401,13 +440,16 @@ export function ChainBoard({
     onTake,
     onAddEntry,
     onTakeIn,
+    fitsInto,
+    onAddMenu,
     hidden,
     canHide,
     onHide,
     onShowAgain,
     canTry,
-    deleted,
+    done,
     findings,
+    functions = {},
     empty,
 }: Props) {
     const m = useMessages();
@@ -483,9 +525,9 @@ export function ChainBoard({
                             {m.trial.open}
                         </button>
                     )}
-                    <span role="status">{deleted !== null && <span className="chip done">{deleted.text}</span>}</span>
+                    <span role="status">{done !== null && <span className="chip done">{done.text}</span>}</span>
                     {/* What the next one lacks would read like a consequence of the delete. */}
-                    {openButton && lack && openButton.id !== deleted?.next && (
+                    {openButton && lack && openButton.id !== done?.next && (
                         <span className="chip warn">{m.publish.unfinished(openButton.label, m.chain[lack])}</span>
                     )}
                 </div>
@@ -508,12 +550,7 @@ export function ChainBoard({
                         return (
                             <div key={`add ${row.list}`} role="group" aria-label={m.chain.addTo} tabIndex={-1} className={className} style={style}>
                                 <Branch rails={rails} />
-                                <AddEntry
-                                    row={row}
-                                    buttons={row.takesIn ? inBar.filter((button) => button.id !== row.root && canStandIn(button, row)) : []}
-                                    onAddEntry={onAddEntry}
-                                    onTakeIn={onTakeIn}
-                                />
+                                <AddEntry row={row} inBar={inBar} fitsInto={fitsInto} onAddEntry={onAddEntry} onTakeIn={onTakeIn} onAddMenu={onAddMenu} />
                             </div>
                         );
                     if (row.kind === "appEntries")
@@ -623,6 +660,7 @@ export function ChainBoard({
                                 onAddEntry={canEdit && list !== undefined ? () => onAddEntry(list) : null}
                                 open={open}
                                 choosing={open && selection.choosing === "action"}
+                                missing={missingParameters(each.chain.actions, functions)}
                                 onChoose={canChange && canAct(each.chain) ? () => onSelect({ button: button.id, choosing: "action" }) : null}
                             />
                         </article>

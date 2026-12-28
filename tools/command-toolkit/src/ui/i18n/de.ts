@@ -1,5 +1,14 @@
 import type { Messages } from "./en";
 
+/** Names in a sentence. Of many it only has the first ones. */
+const named = (names: string[]) => {
+    const quoted = names.map((name) => `„${name}“`);
+    return new Intl.ListFormat("de").format(names.length > 3 ? [...quoted.slice(0, 2), `${names.length - 2} weitere`] : quoted);
+};
+const cannotGo = (buttons: string[], menu: string | undefined) =>
+    `${named(buttons)} ${buttons.length === 1 ? "geht" : "gehen"} ${menu === undefined ? "hier nicht hinein" : `nicht in „${menu}“`}:`;
+const areClassic = ({ length }: string[]) => (length === 1 ? "Das ist ein klassischer Button" : "Das sind klassische Buttons");
+
 export const de: Messages = {
     locale: "de",
     start: {
@@ -183,6 +192,7 @@ export const de: Messages = {
         undo: "Rückgängig",
         undoWithKey: "Rückgängig (Strg+Z)",
         deleted: (label) => `„${label}“ ist in deinem Entwurf gelöscht.`,
+        turnedClassic: (menu, button) => `„${menu}“ ist jetzt ein klassisches Menü, weil „${button}“ ein klassischer Button ist.`,
         removeAction: "Aktion entfernen",
         withKey: (text) => `${text} (Entf)`,
         visible: "gerade zu sehen",
@@ -211,8 +221,17 @@ export const de: Messages = {
         takeInTitle: "Was kommt ins Menü?",
         takeInHint: "Vorhandene Buttons hineinnehmen. Bedingungen und Funktion ziehen mit um.",
         takeIn: "Vorhandener Button",
+        misfits: {
+            publishedModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü ist als modernes veröffentlicht.`,
+            forOneApp: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü ist nur für eine App. Klassische Menüs stehen in jeder App.`,
+            holdsModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü gehört zu anderen, die modern bleiben müssen.`,
+            classicMenu: (buttons, menu) => `${cannotGo(buttons, menu)} Dieses Menü ist klassisch, und moderne Buttons passen nicht hinein.`,
+        },
+        menuForThem: () => "Neues Menü dafür",
         addTo: "Ins Menü aufnehmen",
         noConditions: "Immer zu sehen",
+        parametersMissing: (count) => (count === 1 ? "1 Parameter fehlt" : `${count} Parameter fehlen`),
         likeItsMenu: "Zu sehen, wenn das Menü zu sehen ist",
         onlyWithoutSelection: "Nur ohne markierte Zeile",
         menuWithoutConditions: "Mit markierter Zeile nur, wenn ein Eintrag eine Regel zur Auswahl hat",
@@ -340,6 +359,12 @@ export const de: Messages = {
         unread: "Was die Funktion bekommt, kann das Tool nicht lesen. Es bleibt so, bis du hier etwas hinzufügst:",
         add: "Parameter hinzufügen",
         which: "Welcher Parameter?",
+        whichFor: (name) => `Was bekommt „${name}“?`,
+        missing: "Bekommt noch nichts",
+        optional: "Kann leer bleiben",
+        choose: "Auswählen",
+        surplus: "Von der Funktion nicht genutzt",
+        chosenFor: (name) => `Die Werte unten stammen noch von „${name}“. Prüf, ob sie passen.`,
         find: "Parameter suchen",
         ownHint: "Eigener, fester Wert",
         own: { StringParameter: "Text", IntParameter: "Zahl", DecimalParameter: "Zahl", BoolParameter: "Ja/Nein" },

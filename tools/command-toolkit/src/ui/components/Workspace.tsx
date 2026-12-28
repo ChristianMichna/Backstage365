@@ -342,35 +342,35 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         setLanguage(null);
         open({ button: id, isNew: true });
     };
-    const add = ({ kind, isModern }: Pick<NewButton, "kind" | "isModern">) => {
+    const add = ({ kind, isModern }: Pick<NewButton, "kind" | "isModern">, near: string | null = null) => {
         // New ones go into the bar. For the entries of a menu there is a place of its own.
         const inThisBar = chains.map(({ chain }) => chain);
         const ownMenu = selected && ownMenusOf(selected.chain, inThisBar)[0]?.button.id;
         const inApp = outermost ?? (appBar && openMenus(appBar, ownMenu)[0]);
-        const beside = inApp?.id ?? ownMenu ?? selection?.button;
+        const beside = near ?? inApp?.id ?? ownMenu ?? selection?.button;
         const place = beside === undefined ? null : ({ beside, side: "after" } as const);
         pickNew(state.addButton(kind === "menu" ? m.list.addMenu : m.list.add, place, kind, isModern));
     };
     const adding: Adding = {
-        onAdd: state.surroundings && add,
+        onAdd: state.surroundings && ((wanted) => add(wanted)),
         addable: [...(canAddModern && location !== "top" ? (["modern"] as const) : []), ...(canAddClassic || location === "top" ? (["classic"] as const) : [])],
     };
     const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));
 
-    /** What the user has deleted last, and the draft that came of it. */
-    const [deleted, setDeleted] = useState<{ text: string; next: string | null; draft: OwnRibbon | null } | null>(null);
+    /** What to say about the last change, the button the board has gone on with, and the draft that came of it. */
+    const [done, setDone] = useState<{ text: string; next: string | null; draft: OwnRibbon | null; turned?: { id: string; was: string } } | null>(null);
     /** Goes on with the next button, like any list. */
     const deleteOwn = (button: OwnButton) => {
         const isGone = ({ chain }: (typeof chains)[number]) => [chain, ...ownMenusOf(chain, everyChain)].some((each) => each.button.id === button.id);
         const index = chains.findIndex(({ chain }) => chain.button.id === button.id);
         const next = chains.slice(index).find((each) => !isGone(each)) ?? chains[index - 1];
-        setDeleted({ text: m.chain.deleted(button.label), next: next?.chain.button.id ?? null, draft: state.deleteButton(button) });
+        setDone({ text: m.chain.deleted(button.label), next: next?.chain.button.id ?? null, draft: state.deleteButton(button) });
         setPicked(next ? { button: next.chain.button.id } : null);
         setIsOpen(false);
     };
     /** The app shows the button of the table again. */
     const leaveVersion = (version: OwnButton, original: OwnButton) => {
-        setDeleted({ text: m.apps.isOfTableAgain(original.label), next: original.id, draft: state.deleteButton(version) });
+        setDone({ text: m.apps.isOfTableAgain(original.label), next: original.id, draft: state.deleteButton(version) });
         setPicked({ button: original.id });
     };
     /** Gives the app its own version. The user goes on there with what they were looking at. */
@@ -394,8 +394,24 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         state.leaveOwnVersion(button, isShown);
         setPicked({ button: menu?.id ?? button.id });
     };
+    /** Moves a button and says so when a menu has become a classic one for that. */
+    const moveWithMenu = (button: Pick<Movable, "id" | "action">, place: Place) => {
+        const turned = state.moveButton(button, place);
+        if (!turned?.draft) return null;
+        // The bar also knows the ones of Microsoft.
+        const known = [...allButtons, ...(appBar ? everyControl(appBar) : []), ...ownButtons(turned.draft, appBar?.language)];
+        const labelOf = (id: string) => known.find((each) => each.id === id)?.label ?? "";
+        setDone({ text: m.chain.turnedClassic(labelOf(turned.id), labelOf(button.id)), next: null, draft: turned.draft, turned });
+        return turned;
+    };
+    const lastDone = state.edits && state.edits.draft === done?.draft ? done : null;
+    const undo = () => {
+        state.undo();
+        // The menu the user is at has its old id again.
+        if (lastDone?.turned && lastDone.turned.id === selection?.button) setPicked({ button: lastDone.turned.was });
+    };
     const move = (button: Movable, place: Place) => {
-        state.moveButton(button, place);
+        moveWithMenu(button, place);
         // Until the user picks one, it is the first of the bar, and that may be another one now.
         setPicked({ ...(selection?.button === button.id && selection), button: button.id });
     };
@@ -435,7 +451,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         if (!isDrawerOpen || (!choosing && !selection?.condition)) center.current?.focus();
         removal.run();
     });
-    useUndoKey(main, () => state.edits && state.undo());
+    useUndoKey(main, () => state.edits && undo());
     usePanelKeys(main, (area) => {
         if (area !== "details" || !isNarrow) togglePanel(area);
         else if (isDrawerOpen) close();
@@ -862,11 +878,12 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         selection={selection}
                         // What the user has open stays the way it is.
                         onSelect={(next) => (next.condition && next.condition === selection?.condition ? setIsOpen(true) : open(next))}
-                        onUndo={state.edits && (() => state.undo())}
+                        onUndo={state.edits && undo}
                         removal={removal}
                         // Only while it is the last thing that has changed.
-                        deleted={state.edits && state.edits.draft === deleted?.draft ? deleted : null}
+                        done={lastDone}
                         findings={findings}
+                        functions={state.functions}
                         empty={<EmptyBar canCustomize={location !== "top"} {...adding} />}
                         canEdit={state.surroundings !== null}
                         offers={offers.own}
@@ -874,7 +891,13 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         onAddEntry={addEntry}
                         isLocked={isOfTable}
                         appNote={(button) => (isOfTable(button) ? "" : appNote(button))}
-                        onTakeIn={(button, into) => state.moveButton(button, { into })}
+                        onTakeIn={(button, into) => {
+                            const turned = moveWithMenu(button, { into });
+                            // The user goes on with the menu, which has another id now.
+                            if (turned) setPicked({ button: turned.id });
+                        }}
+                        fitsInto={state.fitsInto}
+                        onAddMenu={(beside) => add({ kind: "menu", isModern: false }, beside)}
                         hidden={hidden}
                         canHide={(id) => belongsTo(id, location)}
                         onHide={state.hide}
@@ -919,8 +942,9 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     }}
                     onSelect={find}
                     movable={movable}
+                    fitsInto={state.fitsInto}
                     onMove={(button, place) => {
-                        state.moveButton(button, place);
+                        moveWithMenu(button, place);
                         setPicked({ button: button.id });
                     }}
                     canMove={(button, place) => state.withMoved(button, place) !== ribbon}

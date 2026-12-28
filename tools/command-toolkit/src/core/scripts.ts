@@ -1,7 +1,7 @@
 /** The scripts of an environment and what a button can call in them. */
 import { strFromU8, strToU8 } from "fflate";
 import type { DataverseClient } from "./ports";
-import { functionsIn } from "./scriptFunctions";
+import { functionsIn, type ScriptFunction } from "./scriptFunctions";
 import { collectionUrl, getRows, textLiteral } from "./webApi";
 
 /** The type of a web resource that holds a script. */
@@ -14,7 +14,7 @@ export async function loadScripts(client: DataverseClient): Promise<string[]> {
 }
 
 /** The functions of a script as it is published. */
-export async function loadFunctions(client: DataverseClient, script: string): Promise<string[]> {
+export async function loadFunctions(client: DataverseClient, script: string): Promise<ScriptFunction[]> {
     const url = collectionUrl("webresourceset", { select: ["content"], filter: `name eq ${textLiteral(script)}` });
     const [row] = await getRows<{ content: string | null }>(client, url);
     const text = strFromU8(strToU8(atob(row?.content ?? ""), true));

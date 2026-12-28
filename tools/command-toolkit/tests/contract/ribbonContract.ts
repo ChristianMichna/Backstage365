@@ -317,7 +317,11 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
 
         it("names the scripts and their functions", async () => {
             expect(await loadScripts(client)).toEqual(expect.arrayContaining(["AppCommon/Telemetry/TelemetryLibrary.js", "cmdkit_/lab.js"]));
-            expect(await loadFunctions(client, "cmdkit_/lab.js")).toEqual(["cmdkit.canRun", "cmdkit.hello"]);
+            const takesForm = { takes: ["primary"], required: 1, takesMore: false };
+            expect(await loadFunctions(client, "cmdkit_/lab.js")).toEqual([
+                { name: "cmdkit.canRun", ...takesForm },
+                { name: "cmdkit.hello", ...takesForm },
+            ]);
         });
 
         it("tells which scripts a script depends on", async () => {

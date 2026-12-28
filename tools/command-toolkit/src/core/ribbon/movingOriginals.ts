@@ -92,7 +92,7 @@ export function movableIn(ribbon: OwnRibbon, bar: AppBar): Map<string, Movable> 
 
 const withEntries = (control: BarControl): BarControl[] => [control, ...entriesIn(control).flatMap(withEntries)];
 
-interface Base {
+export interface Base {
     /** Null while the bar is not there. */
     barOf: (ribbon: OwnRibbon) => AppBar | null;
     published: OwnRibbon;

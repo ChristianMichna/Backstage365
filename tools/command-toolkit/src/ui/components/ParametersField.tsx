@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { BarLocation } from "../../core/ribbon/location";
 import { filledIn, type FilledIn, type Fixed, type Parameter } from "../../core/ribbon/parameters";
+import type { ScriptFunction } from "../../core/scriptFunctions";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
-import { parameterName } from "../ribbonText";
+import { parameterName, shortFunction } from "../ribbonText";
 import { Icon } from "./Icon";
 import { PickList } from "./PickList";
 import { RowButton } from "./RowButton";
@@ -83,15 +84,21 @@ function Value({ parameter: { element, value }, name, isFresh, onChange }: Value
     );
 }
 
+const NOTHING_KNOWN: Omit<ScriptFunction, "name"> = { takes: [], required: 0, takesMore: false };
+
 interface Props {
     location: BarLocation;
     parameters: Parameter[];
     /** What stands there instead when the tool cannot read it. */
     unread: string | undefined;
+    /** What the function takes. Undefined when the tool does not know it. */
+    calls: ScriptFunction | undefined;
+    /** The function the values were chosen for, as long as nobody has changed them for this one. */
+    chosenFor: string | null;
     onChange: (parameters: Parameter[]) => void;
 }
 
-export function ParametersField({ location, parameters, unread, onChange }: Props) {
+export function ParametersField({ location, parameters, unread, calls, chosenFor, onChange }: Props) {
     const { parameters: m } = useMessages();
     const [isAdding, setIsAdding] = useState(false);
     const picker = useRef<HTMLDivElement>(null);
@@ -106,21 +113,34 @@ export function ParametersField({ location, parameters, unread, onChange }: Prop
         const rest = without(index);
         return [...rest.slice(0, index - 1), parameter, ...rest.slice(index - 1)];
     };
+    const { takes, required, takesMore } = calls ?? NOTHING_KNOWN;
+    /** Those nobody has chosen anything for. */
+    const open = unread === undefined ? takes.slice(parameters.length) : [];
+    const [next] = open;
+    const canChoose = { "aria-expanded": isAdding, onClick: () => setIsAdding(!isAdding) };
     return (
         <section className="editor" aria-label={m.title}>
             <span className="label">{m.title}</span>
+            {calls && (
+                <span className="technical">
+                    {shortFunction(calls.name)}({[...takes, ...(takesMore ? ["…"] : [])].join(", ")})
+                </span>
+            )}
+            {chosenFor !== null && <p className="notice">{m.chosenFor(shortFunction(chosenFor))}</p>}
             {unread !== undefined ? (
                 <p className="notice">
                     {m.unread} <span className="technical">{unread}</span>
                 </p>
             ) : (
-                !parameters.length && <p className="hint">{m.nothing}</p>
+                !parameters.length && !open.length && <p className="hint">{m.nothing}</p>
             )}
             <ol className="parameters" onFocus={() => setFresh(null)}>
                 {parameters.map((parameter, index) => {
                     const name = parameterName(parameter, location, m);
                     return (
-                        <li key={`${index} ${name}`} title={parameter.element === "CrmParameter" ? parameter.value : undefined}>
+                        <li key={`${index} ${name}`} className={calls && "named"} title={parameter.element === "CrmParameter" ? parameter.value : undefined}>
+                            {calls && index < takes.length && <span className="technical takes">{takes[index]}</span>}
+                            {calls && index >= takes.length && <span className="takes">{takesMore ? "…" : <span className="unmet">{m.surplus}</span>}</span>}
                             <Value
                                 parameter={parameter}
                                 name={name}
@@ -132,15 +152,29 @@ export function ParametersField({ location, parameters, unread, onChange }: Prop
                         </li>
                     );
                 })}
+                {open.map((name, index) => (
+                    <li key={`open ${parameters.length + index}`} className="named">
+                        <span className="technical takes">{name}</span>
+                        {parameters.length + index < required ? <span className="unmet">{m.missing}</span> : <span className="secondary">{m.optional}</span>}
+                        {/* One after the other: the ribbon knows only their order. */}
+                        {index === 0 && (
+                            <button type="button" className="button" {...canChoose}>
+                                {m.choose}
+                            </button>
+                        )}
+                    </li>
+                ))}
             </ol>
-            <button type="button" className="button" aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)}>
-                <Icon name={isAdding ? "up" : "plus"} />
-                {m.add}
-            </button>
+            {next === undefined && (
+                <button type="button" className="button" {...canChoose}>
+                    <Icon name={isAdding ? "up" : "plus"} />
+                    {m.add}
+                </button>
+            )}
             {isAdding && (
                 <div ref={picker}>
                     <PickList
-                        title={m.which}
+                        title={next === undefined ? m.which : m.whichFor(next)}
                         search={m.find}
                         entries={[...OWN, ...OFFERS[location].map(filledIn)].map((parameter) => ({
                             key: `${parameter.element} ${parameter.value}`,

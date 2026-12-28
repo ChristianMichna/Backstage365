@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { functionsIn } from "../../src/core/scriptFunctions";
+import { functionsIn, type ScriptFunction } from "../../src/core/scriptFunctions";
 
 /** The ways people write scripts for model-driven apps, and what a button can call in each. */
 const STYLES: Array<[style: string, script: string, functions: string[]]> = [
@@ -102,6 +102,26 @@ const STYLES: Array<[style: string, script: string, functions: string[]]> = [
 
 describe("the functions a button can call", () => {
     it.each(STYLES)("are found in %s", (_style, script, functions) => {
-        expect(functionsIn(script)).toEqual(functions);
+        expect(functionsIn(script).map(({ name }) => name)).toEqual(functions);
+    });
+
+    it.each<[string, string, Partial<ScriptFunction>]>([
+        ["names", "function f(form, id) {}", { takes: ["form", "id"], required: 2, takesMore: false }],
+        ["none", "var f = () => {};", { takes: [], required: 0, takesMore: false }],
+        ["one that has a value of its own", "function f(form, note = '') {}", { takes: ["form", "note"], required: 1 }],
+        ["one that is taken apart", "function f({ data }, [first] = []) {}", { takes: ["{…}", "[…]"], required: 1 }],
+        ["as many as there are", "function f(form, ...ids) {}", { takes: ["form"], required: 1, takesMore: true }],
+        ["what it looks up itself", "function f(form) { return arguments[1]; }", { takes: ["form"], required: 1, takesMore: true }],
+        ["those of the last one with the name", "function f(a) {} f = function (a, b) {};", { takes: ["a", "b"] }],
+    ])("tell what they take: %s", (_, script, takes) => {
+        expect(functionsIn(script)).toEqual([expect.objectContaining({ name: "f", ...takes })]);
+    });
+
+    it.each([
+        ["a module that returns them", "var f = (function () { function approve(form, id) {} return { approve: approve }; })();"],
+        ["a bundle", "var f = {}; __export(f, { approve: () => approve }); function approve(form, id) {}"],
+        ["a class", "class Order { static approve(form, id) {} } window.f = Order;"],
+    ])("tell what they take through %s", (_, script) => {
+        expect(functionsIn(script)[0]).toMatchObject({ name: expect.stringMatching(/approve$/) as string, takes: ["form", "id"] });
     });
 });

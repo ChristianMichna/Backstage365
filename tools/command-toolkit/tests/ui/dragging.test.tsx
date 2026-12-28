@@ -100,4 +100,35 @@ describe("dragging in the preview", () => {
         expect(entries("Dokumente")).toEqual(["Zwei"]);
         expect(inBar("Drei")).toHaveAttribute("draggable", "true");
     });
+
+    it("says why a menu does not take a button, as long as it is over it", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(inBar("Modern D1"));
+        const send = (element: HTMLElement, type: string) => fireEvent(element, Object.assign(new MouseEvent(type, { bubbles: true }), { dataTransfer: {} }));
+        const reason = "„Zwei“ geht nicht in „Modern D1“: Das ist ein klassischer Button, und dieses Menü ist als modernes veröffentlicht.";
+        send(inBar("Zwei"), "dragstart");
+        send(inMenu("Modern D1", "Modern K1"), "dragover");
+        expect(screen.getByText(reason)).toBeVisible();
+        send(inBar("Save"), "dragover");
+        expect(screen.queryByText(reason)).toBeNull();
+        send(inMenu("Modern D1", "Modern K1"), "dragover");
+        send(inMenu("Modern D1", "Modern K1"), "dragleave");
+        expect(screen.queryByText(reason)).toBeNull();
+        send(inMenu("Modern D1", "Modern K1"), "dragover");
+        send(inBar("Zwei"), "dragend");
+        expect(screen.queryByText(reason)).toBeNull();
+        expect(entries("Modern D1")).toEqual(["Modern K1", "Modern K2"]);
+    });
+
+    it("makes a new modern menu a classic one when a classic button comes in", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(await screen.findByRole("button", { name: "Neues Menü" }));
+        await user.keyboard("Dokumente{Enter}");
+        await user.click(screen.getByRole("button", { name: /Ersten Eintrag anlegen/ }));
+        await user.keyboard("Vertrag{Enter}");
+        expect(drag(inBar("Save"), inMenu("Dokumente", "Vertrag"), "before")).toBe(true);
+        expect(entries("Dokumente")).toEqual(["Save", "Vertrag"]);
+        expect(screen.getByText("„Dokumente“ ist jetzt ein klassisches Menü, weil „Save“ ein klassischer Button ist.")).toBeVisible();
+        expect(details().getByRole("heading", { name: "Save" })).toBeVisible();
+    });
 });

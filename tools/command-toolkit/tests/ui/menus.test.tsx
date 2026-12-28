@@ -83,6 +83,46 @@ describe("a new menu", () => {
     });
 });
 
+describe("a new modern menu", () => {
+    it("offers classic buttons, too, becomes a classic one with the first of them, and says so", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await click(user, screen, "Neues Menü");
+        await user.keyboard("Dokumente{Enter}");
+        await click(user, chain("Dokumente"), /^Öffnet ein Menü/);
+        await user.keyboard("Vertrag{Enter}");
+        await click(user, list(), /^Dokumente\s*Menü, neu, modern$/);
+        await click(user, below("Dokumente"), "Vorhandener Button");
+        await click(user, takeIn(), "Zwei");
+        expect(screen.getByText("„Dokumente“ ist jetzt ein klassisches Menü, weil „Zwei“ ein klassischer Button ist.")).toBeVisible();
+        expect(opened("Dokumente")).toEqual(["Vertrag", "Zwei"]);
+        // The user goes on with the menu, and what comes next is classic as well.
+        expect(details().getByRole("heading", { name: "Dokumente" })).toBeVisible();
+        for (const name of [/^Dokumente\s*Menü, neu$/, /^Vertrag\s*neu$/]) expect(list().getByRole("button", { name })).toBeVisible();
+        await click(user, below("Dokumente"), "Vorhandener Button");
+        expect(takeIn().getByText(/gehen hier nicht hinein: Dieses Menü ist klassisch, und moderne Buttons passen nicht hinein\.$/)).toBeVisible();
+        await click(user, takeIn(), "Drei");
+        expect(screen.queryByText(/ist jetzt ein klassisches Menü/)).toBeNull();
+
+        await user.click(undo());
+        await user.click(undo());
+        expect(opened("Dokumente")).toEqual(["Vertrag"]);
+        expect(list().getByRole("button", { name: /^Dokumente\s*Menü, neu, modern$/ })).toBeVisible();
+    });
+});
+
+it("offers another menu for the buttons that do not fit into a published one", async () => {
+    const { user } = await openWindow(/^Formular/);
+    await click(user, list(), /^Modern D1/);
+    await click(user, below("Modern D1"), "Vorhandener Button");
+    const reason = "gehen hier nicht hinein: Das sind klassische Buttons, und dieses Menü ist als modernes veröffentlicht.";
+    expect(takeIn().getByText(`„Eins & <Zwei>“, „Zwei“ und 16 weitere ${reason}`)).toBeVisible();
+    await click(user, takeIn(), "Neues Menü dafür");
+    await user.keyboard("Dokumente{Enter}");
+    await click(user, takeIn(), "Zwei");
+    expect(opened("Dokumente")).toEqual(["Zwei"]);
+    expect(screen.queryByText(/ist jetzt ein klassisches Menü/)).toBeNull();
+});
+
 describe("the board", () => {
     it("lets the user add to a new menu before the bar is there, and keeps the focus", async () => {
         const { user, hold } = await openWindow(/^Formular/);

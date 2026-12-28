@@ -35,7 +35,8 @@ import { belongsTo, type BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { keepsChanges, moveAny, shownAgain, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
+import { fitsInto, moveWithKind, type Fit } from "../core/ribbon/menuKinds";
+import { keepsChanges, shownAgain, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
 import { deleteButton, isMenuOfModern, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
@@ -44,6 +45,7 @@ import type { ButtonName } from "../core/ribbon/ribbonEdits";
 import { loadSurroundings, lookedUpFor, type Surroundings } from "../core/ribbon/surroundings";
 import { barsOf, isWholeApp } from "../core/ribbon/wholeApp";
 import { loadFunctions, loadScripts } from "../core/scripts";
+import type { ScriptFunction } from "../core/scriptFunctions";
 import { loadScreens, type Screens } from "../core/screens";
 import { loadSolutions, loadTables, type Solution, type Table } from "../core/solutions";
 import { loadIconNames, loadPictures, PICTURES_AT_ONCE, type Pictures } from "../core/webResources";
@@ -77,8 +79,6 @@ interface Loaded {
     bar: AppBar;
     /** The names of all scripts a button can use. */
     scripts: string[];
-    /** The functions of the script the user has asked for last. */
-    functions: string[];
     /** The columns of the open table a condition can ask for. */
     columns: Column[];
     /** The forms and views of the open table. */
@@ -101,6 +101,8 @@ export interface RibbonState extends Slots {
     bars: Partial<Record<BarLocation, AppBar>>;
     /** How the buttons look that the published ribbon hides, as far as another table knows. By place, and only once they are needed. */
     originals: Partial<Record<BarLocation, BarContent>>;
+    /** The functions of the scripts the user has looked into. */
+    functions: Record<string, Loadable<ScriptFunction[]>>;
     /** The icons that are web resources. One that is not in here yet is on its way. */
     pictures: Pictures;
     /** What the user has changed at the own ribbon, or null. The oldest state comes first; the published one is `own`. */
@@ -138,8 +140,13 @@ export interface RibbonState extends Slots {
      * @param replaces The icon the button had when they chose the picture.
      */
     takePicture: (name: string, table: Table, button: IconOwner, replaces: string | null) => Promise<void>;
-    /** To another place of the open bar or of a menu in it. One of Microsoft has no action. */
-    moveButton(button: Pick<Movable, "id" | "action">, place: Place): void;
+    /**
+     * To another place of the open bar or of a menu in it. One of Microsoft has no action. A new modern menu becomes a classic one when it has to.
+     * @returns The menu that has become one, by its new id and its old one, and the draft with it. Mostly there is none.
+     */
+    moveButton(button: Pick<Movable, "id" | "action">, place: Place): { id: string; was: string; draft: OwnRibbon | null } | null;
+    /** Tells whether a button can go into a menu, by one of its lists, or why not. */
+    fitsInto: (list: string) => (button: Pick<Movable, "id" | "action">) => Fit;
     /** The ribbon with a button at another place, or as it is when it cannot stand there. Null while the ribbon is not there. */
     withMoved(button: Pick<Movable, "id" | "action">, place: Place): OwnRibbon | null;
     /** Lets the texts, the conditions and the click of a button of Microsoft change. From then on it is an own version. */
@@ -509,6 +516,11 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             return own.status === "ready" ? withIcon(draft, own.value, button, image, solution?.prefix ?? "", surroundings) : draft;
         }
 
+        function movedTo(button: Pick<Movable, "id" | "action">, place: Place) {
+            const [draft, base] = [draftOf(get()), basis()];
+            return draft && base && moveWithKind(draft, button, place, get().location, base);
+        }
+
         /** The text the user is typing, with the edits from before and those of the last letter. */
         let typing: { field: string; before: RibbonState["edits"]; after: RibbonState["edits"] } | null = null;
 
@@ -605,7 +617,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             scripts: IDLE,
             icons: IDLE,
             languages: IDLE,
-            functions: IDLE,
+            functions: {},
             columns: IDLE,
             screens: IDLE,
             apps: IDLE,
@@ -707,11 +719,20 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 if (findings.status === "loading" || (wasLookedUp && get().edits === edits)) void checkOwn();
             },
             moveButton(button, place) {
-                edit((draft) => get().withMoved(button, place) ?? draft);
+                const moved = movedTo(button, place);
+                if (moved) edit(() => moved.ribbon);
+                if (!moved?.turned) return null;
+                const { ids, menu } = moved.turned;
+                for (const [old, now] of ids) {
+                    const name = givenNames.get(old);
+                    if (name !== undefined) givenNames.set(now, name);
+                }
+                return { ...menu, draft: draftOf(get()) };
             },
-            withMoved(button, place) {
+            withMoved: (button, place) => movedTo(button, place)?.ribbon ?? null,
+            fitsInto(list) {
                 const [draft, base] = [draftOf(get()), basis()];
-                return draft && base && moveAny(draft, button, place, base);
+                return draft && base ? fitsInto(draft, list, base) : () => "fits";
             },
             customize: (id) => edit((draft) => get().withCustomized(id) ?? draft),
             withCustomized(id) {
@@ -800,9 +821,11 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 return fill("icons", () => loadIconNames(client));
             },
             loadPictures: loadPicturesNamed,
-            loadFunctions(script) {
-                set({ functions: LOADING });
-                return fill("functions", () => loadFunctions(client, script));
+            async loadFunctions(script) {
+                const keep = (functions: Loadable<ScriptFunction[]>) => set((state) => ({ functions: { ...state.functions, [script]: functions } }));
+                const known = get().functions[script];
+                keep(known?.status === "ready" ? { ...known, outdated: true } : LOADING);
+                keep(await loaded(timeLimitMs, loadFunctions(client, script)));
             },
             async openWithoutDraft() {
                 const { table, location } = get();
