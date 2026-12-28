@@ -4,7 +4,7 @@ import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import type { RunStore } from "../../app/runStore";
 import { runPrefixOf } from "../../core/generate";
-import { REQUESTS_PER_WINDOW } from "../../core/run";
+import { REQUESTS_PER_WINDOW, type UnresolvedRecord } from "../../core/run";
 import { MANY_RECORDS_WARNING_THRESHOLD, planWarnings, recordTotals, totalRecords } from "../../core/plan";
 import type { Clipboard, EnvironmentInfo } from "../../core/ports";
 import { recordNames } from "../recordNames";
@@ -52,7 +52,6 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
     const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
     const total = totalRecords(scenario);
     const manyRecords = planWarnings(scenario).length > 0;
-    const [before, after] = m.run.confirmBody(total);
     // Cheap (at most 100 records per card), so every card is computed when the dialog opens, not when it expands.
     const names = useMemo(() => (open ? recordNames(scenario, tables, seed, LISTED_RECORDS) : new Map<string, string[]>()), [open, scenario, tables, seed]);
     const toggle = (id: string) =>
@@ -70,6 +69,7 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
     const skipHint = useId();
     // Kept for the next run: whoever tests a role runs as that user again and again. The field is not folded away then.
     const [runAs, setRunAs] = useState("");
+    const [before, after] = m.run.confirmBody(total, runAs.trim());
     const [moreOpen, setMoreOpen] = useState(false);
     const missing = useStore(run, (s) => s.missing);
     const runAsHint = useId();
@@ -78,6 +78,15 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
     // Why the button does nothing, in the order the user can fix it.
     const blocker = runBlocker({ running, connected: environment !== null, cards: scenario.nodes.length, loaded, problems, records: total });
     const blocked = blocker === null ? null : blocker === "problems" ? m.run.blocked.problems(problems) : m.run.blocked[blocker];
+
+    /** What a card looks for, in the words of the environment; why, when it could not be looked up at all. */
+    const missingText = ({ nodeId, message, notFound }: UnresolvedRecord) => {
+        const node = scenario.nodes.find((n) => n.id === nodeId);
+        if (!notFound || !node?.existing) return message;
+        const { column, value } = node.existing;
+        const name = tables[node.table]?.columns.find((c) => c.logicalName === column)?.displayName;
+        return m.run.missingRecord(name ?? String(column), String(value));
+    };
 
     const openDialog = () => {
         // Render the content first, so Cancel exists to be focused. showModal would focus the first
@@ -138,13 +147,27 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                         <p>
                             {before}
                             <strong>{environment?.name}</strong>
-                            {runAs.trim() && ` ${m.run.asUser(runAs.trim())}`}
                             {after}
                         </p>
                         <p className="confirm-env">
                             {environment?.stage && <span className="env-stage">{environment.stage}</span>}
                             <code className="confirm-url">{environment?.url}</code>
                         </p>
+                        {missing && missing.length > 0 && (
+                            <div className="confirm-warning confirm-automation blocks" role="alert">
+                                <Icon name="alert" size={14} />
+                                <div>
+                                    <p>{m.run.missingRecords}</p>
+                                    <ul>
+                                        {missing.map((record) => (
+                                            <li key={record.nodeId}>
+                                                {labels[record.nodeId]}: {missingText(record)}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </div>
+                        )}
                         <ul className="confirm-cards">
                             {scenario.nodes.map((n) => {
                                 const count = totals.get(n.id) ?? 0;
@@ -180,21 +203,6 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                                 );
                             })}
                         </ul>
-                        {missing && missing.length > 0 && (
-                            <div className="confirm-warning confirm-automation" role="alert">
-                                <Icon name="alert" size={14} />
-                                <div>
-                                    <p>{m.run.missingRecords}</p>
-                                    <ul>
-                                        {missing.map(({ nodeId, message }) => (
-                                            <li key={nodeId}>
-                                                {labels[nodeId]}: {message}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            </div>
-                        )}
                         {manyRecords && (
                             <p className="confirm-warning">
                                 <Icon name="alert" size={14} />

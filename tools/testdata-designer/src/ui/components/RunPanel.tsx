@@ -90,17 +90,19 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
                 <span className="run-status" role="status" aria-live="polite">
                     {linked > 0 ? m.progressWithLinks(state.created, state.total, linked) : m.progress(state.created, state.total)}
                 </span>
-                {state.status === "running" && (
-                    <button type="button" className="btn" onClick={() => state.abort()}>
-                        {m.abort}
-                    </button>
-                )}
-                <ContinueRun run={run} environment={environment} labels={labels} />
-                {state.status === "finished" && state.created > 0 && deleted !== "all" && (
-                    <button type="button" className="btn run-cleanup" onClick={onOpenCleanup}>
-                        {m.cleanUpRun}
-                    </button>
-                )}
+                <div className="run-actions">
+                    {state.status === "running" && (
+                        <button type="button" className="btn" onClick={() => state.abort()}>
+                            {m.abort}
+                        </button>
+                    )}
+                    <ContinueRun run={run} environment={environment} labels={labels} />
+                    {state.status === "finished" && state.created > 0 && deleted !== "all" && (
+                        <button type="button" className="btn" onClick={onOpenCleanup}>
+                            {m.cleanUpRun}
+                        </button>
+                    )}
+                </div>
             </div>
             <div className="fields-scroll">
                 {refusal}

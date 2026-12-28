@@ -397,6 +397,7 @@ export const de: Messages = {
     fieldValue: {
         viaLookup: "über Verweis",
         filledByDataverse: "füllt Dataverse selbst",
+        filledWithRunUser: "du oder der Benutzer, den du bei „Lauf starten“ wählst",
         viaParties: "über Karten",
         onCard: "an der Karte",
         valueFor: (column) => `Wert für ${column}`,
@@ -528,10 +529,15 @@ export const de: Messages = {
         prefixCopied: "Kopiert",
         prefixCopyFailed: "Kopieren fehlgeschlagen",
         asUser: (name) => `als ${name}`,
-        missingRecords: "Der Plan braucht Datensätze, die nicht gefunden wurden. So würde nichts angelegt. Wähle auf diesen Karten andere:",
+        missingRecords:
+            "Noch kann nichts angelegt werden. Diese vorhandenen Datensätze wurden nicht gefunden oder sind deaktiviert. Wähle auf ihren Karten andere:",
+        missingRecord: (column, value) => `${column} „${value}“`,
         moreOptions: "Lauf als anderer Benutzer, Dauer und Last",
         confirmTitle: "Datensätze anlegen?",
-        confirmBody: (total) => ["In ", ` ${plural(total, "wird", "werden")} ${total.toLocaleString("de-DE")} ${recordNoun(total)} angelegt.`],
+        confirmBody: (total, user) => [
+            "In ",
+            ` ${plural(total, "wird", "werden")}${user ? ` als ${user}` : ""} ${total.toLocaleString("de-DE")} ${recordNoun(total)} angelegt.`,
+        ],
         automationWarning:
             "An diesen Tabellen reagiert Automatisierung, wenn Datensätze angelegt oder geändert werden. Sie kann sie ändern, verlangsamen oder ablehnen:",
         automationLine: (plugins, workflows, flows) =>
@@ -559,7 +565,8 @@ export const de: Messages = {
             ".",
         ],
         continueCorrected: (cards) => `Mit deinen Änderungen an: ${cards}. Anzahl und Verknüpfungen bleiben wie beim Start des Laufs.`,
-        continueProblems: (n) => `Die geänderten Karten haben ${n} ${plural(n, "Problem", "Probleme")}. Behebe sie zuerst, siehe Probleme.`,
+        continueProblems: (n) =>
+            `${n} ${plural(n, "Problem", "Probleme")} auf den geänderten Karten. Öffne den Reiter Probleme und behebe ${plural(n, "es", "sie")} zuerst.`,
         continueHint:
             "Der Lauf behält seine Lauf-ID. Bereits angelegte Datensätze bleiben, fehlgeschlagene Datensätze und Statusschritte werden erneut versucht, bestehende Verknüpfungen werden nicht ein zweites Mal gemacht. Ein Datensatz, dessen Antwort verloren ging (Zeitüberschreitung oder Serverfehler, bei einem Stapel bis zu 100 Datensätze), kann schon existieren: er wird neu angelegt. Danach lohnt ein Blick in den Reiter Aufräumen.",
         continueConfirm: "Fortsetzen",

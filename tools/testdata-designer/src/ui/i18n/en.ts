@@ -424,6 +424,8 @@ export const en = {
     fieldValue: {
         viaLookup: "via lookup",
         filledByDataverse: "filled by Dataverse",
+        /** The column that says who created a record. */
+        filledWithRunUser: "you, or the user you choose at “Start run”",
         viaParties: "via cards",
         onCard: "on the card",
         valueFor: (column: string) => `Value for ${column}`,
@@ -554,14 +556,19 @@ export const en = {
         copyPrefix: "Copy run prefix",
         prefixCopied: "Copied",
         prefixCopyFailed: "Copy failed",
-        /** The user a run acts as, after the environment in the confirmations, in the run tab and in the log. */
+        /** The user a run acts as: when it is continued, in the run tab and in the log. */
         asUser: (name: string) => `as ${name}`,
-        missingRecords: "The plan needs records that were not found, so nothing would be created. Choose others on these cards:",
+        missingRecords: "Nothing can be created yet. These existing records were not found, or they are disabled. Choose others on their cards:",
+        /** An existing record a card stands for, by the column and value it is found with. */
+        missingRecord: (column: string, value: string) => `${column} “${value}”`,
         /** Opens what most runs do not need: the user to run as and the estimate. */
         moreOptions: "Run as another user, time and load",
         confirmTitle: "Create records?",
         /** The text before and after the environment name, which the dialog shows in bold in between. */
-        confirmBody: (total: number): [before: string, after: string] => [`${total.toLocaleString("en-US")} ${recordNoun(total)} will be created in `, "."],
+        confirmBody: (total: number, user: string): [before: string, after: string] => [
+            `${total.toLocaleString("en-US")} ${recordNoun(total)} will be created in `,
+            user ? ` as ${user}.` : ".",
+        ],
         manyRecords: (records: number, limit: number) =>
             `This run creates ${records.toLocaleString("en-US")} records, more than ${limit.toLocaleString("en-US")}.`,
         continueRun: "Continue run",
@@ -573,7 +580,8 @@ export const en = {
             ".",
         ],
         continueCorrected: (cards: string) => `With your changes to: ${cards}. Counts and links stay as they were when the run started.`,
-        continueProblems: (n: number) => `The changed cards have ${n} ${plural(n, "problem", "problems")}. Fix them first, see Problems.`,
+        continueProblems: (n: number) =>
+            `${n} ${plural(n, "problem", "problems")} on the changed cards. Open Problems and fix ${plural(n, "it", "them")} first.`,
         continueHint:
             "The run keeps its run id. Records that were created stay as they are, failed records and status steps are tried again, links that are made are not made twice. A record whose answer was lost (a time-out or a server error; for a batch up to 100 records) may exist already: it is created again, so look at the Cleanup tab afterwards.",
         continueConfirm: "Continue",

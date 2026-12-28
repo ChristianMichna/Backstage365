@@ -60,7 +60,7 @@ export function ContinueRun({ run, environment, labels }: ContinueRunProps) {
                         </p>
                         {corrected.length > 0 && <p>{m.continueCorrected(corrected.map((id) => labels[id] ?? id).join(", "))}</p>}
                         {problems > 0 && (
-                            <p className="confirm-warning" role="alert">
+                            <p className="confirm-warning blocks" role="alert">
                                 <Icon name="alert" size={14} />
                                 <span>{m.continueProblems(problems)}</span>
                             </p>

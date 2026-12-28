@@ -149,7 +149,7 @@ describe("existing record on a card", () => {
         const dialog = within(screen.getByRole("dialog", { name: "Datensätze anlegen?" }));
 
         const missing = await dialog.findByRole("alert");
-        expect(missing.textContent).toContain("Price List: No pricelevel record with name = Gibt es nicht found.");
+        expect(missing.textContent).toContain("Price List: Name „Gibt es nicht“");
         const create = dialog.getByRole<HTMLButtonElement>("button", { name: "Anlegen" });
         await waitFor(() => expect(dialog.queryByText(/^Prüfe/)).toBeNull());
         expect(create.disabled).toBe(true);
