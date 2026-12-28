@@ -3,6 +3,7 @@
  * an AI can do without the tool window lives here; creating records needs the window, where
  * the user confirms (see the architecture doc). The shapes match pptb.config.json.
  */
+import type { PlanRules } from "../plan";
 import type { DataverseClient } from "../ports";
 import { checkPlan } from "./check";
 import { describeTables, findTables } from "./describe";
@@ -20,6 +21,8 @@ interface AgentToolDeps {
     client: DataverseClient;
     now: () => Date;
     seed: () => number;
+    /** What the user lets plans do. */
+    rules?: PlanRules;
 }
 
 class InputError extends Error {}
@@ -67,7 +70,7 @@ async function check(fields: Record<string, unknown>, deps: AgentToolDeps): Prom
     const tableCount = new Set(plan.scenario.nodes.map((n) => n.table)).size;
     if (tableCount > MAX_CHECKED_TABLES)
         throw new InputError(`A check covers at most ${String(MAX_CHECKED_TABLES)} tables, the plan uses ${String(tableCount)}.`);
-    const result = await checkPlan(deps.client, plan.scenario, { seed: deps.seed(), now: deps.now() });
+    const result = await checkPlan(deps.client, plan.scenario, { seed: deps.seed(), now: deps.now(), rules: deps.rules });
     return { ...result, note: "The run id and the generated values are a sample; a run generates its own." };
 }
 

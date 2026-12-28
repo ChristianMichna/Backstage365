@@ -207,14 +207,14 @@ const isExisting = (scenario: Scenario, nodeId: string) => scenario.nodes.some((
  * one, because an existing record keeps the lookups it has. Switching on twice changes nothing; switching off
  * gives a plain card with count 1.
  */
-export function markExisting(scenario: Scenario, nodeId: string, on: boolean): CommandResult {
+export function markExisting(scenario: Scenario, nodeId: string, on: boolean, column: string | null = null): CommandResult {
     const node = scenario.nodes.find((n) => n.id === nodeId);
     if (!node) return { ok: false, error: "unknown-node" };
     if (on) {
         if (node.existing) return { ok: true, scenario };
         if (scenario.edges.some((e) => e.from === nodeId) || (scenario.parties ?? []).some((p) => p.from === nodeId))
             return { ok: false, error: "has-lookups" };
-        return { ok: true, scenario: updateNode(scenario, nodeId, { existing: { column: null, value: null }, count: 1, fields: {}, status: null }) };
+        return { ok: true, scenario: updateNode(scenario, nodeId, { existing: { column, value: null }, count: 1, fields: {}, status: null }) };
     }
     const plain = { ...node };
     delete plain.existing;

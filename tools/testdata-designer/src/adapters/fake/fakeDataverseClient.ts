@@ -109,10 +109,12 @@ interface ParsedQuery {
     /** The raw $filter, only read by the ordinary tables. */
     filter: string | null;
     top: number | null;
+    /** The one column of $orderby, ascending. */
+    orderBy: string | null;
 }
 
 function parseQuery(query: string): ParsedQuery {
-    const parsed: ParsedQuery = { select: null, expand: new Map(), filter: null, top: null };
+    const parsed: ParsedQuery = { select: null, expand: new Map(), filter: null, top: null, orderBy: null };
     if (!query) return parsed;
     // Split on & that are not inside parentheses.
     const parts: string[] = [];
@@ -139,6 +141,7 @@ function parseQuery(query: string): ParsedQuery {
                 parsed.expand.set(m[1] ?? "", m[2] ? m[2].split(",") : null);
             }
         } else if (key === "$filter") parsed.filter = decodeURIComponent(value);
+        else if (key === "$orderby") parsed.orderBy = value;
         else if (key === "$top") {
             parsed.top = Number(value);
             if (!Number.isInteger(parsed.top) || parsed.top < 1) throw new FakeDataverseError(400, `Fake does not support $top=${value}`);
@@ -164,11 +167,22 @@ function splitTopLevel(value: string): string[] {
     return out;
 }
 
-/** One condition: a column `eq` a boolean, a number, a GUID or a quoted text (quotes doubled inside), then `and` or the end. */
-const CONDITION_SOURCE = String.raw`([\w/]+) eq (true|false|\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|'(?:[^']|'')*')(?: and |$)`;
+const TEXT_SOURCE = "'(?:[^']|'')*'";
+/** One condition, then `and` or the end: a column `eq` or `ne` a boolean, a number, null, a GUID or a quoted text (quotes doubled inside), or `contains` or `startswith` with a column and a text. */
+const CONDITION_SOURCE = String.raw`(?:([\w/]+) (eq|ne) (true|false|null|\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|${TEXT_SOURCE})|(contains|startswith)\((\w+),(${TEXT_SOURCE})\))(?: and |$)`;
+
+const unquoted = (literal: string) => (literal.startsWith("'") ? literal.slice(1, -1).replaceAll("''", "'") : literal).toLowerCase();
+const comparable = (value: unknown) => (typeof value === "string" || typeof value === "number" ? String(value).toLowerCase() : null);
+
+/** Whether a value equals a literal. A yes/no column that was never written holds no, as Dataverse sets it. */
+function equals(value: unknown, literal: string): boolean {
+    if (literal === "null") return value === null || value === undefined;
+    if (literal === "true" || literal === "false") return (value ?? false) === (literal === "true");
+    return comparable(value) === unquoted(literal);
+}
 
 /** Understands what the core sends: conditions on one column each, joined by `and` (read one by one, because a quoted text may contain " and ").  Text compares without regard to case, as Dataverse does. */
-function matchesFilter(row: Json, filter: string | null): boolean {
+function matchesFilter(row: Json, filter: string | null, allowed: ReadonlySet<string>): boolean {
     if (!filter) return true;
     const text = filter.trim();
     const condition = new RegExp(CONDITION_SOURCE, "iy");
@@ -176,17 +190,19 @@ function matchesFilter(row: Json, filter: string | null): boolean {
     while (condition.lastIndex < text.length) {
         const m = condition.exec(text);
         if (!m) throw new FakeDataverseError(400, `Fake does not support the filter '${filter}'`);
-        const [, column = "", literal = ""] = m;
+        const [, compared, operator, literal = "", search, searched = "", part = ""] = m;
+        const column = compared ?? searched;
         const value = row[column];
-        if (value === undefined) throw new FakeDataverseError(400, `Could not find a property named '${column}'.`);
-        const wanted = literal.startsWith("'") ? literal.slice(1, -1).replaceAll("''", "'") : literal;
-        if (literal === "true" || literal === "false") matches &&= value === (literal === "true");
-        else matches &&= typeof value === "string" || typeof value === "number" ? String(value).toLowerCase() === wanted.toLowerCase() : false;
+        if (value === undefined && !allowed.has(column)) throw new FakeDataverseError(400, `Could not find a property named '${column}'.`);
+        if (search === undefined) matches &&= equals(value, literal) === (operator === "eq");
+        else
+            matches &&=
+                search === "contains" ? (comparable(value)?.includes(unquoted(part)) ?? false) : (comparable(value)?.startsWith(unquoted(part)) ?? false);
     }
     return matches;
 }
 
-/** An ordinary table: only $select and a simple $filter, rows returned with just the selected columns. */
+/** An ordinary table: only $select, a simple $filter and $orderby, rows returned with just the selected columns. */
 function ordinaryTable(rows: readonly Json[], allowed: ReadonlySet<string>, query: ParsedQuery, expandable: ReadonlySet<string> = new Set()): unknown {
     const unexpandable = [...query.expand.keys()].find((name) => !expandable.has(name));
     if (unexpandable) throw new FakeDataverseError(400, `Fake does not support $expand=${unexpandable} here.`);
@@ -194,7 +210,8 @@ function ordinaryTable(rows: readonly Json[], allowed: ReadonlySet<string>, quer
     if (unknown) throw new FakeDataverseError(400, `Could not find a property named '${unknown}'.`);
     return {
         value: rows
-            .filter((row) => matchesFilter(row, query.filter))
+            .filter((row) => matchesFilter(row, query.filter, allowed))
+            .sort((a, b) => (query.orderBy === null ? 0 : String(a[query.orderBy]).localeCompare(String(b[query.orderBy]))))
             .slice(0, query.top ?? undefined)
             .map((row) => ({
                 ...Object.fromEntries((query.select ?? [...allowed]).filter((k) => k in row).map((k) => [k, row[k]])),
@@ -235,6 +252,8 @@ export interface FakeDataverseClient extends DataverseClient {
 
 /** The records a writer created, so the client can read them back like Dataverse would. */
 interface CreatedRows {
+    /** The created records of a table, each with its id. */
+    rows(table: string): Json[];
     /** The columns of a created record by table and id, or null when there is none. */
     row(table: string, id: string): Json | null;
 }
@@ -279,7 +298,7 @@ export function createFakeDataverseClient(env: RawEnvironment = demoEnvironment,
         const attributes = env.attributes[table] ?? [];
         // A lookup is read as `_<column>_value`, the id of the record it points to.
         const columns = new Set(attributes.flatMap((a) => [String(a.LogicalName), ...("Targets" in a ? [`_${String(a.LogicalName)}_value`] : [])]));
-        const rows = env.records?.[table] ?? [];
+        const rows = [...(env.records?.[table] ?? []), ...(created?.rows(table) ?? [])];
         // The signed-in user is the first one.
         if (table === "systemuser" && query.filter === "Microsoft.Dynamics.CRM.EqualUserId(PropertyName='systemuserid')")
             return ordinaryTable(rows.slice(0, 1), columns, { ...query, filter: null });
@@ -308,7 +327,7 @@ export function createFakeDataverseClient(env: RawEnvironment = demoEnvironment,
         const target = /@odata\.id"\s*:\s*"(\w+)\(([0-9a-f-]{36})\)"/.exec(decoded);
         const column = /@p2='(\w+)'/.exec(decoded)?.[1];
         if (!target || !column) throw new FakeDataverseError(400, `Fake does not support the URL ${relativeUrl}`);
-        return recordById(target[1] ?? "", target[2] ?? "", { select: [column], expand: new Map(), filter: null, top: null });
+        return recordById(target[1] ?? "", target[2] ?? "", { select: [column], expand: new Map(), filter: null, top: null, orderBy: null });
     }
 
     function respond(relativeUrl: string): unknown {

@@ -10,7 +10,7 @@ import { prefixColumn, runPrefixPattern } from "./identifier";
 import type { Scenario } from "./model";
 import { buildPlan } from "./planner";
 
-interface CleanupQuery {
+export interface CleanupQuery {
     table: string;
     /** The primary id column of the table. */
     idColumn: string;

@@ -2,12 +2,13 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import type { OwnRecord, TableDetail } from "../../core/metadata";
-import { cardCount, clampCount, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, recordTotals, type ExistingRecord } from "../../core/plan";
+import { cardCount, clampCount, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, onlyExisting, recordTotals, type ExistingRecord } from "../../core/plan";
 import { addColumn, cardModel, columnChoices, findableColumns, MAX_NEW_CARDS } from "../cardModel";
 import { useMessages } from "../i18n/useMessages";
 import { useCollapseFocus } from "../useCollapseFocus";
 import { Associations } from "./Associations";
 import { DraftInput } from "./DraftInput";
+import { ExistingValue, type FindValues } from "./ExistingValue";
 import { FieldValue } from "./FieldValue";
 import { Icon } from "./Icon";
 import { LinkInspector } from "./LinkInspector";
@@ -24,6 +25,8 @@ interface InspectorProps {
     labels: Record<string, string>;
     /** The display name of a table, for hints that name the tables a lookup can point to. */
     displayName: (table: string) => string;
+    /** Reads what an existing record can be chosen from. */
+    findValues: FindValues;
     /** False collapses the inspector to a narrow rail with a button to open it. */
     open: boolean;
     /** A narrow window: the rail is always there and the inspector opens as a drawer over the canvas instead of beside it. */
@@ -35,7 +38,7 @@ interface InspectorProps {
  * Where the selected card is edited: how many records, its canvas name, the status they end in, its lookups and
  * its columns. The card on the canvas only shows the result, so the canvas stays a readable overview.
  */
-export function Inspector({ plan, labels, displayName, open, drawer = false, onToggle }: InspectorProps) {
+export function Inspector({ plan, labels, displayName, findValues, open, drawer = false, onToggle }: InspectorProps) {
     const messages = useMessages();
     const m = messages.card;
     const t = messages.inspector;
@@ -47,6 +50,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
     const node = scenario.nodes.find((n) => n.id === selected);
     const selectedName = node ? (labels[node.id] ?? node.table) : null;
     const tables = useStore(plan, (s) => s.tables);
+    const rules = useStore(plan, (s) => s.rules);
     const table = node && tables[node.table];
     const failed = useStore(plan, (s) => (node ? s.failedTables.includes(node.table) : false));
     const shown = useStore(plan, (s) => (node ? s.shownLookups[node.id] : undefined)) ?? NONE;
@@ -58,6 +62,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
 
     const countHint = useId();
     const scaledHint = useId();
+    const lockedHint = useId();
     /** The last count typed and committed on a card; the hint below is derived from it (see `clamped`). */
     const [typed, setTyped] = useState<{ node: string; text: string } | null>(null);
     // Another card starts without a hint.
@@ -126,6 +131,8 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
     /** Why the card shows another number than the one typed here, or null when it does not. */
     const whyScaled = node && cardNumber !== node.count ? m.countScaled(node.count, scenario.scale ?? 1, cardNumber) : null;
     const id = node?.id ?? "";
+    // Such a card can become one for an existing record, but not the other way round.
+    const locked = node?.existing !== undefined && onlyExisting(node.table, rules);
 
     // "nokey": React Flow ignores keys typed in inputs and selects; without it Backspace on a button in here would delete the selected card.
     return (
@@ -225,9 +232,21 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                             )}
                             <label className="inspector-row inspector-existing" title={m.existingTitle}>
                                 <span>{m.existingToggle}</span>
-                                <input type="checkbox" checked={node.existing !== undefined} onChange={(e) => state.useExisting(id, e.target.checked)} />
+                                {/* Not `disabled`: it keeps the focus, and the reason can be read. */}
+                                <input
+                                    type="checkbox"
+                                    checked={node.existing !== undefined}
+                                    aria-disabled={locked || undefined}
+                                    aria-describedby={locked ? lockedHint : undefined}
+                                    onChange={(e) => state.useExisting(id, e.target.checked)}
+                                />
                             </label>
-                            {node.existing && <ExistingRecordFields plan={plan} nodeId={id} existing={node.existing} table={table} />}
+                            {locked && (
+                                <p id={lockedHint} className="inspector-hint">
+                                    {m.existingOnly}
+                                </p>
+                            )}
+                            {node.existing && <ExistingRecordFields plan={plan} nodeId={id} existing={node.existing} table={table} findValues={findValues} />}
                         </div>
 
                         <LinkSuggestions plan={plan} nodeId={id} labels={labels} />
@@ -284,11 +303,15 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                     ) : (
                                                         <NewTargets
                                                             own={row.own}
+                                                            onlyExisting={(target) => onlyExisting(target, rules)}
                                                             tables={row.lookup?.targets.map((target) => target.table) ?? []}
                                                             lookup={name}
                                                             displayName={displayName}
                                                             onAdd={(target) => {
-                                                                focusNext.current = `[data-lookup="${row.column}"] button`;
+                                                                // A card for an existing record is selected next, for the user to say which one.
+                                                                focusNext.current = onlyExisting(target, rules)
+                                                                    ? ".inspector-existing input"
+                                                                    : `[data-lookup="${row.column}"] button`;
                                                                 void state.connectNew(id, row.column, target);
                                                             }}
                                                         />
@@ -417,6 +440,8 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
 interface NewTargetsProps {
     /** What the run fills in when no card is linked. */
     own: OwnRecord | null;
+    /** True for a table whose new card can only stand for an existing record. */
+    onlyExisting: (table: string) => boolean;
     /** The tables the lookup can point to. */
     tables: readonly string[];
     lookup: string;
@@ -425,7 +450,7 @@ interface NewTargetsProps {
 }
 
 /** For a lookup no card of the plan fits yet: buttons that add the card it needs and link it, or its tables in words when there are many. */
-function NewTargets({ own, tables, lookup, displayName, onAdd }: NewTargetsProps) {
+function NewTargets({ own, onlyExisting, tables, lookup, displayName, onAdd }: NewTargetsProps) {
     const m = useMessages();
     if (tables.length === 0 || tables.length > MAX_NEW_CARDS) return <span className="lookup-hint">{m.card.needCard(tables.map(displayName).join(", "))}</span>;
     return (
@@ -440,11 +465,11 @@ function NewTargets({ own, tables, lookup, displayName, onAdd }: NewTargetsProps
                     key={table}
                     type="button"
                     className="chip new"
-                    aria-label={m.columnList.linkToNewCard(lookup, displayName(table))}
+                    aria-label={(onlyExisting(table) ? m.columnList.linkToExisting : m.columnList.linkToNewCard)(lookup, displayName(table))}
                     onClick={() => onAdd(table)}
                 >
-                    <Icon name="plus" size={12} />
-                    {m.columnList.newCard(displayName(table))}
+                    {!onlyExisting(table) && <Icon name="plus" size={12} />}
+                    {(onlyExisting(table) ? m.columnList.chooseExisting : m.columnList.newCard)(displayName(table))}
                 </button>
             ))}
         </span>
@@ -456,10 +481,11 @@ interface ExistingRecordFieldsProps {
     nodeId: string;
     existing: ExistingRecord;
     table: TableDetail | undefined;
+    findValues: FindValues;
 }
 
 /** How the existing record is found: a column of its table and the value it has there. The first match is used. */
-function ExistingRecordFields({ plan, nodeId, existing, table }: ExistingRecordFieldsProps) {
+function ExistingRecordFields({ plan, nodeId, existing, table, findValues }: ExistingRecordFieldsProps) {
     const m = useMessages().card;
     const state = plan.getState();
     const columns = findableColumns(table);
@@ -484,13 +510,24 @@ function ExistingRecordFields({ plan, nodeId, existing, table }: ExistingRecordF
             {column && (
                 <div className="inspector-row" title={m.existingFirst}>
                     <span>{m.existingValue}</span>
-                    <FieldValue
-                        column={column}
-                        setting={existing.value === null ? undefined : { kind: "fixed", value: existing.value }}
-                        className="field-input"
-                        plain
-                        onChange={(setting) => state.setExisting(nodeId, column.logicalName, setting?.kind === "fixed" ? setting.value : null)}
-                    />
+                    {table && column.type === "text" ? (
+                        <ExistingValue
+                            key={column.logicalName}
+                            table={table.table}
+                            column={column}
+                            value={existing.value === null ? "" : String(existing.value)}
+                            onChange={(value) => state.setExisting(nodeId, column.logicalName, value)}
+                            findValues={findValues}
+                        />
+                    ) : (
+                        <FieldValue
+                            column={column}
+                            setting={existing.value === null ? undefined : { kind: "fixed", value: existing.value }}
+                            className="field-input"
+                            plain
+                            onChange={(setting) => state.setExisting(nodeId, column.logicalName, setting?.kind === "fixed" ? setting.value : null)}
+                        />
+                    )}
                 </div>
             )}
             <div className="inspector-row" title={m.poolTitle}>

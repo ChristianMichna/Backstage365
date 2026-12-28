@@ -54,6 +54,7 @@ export function CleanupPanel({ plan, run, cleanup, environment, clipboard, table
     // The last run is cleaned up with the plan it ran, even when the plan has changed since.
     const ofLastRun = !allRuns && ran !== null && lastRunId !== null;
     const queries = ofLastRun ? cleanupQueries(ran.scenario, ran.tables, lastRunId) : cleanupQueries(scenario, tables, null);
+    const disablesFirst = queries.some((q) => q.table === "businessunit");
     const ask = (what: "job" | "delete") => {
         // Cancel gets the focus, so Enter alone never deletes.
         flushSync(() => setPending(what));
@@ -160,6 +161,7 @@ export function CleanupPanel({ plan, run, cleanup, environment, clipboard, table
                             <li key={step}>{step}</li>
                         ))}
                     </ol>
+                    {disablesFirst && <p className="cleanup-help">{m.businessUnitsByHand}</p>}
                     <ol className="cleanup-steps" aria-label={m.orderLabel}>
                         {queries.map((q, index) => (
                             <li key={q.table}>
@@ -189,6 +191,7 @@ export function CleanupPanel({ plan, run, cleanup, environment, clipboard, table
                                 ? m.createJobBody(ofLastRun ? runPrefixPattern(lastRunId) : runPrefixPattern(null), queries.length)
                                 : m.deleteBody(left)}
                         </p>
+                        {disablesFirst && <p>{m.businessUnits}</p>}
                         <p className="confirm-env">
                             <span className="label">{m.environmentIs}</span> <strong>{environment?.name}</strong>
                             {environment?.stage && <span className="env-stage">{environment.stage}</span>}

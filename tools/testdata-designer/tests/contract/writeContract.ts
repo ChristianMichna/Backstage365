@@ -10,6 +10,7 @@
  */
 import { afterEach, describe, expect, it, type TestContext } from "vitest";
 import type { DataverseClient, DataverseWriter } from "../../src/core/ports";
+import { disableBusinessUnits } from "../../src/core/run";
 import { ownRecordsUrl } from "../../src/core/run/ownRecords";
 import { readBackUrl, rollupUrl } from "../../src/core/run/readBack";
 
@@ -89,8 +90,22 @@ export function describeWriteContract(name: string, createTarget: () => Promise<
                 "parentbusinessunitid@odata.bind": `/businessunits(${String(own.value[0]?._businessunitid_value)})`,
             });
             expect(id).toMatch(GUID);
-            // Dataverse deletes a business unit only when it is disabled.
+            // Only a disabled one can be deleted, which is what the cleanup in afterEach needs.
             await target.writer.update("businessunit", id, { isdisabled: true });
+        });
+
+        it("deletes a business unit only when it is disabled, which the cleanup does with the ones of a run", async () => {
+            const target = await createTarget();
+            const own = (await target.client.getJson(ownRecordsUrl())) as { value: Array<{ _businessunitid_value: string }> };
+            const id = await create(target, "businessunit", {
+                name: "TDG-CONTR-Loeschen",
+                "parentbusinessunitid@odata.bind": `/businessunits(${String(own.value[0]?._businessunitid_value)})`,
+            });
+            await expect(target.writer.delete("businessunit", id)).rejects.toThrow(/Not disabled business unit cannot be deleted/);
+            const query = { table: "businessunit", idColumn: "businessunitid", column: "name", value: "TDG-CONTR-Loeschen%", fetchXml: "" };
+            await disableBusinessUnits([query], target.client, target.writer);
+            await target.writer.delete("businessunit", id);
+            created.splice(0);
         });
 
         it("tells which columns are calculated or rollup (SourceType) and recalculates a rollup column of a created record", async (context) => {

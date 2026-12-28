@@ -4,8 +4,8 @@
  * is reported and the rest goes on. Invoices that an order created while it was invoiced are not known to the run:
  * the bulk-delete job finds them by their prefix.
  */
-import { buildPlan, type Scenario } from "../plan";
-import type { DataverseWriter } from "../ports";
+import { buildPlan, type CleanupQuery, type Scenario } from "../plan";
+import type { DataverseClient, DataverseWriter } from "../ports";
 import type { FailureEvent } from "./executeRun";
 
 export interface CreatedRecord {
@@ -26,6 +26,9 @@ export interface DeleteOptions {
     signal?: AbortSignal;
     onProgress?: (deleted: number, failed: number) => void;
 }
+
+/** Dataverse deletes a business unit only when it is disabled. */
+const DISABLED = { isdisabled: true };
 
 /** Requests in flight at once, like the run. */
 const PARALLEL_DELETES = 4;
@@ -60,6 +63,7 @@ export async function deleteCreatedRecords(
                     return;
                 }
                 try {
+                    if (record.table === "businessunit") await writer.update(record.table, record.id, DISABLED);
                     await writer.delete(record.table, record.id);
                     result.deleted++;
                     result.deletedIds.push(record.id);
@@ -73,4 +77,13 @@ export async function deleteCreatedRecords(
         if (result.aborted) break;
     }
     return result;
+}
+
+/** Disables the business units that `queries` find, because the bulk-delete job made of them can only delete them then. */
+export async function disableBusinessUnits(queries: readonly CleanupQuery[], client: DataverseClient, writer: DataverseWriter): Promise<void> {
+    for (const { table, idColumn, column, value } of queries.filter((q) => q.table === "businessunit")) {
+        const url = `businessunits?$select=${idColumn}&$filter=startswith(${column},'${value.replace(/%$/, "")}')`;
+        const answer = (await client.getJson(url)) as { value?: Array<Record<string, unknown>> };
+        for (const row of answer.value ?? []) await writer.update(table, String(row[idColumn]), DISABLED);
+    }
 }

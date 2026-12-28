@@ -32,7 +32,8 @@ flowchart LR
 **An AI can keep nothing in an environment without the user.** Each tool gets there in its own way:
 
 - **Testdata Designer:** `run` and `cleanup` open the window with everything filled in. The user confirms like for a plan of their own, and only then the AI
-  gets its answer. That can take minutes, so the assistant needs a long timeout.
+  gets its answer. That can take minutes, so the assistant needs a long timeout. What the user has not allowed in the settings, such as
+  [new business units](testdata-designer/designing.md#business-units), is a problem for a plan of an AI too, and the AI cannot change a setting.
 - **Command Toolkit:** the AI never gets a way to write. `propose` leaves a plan in the settings on the computer. The window shows it next to the draft, the
   user takes over what they want, and publishes or not.
 - **Plugin Toolkit:** the AI may run code, because Dataverse rolls a [trial run](plugin-toolkit/trial-run.md) back. It cannot ask for a run that keeps its data,

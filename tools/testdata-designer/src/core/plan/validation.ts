@@ -21,6 +21,7 @@ import { prefixColumn, PREFIX_LENGTH } from "./identifier";
 import type { ExistingRecord, FieldSetting, PlanAssociation, PlanNode, PlanParty, Scenario } from "./model";
 import { canTakePart, crowdedLists, MAX_PARTIES, partyColumnsOf, partyCount, partyRelationshipOf } from "./parties";
 import { recordTotals } from "./planner";
+import { DEFAULT_RULES, onlyExisting, type PlanRules } from "./rules";
 import { MAX_RECORDS_PER_CARD } from "./structure";
 
 export type IssueCode =
@@ -38,6 +39,7 @@ export type IssueCode =
     | "prefix-too-long"
     | "too-many-records"
     | "existing-incomplete"
+    | "only-existing"
     | "bad-reference"
     | "unknown-relationship"
     | "too-many-associations"
@@ -142,11 +144,18 @@ function nodeIssues(scenario: Scenario, node: PlanNode, detail: TableDetail, tot
 
 /**
  * All problems of a scenario, card by card. Cards whose table metadata is still loading are
- * skipped; `failedTables` names the tables whose metadata could not be loaded.
+ * skipped; `failedTables` names the tables whose metadata could not be loaded, `rules` what the user lets plans do.
  */
-export function validateScenario(scenario: Scenario, tables: Readonly<Record<string, TableDetail>>, failedTables: readonly string[]): Issue[] {
+export function validateScenario(
+    scenario: Scenario,
+    tables: Readonly<Record<string, TableDetail>>,
+    failedTables: readonly string[],
+    rules: PlanRules = DEFAULT_RULES,
+): Issue[] {
     const totals = recordTotals(scenario);
     const cards = scenario.nodes.flatMap((node): Issue[] => {
+        // Nothing else about the card matters: it will not create records.
+        if (!node.existing && onlyExisting(node.table, rules)) return [{ nodeId: node.id, code: "only-existing", column: null }];
         const detail = tables[node.table];
         if (detail) return nodeIssues(scenario, node, detail, totals.get(node.id) ?? 0, tables);
         return failedTables.includes(node.table) ? [{ nodeId: node.id, code: "metadata-failed", column: null }] : [];

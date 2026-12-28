@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import { searchByName, type TableDetail } from "../../core/metadata";
-import type { PlanNode } from "../../core/plan";
+import { onlyExisting, type PlanNode } from "../../core/plan";
 import { addColumn, cardModel, columnChoices, MAX_NEW_CARDS, removeColumn, type ColumnChoice } from "../cardModel";
 import { Icon } from "../components/Icon";
 import { RequiredMark } from "../components/RequiredMark";
@@ -149,6 +149,7 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
     const search = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState("");
     const tables = useStore(store, (s) => s.tables);
+    const rules = useStore(store, (s) => s.rules);
     const choices = columnChoices(node, table, cardModel(scenario, node, tables, shown));
     // What was on the card when the list opened stands on top. It is not sorted again while the user ticks, so no row jumps away.
     const [first] = useState(() => new Set(choices.filter((c) => c.onCard).map((c) => c.name)));
@@ -257,14 +258,14 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
                                 key={target}
                                 type="button"
                                 className="chip new"
-                                aria-label={m.linkToNewCard(c.displayName, displayName(target))}
+                                aria-label={(onlyExisting(target, rules) ? m.linkToExisting : m.linkToNewCard)(c.displayName, displayName(target))}
                                 onClick={() => {
                                     void store.getState().connectNew(node.id, c.name, target);
                                     focusBox(c.name);
                                 }}
                             >
-                                <Icon name="plus" size={12} />
-                                {m.newCard(displayName(target))}
+                                {!onlyExisting(target, rules) && <Icon name="plus" size={12} />}
+                                {(onlyExisting(target, rules) ? m.chooseExisting : m.newCard)(displayName(target))}
                             </button>
                         ))}
                     </div>

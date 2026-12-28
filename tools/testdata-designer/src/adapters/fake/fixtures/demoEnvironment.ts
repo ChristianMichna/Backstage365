@@ -296,10 +296,15 @@ const attributes: Record<string, Raw[]> = {
     systemuser: [
         ...minimal("systemuserid", null, "Benutzer"),
         A.text("fullname", "Vollständiger Name", 200, { primaryName: true, create: false }),
+        A.boolean("isdisabled", "Status", "Deaktiviert", "Aktiviert", { create: false }),
         A.lookup("businessunitid", "Unternehmenseinheit", ["businessunit"], { required: "SystemRequired" }),
     ],
     team: [
         ...minimal("teamid", "name", "Team"),
+        A.choice("teamtype", "Teamtyp", [
+            [0, "Besitzer"],
+            [1, "Zugriff"],
+        ]),
         A.lookup("administratorid", "Administrator", ["systemuser"], { required: "SystemRequired" }),
         A.lookup("businessunitid", "Unternehmenseinheit", ["businessunit"], { required: "SystemRequired" }),
     ],
@@ -738,8 +743,17 @@ export const demoEnvironment: RawEnvironment = {
                 _businessunitid_value: "00000000-0000-4000-8000-0000000000a9",
             },
         ],
-        businessunit: [{ businessunitid: "00000000-0000-4000-8000-0000000000a9", name: "Contoso" }],
-        team: [{ teamid: "00000000-0000-4000-8000-0000000000c1", name: "Vertrieb" }],
+        businessunit: [
+            { businessunitid: "00000000-0000-4000-8000-0000000000a9", name: "Contoso", isdisabled: false },
+            { businessunitid: "00000000-0000-4000-8000-0000000000a7", name: "Contoso Nord", isdisabled: false },
+            { businessunitid: "00000000-0000-4000-8000-0000000000a6", name: "Contoso Süd", isdisabled: false },
+            { businessunitid: "00000000-0000-4000-8000-0000000000a5", name: "Contoso Alt", isdisabled: true },
+        ],
+        team: [
+            { teamid: "00000000-0000-4000-8000-0000000000c1", name: "Vertrieb", teamtype: 0 },
+            { teamid: "00000000-0000-4000-8000-0000000000c2", name: "Service", teamtype: 0 },
+            { teamid: "00000000-0000-4000-8000-0000000000c3", name: "Zugriff Anfrage 17", teamtype: 1 },
+        ],
         transactioncurrency: [{ transactioncurrencyid: "00000000-0000-4000-8000-0000000000d1", currencyname: "Euro", isocurrencycode: "EUR" }],
         pricelevel: [
             { pricelevelid: "00000000-0000-4000-8000-0000000000a1", name: "Standardpreisliste" },

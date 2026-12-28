@@ -76,3 +76,25 @@ export async function resolveExistingRecords(
     }
     return { ids, unresolved };
 }
+
+/** The most values offered to choose from; the user types to see others. */
+export const MAX_FOUND_VALUES = 50;
+
+/** Records nobody can use for test data: Dataverse assigns nothing to them. An access team (type 1) belongs to one record and owns none. */
+const NOT_OFFERED: Readonly<Record<string, string>> = {
+    businessunit: "isdisabled eq false",
+    systemuser: "isdisabled eq false",
+    team: "teamtype ne 1",
+};
+
+/** The query for the values the records of a table have in a text column, in order; with `text` only the ones that contain it. */
+function foundValuesUrl({ logicalName, entitySetName }: TableDetail["table"], column: string, text: string): string {
+    const filter = [text === "" ? `${column} ne null` : `contains(${column},${literal(text)})`, NOT_OFFERED[logicalName] ?? []].flat().join(" and ");
+    return `${entitySetName}?$select=${column}&$filter=${filter}&$orderby=${column}&$top=${String(MAX_FOUND_VALUES)}`;
+}
+
+/** The different values the records of a table have in a text column, to choose an existing record from. */
+export async function findValues(client: DataverseClient, table: TableDetail["table"], column: string, text: string): Promise<string[]> {
+    const answer = (await client.getJson(foundValuesUrl(table, column, text))) as { value?: Array<Record<string, unknown>> };
+    return [...new Set((answer.value ?? []).flatMap((row) => (typeof row[column] === "string" ? [row[column]] : [])))];
+}

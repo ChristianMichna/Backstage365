@@ -27,10 +27,11 @@ const context = {
     logger: { info: (message: string) => logs.push(message), warn: (message: string) => logs.push(message), error: (message: string) => logs.push(message) },
 };
 
-function installHost(connected: boolean) {
+function installHost(connected: boolean, settings?: Record<string, unknown>) {
     Object.assign(globalThis, {
         dataverseAPI: { queryData: (url: string) => fake.getJson(url) },
         toolboxAPI: {
+            settings: settings && { get: (key: string) => Promise.resolve(settings[key]) },
             connections: {
                 getActiveConnection: () =>
                     Promise.resolve(connected ? { id: "1", name: "Demo", url: "https://demo.crm4.dynamics.com", environment: "Dev" } : null),
@@ -60,6 +61,20 @@ describe("invokeHeadless", () => {
         installHost(false);
         const answer = await invokeHeadless({ action: "describe" }, context);
         expect(answer).toEqual({ status: "error", error: expect.stringContaining("connection") as string });
+    });
+
+    it("refuses new business units unless the user allowed them in the settings of the tool", async () => {
+        const check = async () => {
+            const answer = await invokeHeadless({ action: "check", plan: { nodes: [{ table: "businessunit" }] } }, context);
+            return answer.status === "success" ? (answer.result as { problems: Array<{ code: string }> }).problems.map((p) => p.code) : answer;
+        };
+        // A host without settings allows nothing special.
+        installHost(true);
+        expect(await check()).toEqual(["only-existing"]);
+        installHost(true, {});
+        expect(await check()).toEqual(["only-existing"]);
+        installHost(true, { createBusinessUnits: true });
+        expect(await check()).toEqual([]);
     });
 
     it("logs which action ran and how it ended, so PPTB's invocation details show something", async () => {

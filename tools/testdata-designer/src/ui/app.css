@@ -1482,6 +1482,23 @@
         }
     }
 
+    /* What the list says below its entries: it is searching, or why there is nothing to choose. */
+    .select-menu ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .select-note {
+        margin: 0;
+        padding: 5px 10px 5px 12px;
+        color: var(--muted);
+
+        &:empty {
+            display: none;
+        }
+    }
+
     /* A button's menu of commands (File, more tabs): drawn like the dropdown. */
     .menu {
         position: fixed;
@@ -1925,6 +1942,10 @@
     /* A checkbox with a long label: the label gets the width, the box sits after it. */
     .inspector-row.inspector-existing {
         grid-template-columns: minmax(0, 1fr) auto;
+
+        & input[aria-disabled="true"] {
+            opacity: 0.5;
+        }
     }
 
     .inspector-row {
@@ -2984,6 +3005,9 @@
         box-shadow: var(--shadow-card);
         overscroll-behavior: contain;
 
+        /* A dialog can sit inside the top bar and would inherit its single line. */
+        white-space: normal;
+
         & h1 {
             margin: 0 0 10px;
             font-family: var(--font-head);
@@ -3165,9 +3189,6 @@
     .confirm-automation {
         align-items: flex-start;
         font-weight: 400;
-
-        /* The dialog sits inside the top bar and would inherit its single line; the warning has to wrap. */
-        white-space: normal;
         overflow-wrap: anywhere;
 
         & > div {

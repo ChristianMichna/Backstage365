@@ -151,7 +151,7 @@ export function createAgentSession({ host, plan, run, cleanup, log, logWaitMs = 
                         return;
                     }
                     if (launch.action !== "run") {
-                        await answer(await runAgentTool(launch, { client, now, seed: () => plan.getState().seed }));
+                        await answer(await runAgentTool(launch, { client, now, seed: () => plan.getState().seed, rules: plan.getState().rules }));
                         return;
                     }
                     const read = readAgentPlan(launch.plan);

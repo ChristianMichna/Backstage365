@@ -1,6 +1,6 @@
 /** A plan as code in another language, for end-to-end tests and scripts: `exportCode` returns the text, to paste into a file of the test project. */
 import type { TableDetail } from "../metadata";
-import type { Scenario } from "../plan";
+import type { PlanRules, Scenario } from "../plan";
 import { csharpCode } from "./csharp";
 import { javascriptCode } from "./javascript";
 import { buildModel } from "./model";
@@ -26,7 +26,7 @@ const pascal = (name: string) => {
 /** The plan as code in the language: the text to paste into a file of a test project. */
 export function exportCode(
     plan: { name: string; scenario: Scenario; tables: Readonly<Record<string, TableDetail>> },
-    options: { language: CodeLanguage; seed: number; now: Date },
+    options: { language: CodeLanguage; seed: number; now: Date; rules?: PlanRules },
 ): string {
     const model = buildModel(plan.scenario, plan.tables, options);
     const date = options.now.toISOString().slice(0, 10);

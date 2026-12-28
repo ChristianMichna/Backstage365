@@ -97,11 +97,11 @@ flowchart LR
 
 ## What it leaves where
 
-| Place                         | What                                                                                                                             |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| The environment               | The records of the runs, and bulk delete jobs the user has confirmed. No solution, no columns, no settings                       |
-| The settings of PPTB, on disk | Saved collections, the last 20 runs with names and ids of their records, tables read last, sizes of the areas, language and look |
-| Files                         | Only where the user saves one                                                                                                    |
+| Place                         | What                                                                                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The environment               | The records of the runs, and bulk delete jobs the user has confirmed. No solution, no columns, no settings                                                                |
+| The settings of PPTB, on disk | Saved collections, the last 20 runs with names and ids of their records, tables read last, sizes of the areas, language, look and whether plans may create business units |
+| Files                         | Only where the user saves one                                                                                                                                             |
 
 ## In the code
 

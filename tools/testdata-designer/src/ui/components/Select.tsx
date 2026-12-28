@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { overlayHost } from "../overlayHost";
+import { useFloatingList } from "../useFloatingList";
 import { Icon } from "./Icon";
 
 interface SelectOption {
@@ -20,37 +21,27 @@ interface SelectProps {
 
 /** Longest pause between two key presses that still count as one search word. */
 const TYPE_AHEAD_MS = 700;
-/** Space kept free between the list and the window edge. */
-const MARGIN = 8;
 /** Entries PageUp and PageDown move by. */
 const PAGE = 10;
-
-interface Placement {
-    left: number;
-    minWidth: number;
-    top?: number;
-    bottom?: number;
-    maxHeight: number;
-}
 
 /**
  * The tool's own dropdown (a "select-only combobox"): the browser's native menu ignores the theme and opens
  * in system colours, so the list is drawn here. The button keeps the focus while the list is open and points
- * at the active option; the list is placed in the themed app (not the bare page; in the dialog under an open modal one) and positioned from the
- * button, so canvas zoom and clipping areas do not distort or cut it.
+ * at the active option; the list is drawn in the themed app (not the bare page; in the dialog under an open modal one, see
+ * `useFloatingList` for its place).
  */
 export function Select({ label, value, options, onChange, className = "" }: SelectProps) {
     const id = useId();
-    const button = useRef<HTMLButtonElement>(null);
-    const list = useRef<HTMLUListElement>(null);
     const search = useRef({ text: "", at: 0 });
-    /** Where the button was when the list was placed; the list is only right while the button stays there. */
-    const placedAt = useRef<{ top: number; left: number } | null>(null);
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
-    const [placement, setPlacement] = useState<Placement | null>(null);
     /** Where the list is drawn (see `overlayHost`), found when it opens. */
     const [host, setHost] = useState<Element | null>(null);
+    const close = () => {
+        search.current = { text: "", at: 0 };
+        setOpen(false);
+    };
+    const { control: button, list, placement } = useFloatingList<HTMLButtonElement, HTMLUListElement>(open, close);
     const selectedIndex = Math.max(
         0,
         options.findIndex((o) => o.value === value),
@@ -64,61 +55,15 @@ export function Select({ label, value, options, onChange, className = "" }: Sele
         setHost(overlayHost(button.current));
         setOpen(true);
     };
-    const close = () => {
-        search.current = { text: "", at: 0 };
-        setOpen(false);
-    };
     const choose = (index: number) => {
         const option = options[index];
         close();
         if (option && option.value !== value) onChange(option.value);
     };
 
-    // Below the button when there is room, else above it; as wide as the button at least, as tall as fits,
-    // and never past the window's right edge (a card can sit anywhere on the canvas).
-    useLayoutEffect(() => {
-        if (!open || !button.current) return;
-        const rect = button.current.getBoundingClientRect();
-        placedAt.current = { top: rect.top, left: rect.left };
-        const width = Math.max(rect.width, list.current?.getBoundingClientRect().width ?? 0);
-        const left = Math.max(MARGIN, Math.min(rect.left, window.innerWidth - MARGIN - width));
-        const room = { below: window.innerHeight - rect.bottom - MARGIN, above: rect.top - MARGIN };
-        const below = room.below >= Math.min(220, room.above) || room.below >= room.above;
-        setPlacement(
-            below
-                ? { left, minWidth: rect.width, top: rect.bottom + 2, maxHeight: Math.min(320, room.below) }
-                : { left, minWidth: rect.width, bottom: window.innerHeight - rect.top + 2, maxHeight: Math.min(320, room.above) },
-        );
-    }, [open]);
-
     useEffect(() => {
         if (open) list.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest" });
-    }, [open, current]);
-
-    // The list is placed once; anything that moves the button (zoom, resize, a scrolled area) closes it instead.
-    // Scroll events alone do not: focusing inside the canvas makes the browser scroll a container without moving the button.
-    useEffect(() => {
-        if (!open) return;
-        const inside = (event: Event) => event.target instanceof Node && (list.current?.contains(event.target) || button.current?.contains(event.target));
-        const away = (event: Event) => {
-            if (!inside(event)) close();
-        };
-        const scrolled = (event: Event) => {
-            const now = button.current?.getBoundingClientRect();
-            if (!inside(event) && (now?.top !== placedAt.current?.top || now?.left !== placedAt.current?.left)) close();
-        };
-        // A press on something that keeps the focus (a splitter, say) gives no blur, and may move the button.
-        document.addEventListener("pointerdown", away, true);
-        window.addEventListener("resize", away);
-        document.addEventListener("wheel", away, { capture: true, passive: true });
-        document.addEventListener("scroll", scrolled, true);
-        return () => {
-            document.removeEventListener("pointerdown", away, true);
-            window.removeEventListener("resize", away);
-            document.removeEventListener("wheel", away, true);
-            document.removeEventListener("scroll", scrolled, true);
-        };
-    }, [open]);
+    }, [open, current, list]);
 
     const typeAhead = (key: string) => {
         const fresh = Date.now() - search.current.at > TYPE_AHEAD_MS;

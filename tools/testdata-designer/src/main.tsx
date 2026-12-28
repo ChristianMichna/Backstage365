@@ -16,6 +16,7 @@ import { createBrowserPreferences } from "./adapters/browser/browserPreferences"
 import { systemClock } from "./adapters/systemClock";
 import { bindToEnvironment } from "./core/boundEnvironment";
 import { createGovernor } from "./core/governor";
+import { CREATE_BUSINESS_UNITS_KEY, rulesFrom } from "./core/plan";
 import { createFakeDataverseClient } from "./adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "./adapters/fake/fakeDataverseWriter";
 import { createPptbDataverseClient, createPptbDataverseWriter, hasPptbHost, pptbThemeMode } from "./adapters/pptb/pptbDataverseClient";
@@ -40,6 +41,7 @@ async function start() {
     // English for everyone, unless the user saved another language of the tool.
     const locale = chooseLocale(await saved("language"));
     const appearance = chooseAppearance(await saved("appearance"));
+    const rules = rulesFrom(await saved(CREATE_BUSINESS_UNITS_KEY));
     document.documentElement.lang = locale;
     // One governor for reads and writes: a throttle on either makes both wait.
     const governor = createGovernor(systemClock);
@@ -73,6 +75,7 @@ async function start() {
                 hostMode={hostMode}
                 locale={locale}
                 appearance={appearance}
+                rules={rules}
             />
         </StrictMode>,
     );

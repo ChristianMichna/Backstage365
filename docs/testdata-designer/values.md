@@ -32,9 +32,10 @@ Dataverse fills it in.
 | a business unit                        | The business unit of the user of the run                   |
 | a user                                 | The user of the run, such as for "Administrator" of a team |
 
-The forms of Dynamics fill in the business unit too, so nobody expects to be asked. The Web API does not: it [refuses](../dataverse.md#records) a business unit without the unit
-above it. So the run asks Dataverse once who the user is, before it creates anything, and writes the lookup itself. When the run acts as another
-user, it is that one. A linked card always wins, and the [code export](code-export.md) looks the user up when the code runs.
+The forms of Dynamics fill in the business unit too, so nobody expects to be asked. The Web API does not: it [refuses](../dataverse.md#records) a business unit
+without the unit above it. So the run asks Dataverse once who the user is, before it creates anything, and writes the lookup itself. When the run acts as
+another user, it is that one. A linked card for [another business unit](designing.md#business-units) or user always wins, and the [code export](code-export.md)
+looks the user up when the code runs.
 
 ## The box
 

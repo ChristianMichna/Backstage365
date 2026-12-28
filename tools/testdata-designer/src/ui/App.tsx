@@ -14,8 +14,9 @@ import { createCleanupStore } from "../app/cleanupStore";
 import { createDeriveStore } from "../app/deriveStore";
 import { createRunStore } from "../app/runStore";
 import { createTableDetails } from "../app/tableDetails";
-import { DEFAULT_LOCALE, validateScenario } from "../core/plan";
+import { CREATE_BUSINESS_UNITS_KEY, DEFAULT_LOCALE, DEFAULT_RULES, validateScenario, type PlanRules } from "../core/plan";
 import type { Clipboard, DataverseClient, DataverseWriter, FileStore, InvocationHost, LinkOpener, Preferences } from "../core/ports";
+import { findValues } from "../core/run";
 import { AgentBanner } from "./components/AgentBanner";
 import { AiGuide } from "./components/AiGuide";
 import { Canvas } from "./canvas/Canvas";
@@ -23,6 +24,7 @@ import { CommandPalette, type PaletteAreas } from "./components/CommandPalette";
 import { cardLabels } from "./cardLabels";
 import { Dock, type DockTab } from "./components/Dock";
 import type { PlanStarters } from "./components/EmptyPlan";
+import type { FindValues } from "./components/ExistingValue";
 import { Explorer } from "./components/Explorer";
 import { Inspector } from "./components/Inspector";
 import { CATALOGS, type Locale } from "./i18n";
@@ -55,6 +57,8 @@ export interface AppProps {
     locale: Locale;
     /** Light, dark or like the host, as the user saved it; "auto" without a choice. */
     appearance?: Appearance;
+    /** What the user lets plans do, as saved; the defaults without a choice. Only the start value: the settings change it in the plan store. */
+    rules?: PlanRules;
 }
 
 /** Room the rest of the window keeps: the canvas beside the explorer, and above the dock the plan bar and a strip of canvas. */
@@ -74,6 +78,7 @@ export function App({
     hostMode,
     locale: initialLocale,
     appearance: initialAppearance = "auto",
+    rules: initialRules = DEFAULT_RULES,
 }: AppProps) {
     const [locale, setLocale] = useState(initialLocale);
     const [appearance, setAppearance] = useState(initialAppearance);
@@ -81,7 +86,7 @@ export function App({
         // Only the start language counts here: a later change moves the names over (see the effect below), the plan stays.
         const details = createTableDetails(client, CATALOGS[initialLocale].languageCode);
         const metadata = preferences && createMetadataCache(preferences);
-        const plan = createPlanStore(details, files, CATALOGS[initialLocale].defaults);
+        const plan = createPlanStore(details, files, CATALOGS[initialLocale].defaults, initialRules);
         const run = createRunStore(writer, plan, undefined, client);
         // The log follows the run store from here on, so it is created before the agent session that waits for it.
         const cleanup = createCleanupStore(writer, client, run);
@@ -100,7 +105,7 @@ export function App({
             log,
             agent: createAgentSession({ host: invocation, plan, run, cleanup, log, client, now: () => new Date() }),
         };
-    }, [client, writer, files, invocation, initialLocale, preferences]);
+    }, [client, writer, files, invocation, initialLocale, initialRules, preferences]);
     const explorerWidth = useStore(layout, (s) => s.explorerWidth);
     const dockHeight = useStore(layout, (s) => s.dockHeight);
     const explorerOpen = useStore(layout, (s) => s.explorerOpen);
@@ -280,7 +285,9 @@ export function App({
     const scenarioLocale = scenario.locale ?? DEFAULT_LOCALE;
     const tables = useStore(plan, (s) => s.tables);
     const failedTables = useStore(plan, (s) => s.failedTables);
-    const issues = useMemo(() => validateScenario(scenario, tables, failedTables), [scenario, tables, failedTables]);
+    const rules = useStore(plan, (s) => s.rules);
+    const issues = useMemo(() => validateScenario(scenario, tables, failedTables, rules), [scenario, tables, failedTables, rules]);
+    const findExisting = useCallback<FindValues>((table, column, text) => findValues(client, table, column, text), [client]);
     const loaded = scenario.nodes.every((n) => n.table in tables);
     const labels = cardLabels(scenario, displayName);
     const layoutLabels = CATALOGS[locale].layout;
@@ -297,7 +304,7 @@ export function App({
     );
 
     /** A host without settings (or an older PPTB) simply does not remember the choice. */
-    const remember = (key: string, value: string) =>
+    const remember = (key: string, value: unknown) =>
         void Promise.resolve()
             .then(() => preferences?.set(key, value))
             .catch(() => undefined);
@@ -316,6 +323,11 @@ export function App({
                         dark={isDark(appearance, hostMode)}
                         dataLocale={scenarioLocale}
                         onDataLocale={(code) => plan.getState().setLocale(code)}
+                        rules={rules}
+                        onRules={(next) => {
+                            plan.getState().setRules(next);
+                            remember(CREATE_BUSINESS_UNITS_KEY, next.createBusinessUnits);
+                        }}
                         onDark={(dark) => {
                             const next = dark ? "dark" : "light";
                             setAppearance(next);
@@ -423,6 +435,7 @@ export function App({
                         plan={plan}
                         labels={labels}
                         displayName={displayName}
+                        findValues={findExisting}
                         open={inspectorShown}
                         drawer={drawer}
                         onToggle={() => (drawer ? toggleOverlay("inspector") : layout.getState().setInspectorOpen(!inspectorOpen))}

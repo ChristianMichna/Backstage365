@@ -49,7 +49,7 @@ async function run(scenario: Scenario, runAs?: string) {
 
 describe("a required business unit or user that is left empty", () => {
     it("is no problem of the plan", () => {
-        expect(validateScenario(plan("businessunit", "team"), tables, [])).toEqual([]);
+        expect(validateScenario(plan("businessunit", "team"), tables, [], { createBusinessUnits: true })).toEqual([]);
     });
 
     it("is a problem when the lookup can point to another table too, because nobody knows which is meant", () => {

@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { loadTableCatalog, loadTableDetail, type ColumnInfo, type TableDetail } from "../../src/core/metadata";
 import type { DataverseClient } from "../../src/core/ports";
-import { cloudFlowsUrl, existingRecordUrl, pluginStepsUrl, recordsUrl, workflowsUrl } from "../../src/core/run";
+import { cloudFlowsUrl, existingRecordUrl, findValues, pluginStepsUrl, recordsUrl, workflowsUrl } from "../../src/core/run";
 import { ownRecordsUrl } from "../../src/core/run/ownRecords";
 
 type Json = Record<string, unknown>;
@@ -277,6 +277,23 @@ export function describeDataverseContract(name: string, createClient: () => Prom
                 const one = await collection(client, existingRecordUrl("solutions", "solutionid", "ismanaged", false, 1));
                 expect(two).toHaveLength(2);
                 expect(one).toHaveLength(1);
+            });
+
+            it("offers the values to choose an existing record from, in order, and the ones that contain a text, whatever the case", async () => {
+                const client = await createClient();
+                const units = await loadTableDetail(client, "businessunit");
+                const all = await findValues(client, units.table, "name", "");
+                expect(all.length).toBeGreaterThan(0);
+                expect(all).toEqual([...all].sort((a, b) => a.localeCompare(b)));
+                const [first = ""] = all;
+                expect(await findValues(client, units.table, "name", first.slice(1).toUpperCase())).toContain(first);
+                expect(await findValues(client, units.table, "name", "O'Brien & Sons #1 100% +plus")).toEqual([]);
+                // The queries for users and teams have a condition of their own.
+                for (const [table, column] of [
+                    ["systemuser", "fullname"],
+                    ["team", "name"],
+                ] as const)
+                    expect((await findValues(client, (await loadTableDetail(client, table)).table, column, "")).length).toBeGreaterThan(0);
             });
 
             it("takes a quote and other special characters in the value as text", async () => {

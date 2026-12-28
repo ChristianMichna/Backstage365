@@ -27,6 +27,10 @@ export const en = {
         language: "Language",
         /** The light/dark switch; it starts in the host's mode and is the user's choice once it was used. */
         darkMode: "Dark mode",
+        advanced: "Advanced",
+        createBusinessUnits: "Allow new business units",
+        createBusinessUnitsNote:
+            "Off: a Business Unit card uses one that is already in your environment. On: plans can also create new ones, and the cleanup disables and deletes them again.",
         /** The language of names, cities and the like in generated records; a setting of the open collection, saved with it. */
         dataLanguage: "Language of the generated values",
         dataLanguageNote: "Applies to this collection and is saved with it.",
@@ -187,6 +191,13 @@ export const en = {
         existingValue: "Value",
         existingNotChosen: "not chosen yet",
         existingFirst: "The first record that matches is used.",
+        /** Below the box “Use an existing record” that cannot be unticked. */
+        existingOnly: "To create new business units, allow them under Settings > Advanced.",
+        valuesPlaceholder: "Choose or type …",
+        valuesLoading: "Searching …",
+        valuesFailed: (reason: string) => `The records could not be read: ${reason}`,
+        valuesNone: (text: string) => (text === "" ? "No record found." : `No record contains “${text}”.`),
+        valuesMore: (shown: number) => `Only the first ${shown}. Type to find others.`,
         poolSize: "Records to take",
         poolTitle:
             "The first N records that match form a pool: the records that point to this card get one of them each, in turn or by chance. 1 is the first record only.",
@@ -277,6 +288,9 @@ export const en = {
         linkToCard: (lookup: string, card: string) => `Link ${lookup} to ${card}`,
         newCard: (table: string) => `New ${table} card`,
         linkToNewCard: (lookup: string, table: string) => `Link ${lookup} to a new ${table} card`,
+        /** Instead of a new card for a table whose records plans do not create. */
+        chooseExisting: (table: string) => `Choose ${table}`,
+        linkToExisting: (lookup: string, table: string) => `Link ${lookup} to an existing ${table}`,
     },
     inspector: {
         label: "Inspector",
@@ -477,6 +491,8 @@ export const en = {
             "no-prefix-column": () => "The table has no writable text column for the run prefix.",
             "prefix-too-long": (c) => `“${c}” is too long to still hold the run prefix ${RUN_PREFIX_START}…-.`,
             "existing-incomplete": () => "Choose the column and value that find the existing record.",
+            "only-existing": () =>
+                "This card would create new business units. Tick “Use an existing record” to choose one, or allow new ones under Settings > Advanced.",
             "unknown-relationship": (c) => `The many-to-many relationship “${c}” does not exist for these two tables in this environment.`,
             "too-many-associations": (c) =>
                 `The link “${c}” would join more than ${MAX_ASSOCIATIONS.toLocaleString("en")} pairs of records. Lower a count or let the records take turns.`,
@@ -799,6 +815,8 @@ export const en = {
         deleteAborted: (left: number) => `Stopped, ${left} ${plural(left, "record is", "records are")} still there.`,
         deleteFailedItem: (label: string, reason: string) => `${label}: ${reason}`,
         abortDelete: "Stop",
+        businessUnits: "Business units are disabled first, because Dataverse only deletes disabled ones.",
+        businessUnitsByHand: "Disable the business units before you start their job: Dataverse only deletes disabled ones.",
     },
     aiGuide: {
         open: "Use with AI",
