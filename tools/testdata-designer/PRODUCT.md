@@ -15,7 +15,7 @@ environment fast, repeatably, and remove them again without leaving traces.
 
 ## Product Purpose
 
-The Dataverse Testdata Designer reads live table metadata of any Dataverse environment and lets developers design
+The D365 Testdata Designer reads live table metadata of any Dataverse environment and lets developers design
 chains of records linked by lookups (for example contact, then request, then order, to any depth) by drag and drop.
 One click creates the records in dependency order, including any statecode/statuscode and special state
 transitions. Every record carries a run prefix (`TDG-<RunID>-`) in its primary name (or, when the primary name is
@@ -52,7 +52,7 @@ Cleanup happens later through D365 system bulk-delete jobs that match the run pr
 
 ## Brand Commitments
 
-Name: Dataverse Testdata Designer. Open source under MIT, built in spare time by Christian Michna. Own lean visual
+Name: D365 Testdata Designer. Open source under MIT, built in spare time by Christian Michna. Own lean visual
 identity ("Soft Studio", light and graphite, logo "Kettenreaktion"), explicitly not Fluent UI and not the look of generic AI-generated dashboards.
 
 ## Evidence on Hand

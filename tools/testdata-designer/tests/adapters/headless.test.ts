@@ -21,7 +21,7 @@ const progress: Array<[number, string]> = [];
 const logs: string[] = [];
 const context = {
     toolId: "dataverse-testdata-designer",
-    toolName: "Dataverse Testdata Designer",
+    toolName: "D365 Testdata Designer",
     invocationMode: "two-way",
     updateProgress: (percent: number, message: string) => progress.push([percent, message]),
     logger: { info: (message: string) => logs.push(message), warn: (message: string) => logs.push(message), error: (message: string) => logs.push(message) },

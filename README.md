@@ -1,12 +1,12 @@
-# D365 tools for the Power Platform ToolBox
+# Backstage365
 
-Three tools for developers of Dynamics 365 and Dataverse, in one repository. Each is built, checked and released on its own.
+Three tools for the Power Platform ToolBox (PPTB), made for developers of Dynamics 365 and Dataverse. Each is built, checked and released on its own.
 
-| Tool                                          | What it does                                                                                  |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [Testdata Designer](tools/testdata-designer)  | Designs chains of test records by drag and drop, creates them in one click and cleans them up |
-| [D365 Command Toolkit](tools/command-toolkit) | Edits, checks and publishes the buttons in the command bar                                    |
-| [D365 Plugin Toolkit](tools/plugin-toolkit)   | Runs local plug-in code directly in a Dev environment and shows what every line did           |
+| Tool                                              | What it does                                                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [D365 Testdata Designer](tools/testdata-designer) | Designs chains of test records by drag and drop, creates them in one click and cleans them up |
+| [D365 Command Toolkit](tools/command-toolkit)     | Edits, checks and publishes the buttons in the command bar                                    |
+| [D365 Plugin Toolkit](tools/plugin-toolkit)       | Runs local plug-in code directly in a Dev environment and shows what every line did           |
 
 ## Development
 

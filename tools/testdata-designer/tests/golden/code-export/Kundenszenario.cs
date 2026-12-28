@@ -1,4 +1,4 @@
-// Test data for "Kundenszenario": 9 records, made with Dataverse Testdata Designer on 2026-12-16.
+// Test data for "Kundenszenario": 9 records, made with D365 Testdata Designer on 2026-12-16.
 //
 // Usage (.NET 8 or newer). `http` is an HttpClient whose BaseAddress is https://<org>.crm4.dynamics.com/api/data/v9.2/ (with the trailing slash)
 // and that sends a bearer token:

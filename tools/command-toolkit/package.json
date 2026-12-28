@@ -72,9 +72,9 @@
         }
     ],
     "configurations": {
-        "repository": "https://github.com/ChristianMichna/dataverse-testdata-designer",
-        "readmeUrl": "https://raw.githubusercontent.com/ChristianMichna/dataverse-testdata-designer/refs/heads/main/tools/command-toolkit/README.md",
-        "website": "https://github.com/ChristianMichna/dataverse-testdata-designer/tree/main/tools/command-toolkit"
+        "repository": "https://github.com/ChristianMichna/Backstage365",
+        "readmeUrl": "https://raw.githubusercontent.com/ChristianMichna/Backstage365/refs/heads/main/tools/command-toolkit/README.md",
+        "website": "https://github.com/ChristianMichna/Backstage365/tree/main/tools/command-toolkit"
     },
     "features": {
         "connections": 1,
