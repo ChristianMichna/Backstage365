@@ -4440,14 +4440,20 @@
         }
 
         & thead th {
-            z-index: 2;
+            z-index: 4;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        & thead th:first-child {
+        /* The number and the first column, with the name, stay in sight: they say which record a cell belongs to. */
+        & thead th:nth-child(-n + 2) {
             left: 0;
-            z-index: 3;
+            z-index: 5;
+        }
+
+        & thead th:nth-child(2),
+        & td:nth-child(2) {
+            left: var(--number-width);
         }
 
         & .run-prefix {
@@ -4460,8 +4466,15 @@
             padding: 2px;
             outline: none;
 
-            /* A cell the arrows reach stops beside the number and below the header, which stay in place. */
-            scroll-margin: 30px 0 0 46px;
+            /* A cell the arrows reach stops beside the columns and below the header that stay in place. */
+            scroll-margin: 30px 0 0 calc(var(--number-width) + var(--first-width) + 2px);
+        }
+
+        & td:nth-child(2) {
+            position: sticky;
+            z-index: 2;
+            background: var(--surface);
+            scroll-margin-left: 0;
         }
 
         & .cell-text {
@@ -4495,9 +4508,13 @@
         }
 
         /* The box of an open cell lies over its neighbours when a text needs more room, so that all of it can be read. */
-        & .open {
+        & td.open {
             z-index: 1;
             overflow: visible;
+        }
+
+        & td.open:nth-child(2) {
+            z-index: 3;
         }
 
         & .open :is(textarea, .select-trigger) {

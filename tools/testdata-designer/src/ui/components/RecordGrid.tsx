@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
 import type { PlanStore } from "../../app/planStore";
 import type { ColumnInfo, TableDetail } from "../../core/metadata";
 import { fitsRecord, maxLengthOf, readCell, splitOptionValues, type FixedValue, type PastePlace, type TargetStatus } from "../../core/plan";
@@ -298,6 +298,12 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
         return <DateCell {...box} column={column.title} dateOnly={takes.dateOnly} onPick={pick} />;
     };
 
+    const style = {
+        minWidth: columns.reduce((sum, c) => sum + c.width, NUMBER_WIDTH),
+        "--number-width": `${String(NUMBER_WIDTH)}px`,
+        "--first-width": `${String(columns[0]?.width ?? 0)}px`,
+    } as CSSProperties;
+
     return (
         <div className="fields-scroll">
             <table
@@ -306,7 +312,7 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
                 className="fields record-grid"
                 aria-label={label}
                 aria-rowcount={records + 1}
-                style={{ minWidth: columns.reduce((sum, c) => sum + c.width, NUMBER_WIDTH) }}
+                style={style}
                 onKeyDown={onKeyDown}
                 onBlur={onBlur}
                 onFocus={(e) => {

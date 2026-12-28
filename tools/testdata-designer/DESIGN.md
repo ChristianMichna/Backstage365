@@ -105,7 +105,7 @@ Christian on 2026-12-28; before, only the inspector had inputs). Count, canvas n
 A card says what all its records have in common; what only one record has is edited in the data preview, a table that works like
 a spreadsheet (mockup 3a, chosen by Christian on 2026-12-28). A value of one record is tinted and bold, the cell the keyboard is
 on has a frame in the accent, and the open cell lies over its neighbours, so that a long text can be read. What a lookup points to
-is plain text there. A card and the inspector do not repeat these values, they link to them: "3 differ" (DE "3 anders") beside
+is plain text there. A card and the inspector do not repeat these values, they link to them: "3 differ" (DE "3 anders") below
 the value of the card.
 
 The header is a row of floating pills over the canvas: the brand, the plan bar, the environment chip, "Use with AI" (DE "Mit KI
