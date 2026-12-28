@@ -346,8 +346,8 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(others).toEqual([]);
             const [ofOneApp] = await loadMenus(client, ["cmdkit_mod.A1!cmdkit_lab!1"]);
             const app = ownButtons(await loadOwnRibbon(client, lab.name)).find(({ id }) => id === ofOneApp!.id)!.modern!.app;
-            expect(app).not.toBeNull();
-            expect(ofOneApp!.links.AppModuleId).toMatch(/^[0-9a-f-]{36}$/);
+            expect(app!.id).toMatch(/^[0-9a-f-]{36}$/);
+            expect(ofOneApp!.links.AppModuleId).toBe(app!.id);
         });
 
         it("finds the own modern commands in the solution they belong to, and in no other", async () => {
@@ -432,7 +432,7 @@ export function describeRibbonContract(name: string, client: DataverseClient): v
             expect(checksOf("C1")).toMatchObject([{ type: "display", checks: [{ kind: "value", column: "cmdkit_kind" }] }]);
             expect(checksOf("C2")).toMatchObject([{ type: "enable", checks: [{ kind: "formState", state: "Create" }] }]);
             expect(checksOf("C4")).toMatchObject([{ type: "enable", checks: [{ kind: "javascript", library: "cmdkit_/lab.js" }] }]);
-            expect(await modernIn("view")).toMatchObject([{ label: "Modern A1", modern: { app: "Power Platform Environment Settings" } }]);
+            expect(await modernIn("view")).toMatchObject([{ label: "Modern A1", modern: { app: { name: "Power Platform Environment Settings" } } }]);
         });
 
         it.each(["form", "view", "subgrid"] as const)("returns a %s bar whose texts are all readable", async (location) => {

@@ -11,7 +11,12 @@ function Asking({ question, look, install, open }: OpenAppState & { question: No
     const { openApp: m, trial: t, designer, load } = useMessages();
     const section = useRef<HTMLElement>(null);
     const { table, environment, goal, apps, page, isOpening, failure } = question;
-    const onlyInApp = goal.kind === "app" ? null : goal.onlyInApp;
+    const nowhere = () => {
+        if (goal.kind === "app") return m.noApp;
+        if (goal.onlyInApp) return t.notInItsApp(goal.onlyInApp.name);
+        if (goal.workedOn) return t.notInThisApp(goal.workedOn.name);
+        return goal.notInApps.length ? t.everyAppHasOwn : m.noApp;
+    };
     const isInstalling = page === "installing";
     const isAboutPage = page === "missing" || isInstalling;
     // The button that led here is out of use now.
@@ -24,7 +29,7 @@ function Asking({ question, look, install, open }: OpenAppState & { question: No
                     {m.failed} <span>{failure.reason === "error" ? failure.message : load.problems[failure.reason]}</span>
                 </p>
             )}
-            {apps.status === "ready" && !apps.value.apps.length && <p>{onlyInApp !== null ? t.notInItsApp(onlyInApp) : m.noApp}</p>}
+            {apps.status === "ready" && !apps.value.apps.length && <p>{nowhere()}</p>}
             {apps.status === "ready" && apps.value.apps.length > 0 && isAboutPage && (
                 <>
                     <h2>{t.pageTitle(environment.name)}</h2>
