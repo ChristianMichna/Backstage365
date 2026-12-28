@@ -37,6 +37,7 @@ export function PlanBar({
     displayName,
     clipboard,
     startersRef,
+    onSave,
 }: {
     store: PlanStore;
     library: LibraryStore;
@@ -47,6 +48,8 @@ export function PlanBar({
     clipboard: Clipboard;
     /** Filled with the ways to start a plan that live here, so the empty canvas can offer them too. */
     startersRef: RefObject<PlanStarters | null>;
+    /** Saves the plan; false when it is not saved. */
+    onSave: () => Promise<boolean>;
 }) {
     const m = useMessages();
     const name = useStore(store, (s) => s.name);
@@ -113,7 +116,7 @@ export function PlanBar({
 
     return (
         <div ref={bar} className="planbar" role="region" aria-label={m.planBar.label} data-tier={tier}>
-            <DraftInput className="planbar-name" aria-label={m.planBar.nameLabel} value={name} onCommit={(text) => actions.rename(text)} />
+            <DraftInput className="planbar-name" aria-label={m.planBar.nameLabel} title={name} value={name} onCommit={(text) => actions.rename(text)} />
             <label className="planbar-scale" title={m.planBar.scaleLabel}>
                 <span aria-hidden="true">
                     <span className="planbar-scale-word">{m.planBar.scaleWord} </span>×
@@ -191,7 +194,7 @@ export function PlanBar({
                     className="btn"
                     aria-label={tier === "minimal" ? m.planBar.save : undefined}
                     title={tier === "minimal" ? m.planBar.save : undefined}
-                    onClick={() => void library.getState().saveCurrent()}
+                    onClick={() => void onSave()}
                 >
                     {tier !== "full" && <Icon name="save" size={14} />}
                     {tier !== "minimal" && m.planBar.save}
@@ -256,12 +259,9 @@ export function PlanBar({
                     if (choice === "import") void actions.importCollection();
                     // Saving can fail (the library is full); the plan is then still the user's, so nothing is imported over it.
                     else if (choice === "save")
-                        void library
-                            .getState()
-                            .saveCurrent()
-                            .then(async (saved) => {
-                                if (saved) await actions.importCollection();
-                            });
+                        void onSave().then(async (saved) => {
+                            if (saved) await actions.importCollection();
+                        });
                 }}
             >
                 <h1 id="import-confirm-title">{m.planBar.importTitle}</h1>

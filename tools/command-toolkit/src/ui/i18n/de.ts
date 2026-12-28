@@ -425,12 +425,14 @@ export const de: Messages = {
     },
     preview: {
         title: "Vorschau",
-        situation: "Situation",
         bar: "Leiste",
         hint: "Klick auf einen Button wählt ihn aus, ein Menü klappt dabei auf. Buttons kannst du an ihren Platz ziehen.",
         hintAtTop: "Die App zeigt hier nur das Symbol und die Beschriftung als Tooltip. Deine Buttons stehen rechts von denen von Microsoft.",
         atTop: { appName: "Name der App", buttons: { search: "Suche", add: "Neu", filter: "Filter", settings: "Einstellungen", help: "Hilfe" } },
-        records: { existing: "Vorhandener Datensatz", new: "Neuer Datensatz", inactive: "Inaktiver Datensatz" },
+        recordState: "Datensatz",
+        records: { existing: "Vorhanden", new: "Neu", inactive: "Inaktiv" },
+        selected: "Ausgewählte Datensätze",
+        selectedRows: (count) => (count === 0 ? "Keine" : count < 3 ? String(count) : "3+"),
         realRecord: "Echter Datensatz",
         seenBy: (name) => `Rechte von: ${name ?? "mir"}`,
         seenByHint: "Zeigt die Leiste mit den Rechten dieses Benutzers",
@@ -441,7 +443,6 @@ export const de: Messages = {
         record: (name) => `Datensatz: ${name}`,
         withoutRecord: "Ohne echten Datensatz",
         findRecord: "Datensatz suchen",
-        rows: (count) => (count === 0 ? "Nichts ausgewählt" : count === 1 ? "1 Zeile" : `${count} Zeilen`),
         more: (count, selected) => {
             const more = count === 1 ? "1 weiterer" : `${count} weitere`;
             return selected === null ? more : `${more}, auch „${selected}“`;
@@ -452,6 +453,8 @@ export const de: Messages = {
         menu: (label) => `Menü „${label}“`,
         noOptions: "Keine Optionen verfügbar",
         hiddenOthers: (count) => (count === 1 ? "und 1 anderer" : `und ${count} andere`),
+        showHidden: "Verborgene zeigen",
+        hintHidden: "Gestrichelt: gerade nicht zu sehen. Der Tooltip nennt den Grund.",
     },
     details: {
         title: "Details",

@@ -66,6 +66,8 @@ flowchart LR
     d --> e["Separate groups below each other,<br/>cards without links last"]
 ```
 
+- A plan from a record or from an AI has no positions, so it is tidied up at once. Cards the AI has placed stay.
+- A copy stands below the original, or where it is pasted, and goes on down until it covers no card.
 - The result depends on the plan and not on where each card is now. Only the top left corner of all of them stays. Tidying up twice changes nothing.
 - A card moved by hand stays where it is until the user tidies up.
 - There is only left to right. Lookups are on the left edge of a card and what points to it arrives on the right one.

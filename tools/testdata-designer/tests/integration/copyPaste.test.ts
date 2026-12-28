@@ -84,7 +84,7 @@ describe("copy and paste of cards", () => {
 const setup = () => createPlanStore(createTableDetails(createFakeDataverseClient()), memoryFiles().files, en.defaults);
 
 describe("copy and paste in the plan store", () => {
-    it("pastes the copied selection repeatedly, each time a bit further, and selects what was pasted", async () => {
+    it("pastes the copied selection repeatedly, each time below the last one, and selects what was pasted", async () => {
         const store = setup();
         await store.getState().addTable("contact", { x: 100, y: 100 });
         store.getState().setSelection(["n1"]);
@@ -95,8 +95,8 @@ describe("copy and paste in the plan store", () => {
         const { scenario, selection } = store.getState();
         expect(scenario.nodes.map((n) => [n.id, n.position.x, n.position.y])).toEqual([
             ["n1", 100, 100],
-            ["n2", 140, 140],
-            ["n3", 180, 180],
+            ["n2", 100, 280],
+            ["n3", 100, 460],
         ]);
         expect(selection).toEqual(["n3"]);
     });
@@ -118,6 +118,24 @@ describe("copy and paste in the plan store", () => {
             { x: 1300, y: 560 },
         ]);
         expect(store.getState().selection).toEqual(["n3", "n4"]);
+    });
+
+    it("puts copies clear of every card, whether they are duplicated or pasted onto one, and keeps their arrangement", async () => {
+        const store = setup();
+        await store.getState().addTable("contact", { x: 0, y: 0 });
+        await store.getState().addTable("account", { x: 412, y: 40 });
+        await store.getState().addTable("account", { x: 412, y: 260 });
+        store.getState().setSelection(["n1", "n2"]);
+        await store.getState().duplicateSelection();
+        store.getState().copySelection();
+        await store.getState().paste({ x: 10, y: 10 });
+        const { nodes } = store.getState().scenario;
+        const at = nodes.map((n) => n.position);
+        for (const [i, a] of at.entries()) {
+            for (const b of at.slice(i + 1))
+                expect(Math.abs(a.x - b.x) >= 300 || Math.abs(a.y - b.y) >= 148, `${JSON.stringify(a)} ${JSON.stringify(b)}`).toBe(true);
+        }
+        for (const pair of [3, 5]) expect([(at[pair + 1]?.x ?? 0) - (at[pair]?.x ?? 0), (at[pair + 1]?.y ?? 0) - (at[pair]?.y ?? 0)]).toEqual([412, 40]);
     });
 
     it("keeps the copy when the original is deleted, and loads the metadata of the pasted tables", async () => {

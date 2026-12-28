@@ -142,6 +142,10 @@ export function reasonText(reason: HiddenReason, m: Messages): string {
     }
 }
 
+/** The same as a sentence of its own. */
+export const hiddenText = (reason: HiddenReason, m: Messages): string =>
+    reason.kind === "condition" ? m.details.hiddenBecauseUnmet(conditionText(reason.condition, m).text) : m.details.hiddenBecause(reasonText(reason, m));
+
 export function problemText(problem: RibbonProblem, { findings: m }: Messages): string {
     switch (problem.kind) {
         case "missing":

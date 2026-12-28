@@ -1,12 +1,11 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import { choice, bar, details, field, openWindow, type, undo } from "../support/openWindow";
+import { choice, bar, details, field, openWindow, situation, type, undo } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 const chain = (name: string) => within(screen.getByRole("article", { name }));
 const conditions = (name: string) => within(chain(name).getByRole("group", { name: "Erscheint, wenn" }));
-const situation = (name: string) => screen.getByRole("button", { name });
 const click = (user: User, name: string | RegExp) => user.click(details().getByRole("button", { name }));
 
 async function addCondition(user: User, button: string, kind: RegExp) {
@@ -47,13 +46,13 @@ describe("a new condition", () => {
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         // Also an inactive record is saved.
         expect(choice("Formularstatus", "Datensatz ist gespeichert")).toHaveAttribute("aria-pressed", "true");
-        await user.click(situation("Inaktiver Datensatz"));
+        await user.click(situation("Inaktiv"));
         expect(bar()).toContain("Eins & <Zwei>");
         await user.click(choice("Formularstatus", "Datensatz ist neu"));
         expect(details().getByRole("heading", { name: "Datensatz ist neu" })).toBeVisible();
         expect(conditions("Eins & <Zwei>").getByRole("button", { name: /^Datensatz ist neu/ })).toHaveAttribute("aria-pressed", "true");
         expect(bar()).not.toContain("Eins & <Zwei>");
-        await user.click(situation("Neuer Datensatz"));
+        await user.click(situation("Neu"));
         expect(bar()).toContain("Eins & <Zwei>");
         // Another one about the same thing would only contradict it.
         await addCondition(user, "Eins & <Zwei>", /^Formularstatus/);
@@ -80,6 +79,10 @@ describe("a new condition", () => {
         expect(details().getByRole("heading", { name: "Genau 5 Zeilen ausgewählt" })).toBeVisible();
         await type(user, "Höchstens", "2{Enter}");
         expect(details().getByRole("heading", { name: "Genau 2 Zeilen ausgewählt" })).toBeVisible();
+        await user.click(situation("2"));
+        expect(bar()).toContain("V1");
+        await user.click(situation("3+"));
+        expect(bar()).not.toContain("V1");
         await type(user, "Höchstens", "viele{Enter}");
         expect(field("Höchstens")).toHaveValue("2");
     });
@@ -354,7 +357,7 @@ describe("for experts", () => {
     it("one of several conditions is enough, whatever they ask for", async () => {
         const { user } = await openWindow(/^Formular/);
         await openButton(user, /^F1/);
-        await user.click(situation("Vorhandener Datensatz"));
+        await user.click(situation("Vorhanden"));
         await user.click(conditions("F1").getByRole("button", { name: /^Datensatz ist neu/ }));
         expect(details().queryByRole("button", { name: "Oder eine andere Bedingung" })).toBeNull();
         expect(reasons("F1")).toBeNull();

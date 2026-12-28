@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { menu, withParts } from "../support/drafts";
-import { addClassic, bar, board, details, field, openWindow, undo } from "../support/openWindow";
+import { addClassic, bar, board, details, field, openWindow, situation, undo } from "../support/openWindow";
 import { EXPORT_MENU, publish } from "../support/publishing";
 
 const list = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
@@ -152,7 +152,7 @@ describe("the board", () => {
         hold("GetClientMetadata");
         await click(user, screen, /^Hauptansicht/);
         expect(chain("A").getByText("gerade nicht zu sehen")).toBeVisible();
-        await click(user, screen, "1 Zeile");
+        await user.click(situation("1"));
         expect(chain("Menu").getByText("gerade zu sehen")).toBeVisible();
     });
 
@@ -271,7 +271,7 @@ describe("a menu of Microsoft", () => {
     it("stays closed while the app does not show it", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
         await click(user, within(screen.getByRole("group", { name: "Leiste" })), "Export to Excel");
-        await click(user, screen, "1 Zeile");
+        await user.click(situation("1"));
         expect(screen.queryByRole("group", { name: "Menü „Export to Excel“" })).toBeNull();
     });
 });

@@ -27,6 +27,7 @@ import {
     markExisting,
     moveBeforeChild,
     moveBesidePartner,
+    offsetForCopies,
     moveNode,
     onlyExisting,
     parseCollection,
@@ -72,11 +73,10 @@ export interface PlanProblem {
     detail: string | null;
 }
 
-/** Copied cards, the lookups the user had opened on them, and how often they were pasted since. */
+/** Copied cards and the lookups the user had opened on them. */
 interface Clipboard {
     clip: CardClip;
     shownLookups: Record<string, string[]>;
-    pastes: number;
 }
 
 /**
@@ -140,6 +140,8 @@ export interface PlanState {
      * saved collection) takes the new one, so the default name is a text of the language, not a stored English one.
      */
     setDefaults(next: PlanDefaults): void;
+    /** False while the plan was never saved and still has the name every new one starts with. */
+    hasName(): boolean;
     setRules(rules: PlanRules): void;
     /**
      * Puts a card of the table on the plan, selects it and loads the table's metadata; resolves to the new card's id. The card stands
@@ -166,9 +168,9 @@ export interface PlanState {
     setCardSizes(sizes: CardSizes): void;
     /** Remembers the selected cards for paste; without a selection the clipboard stays as it was. */
     copySelection(): void;
-    /** Puts the copied cards on the plan: at `at` (the top left of the group) or a bit beside the original. */
+    /** Puts the copied cards on the plan: at `at` (the top left of the group) or below the originals. */
     paste(at?: Position): Promise<void>;
-    /** Copies the selected cards right away, beside the originals, without touching the clipboard. */
+    /** Copies the selected cards right away, below the originals, without touching the clipboard. */
     duplicateSelection(): Promise<void>;
     setCount(nodeId: string, count: number): void;
     /** Chooses the lookups the card is created for each record of; none means a fixed count, the other bound lookups spread their records. */
@@ -246,9 +248,6 @@ export type LinkRef = { kind: "lookup"; edgeId: string } | { kind: "association"
 
 export type PlanStore = ReturnType<typeof createPlanStore>;
 
-/** How far a pasted or duplicated group lands from the cards it was copied from; repeated pastes add up. */
-const PASTE_STEP = 40;
-
 const linkExists = (scenario: Scenario, link: LinkRef) => {
     if (link.kind === "lookup") return scenario.edges.some((e) => e.id === link.edgeId);
     return (link.kind === "party" ? (scenario.parties ?? []) : (scenario.associations ?? [])).some((a) => a.id === link.id);
@@ -265,12 +264,6 @@ const withShown = (shown: Record<string, string[]>, nodeId: string, column: stri
 
 /** Picking cards lets go of the link. */
 const selectionOf = (ids: readonly string[]) => ({ selection: [...ids], selected: ids[ids.length - 1] ?? null, link: null });
-
-/** The top left corner of the group of cards. */
-const corner = (nodes: ReadonlyArray<{ position: Position }>): Position => ({
-    x: Math.min(...nodes.map((n) => n.position.x)),
-    y: Math.min(...nodes.map((n) => n.position.y)),
-});
 
 const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
 
@@ -388,8 +381,9 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 ? addParty(scenario, { ...link, mode: "all" }, get().tables)
                 : connect(scenario, link, table.lookups);
 
-        /** Puts a clip on the plan moved by `offset`, selects the copies and loads the metadata of their tables. */
-        async function place(clipboard: Clipboard, offset: Position): Promise<void> {
+        /** Puts a clip on the plan, at a place or below the originals, selects the copies and loads the metadata of their tables. */
+        async function place(clipboard: Clipboard, at: Position | null): Promise<void> {
+            const offset = offsetForCopies(get().scenario, clipboard.clip.nodes, at, get().cardSizes);
             const { scenario, copies } = pasteCards(get().scenario, clipboard.clip, offset);
             const carried = copies.flatMap(({ from, to }) => (clipboard.shownLookups[from] ? [[to, clipboard.shownLookups[from]] as const] : []));
             edit((s) => ({
@@ -407,7 +401,7 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             const clip = copyCards(scenario, selection);
             if (clip.nodes.length === 0) return null;
             const shown = Object.fromEntries(clip.nodes.flatMap((n) => (shownLookups[n.id] ? [[n.id, shownLookups[n.id] as string[]] as const] : [])));
-            return { clip, shownLookups: shown, pastes: 0 };
+            return { clip, shownLookups: shown };
         }
 
         return {
@@ -434,10 +428,13 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 set({ name: name.trim() || defaults.collection });
             },
             setDefaults(next) {
-                const previous = defaults;
+                const named = get().hasName();
                 defaults = next;
-                // A collection that was saved keeps the name it was saved under.
-                set((s) => (s.source === null && s.name === previous.collection ? { name: next.collection } : {}));
+                if (!named) set({ name: next.collection });
+            },
+            hasName() {
+                const { source, name } = get();
+                return source !== null || name !== defaults.collection;
             },
             setRules(rules) {
                 set({ rules });
@@ -485,17 +482,11 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             },
             async paste(at) {
                 const { clipboard } = get();
-                if (!clipboard) return;
-                const pastes = clipboard.pastes + 1;
-                set({ clipboard: { ...clipboard, pastes } });
-                const from = corner(clipboard.clip.nodes);
-                // Pasting again at the same spot must not pile the cards on top of each other.
-                const spread = PASTE_STEP * (pastes - 1);
-                await place(clipboard, at ? { x: at.x - from.x + spread, y: at.y - from.y + spread } : { x: PASTE_STEP * pastes, y: PASTE_STEP * pastes });
+                if (clipboard) await place(clipboard, at ?? null);
             },
             async duplicateSelection() {
                 const clipboard = clipOfSelection();
-                if (clipboard) await place(clipboard, { x: PASTE_STEP, y: PASTE_STEP });
+                if (clipboard) await place(clipboard, null);
             },
             setCount(nodeId, count) {
                 change(setCount(get().scenario, nodeId, count));
