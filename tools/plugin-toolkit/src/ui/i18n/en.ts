@@ -68,6 +68,12 @@ export const en = {
     header: {
         built: (time: string) => `built ${time}`,
         setup: "Project and helper",
+        refresh: "Refresh",
+        refreshHint: "Load the newest build and show its code",
+        loaded: "New build loaded",
+        newest: "This is the newest build",
+        unbuilt: (files: string) => `Changed, but not built yet: ${files}`,
+        notLoaded: "The build could not be loaded",
     },
     place: {
         title: "Only Dev environments",
@@ -301,6 +307,9 @@ export const en = {
     },
     result: {
         none: "Not run yet",
+        untried: (time: string) => `Not run yet with the build of ${time}`,
+        newerBuild: (time: string) => `There is a new build of ${time}. Below is still a run of an older one.`,
+        showCode: "Show the new code",
         noneHint: "Click left of a line, and the next run opens there.",
         compare: (time: string) => `Compare with the build of ${time}`,
         newBuild: (time: string) => `First run with the build of ${time}`,
@@ -336,7 +345,7 @@ export const en = {
         cancel: "Cancel",
         notSaved: "The change was not saved.",
         expectNow: "Expect this result from now on",
-        changeExpected: "Change what should come out",
+        change: "Change the name and the result",
         expected: "Expected:",
         got: "Last run:",
         showRun: "Show the run",

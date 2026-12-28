@@ -27,6 +27,27 @@ flowchart TB
 - **Newer sources are noticed.** When a source file was changed after the build, the window names it, because then the lines on the screen are not the lines
   that ran.
 
+## After a new build
+
+A run is shown with the code it went through, not with the code on the disk. So after a build in Visual Studio the window still shows the old code. It must not
+swap it by itself, because the values beside the lines belong to the old ones.
+
+```mermaid
+flowchart TB
+    built["Build in Visual Studio"] --> back["The user comes back,<br/>the window looks at the disk"]
+    back --> old{"Has the class only run<br/>with older builds?"}
+    old -- yes --> notice["The old run stays in view.<br/>A line above it offers the new code"]
+    old -- no --> stays["Nothing changes"]
+    notice -- "Show the new code" --> code["The new code, not run yet"]
+    built --> refresh["Refresh"] --> code
+    code -- "Start" --> run["Run of the new build"]
+```
+
+- **"Refresh" loads the newest build and makes way for its code.** Runs of older builds only show again when the user opens them under "Earlier runs". What is
+  entered, the real call that is chosen and the breakpoints stay, and [a breakpoint stays at its statement](recording.md).
+- **It always says what it found**: a new build, none, or source files that are changed but not built yet. The last one explains why the own change is missing.
+- **The tool does not build.** PPTB does not let a tool start `dotnet`.
+
 ## What can run
 
 | Kind                | How the tool knows it                               | Inputs                                                          |

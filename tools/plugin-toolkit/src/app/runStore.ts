@@ -29,6 +29,8 @@ export interface Run extends Order {
     id: number;
     /** A real call has set it off, and the user has not looked at it yet. */
     isNew?: boolean;
+    /** The user has asked for the code of a newer build, so it only shows when they open it. */
+    isPast?: boolean;
     at: number;
     build: KnownBuild;
     recording: Recording;
@@ -85,6 +87,8 @@ export interface RunState {
     follow: (order: Omit<Order, "keep">, by: Follower) => Promise<void>;
     /** @param before An earlier run to compare it with. */
     show: (id: number, before?: number) => void;
+    /** Makes way for the code of a build. */
+    showCode: (build: KnownBuild) => void;
     forgetFailure: () => void;
 }
 
@@ -227,6 +231,11 @@ export function createRunStore({ files, actions }: { files: ProjectFiles; action
                 // One that goes wrong does not end the others.
                 followed = done.catch(() => {});
                 await done;
+            },
+            showCode({ assembly, builtAt }) {
+                const runs = get().runs.map((run) => (run.build.assembly === assembly && run.build.builtAt !== builtAt ? { ...run, isPast: true } : run));
+                const isPast = (id: number) => runs.some((run) => run.id === id && run.isPast);
+                set({ runs, shown: get().shown.filter((id) => !isPast(id)), compared: null, failure: null });
             },
             forgetFailure: () => set({ failure: null }),
             show: (id, before) =>

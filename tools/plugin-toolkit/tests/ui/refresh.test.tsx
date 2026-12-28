@@ -1,0 +1,91 @@
+/** After a build in Visual Studio the window shows the new code, also before anything has run with it. */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { correct, ROOT } from "../../src/adapters/fake/demoWorld";
+import { currentLine, openProject, result, runs } from "../support/openWindow";
+
+const CORRECTED = /\(value\?\.Value \?\? 0\) > limit/;
+const code = () => within(screen.getByRole("group", { name: "Code von ApproveOpportunity.cs" }));
+const header = () => within(screen.getByRole("banner"));
+
+test("one click loads the new build and shows its code, with the breakpoints and without a run", async () => {
+    const { start, click, run, user, world } = await openProject();
+    await user.click(await screen.findByRole("button", { name: "Haltepunkt in Zeile 16" }));
+    await start("Framework 2027");
+    expect(code().queryByText(CORRECTED)).toBeNull();
+    const asked = world.asked.length;
+
+    correct(world);
+    await click("Aktualisieren");
+    expect(await header().findByText("Neuer Build geladen")).toBeVisible();
+    expect(await screen.findByText(CORRECTED)).toBeVisible();
+    expect(result().getByRole("heading", { name: /^Noch kein Lauf mit dem Build von \d\d:\d\d$/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Haltepunkt in Zeile 16" })).toHaveAttribute("aria-pressed", "true");
+    expect(currentLine()).toBeUndefined();
+    expect(world.asked).toHaveLength(asked);
+
+    // The inputs are still there.
+    await run();
+    expect(result().getByRole("heading", { name: "Ohne Fehler durchgelaufen" })).toBeVisible();
+    expect(header().queryByText("Neuer Build geladen")).toBeNull();
+});
+
+test("a new build that the window finds by itself is announced above the old run", async () => {
+    const { start, click, user, world } = await openProject();
+    await start("Framework 2027");
+    correct(world);
+    fireEvent.focus(window);
+    expect(await screen.findByText(/^Es gibt einen neuen Build von \d\d:\d\d\./)).toBeVisible();
+    // Nothing moves under the eyes of the user.
+    expect(result().getByRole("heading", { name: /^Absturz in Zeile 16/ })).toBeVisible();
+    await click("Neuen Code zeigen");
+    expect(await screen.findByText(CORRECTED)).toBeVisible();
+    expect(screen.queryByText(/^Es gibt einen neuen Build/)).toBeNull();
+
+    // The run is still there, and there is a way back from it.
+    await click("Frühere Läufe");
+    await user.click(runs()[0]!);
+    expect(result().getByRole("heading", { name: /^Absturz in Zeile 16/ })).toBeVisible();
+    await click("Neuen Code zeigen");
+    expect(await screen.findByText(CORRECTED)).toBeVisible();
+});
+
+test("the old run does not come back with its class", async () => {
+    const { start, click, choose, world } = await openProject();
+    await start("Framework 2027");
+    correct(world);
+    await click("Aktualisieren");
+    await screen.findByText(CORRECTED);
+    await choose(/^PlanVisit/);
+    await choose(/^ApproveOpportunity/);
+    expect(await screen.findByText(CORRECTED)).toBeVisible();
+    expect(result().getByRole("heading", { name: /^Noch kein Lauf mit dem Build/ })).toBeVisible();
+});
+
+test("says when there is nothing new, and why the own change is missing", async () => {
+    const { start, click, world } = await openProject();
+    await start("Framework 2027");
+    await click("Aktualisieren");
+    expect(await header().findByText("Das ist der neueste Build")).toBeVisible();
+    expect(result().getByRole("heading", { name: /^Absturz in Zeile 16/ })).toBeVisible();
+
+    world.files.get(`${ROOT}\\Sales\\ApproveOpportunity.cs`)!.changedAt = Date.now();
+    await click("Aktualisieren");
+    expect(await header().findByText("Geändert, aber noch nicht gebaut: ApproveOpportunity.cs")).toBeVisible();
+});
+
+test("keeps what is in view while there is no build to load", async () => {
+    const { start, click, world } = await openProject();
+    await start("Framework 2027");
+    const built = [...world.files].filter(([path]) => path.includes("\\bin\\"));
+    for (const [path] of built) world.files.delete(path);
+    await click("Aktualisieren");
+    expect(await screen.findByText(/^Dieses Projekt hat noch keinen Build/)).toBeVisible();
+    expect(result().getByRole("heading", { name: /^Absturz in Zeile 16/ })).toBeVisible();
+
+    for (const [path, file] of built) world.files.set(path, file);
+    correct(world);
+    await click("Aktualisieren");
+    expect(await screen.findByText(CORRECTED)).toBeVisible();
+    await waitFor(() => expect(screen.queryByText(/^Dieses Projekt hat noch keinen Build/)).toBeNull());
+});

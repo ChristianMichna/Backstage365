@@ -41,13 +41,15 @@ export function answerFrom(outcome: Outcome | null, before?: Expected | null): A
 }
 
 const isRowComplete = ({ kind, name, text }: Row): boolean => name.trim() !== "" && (kind === "value" || /^\d+$/.test(text));
-export const isComplete = ({ kind, rows }: Answer): boolean => kind !== "other" || (rows.length > 0 && rows.every(isRowComplete));
+/** A line for a value that nobody has filled in asks for nothing. */
+const filled = (rows: Row[]): Row[] => rows.filter(({ kind, name, text }) => kind === "count" || name.trim() !== "" || text !== "");
+export const isComplete = ({ kind, rows }: Answer): boolean => kind !== "other" || (filled(rows).length > 0 && filled(rows).every(isRowComplete));
 
 export function expectedOf({ kind, rows, message }: Answer, outcome: Outcome | null): Expected | null {
     if (kind === "this") return outcome;
     if (kind === "error") return { error: message.trim(), values: [], counts: [] };
     if (kind === "none") return null;
-    const of = (wanted: Row["kind"]) => rows.filter((row) => row.kind === wanted);
+    const of = (wanted: Row["kind"]) => filled(rows).filter((row) => row.kind === wanted);
     return {
         error: null,
         values: of("value").map(({ name, text }) => ({ name: name.trim(), text })),
@@ -101,7 +103,7 @@ export function WantedFields({ outcome, answer, isChecked, isFocused = false, on
                 <div className="wanted-more">
                     {rows.map((row) => {
                         const { id, kind: of, name, isNew, text } = row;
-                        const isMissing = isChecked && !isRowComplete(row);
+                        const isMissing = isChecked && !isComplete(answer) && !isRowComplete(row);
                         const label = of === "value" ? m.valueName : m.callName;
                         return (
                             <div key={id} className="wanted-row">

@@ -27,6 +27,7 @@ import { StepFacts } from "./components/StepFacts";
 import { TriggerFields } from "./components/TriggerFields";
 import { Workspace } from "./components/Workspace";
 import { CATALOGS, MessagesContext, useMessages, type Locale } from "./i18n";
+import { useRefresh } from "./useRefresh";
 
 /** The runs of a project. */
 const ofBuild = ({ runs }: RunState, build: KnownBuild | null): Run[] => runs.filter((run) => run.build.assembly === build?.assembly);
@@ -46,7 +47,14 @@ function createStores(host: WorkspaceHost) {
         const isWanted = () => capture.getState().step === id && capture.getState().phase === "waiting";
         /** The first one shows itself, and none takes the place of one the user looks at or has chosen. */
         const isAwaited = () => {
-            const work = workOf(targets, desk.getState(), ofBuild(runs.getState(), build.value), runs.getState(), callsOf(capture.getState()));
+            const work = workOf(
+                targets,
+                build.value.builtAt,
+                desk.getState(),
+                ofBuild(runs.getState(), build.value),
+                runs.getState(),
+                callsOf(capture.getState()),
+            );
             return work !== null && work.target === target && work.draft.isReal && !work.call;
         };
         if (target) void runs.getState().follow({ target, inputs: [], record: null, call }, { isWanted, isAwaited });
@@ -113,23 +121,22 @@ export function App({ host, locale: firstLocale, isDark: startsDark }: AppProps)
     );
 }
 
-/** The code of a class of the build, as it is on the disk now. */
-function useCode(files: ProjectFiles, build: KnownBuild | null, className: string | null): ClassCode | null {
+/**
+ * The code of a class of the build, as it is on the disk now.
+ * @param looked Changes whenever the window has looked at the disk.
+ */
+function useCode(files: ProjectFiles, build: KnownBuild | null, className: string | null, looked: string[]): ClassCode | null {
     const [found, setFound] = useState<{ className: string; code: ClassCode | null } | null>(null);
     useEffect(() => {
         if (!build || !className) return;
         let isWanted = true;
-        const look = () =>
-            void findCode(files, build, className)
-                .catch(() => null)
-                .then((code) => isWanted && setFound({ className, code }));
-        look();
-        window.addEventListener("focus", look);
+        void findCode(files, build, className)
+            .catch(() => null)
+            .then((code) => isWanted && setFound({ className, code }));
         return () => {
             isWanted = false;
-            window.removeEventListener("focus", look);
         };
-    }, [files, build, className]);
+    }, [files, build, className, looked]);
     return found?.className === className ? found.code : null;
 }
 
@@ -191,18 +198,26 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
     const ofProject = ofBuild(runs, build);
     const runsOf = (of: Target) => ofProject.filter((run) => isOfTarget(run, of));
     // What a class is asked for depends on what calls it.
-    const work = areCallersKnown ? workOf(targets, desk, ofProject, runs, callsOf(capture)) : null;
+    const work = build && areCallersKnown ? workOf(targets, build.builtAt, desk, ofProject, runs, callsOf(capture)) : null;
     const realStep = isReady && work?.draft.isReal ? (work.target.step?.id ?? null) : null;
     useEffect(() => {
         const { step, open } = stores.capture.getState();
         if (step !== realStep) void open(realStep);
     }, [stores, realStep]);
 
-    const code = useCode(host.files, build, work?.target.className ?? null);
+    const code = useCode(host.files, build, work?.target.className ?? null, workspace.changed);
     const known =
         cases.cases.status === "ready" && build
             ? knownCases(cases.cases.value, targets, workspace.callers.status === "ready", runs.attempts, build.builtAt)
             : [];
+    /** Of the newest build, instead of an earlier run. */
+    const showCode = (of: KnownBuild): boolean => {
+        // A real call that is only chosen because its run is in view stays chosen.
+        if (work?.call) desk.show(work.target, { draft: { ...work.draft, call: work.call } });
+        runs.showCode(of);
+        return work?.shown != null && work.shown.build.builtAt !== of.builtAt;
+    };
+    const { found, refresh, forget } = useRefresh(stores.workspace, showCode);
     const canStart = work !== null && !runs.current && !(work.draft.isReal && !work.call) && !(work.draft.keep && !work.isConfirmed);
     const start = () => {
         // The Enter key gets here without the button.
@@ -211,13 +226,14 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
         desk.check(target);
         if (work.isWrong) return;
         desk.begin();
+        forget();
         void runs.start({ ...order, keep: draft.keep });
     };
     const select = (target: Target) => {
         desk.show(target);
-        const chosen = workOf(targets, stores.desk.getState(), ofProject, runs, callsOf(capture));
+        const chosen = build && workOf(targets, build.builtAt, stores.desk.getState(), ofProject, runs, callsOf(capture));
         // What stands on the left belongs to it.
-        const run = ofProject.find((each) => isOfTarget(each, target) && orderKey(each) === chosen?.key);
+        const run = ofProject.find((each) => !each.isPast && isOfTarget(each, target) && orderKey(each) === chosen?.key);
         if (run) runs.show(run.id);
     };
     const openRecord = async (table: string, id: string) => {
@@ -234,7 +250,14 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
     const toSetup = () => setSetup(true);
     return (
         <div className="app">
-            <Header environment={environment} build={isReady ? build : null} onChangeProject={toSetup}>
+            <Header
+                environment={environment}
+                build={isReady ? build : null}
+                found={found}
+                changed={workspace.changed}
+                onRefresh={() => void refresh()}
+                onChangeProject={toSetup}
+            >
                 <AiGuide copyText={(text) => host.copyText(text)} />
                 <Settings {...choices} />
             </Header>
@@ -242,6 +265,7 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
                 <FailureNote of={capture.leftOn} title={m.capture.leftOn} onRetry={capture.phase === "off" ? () => void capture.restore() : undefined} />
             )}
             {leftOn && environment && !(isAllowed && leftOn.address === environment.address) && <p className="notice">{m.capture.leftBehind(leftOn.name)}</p>}
+            {isReady && found.status === "failed" && <FailureNote of={found} title={m.header.notLoaded} />}
             {isReady ? (
                 <>
                     <PluginBar
@@ -291,6 +315,7 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
                             environment={environment?.name ?? ""}
                             code={code}
                             changed={workspace.changed}
+                            onShowCode={() => showCode(build)}
                             formId={formId}
                             onStart={start}
                             onOpenRecord={openRecord}

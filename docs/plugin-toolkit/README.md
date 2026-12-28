@@ -74,7 +74,7 @@ flowchart TB
 ```
 
 - **A run always uses the newest build.** Before each start the tool looks at the disk. So "build, start" is the whole loop, and no step in between can be
-  forgotten.
+  forgotten. "Refresh" only shows the code earlier, see [Builds and inputs](builds-and-inputs.md#after-a-new-build).
 - **The window belongs to one environment.** PPTB can give an open window another connection. Every single request checks that first, and refuses when it is
   another one. Otherwise a run meant for one environment could end in the next.
 - **Runs are in memory and nowhere else**, because recordings hold real data. The window keeps the last 20, or two rounds of all saved inputs. The runs of real

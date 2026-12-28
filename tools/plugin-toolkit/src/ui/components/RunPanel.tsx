@@ -106,6 +106,10 @@ interface Props extends FinishedProps, Omit<RecordedProps, "run"> {
     className: string;
     /** The one in view. */
     run: Run | null;
+    /** When the newest build was made, while the class has only run with older ones. */
+    untried: number | null;
+    /** Shows the code of that build. */
+    onShowCode: () => void;
     /** The code of the class, to look at before the first run. Null while nobody knows it. */
     code: ClassCode | null;
     /** Why the last run has no recording. */
@@ -114,7 +118,8 @@ interface Props extends FinishedProps, Omit<RecordedProps, "run"> {
     children: ReactNode;
 }
 
-export function RunPanel({ className, run, code, failure, breakpoints, onBreakpoint, onOpenRecord, onSeeCallers, children, ...finished }: Props) {
+export function RunPanel({ className, run, untried, onShowCode, code, failure, children, ...rest }: Props) {
+    const { breakpoints, onBreakpoint, onOpenRecord, onSeeCallers, ...finished } = rest;
     const m = useMessages();
     const { isRunning, actions } = finished;
     return (
@@ -122,6 +127,14 @@ export function RunPanel({ className, run, code, failure, breakpoints, onBreakpo
             {failure && !isRunning && <FailureNote of={failure} title={m.form.failed} />}
             {failure && run && !isRunning && <p className="notice">{m.result.isBefore}</p>}
             {failure?.mayHaveWritten && !isRunning && <p className="problem">{m.form.mayHaveWritten}</p>}
+            {run && untried !== null && !isRunning && (
+                <p className="notice line wrap">
+                    {m.result.newerBuild(m.time(untried))}
+                    <button type="button" className="link" onClick={onShowCode}>
+                        {m.result.showCode}
+                    </button>
+                </p>
+            )}
             {run ? (
                 <Recorded key={run.id} run={run} breakpoints={breakpoints} onBreakpoint={onBreakpoint} onOpenRecord={onOpenRecord} onSeeCallers={onSeeCallers}>
                     {(onStep) => (
@@ -133,7 +146,11 @@ export function RunPanel({ className, run, code, failure, breakpoints, onBreakpo
                 </Recorded>
             ) : (
                 <>
-                    <Outcome tone={isRunning ? "busy" : "idle"} title={isRunning ? m.form.running : m.result.none} actions={actions}>
+                    <Outcome
+                        tone={isRunning ? "busy" : "idle"}
+                        title={isRunning ? m.form.running : untried === null ? m.result.none : m.result.untried(m.time(untried))}
+                        actions={actions}
+                    >
                         {code && <p className="hint">{m.result.noneHint}</p>}
                     </Outcome>
                     {children}

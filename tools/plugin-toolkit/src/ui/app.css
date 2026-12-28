@@ -411,6 +411,19 @@ textarea.field {
     text-overflow: ellipsis;
 }
 
+/* What a look for a new build has found, beside the button for it. */
+.looked {
+    display: -webkit-box;
+    flex: 0 999 auto;
+    align-self: center;
+    min-width: 0;
+    max-width: 240px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
 .tile.brand {
     font-size: 14px;
     font-weight: 700;
@@ -521,6 +534,14 @@ textarea.field {
 
 .wanted-row .times {
     width: 64px;
+}
+
+/* Stays in sight while the form above it grows. */
+.form-foot {
+    position: sticky;
+    bottom: -12px;
+    padding: 8px 0 12px;
+    background: var(--surface);
 }
 
 .case-gone {

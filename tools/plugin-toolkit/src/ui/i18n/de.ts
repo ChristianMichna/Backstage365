@@ -27,6 +27,12 @@ export const de: Messages = {
     header: {
         built: (time) => `gebaut ${time}`,
         setup: "Projekt und Helfer",
+        refresh: "Aktualisieren",
+        refreshHint: "Den neuesten Build laden und seinen Code zeigen",
+        loaded: "Neuer Build geladen",
+        newest: "Das ist der neueste Build",
+        unbuilt: (files) => `Geändert, aber noch nicht gebaut: ${files}`,
+        notLoaded: "Der Build ließ sich nicht laden",
     },
     place: {
         title: "Nur für Dev-Umgebungen",
@@ -288,6 +294,9 @@ export const de: Messages = {
     },
     result: {
         none: "Noch nicht gelaufen",
+        untried: (time) => `Noch kein Lauf mit dem Build von ${time}`,
+        newerBuild: (time) => `Es gibt einen neuen Build von ${time}. Darunter ist noch ein Lauf mit einem älteren zu sehen.`,
+        showCode: "Neuen Code zeigen",
         noneHint: "Klick links neben eine Zeile, dann beginnt der nächste Lauf dort.",
         compare: (time) => `Mit dem Build von ${time} vergleichen`,
         newBuild: (time) => `Erster Lauf mit dem Build von ${time}`,
@@ -323,7 +332,7 @@ export const de: Messages = {
         cancel: "Abbrechen",
         notSaved: "Die Änderung wurde nicht gespeichert.",
         expectNow: "Ab jetzt dieses Ergebnis erwarten",
-        changeExpected: "Ändern, was herauskommen soll",
+        change: "Name und Ergebnis ändern",
         expected: "Erwartet:",
         got: "Letzter Lauf:",
         showRun: "Lauf ansehen",
