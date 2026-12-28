@@ -249,6 +249,10 @@ test("a finally that runs after a filter below its loop belongs to the round bef
     const failed = lines(12, 13, 14, 15, 12, 13, 17, 15, 18);
     expect(beside(failed, 7, code)).toEqual({ 12: 4, 13: 5, 14: null, 15: 7, 17: 6, 18: 8 });
     expect(beside(failed, 5, code)).toEqual({ 12: 4, 13: 5, 14: null, 15: 7, 17: 6, 18: 8 });
+    // A lambda in the `finally` of the first round comes to that line from above, but in a call of its own.
+    const [first, second] = [lines(12, 13, 14, 15), lines(12, 13, 17, 15, 18).slice(1)];
+    const withLambda: Event[] = [...first, ["e", 2, 2, 1], ["l", 2, 15, 0], ...second];
+    expect(beside(withLambda, 6, code, [15])).toEqual({ 12: 5, 13: 6, 14: null, 15: 8, 17: 7, 18: 9 });
 });
 
 test("a method shows the call in view, and the loop around it the round it was called in", () => {
