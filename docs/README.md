@@ -43,13 +43,13 @@ environments.
 
 **Plugin Toolkit:** runs local plug-in code in a real environment
 
-| Page                                                  | What it explains                                                                         |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [Trial run](plugin-toolkit/trial-run.md)              | Running a build nobody has registered, and ending it with an error so that nothing stays |
-| [Recording](plugin-toolkit/recording.md)              | How every line and variable gets into the recording: the build is rewritten on its way   |
-| [Playing a step](plugin-toolkit/steps.md)             | What the helper does in the place of Dataverse, so that a step finds what it expects     |
-| [Real clicks](plugin-toolkit/real-clicks.md)          | Catching what Dataverse gives a plug-in when somebody clicks in the app                  |
-| [Comparing and checking](plugin-toolkit/comparing.md) | Where two runs went different ways, and wrong names found without running the code       |
+| Page                                                  | What it explains                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [Trial run](plugin-toolkit/trial-run.md)              | Running a build nobody has registered, and ending it with an error so that nothing stays     |
+| [Recording](plugin-toolkit/recording.md)              | Rewriting a build so that it records every line, and going through that like with a debugger |
+| [Playing a step](plugin-toolkit/steps.md)             | What the helper does in the place of Dataverse, so that a step finds what it expects         |
+| [Real clicks](plugin-toolkit/real-clicks.md)          | Catching what Dataverse gives a plug-in when somebody clicks in the app                      |
+| [Comparing and checking](plugin-toolkit/comparing.md) | Where two runs went different ways, and wrong names found without running the code           |
 
 **Command Toolkit:** edits and publishes the buttons of the command bar
 

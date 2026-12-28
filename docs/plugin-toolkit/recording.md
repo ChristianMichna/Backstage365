@@ -58,6 +58,38 @@ flowchart LR
 
 A variable is noted only when it has changed. Reading them may take 20 seconds in total, after that everything else is still recorded.
 
+## Going through it afterwards
+
+**The problem.** A debugger stops the code. In the sandbox nothing can stop: the call has to end within two minutes, and its transaction holds locks all that
+time. Running the code on the developer's computer instead would need a program there, and would no longer be the real thing.
+
+**The idea.** The recording already knows every line and every value. So the window does not stop the code, it only moves a mark through the recording. That
+also works backwards.
+
+Every call of a method gets a number, its frame, and a later call always has a higher one. That alone is enough for three ways:
+
+| Way       | Leads to                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------ |
+| Next line | the next step whose frame is not higher, so a method the line calls is passed over at once |
+| Step in   | the very next step, but only when its frame is higher                                      |
+| Step out  | the next step whose frame is lower                                                         |
+
+For the open calls that is not enough. When a line calls two methods, one after the other, the second has a higher number than the first, but is not called by
+it. So the helper notes with every call the frame that has made it (since version 1.0.0.13, for older ones the window leaves the open calls out):
+
+```mermaid
+flowchart LR
+    execute["1 Execute<br/>line 16"] -- "called by 1" --> run["2 Run<br/>line 15"]
+    run -- "called by 2" --> read["3 ReadLimit<br/>is over"]
+    run -- "called by 2" --> log["4 Log<br/>line 40, in view"]
+```
+
+At line 40 the window goes back from 4 to 2 to 1, and shows the last line each of them has come to before. What stands before the part that is left out of a
+long run could be wrong by then, so there the way back ends.
+
+A breakpoint is only a mark: the window opens a run at the first time one of them was reached, and jumps between them. The build may spell the path of a file in
+another way than the disk (`c:\source`, `C:\Source`), so paths are compared without upper and lower case.
+
 ## What must not break
 
 - **Recording never changes what the code does.** Of the user's own types the recorder reads fields and never properties, because a property can run code. It
@@ -77,4 +109,5 @@ A variable is noted only when it has changed. Reading them may take 20 seconds i
 | What stays of a long run | [EventLog.cs](../../tools/plugin-toolkit/helper/Helper/EventLog.cs)                                                                                                                                                       |
 | Values as text           | [ValueText.cs](../../tools/plugin-toolkit/helper/Helper/ValueText.cs), [FieldReader.cs](../../tools/plugin-toolkit/helper/Helper/FieldReader.cs), [SecretText.cs](../../tools/plugin-toolkit/helper/Helper/SecretText.cs) |
 | Calls of the environment | [RunServices.cs](../../tools/plugin-toolkit/helper/Helper/RunServices.cs)                                                                                                                                                 |
+| Going through it         | [walk.ts](../../tools/plugin-toolkit/src/core/walk.ts), [WalkBar.tsx](../../tools/plugin-toolkit/src/ui/components/WalkBar.tsx)                                                                                           |
 | Reading it in the window | [recording.ts](../../tools/plugin-toolkit/src/core/recording.ts)                                                                                                                                                          |
