@@ -32,7 +32,7 @@ contract against a real environment.
 - Raise the last number of `HelperVersion` in `helper/Directory.Build.props` with every change of the helper. Environments keep the one they have until the
   user updates it, so the window must work with every helper from `OLDEST` in `src/core/helper.ts` on, and a helper with every older window of the same first
   number. What an old helper lacks is left out, and the window says there that a new one has it. Raise `OLDEST` only when nothing works otherwise: that stops
-  every user until they have updated.
+  every user until they have updated. The one exception is 1.0.0.13: it no longer serves the breakpoints of windows before it, whose local program is gone.
 
 The rules in the root `CLAUDE.md` say how we work.
 
