@@ -205,7 +205,12 @@ export function Details({ run, step, tab, onTab, onStep, onOpenRecord }: Props) 
                     <button key={each} type="button" aria-pressed={each === tab} onClick={() => onTab(each)}>
                         {m.tabs[each]}
                         {counts[each] !== undefined && <span className="secondary"> {m.number(counts[each], isCut)}</span>}
-                        {each === "calls" && refused > 0 && <span className="note-bad">, {m.refused(refused)}</span>}
+                        {each === "calls" && refused > 0 && (
+                            <>
+                                <span className="secondary">, </span>
+                                <span className="note-bad">{m.refused(refused)}</span>
+                            </>
+                        )}
                     </button>
                 ))}
                 {tab === "variables" && now && (
