@@ -87,6 +87,10 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
     const hide = useRef<HTMLButtonElement>(null);
     const panelId = useId();
     useCollapseFocus("inspector", open, rail, hide);
+    // What is picked next is read from its start.
+    useEffect(() => {
+        if (root.current) root.current.scrollTop = 0;
+    }, [selected, link]);
     // Where the focus goes after the next render: a row that was just added, or an add list after a removal. What needs the
     // metadata of a new card comes some renders later: the focus waits for it, unless the user puts it somewhere else.
     const focusNext = useRef<string | null>(null);
@@ -309,7 +313,7 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                                         {row.required && <RequiredMark label={m.requiredTag} />}
                                                     </span>{" "}
                                                     {edge ? (
-                                                        <span className="inspector-value" title={`→ ${labels[edge.to] ?? ""}`}>
+                                                        <span className="inspector-value lookup-target" title={`→ ${labels[edge.to] ?? ""}`}>
                                                             → {labels[edge.to]}
                                                             <LinkModeChip scenario={scenario} edge={edge} />
                                                         </span>

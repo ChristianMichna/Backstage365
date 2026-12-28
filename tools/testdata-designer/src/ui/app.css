@@ -2395,6 +2395,11 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        /* The word for its records goes to a second line where both do not fit, or it would be cut off with the name. */
+        &.lookup-target {
+            white-space: normal;
+        }
     }
 
     .icon-btn {

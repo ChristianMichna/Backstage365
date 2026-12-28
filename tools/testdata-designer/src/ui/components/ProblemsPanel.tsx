@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { MANY_RECORDS_WARNING_THRESHOLD, type Issue, type PlanWarning } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 import { issueText } from "../issueText";
@@ -19,9 +20,17 @@ interface ProblemsPanelProps {
 /** The problems tab: everything that would make a run fail, each one leading to its card, then the warnings, which never stop a run. */
 export function ProblemsPanel({ issues, warnings, labels, columnName, onSelect, onMatch }: ProblemsPanelProps) {
     const m = useMessages();
+    const list = useRef<HTMLUListElement>(null);
+    // The row of a warning goes with it, and the focus would go too: it moves on to the next one, or to the tab.
+    const matched = useRef(false);
+    useEffect(() => {
+        if (!matched.current) return;
+        matched.current = false;
+        (list.current?.querySelector<HTMLElement>(".warning .btn") ?? document.getElementById("dock-tab-problems"))?.focus();
+    });
     if (issues.length === 0 && warnings.length === 0) return <p className="dock-note">{m.problems.none}</p>;
     return (
-        <ul className="problems" aria-label={m.problems.label}>
+        <ul ref={list} className="problems" aria-label={m.problems.label}>
             {issues.map((issue) => (
                 <li key={`${issue.nodeId}|${issue.code}|${issue.column ?? ""}`}>
                     <button type="button" className="problem" onClick={() => onSelect(issue.nodeId)}>
@@ -44,10 +53,19 @@ export function ProblemsPanel({ issues, warnings, labels, columnName, onSelect, 
                     <li key={warning.edgeId} className="problem static warning">
                         <Icon name="alert" size={14} />
                         <span>
+                            <span className="visually-hidden">{m.problems.warningTag}: </span>
                             <span className="problem-card">{labels[warning.nodeId]}:</span>{" "}
                             {m.problems.canDiffer(labels[warning.to] ?? "", labels[warning.via] ?? "")}
                         </span>
-                        <button type="button" className="btn" title={m.problems.matchTitle} onClick={() => onMatch(warning.edgeId)}>
+                        <button
+                            type="button"
+                            className="btn"
+                            title={m.problems.matchTitle}
+                            onClick={() => {
+                                matched.current = true;
+                                onMatch(warning.edgeId);
+                            }}
+                        >
                             {m.problems.match}
                         </button>
                     </li>

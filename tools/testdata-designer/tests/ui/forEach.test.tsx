@@ -223,9 +223,10 @@ describe("a lookup whose parent the card reaches through another link, too", () 
         await user.click(screen.getByRole("tab", { name: /^Probleme/ }));
         const problems = within(screen.getByRole("list", { name: "Probleme" }));
         const warning = problems.getByText(/Kunde kann ein anderer Datensatz sein als bei Anfrage\./).closest("li") as HTMLElement;
-        expect(warning.textContent).toContain("Auftrag:");
+        expect(warning.textContent).toContain("Warnung: Auftrag:");
         await user.click(within(warning).getByRole("button", { name: "Passend machen" }));
         expect(problems.queryByText(/kann ein anderer Datensatz sein/)).toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole("tab", { name: /^Probleme/ }));
         expect(within(await card("Auftrag")).getByText("passend")).toBeTruthy();
     });
 });
