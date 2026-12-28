@@ -32,6 +32,21 @@ async function publishes(user: User) {
     await click(user, screen, "Weiterarbeiten");
 }
 
+/** Gives an app its own version of a command, as if it had been published. */
+const giveVersion = (world: FakeWorld, key: string, app: number, more: Record<string, unknown> = {}) => {
+    const { appactions, appmodules } = world.tables;
+    const idFor = (name: string) => `cmdkit_mod.${name}!${app}!cmdkit_lab!0`;
+    const original = appactions!.find(({ uniquename }) => uniquename === `cmdkit_mod.${key}!cmdkit_lab!0`)!;
+    const parent = (original.ParentAppActionId as { uniquename: string } | null)?.uniquename.match(/\.(\w+)!/)?.[1];
+    const own = { uniquename: idFor(key), appactionid: crypto.randomUUID(), AppModuleId: appmodules![app] };
+    appactions!.push({ ...original, ...own, ParentAppActionId: parent === undefined ? null : { uniquename: idFor(parent) }, ...more });
+};
+/** Asks for the command designer from the conditions of the selected button. */
+const openDesigner = async (user: User, label: string) => {
+    await click(user, within(screen.getByRole("article", { name: label })), "Bedingung hinzufügen");
+    await click(user, details(), "Befehlsdesigner öffnen");
+};
+
 describe("the choice of an app", () => {
     it("shows what an app has of its own, in the list, the bar and the menu", async () => {
         const { user } = await openWindow(/^Formular/, (world) => {
@@ -166,14 +181,53 @@ describe("a button of the table", () => {
     });
 
     it("cannot be opened in an app when every one has its own version", async () => {
-        const { user, opened } = await openWindow(/^Formular/, (world) => {
-            const version = { uniquename: "cmdkit_mod.M1!lab!cmdkit_lab!0", appactionid: crypto.randomUUID(), AppModuleId: world.tables.appmodules![0] };
-            world.tables.appactions!.push({ ...rowIn(world, M1), ...version });
-        });
+        const { user, opened } = await openWindow(/^Formular/, (world) => giveVersion(world, "M1", 0));
         await click(user, own(), /^Modern M1/);
-        await click(user, within(screen.getByRole("article", { name: M1 })), "Bedingung hinzufügen");
-        await click(user, details(), "Befehlsdesigner öffnen");
+        await openDesigner(user, M1);
         expect(await details().findByText(/^Jede App hat ihre eigene Version dieses Buttons/)).toBeVisible();
+        expect(opened).toEqual([]);
+    });
+
+    it("still shows in an app whose own version is disabled", async () => {
+        const { user, world, opened } = await openWindow(/^Formular/, (world) => giveVersion(world, "M1", 0, { isdisabled: true }));
+        await click(user, own(), /^Modern M1/);
+        expect(details().getByText("In jeder App mit dieser Tabelle zu sehen.")).toBeVisible();
+        expect(details().getByRole("button", { name: new RegExp(`^${LAB_APP}`) })).toHaveTextContent("Wie in jeder App");
+        await openDesigner(user, M1);
+        await expect.poll(() => opened).toEqual([expect.stringContaining(String(world.tables.appmodules![0]!.appmoduleid))]);
+    });
+
+    it("in a menu does not show in an app that has its own version of the menu", async () => {
+        const { user, world, opened } = await openWindow(/^Formular/, (world) => {
+            inBothApps(world);
+            for (const key of ["D1", "G1", "K1"]) giveVersion(world, key, 1);
+        });
+        const inSales = () => details().getByRole("button", { name: new RegExp(`^${SALES}`) });
+        await click(user, own(), /^Modern K2/);
+        expect(inSales()).toHaveTextContent("Eigene Version des Menüs, ohne diesen Eintrag");
+        await click(user, own(), /^Modern K1/);
+        expect(details().getByText("In jeder App zu sehen, die keine eigene Version hat.")).toBeVisible();
+        expect(inSales()).toHaveTextContent(/Eigene Version, ruft \w+ auf/);
+        await openDesigner(user, "Modern K1");
+        // Without a question, because only one app is left.
+        await expect.poll(() => opened).toEqual([expect.stringContaining(String(world.tables.appmodules![0]!.appmoduleid))]);
+    });
+
+    it("cannot be opened in an app that has its own version until that is gone there, too", async () => {
+        const { user, opened } = await openWindow(/^Formular/, (world) => {
+            inBothApps(world);
+            giveVersion(world, "M1", 1);
+        });
+        await click(user, screen, "Einstellungen");
+        await user.click(screen.getByRole("switch", { name: "Probelauf" }));
+        await click(user, screen, "Fertig");
+        await goTo(user, SALES);
+        await click(user, own(), /^Modern M1/);
+        await click(user, details(), "Wieder den Button der Tabelle nehmen");
+        expect(screen.getByText(`„${M1}“ kommt in deinem Entwurf wieder von der Tabelle.`)).toBeVisible();
+        await click(user, screen, "Ausprobieren");
+        await click(user, screen, "In der echten App ausprobieren");
+        expect(await screen.findByText(`„${SALES}“ zeigt diesen Button gerade nicht. Wähle oben eine andere App.`)).toBeVisible();
         expect(opened).toEqual([]);
     });
 

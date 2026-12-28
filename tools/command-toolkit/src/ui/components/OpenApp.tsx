@@ -13,7 +13,9 @@ function Asking({ question, look, install, open }: OpenAppState & { question: No
     const { table, environment, goal, apps, page, isOpening, failure } = question;
     const nowhere = () => {
         if (goal.kind === "app") return m.noApp;
-        return goal.onlyInApp ? t.notInItsApp(goal.onlyInApp.name) : goal.notInApps.length ? t.everyAppHasOwn : m.noApp;
+        if (goal.onlyInApp) return t.notInItsApp(goal.onlyInApp.name);
+        if (goal.workedOn) return t.notInThisApp(goal.workedOn.name);
+        return goal.notInApps.length ? t.everyAppHasOwn : m.noApp;
     };
     const isInstalling = page === "installing";
     const isAboutPage = page === "missing" || isInstalling;

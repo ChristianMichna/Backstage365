@@ -11,7 +11,7 @@ import type { Environment } from "../../core/ports";
 import { namesCondition, type ConditionName, type NewButton } from "../../core/ribbon/commandEditing";
 import { demandIn, isOthersToo, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
 import { conditionKey, scriptsIn, type Condition } from "../../core/ribbon/conditions";
-import { appsWithOwn, barIn, counterpartOf, onlyInVersion, originalOf, ownIn, roleOf, versionsOf, type Role } from "../../core/ribbon/appVersions";
+import { appsWithOwn, barIn, counterpartOf, originalOf, ownIn, replacedIn, roleOf, versionsOf, type Role } from "../../core/ribbon/appVersions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
@@ -67,7 +67,7 @@ import { EmptyBar } from "./EmptyBar";
 import { IconPicker } from "./IconPicker";
 import { LoadState } from "./LoadState";
 import { PreviewDock, situationsAt } from "./PreviewDock";
-import { functionsOf, OfTable, Versions } from "./AppVersions";
+import { AboutApps, functionsOf } from "./AppVersions";
 import { PanelToggle } from "./PanelToggle";
 import { SideList } from "./SideList";
 import { Splitter } from "./Splitter";
@@ -225,14 +225,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         () => (canTry && base ? ownChains(base, published.status === "ready" ? published.value : null) : []),
         [canTry, base, published],
     );
-    /** The apps that show a button, of which the user may have chosen one. */
-    const shownIn = (chain: Chain, all: Chain[]): ShownIn => ({
-        onlyInApp: onlyAppOf(chain) ?? app,
-        notInApps: versionsOf(
-            chain.button,
-            all.map(({ button }) => button),
-        ).flatMap(({ modern }) => modern?.app ?? []),
-    });
+    const shownIn = (chain: Chain, all: Chain[]): ShownIn => {
+        const own = all.map(({ button }) => button);
+        return { onlyInApp: onlyAppOf(chain), notInApps: replacedIn(chain.button, own).map((each) => each.app), workedOn: app };
+    };
     const trialOf = (id: string): Trial | null => {
         const chain = publishedChains.find(({ button }) => button.id === id);
         if (!chain) return null;
@@ -351,19 +347,19 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));
 
     /** What the user has deleted last, and the draft that came of it. */
-    const [deleted, setDeleted] = useState<{ label: string; next: string | null; draft: OwnRibbon | null } | null>(null);
+    const [deleted, setDeleted] = useState<{ text: string; next: string | null; draft: OwnRibbon | null } | null>(null);
     /** Goes on with the next button, like any list. */
     const deleteOwn = (button: OwnButton) => {
         const isGone = ({ chain }: (typeof chains)[number]) => [chain, ...ownMenusOf(chain, everyChain)].some((each) => each.button.id === button.id);
         const index = chains.findIndex(({ chain }) => chain.button.id === button.id);
         const next = chains.slice(index).find((each) => !isGone(each)) ?? chains[index - 1];
-        setDeleted({ label: button.label, next: next?.chain.button.id ?? null, draft: state.deleteButton(button) });
+        setDeleted({ text: m.chain.deleted(button.label), next: next?.chain.button.id ?? null, draft: state.deleteButton(button) });
         setPicked(next ? { button: next.chain.button.id } : null);
         setIsOpen(false);
     };
     /** The app shows the button of the table again. */
     const leaveVersion = (version: OwnButton, original: OwnButton) => {
-        state.deleteButton(version);
+        setDeleted({ text: m.apps.isOfTableAgain(original.label), next: original.id, draft: state.deleteButton(version) });
         setPicked({ button: original.id });
     };
     /** Gives the app its own version. The user goes on there with what they were looking at. */
@@ -374,7 +370,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const inOneApp = !app && ribbon ? appsWithOwn(ribbon) : [];
     /** What the user reads about a button because of the apps. */
     const appNote = (button: OwnButton): string => {
-        const names = versionsOf(button, allButtons).flatMap(({ modern }) => modern?.app?.name ?? []);
+        const names = versionsOf(button, allButtons).flatMap(({ modern }) => (modern?.app && !modern.isDisabled ? [modern.app.name] : []));
         const isEntry = button.list !== null && !isModernGroup(button.list);
         const notes: Record<Role, string> = {
             classic: "",
@@ -648,59 +644,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         return known ? actionsOf(known) : [];
     };
 
-    const ofTable = (button: OwnButton) =>
-        app && (
-            <OfTable
-                app={app.name}
-                isMenu={button.menu !== null}
-                onChangeHere={state.surroundings && (() => changeHere(button))}
-                onChangeEverywhere={() => state.selectApp(null)}
-            />
+    const aboutApps = (chain: Chain) =>
+        ribbon && (
+            <AboutApps chain={chain} chains={everyChain} state={state} ribbon={ribbon} onChangeHere={state.surroundings && (() => changeHere(chain.button))} />
         );
-    /** What the user has to know about the apps before they change a button. */
-    const aboutApps = (chain: Chain) => {
-        const { button } = chain;
-        const onlyApp = onlyAppOf(chain);
-        switch (roleOf(button, app, allButtons)) {
-            case "classic":
-                return app && <p className="hint">{m.apps.classic}</p>;
-            case "ofTable":
-                return ofTable(button);
-            case "version":
-                return (
-                    onlyApp && (
-                        <>
-                            <p className="hint">{m.apps.of[button.menu ? "menu" : "button"].isVersion(onlyApp.name)}</p>
-                            {button.menu && (
-                                <p className="hint">
-                                    {m.apps.menuGoes(
-                                        onlyApp.name,
-                                        onlyInVersion(button, allButtons).map(({ label }) => label),
-                                    )}
-                                </p>
-                            )}
-                        </>
-                    )
-                );
-        }
-        if (onlyApp) return <p className="hint">{m.details.onlyInApp(onlyApp.name)}</p>;
-        const versions = versionsOf(button, allButtons);
-        return (
-            <>
-                <p className="hint">{m.apps.shared}</p>
-                {ribbon && (
-                    <Versions
-                        isMenu={button.menu !== null}
-                        ribbon={ribbon}
-                        apps={state.apps}
-                        loadApps={state.loadApps}
-                        versions={everyChain.filter((each) => versions.includes(each.button))}
-                        onOpen={state.selectApp}
-                    />
-                )}
-            </>
-        );
-    };
 
     const details = () => {
         const chain = selected;
@@ -807,7 +754,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 }
             >
                 {isLocked
-                    ? ofTable(button)
+                    ? aboutApps(chain.chain)
                     : name.checks.some(({ kind }) => kind === "formula")
                       ? designerFor(chain.chain, "visibility")
                       : ribbon &&

@@ -11,12 +11,13 @@ import { isWholeApp } from "./ribbon/wholeApp";
 import type { Table } from "./solutions";
 import { collectionUrl, getRows, getWith, textLiteral } from "./webApi";
 
-/** The apps that show a button. */
+/** The apps that show a button, and the one the user works on, if any. They want to see that one. */
 export interface ShownIn {
     /** The only one, or null. */
     onlyInApp: App | null;
     /** Those that show a version of their own instead. */
     notInApps: App[];
+    workedOn: App | null;
 }
 
 /** A button to try in the app, as it is published. */
@@ -37,7 +38,7 @@ export interface Trial extends ShownIn {
 
 /** What the user wants to open in the browser. */
 export type Goal =
-    | { kind: "app"; onlyInApp: App | null }
+    | { kind: "app"; workedOn: App | null }
     | ({ kind: "trial" } & Trial)
     /** Microsoft's command designer, for a bar in one app. */
     | ({ kind: "designer"; place: BarLocation } & ShownIn);

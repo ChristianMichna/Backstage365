@@ -189,7 +189,7 @@ export function App({ host, language, isDark }: Props) {
                                   void openApp.look(publishing.table, environment, {
                                       kind: "app",
                                       // The app the user has been working on.
-                                      onlyInApp: publishing.table.name === table?.name ? state.app : null,
+                                      workedOn: publishing.table.name === table?.name ? state.app : null,
                                   })
                             : null
                     }

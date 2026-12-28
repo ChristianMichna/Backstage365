@@ -84,8 +84,8 @@ the two they mean:
 
 - **"Change it only for …"** makes a copy with the same name and the id of the app in its unique name. A menu is copied with everything the app shows in it;
   what the app already had of its own in there moves along. Conditions and texts are shared parts until somebody changes one of them.
-- **"Use the button of the table again"** deletes the copy. With a menu all of its entries go, also those only this app had before the copy was made. The window
-  names them first.
+- **"Use the button of the table again"** deletes the copy. With a menu all of its entries go, also what this app had of its own in there before. The window
+  says so and names the entries no other app has.
 
 A button that finds no free number next to its new neighbours still gives them new ones, whichever app is open. The tool looks at the buttons of all apps then, so
 the order stays the same in each of them. Two apps can have the same name, so the tool tells them apart by their ids.

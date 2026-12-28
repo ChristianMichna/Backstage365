@@ -115,8 +115,12 @@ export interface Messages {
         onlyHere: string;
         haveVersion: (apps: string[]) => string;
         shared: string;
+        /** The same, when some apps show something else. */
+        sharedByOthers: string;
         calls: (functionName: string) => string;
         differs: string;
+        /** The app has a version of the menu that lacks this entry. */
+        lacks: string;
         same: string;
         changeHere: (app: string) => string;
         changeEverywhere: string;
@@ -134,6 +138,8 @@ export interface Messages {
         >;
         /** What goes with the version of a menu. `others` are the entries that no other app has. */
         menuGoes: (app: string, others: string[]) => string;
+        /** After the user has gone back to the one of the table. */
+        isOfTableAgain: (label: string) => string;
         elsewhere: string;
         classic: string;
     };
@@ -652,6 +658,8 @@ export interface Messages {
         ownRights: (user: string) => string;
         publishFirst: string;
         notInItsApp: (app: string) => string;
+        /** While the user works on that app. */
+        notInThisApp: (app: string) => string;
         everyAppHasOwn: string;
         onlyDev: string;
         pageTitle: (environment: string) => string;
@@ -879,8 +887,10 @@ export const en: Messages = {
         onlyHere: "only in this app",
         haveVersion: (apps) => `own version in ${apps.length === 1 ? apps[0] : `${apps.length} apps`}`,
         shared: "Shows in every app with this table.",
+        sharedByOthers: "Shows in every app that has no version of its own.",
         calls: (name) => `Own version, calls ${name}`,
         differs: "Own version",
+        lacks: "Own version of the menu, without this entry",
         same: "Same as in every app",
         changeHere: (app) => `Change it only for ${app}`,
         changeEverywhere: "Change it for every app",
@@ -903,6 +913,7 @@ export const en: Messages = {
         },
         menuGoes: (app, others) =>
             `“Use the menu of the table again” deletes this version with all its entries${others.length ? `, also ${others.map((each) => `“${each}”`).join(", ")}, which only ${app} has` : ""}.`,
+        isOfTableAgain: (label) => `“${label}” is the one of the table again in your draft.`,
         elsewhere: "Function in the other apps",
         classic: "A classic button. It is the same in every app, and so is every change to it.",
     },
@@ -1522,6 +1533,7 @@ export const en: Messages = {
         ownRights: (user) => `You try it with your own privileges, not with those of ${user}.`,
         publishFirst: "The app does not have this button yet. Publish it first, then you can try it here.",
         notInItsApp: (app) => `Only the app “${app}” shows this button, and the table is not part of it.`,
+        notInThisApp: (app) => `“${app}” does not show this button at the moment. Choose another app at the top.`,
         everyAppHasOwn: "Every app has its own version of this button. Choose an app at the top to look at the one it shows.",
         onlyDev: "You can only do this in a development environment, because it needs a helper page there.",
         pageTitle: (environment) => `Add a helper page to ${environment}?`,

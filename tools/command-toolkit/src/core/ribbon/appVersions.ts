@@ -81,12 +81,23 @@ export function originalOf(button: OwnButton, own: OwnButton[]): OwnButton | und
     return own.find((each) => each.location === location && each.modern?.app === null && each.modern.nameInApp === modern.nameInApp);
 }
 
-/** The versions single apps have of a button of the table. */
+/** The versions single apps have of a button of the table, also those that are switched off. */
 export const versionsOf = (button: OwnButton, own: OwnButton[]): OwnButton[] => own.filter((each) => originalOf(each, own) === button);
 
 /** The button that has the place of another one among the buttons of an app: the original, or its version. */
 export const counterpartOf = ({ modern, location }: OwnButton, among: OwnButton[]): OwnButton | undefined =>
     modern && among.find((each) => each.location === location && each.modern?.nameInApp === modern.nameInApp);
+
+/**
+ * The apps that show something else in the place of a button of the table: a version of it, or a version of a menu around it.
+ * @returns With what they show there. Undefined where their menu has no such entry.
+ */
+export function replacedIn(button: OwnButton, own: OwnButton[]): Array<{ app: App; by: OwnButton | undefined }> {
+    const menu = menuAround(button, own);
+    const direct = versionsOf(button, own).flatMap(({ modern }) => (modern?.app && !modern.isDisabled ? [modern.app] : []));
+    const apps = new Map([...direct, ...(menu ? replacedIn(menu, own).map(({ app }) => app) : [])].map((app) => [app.id, app]));
+    return [...apps.values()].map((app) => ({ app, by: counterpartOf(button, ownIn(app, own)) }));
+}
 
 /**
  * What a button is to the open app, or to all of them while none is open:
@@ -172,6 +183,27 @@ function copyFor(app: App, control: XmlElement, ids: Map<string, string>, ofApp:
 }
 
 /**
+ * Puts the copy of a control beside it. An entry stands in the action of its menu, and so does the copy. A button of the bar gets an action.
+ * @param part The action of the control.
+ * @param ofApp The rows that have gone into the copy.
+ */
+function placed(part: RibbonPart, control: XmlElement, copy: XmlElement, ofApp: Set<string>): { left: RibbonPart; action: RibbonPart | null } {
+    const definitions = elementsOf(part.xml);
+    const isAlone = definitions.some((definition) => elementsOf(definition).includes(control));
+    const isOriginal = (child: XmlNode) => child.kind === "element" && child.attributes.Id === control.attributes.Id;
+    const xml = mapInside(part.xml, (each) => {
+        if (ofApp.has(rowOf(each) ?? "")) return null;
+        if (isAlone || each.name !== "Controls") return each;
+        return { ...each, children: each.children.flatMap((child) => (isOriginal(child) ? [child, copy] : [child])) };
+    });
+    const left = { ...part, xml };
+    if (!isAlone) return { left, action: null };
+    const id = copy.attributes.Id ?? "";
+    const children = definitions.map((definition) => ({ ...definition, children: [copy] }));
+    return { left, action: { id, xml: { ...part.xml, attributes: { ...part.xml.attributes, Id: id }, children } } };
+}
+
+/**
  * Gives one app its own version of a button of the table: a copy that does the same until the user changes it. A menu comes with its groups
  * and entries; those the app already has of its own move there. The conditions and the texts are the same parts; whoever changes one for a
  * single button gets a copy of that part then. A version that is switched off only comes back.
@@ -196,17 +228,7 @@ export function withAppVersion(ribbon: OwnRibbon, name: ButtonName, app: App, su
         return copied === undefined ? [] : [{ id: copied, xml: { ...xml, attributes: { ...xml.attributes, Id: copied } } }];
     });
 
-    const isAlone = elementsOf(part.xml).some((definition) => elementsOf(definition).includes(control));
-    const isOriginal = (child: XmlNode) => child.kind === "element" && child.attributes.Id === name.id;
-    const left = mapInside(part.xml, (each) => {
-        if (ofApp.has(rowOf(each) ?? "")) return null;
-        // An entry stands in the action of its menu, and so does the copy.
-        if (isAlone || each.name !== "Controls") return each;
-        return { ...each, children: each.children.flatMap((child) => (isOriginal(child) ? [child, copy] : [child])) };
-    });
-    const parts = [...ribbon.parts.map((each) => (each === part ? { ...part, xml: left } : each)), ...commands];
-    if (!isAlone) return { ribbon: { ...ribbon, parts }, button: { id, action: name.action } };
-    const definitions = elementsOf(part.xml).map((definition) => ({ ...definition, children: [copy] }));
-    const action = { id, xml: { ...part.xml, attributes: { ...part.xml.attributes, Id: id }, children: definitions } };
-    return { ribbon: { ...ribbon, parts: [...parts, action] }, button: { id, action: id } };
+    const { left, action } = placed(part, control, copy, ofApp);
+    const parts = [...ribbon.parts.map((each) => (each === part ? left : each)), ...commands, ...(action ? [action] : [])];
+    return { ribbon: { ...ribbon, parts }, button: { id, action: action?.id ?? name.action } };
 }
