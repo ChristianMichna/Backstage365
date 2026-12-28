@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../../src/ui/App";
-import { startLanguage } from "../../src/app/settingsStore";
+import { startDark, startLanguage } from "../../src/app/settingsStore";
 import { BUSY } from "../support/publishing";
 import { details, openWindow, type } from "../support/openWindow";
 
@@ -10,7 +10,12 @@ type User = Opened["user"];
 const toggle = (user: User) => user.click(screen.getByRole("button", { name: "Einstellungen" }));
 const feature = (name: string) => screen.getByRole("switch", { name });
 const mode = (name: RegExp) => screen.getByRole("button", { name });
-const switches = () => screen.getAllByRole("switch").map((each) => each.getAttribute("aria-checked") === "true");
+/** Those of the features. */
+const switches = () =>
+    screen
+        .getAllByRole("switch")
+        .filter((each) => each !== feature("Dunkelmodus"))
+        .map((each) => each.getAttribute("aria-checked") === "true");
 const ownButton = (name: RegExp) => within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name });
 
 it("shows technical names only when the user wants them, without losing the place", async () => {
@@ -88,6 +93,45 @@ it("speaks English until the user picks another language, and remembers that one
     await openIn("Einstellungen");
     await user.click(within(screen.getByRole("group", { name: "Sprache" })).getByRole("button", { name: "English" }));
     await openIn("Settings");
+});
+
+it("looks like the ToolBox until the user picks light or dark, and remembers that", async () => {
+    const { user, host } = await openWindow(/^Formular/);
+    let ofToolBox: "light" | "dark" = "dark";
+    const openSettings = async () => {
+        cleanup();
+        render(<App host={host} language="de" isDark={await startDark(host.localStore, () => Promise.resolve(ofToolBox))} />);
+        await toggle(user);
+        return feature("Dunkelmodus");
+    };
+    expect(await openSettings()).toBeChecked();
+    expect(document.documentElement).toHaveAttribute("data-theme", "graphit");
+    ofToolBox = "light";
+    expect(await openSettings()).not.toBeChecked();
+    expect(document.documentElement).toHaveAttribute("data-theme", "studio");
+
+    await user.click(feature("Dunkelmodus"));
+    expect(document.documentElement).toHaveAttribute("data-theme", "graphit");
+    expect(await openSettings()).toBeChecked();
+    await user.click(feature("Dunkelmodus"));
+    ofToolBox = "dark";
+    expect(await openSettings()).not.toBeChecked();
+});
+
+const localStore = (get: () => Promise<unknown>) => ({ get, set: () => Promise.resolve() });
+
+it("opens in light when neither the computer nor the ToolBox tells", async () => {
+    const refused = () => Promise.reject(new Error("Disk full"));
+    const silent = () => new Promise<never>(() => {});
+    const lacking = () => {
+        throw new TypeError("getCurrentTheme is not a function");
+    };
+    for (const answer of [refused, silent, lacking]) expect(await startDark(localStore(answer), answer, 10)).toBe(false);
+});
+
+it("looks like the ToolBox when the kept look is none of the tool's", async () => {
+    const kept = () => Promise.resolve("sepia");
+    expect(await startDark(localStore(kept), () => Promise.resolve("dark"))).toBe(true);
 });
 
 it("speaks English when the kept language is none of the tool's, or the computer does not tell", async () => {

@@ -111,6 +111,8 @@ checks. The history also remembers what was not found in the app, so a later pub
   whomever. Publishing the same draft again finishes it. Until then an import of another state can fail with "The component that you are trying to update
   has been deleted".
 
+The window is light or dark like the ToolBox until the user picks one in the settings. The look of the ToolBox counts when the tool opens.
+
 The window speaks English until the user picks another language in the settings, whatever their system speaks. The page for trial runs speaks what the
 window does.
 

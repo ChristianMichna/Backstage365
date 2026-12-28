@@ -31,6 +31,7 @@ export const de: Messages = {
     settings: {
         open: "Einstellungen",
         language: "Sprache",
+        darkMode: "Dunkelmodus",
         ownName: "Deutsch",
         title: "Wie viel soll das Tool zeigen?",
         hint: "Ausgeschaltetes verschwindet nur aus der Oberfläche. Was schon in deinem Ribbon steht, bleibt immer erhalten.",
