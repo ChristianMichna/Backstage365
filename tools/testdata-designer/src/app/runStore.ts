@@ -83,6 +83,8 @@ export interface RunState {
     error: string | null;
     /** Why the last start or continuation did not even begin: the window has another connection. The run before it is untouched. */
     refusal: string | null;
+    /** True from the click until the connection is checked: the run is as good as started, so nothing else may begin or be called off. */
+    checking: boolean;
     /** The environment the run was started for; null when the start did not say. */
     environmentUrl: string | null;
     /** True when the run finished but did not create everything (aborted, interrupted, or with failed records): `resume` can continue it. */
@@ -163,12 +165,14 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
         };
         /** True when the window still has its connection. Asked before anything of the last run is replaced: a refusal must leave it as it is. */
         async function mayBegin() {
+            if (get().checking) return false;
+            set({ checking: true });
             try {
                 await client?.getEnvironment();
-                set({ refusal: null });
+                set({ refusal: null, checking: false });
                 return true;
             } catch (error) {
-                set({ refusal: messageOf(error) });
+                set({ refusal: messageOf(error), checking: false });
                 return false;
             }
         }
@@ -233,6 +237,7 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
             result: null,
             error: null,
             refusal: null,
+            checking: false,
             environmentUrl: null,
             resumable: false,
             automation: null,
@@ -270,7 +275,7 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                 if (get().status === "running") return;
                 // The plan the user confirmed, whatever happens to it during the check.
                 const { scenario, tables, seed } = plan.getState();
-                if (!(await mayBegin()) || get().status === "running") return;
+                if (!(await mayBegin())) return;
                 const started = now();
                 set({
                     status: "running",
@@ -317,8 +322,8 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                 const { status, resumable, ran, records, failures } = get();
                 if (status === "running" || !resumable || !ran || !session) return;
                 const current = session;
-                // A run can begin and its records can be deleted during the check.
-                if (!(await mayBegin()) || get().status === "running" || !get().resumable) return;
+                // Its records can be deleted during the check.
+                if (!(await mayBegin()) || !get().resumable) return;
                 // Everything that failed is tried again, so the list starts empty, except records that exist but are not in their status:
                 // only their failure knows their id (cleanup and the run log need it) until a part of the run takes them there.
                 const keep = failures.filter((f) => f.outcome === "failed" && f.id && !f.link);

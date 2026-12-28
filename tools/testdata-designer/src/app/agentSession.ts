@@ -181,6 +181,7 @@ export function createAgentSession({ host, plan, run, cleanup, log, logWaitMs = 
             },
             async decline() {
                 if (get().status !== "proposed" && get().status !== "cleanup") return;
+                if (run.getState().checking) return;
                 cleanupRequest = null;
                 await answer({ status: "cancelled" });
             },

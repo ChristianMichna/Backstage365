@@ -76,6 +76,27 @@ describe("a run after the ToolBox has switched the connection", () => {
         expect(written.records.size).toBe(0);
     });
 
+    it("starts once when it is asked to twice during the check of the connection", async () => {
+        const { start, run, written } = await setup();
+        await Promise.all([start(), start()]);
+        expect(run.getState()).toMatchObject({ status: "finished", created: 3 });
+        expect(written.records.size).toBe(3);
+    });
+
+    it("does not go on when the records are deleted during the check of the connection", async () => {
+        const { client, writer, plan, written } = await setup();
+        let slow = Promise.resolve();
+        const run = createRunStore(writer, plan, () => now, { ...client, getEnvironment: () => slow.then(() => client.getEnvironment()) });
+        written.failNext("contact", "Ein Plug-in hat abgelehnt.");
+        await run.getState().start();
+        slow = createCleanupStore(writer, client, run, () => now)
+            .getState()
+            .deleteLastRun();
+        await run.getState().resume();
+        expect(written.records.size).toBe(0);
+        expect(run.getState()).toMatchObject({ status: "finished", recordsGone: true });
+    });
+
     it("stops with the reason when the connection changes while existing records are looked up", async () => {
         const { connect, plan, run, start, written } = await setup();
         await plan.getState().addTable("account");

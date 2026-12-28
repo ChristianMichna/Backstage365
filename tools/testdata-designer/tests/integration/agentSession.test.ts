@@ -215,8 +215,9 @@ describe("an AI launches the tool", () => {
         const { session, runStore, answers, answered } = setup({ action: "run", plan }, writer);
         await session.getState().open();
         const running = runStore.getState().start();
-        await expect.poll(() => runStore.getState().status).toBe("running");
+        // Right after the click, while the tool still asks the ToolBox for the connection.
         await session.getState().decline();
+        await expect.poll(() => runStore.getState().status).toBe("running");
         expect(session.getState().status).toBe("running");
         release();
         await running;
