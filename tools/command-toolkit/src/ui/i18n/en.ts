@@ -113,23 +113,27 @@ export interface Messages {
         onlyInOne: string;
         fromTable: string;
         ownVersion: string;
-        ownVersionShort: string;
         onlyHere: string;
-        haveVersion: (apps: string) => string;
+        haveVersion: (apps: string[]) => string;
         shared: string;
-        versions: string;
         calls: (functionName: string) => string;
         differs: string;
         same: string;
-        belongsToTable: (app: string) => string;
         changeHere: (app: string) => string;
         changeEverywhere: string;
-        /** Says what a version of its own is. */
-        copyHint: (app: string) => string;
-        menuCopyHint: (app: string) => string;
-        isVersion: (app: string) => string;
+        of: Record<
+            "button" | "menu",
+            {
+                /** While an app is open that shows the one of the table. */
+                belongsToTable: (app: string) => string;
+                /** Says what a version of its own is. */
+                copyHint: (app: string) => string;
+                versions: string;
+                isVersion: (app: string) => string;
+                useOriginal: string;
+            }
+        >;
         elsewhere: string;
-        useOriginal: string;
         classic: string;
     };
     layout: {
@@ -868,24 +872,33 @@ export const en: Messages = {
         previewIn: (app) => `Preview in ${app}`,
         onlyInOne: "Only in one app",
         fromTable: "from the table",
-        ownVersion: "own version for this app",
-        ownVersionShort: "own version",
+        ownVersion: "own version",
         onlyHere: "only in this app",
-        haveVersion: (apps) => `own version in ${apps}`,
+        haveVersion: (apps) => `own version in ${apps.length === 1 ? apps[0] : `${apps.length} apps`}`,
         shared: "Shows in every app with this table.",
-        versions: "Versions of this button",
         calls: (name) => `Own version, calls ${name}`,
         differs: "Own version",
         same: "Same as in every app",
-        belongsToTable: (app) => `This button belongs to the table. ${app} shows the same one as every other app.`,
         changeHere: (app) => `Change it only for ${app}`,
         changeEverywhere: "Change it for every app",
-        copyHint: (app) => `“Only for ${app}” makes a copy with its own function, conditions, label and icon. The other apps keep the button as it is.`,
-        menuCopyHint: (app) =>
-            `“Only for ${app}” makes a copy of the menu with all its entries. The other apps keep the menu as it is. For another entry you need no copy.`,
-        isVersion: (app) => `Only ${app} uses this version. The other apps show the button of the table, and later changes there do not arrive here.`,
+        of: {
+            button: {
+                belongsToTable: (app) => `This button belongs to the table. ${app} shows the same one as every other app.`,
+                copyHint: (app) => `“Only for ${app}” makes a copy with its own function, conditions, label and icon. The other apps keep the button as it is.`,
+                versions: "Versions of this button",
+                isVersion: (app) => `Only ${app} uses this version. The other apps show the button of the table, and later changes there do not arrive here.`,
+                useOriginal: "Use the button of the table again",
+            },
+            menu: {
+                belongsToTable: (app) => `This menu belongs to the table. ${app} shows the same one as every other app.`,
+                copyHint: (app) =>
+                    `“Only for ${app}” makes a copy of the menu with all its entries. The other apps keep the menu as it is. For another entry you need no copy.`,
+                versions: "Versions of this menu",
+                isVersion: (app) => `Only ${app} uses this version. The other apps show the menu of the table, and later changes there do not arrive here.`,
+                useOriginal: "Use the menu of the table again",
+            },
+        },
         elsewhere: "Function in the other apps",
-        useOriginal: "Use the button of the table again",
         classic: "A classic button. It is the same in every app, and so is every change to it.",
     },
     layout: {

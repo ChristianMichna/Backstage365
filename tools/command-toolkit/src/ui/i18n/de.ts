@@ -119,26 +119,36 @@ export const de: Messages = {
         previewIn: (app) => `Vorschau in ${app}`,
         onlyInOne: "Nur in einer App",
         fromTable: "von der Tabelle",
-        ownVersion: "eigene Version für diese App",
-        ownVersionShort: "eigene Version",
+        ownVersion: "eigene Version",
         onlyHere: "nur in dieser App",
-        haveVersion: (apps) => `eigene Version in ${apps}`,
-        shared: "Jede App mit dieser Tabelle zeigt ihn.",
-        versions: "Versionen dieses Buttons",
+        haveVersion: (apps) => `eigene Version in ${apps.length === 1 ? apps[0] : `${apps.length} Apps`}`,
+        shared: "In jeder App mit dieser Tabelle zu sehen.",
         calls: (name) => `Eigene Version, ruft ${name} auf`,
         differs: "Eigene Version",
         same: "Wie in jeder App",
-        belongsToTable: (app) => `Dieser Button gehört zur Tabelle. ${app} zeigt denselben wie jede andere App.`,
         changeHere: (app) => `Nur für ${app} ändern`,
         changeEverywhere: "Für jede App ändern",
-        copyHint: (app) =>
-            `„Nur für ${app}“ macht eine Kopie mit eigener Funktion, eigenen Bedingungen, eigener Beschriftung und eigenem Symbol. In den anderen Apps bleibt der Button, wie er ist.`,
-        menuCopyHint: (app) =>
-            `„Nur für ${app}“ macht eine Kopie des Menüs mit allen Einträgen. In den anderen Apps bleibt das Menü, wie es ist. Für einen weiteren Eintrag brauchst du keine Kopie.`,
-        isVersion: (app) =>
-            `Nur ${app} benutzt diese Version. Die anderen Apps zeigen den Button der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
+        of: {
+            button: {
+                belongsToTable: (app) => `Dieser Button gehört zur Tabelle. ${app} zeigt denselben wie jede andere App.`,
+                copyHint: (app) =>
+                    `„Nur für ${app}“ macht eine Kopie mit eigener Funktion, eigenen Bedingungen, eigener Beschriftung und eigenem Symbol. In den anderen Apps bleibt der Button, wie er ist.`,
+                versions: "Versionen dieses Buttons",
+                isVersion: (app) =>
+                    `Nur ${app} benutzt diese Version. Die anderen Apps zeigen den Button der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
+                useOriginal: "Wieder den Button der Tabelle nehmen",
+            },
+            menu: {
+                belongsToTable: (app) => `Dieses Menü gehört zur Tabelle. ${app} zeigt dasselbe wie jede andere App.`,
+                copyHint: (app) =>
+                    `„Nur für ${app}“ macht eine Kopie des Menüs mit allen Einträgen. In den anderen Apps bleibt das Menü, wie es ist. Für einen weiteren Eintrag brauchst du keine Kopie.`,
+                versions: "Versionen dieses Menüs",
+                isVersion: (app) =>
+                    `Nur ${app} benutzt diese Version. Die anderen Apps zeigen das Menü der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
+                useOriginal: "Wieder das Menü der Tabelle nehmen",
+            },
+        },
         elsewhere: "Funktion in den anderen Apps",
-        useOriginal: "Wieder den Button der Tabelle nehmen",
         classic: "Ein klassischer Button. Er ist in jeder App gleich, und jede Änderung gilt für alle.",
     },
     layout: {

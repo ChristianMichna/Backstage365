@@ -65,7 +65,7 @@ export function ownIn(app: string | null, own: OwnButton[]): OwnButton[] {
 }
 
 /** Whether a button is for one app because its menu is. */
-const comesWithMenu = (button: OwnButton, own: OwnButton[]) => {
+export const comesWithMenu = (button: OwnButton, own: OwnButton[]) => {
     const app = button.modern?.app;
     return Boolean(app) && menuAround(button, own)?.modern?.app === app;
 };
@@ -99,6 +99,12 @@ export function appsWithOwn(ribbon: OwnRibbon): Array<{ app: App; buttons: OwnBu
         app: { id, name },
         buttons: own.filter((button) => button.modern?.app === name && !comesWithMenu(button, own)),
     }));
+}
+
+/** The apps the user can choose from. One that has lost the table may still have buttons for it. */
+export function appsToChoose(withTable: App[], ribbon: OwnRibbon): App[] {
+    const others = appsWithOwn(ribbon).map(({ app }) => app);
+    return [...withTable, ...others.filter(({ name }) => !withTable.some((each) => each.name === name))];
 }
 
 /** The row a control or a group of a menu stands for. The one of a group has the id of its list. */

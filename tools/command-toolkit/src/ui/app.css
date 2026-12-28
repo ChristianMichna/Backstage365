@@ -131,15 +131,17 @@ button[aria-disabled="true"] {
 
 /* Long names give way, so that the buttons of the header stay in one row. */
 .tile:has(.name) {
-    flex-shrink: 1000;
+    flex-shrink: 1000000000;
     min-width: 128px;
 }
 
-.app-choice {
+.app > header > .app-choice {
     position: relative;
     display: flex;
-    flex-shrink: 1000;
-    min-width: 128px;
+
+    /* After the one of the table, which also has its technical name to lose. */
+    flex-shrink: 10000;
+    min-width: 88px;
 }
 
 .app-choice > .tile {
@@ -157,7 +159,13 @@ button[aria-disabled="true"] {
     overflow: auto;
 }
 
-/* The user must see where a publish goes. */
+.app-versions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* The user must see where a publish goes. A name that lacks a part of a pixel is cut off already, so the others shrink that much more. */
 .tile.environment {
     flex-shrink: 1;
     min-width: 0;

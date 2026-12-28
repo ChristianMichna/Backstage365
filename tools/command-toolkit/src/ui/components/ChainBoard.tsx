@@ -262,8 +262,8 @@ function AppEntries({
 
 export interface Removal {
     text: string;
-    /** A trash can if not given. */
-    icon?: "hidden" | "undo";
+    /** A trash can if not given. Null for none. */
+    icon?: "hidden" | null;
     run: () => void;
 }
 
@@ -461,7 +461,7 @@ export function ChainBoard({
                         // Neither does a key that is held down.
                         onKeyDown={(event) => event.repeat && event.preventDefault()}
                     >
-                        <Icon name={removal?.icon ?? "trash"} size={16} />
+                        {removal?.icon !== null && <Icon name={removal?.icon ?? "trash"} size={16} />}
                         {removal?.text ?? m.details.delete}
                     </button>
                     {chains.length > 0 && (

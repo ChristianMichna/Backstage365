@@ -11,7 +11,7 @@ import type { Environment } from "../../core/ports";
 import { namesCondition, type ConditionName, type NewButton } from "../../core/ribbon/commandEditing";
 import { demandIn, isOthersToo, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
 import { conditionKey, scriptsIn, type Condition } from "../../core/ribbon/conditions";
-import { appsWithOwn, barIn, counterpartOf, originalOf, ownIn, versionsOf } from "../../core/ribbon/appVersions";
+import { appsWithOwn, barIn, comesWithMenu, counterpartOf, originalOf, ownIn, versionsOf } from "../../core/ribbon/appVersions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
@@ -372,15 +372,15 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         if (id !== null) open({ button: id, condition: selection?.condition });
     };
     const inOneApp = appName === null && ribbon ? appsWithOwn(ribbon) : [];
-    /** What the user reads about a modern button because of the apps. An entry comes with its menu, so it needs no word about the table. */
-    const appNote = (button: OwnButton, version = m.apps.ownVersion): string => {
-        if (!button.modern) return "";
+    /** What the user reads about a modern button because of the apps. An entry that comes with its menu needs none. */
+    const appNote = (button: OwnButton): string => {
+        if (!button.modern || comesWithMenu(button, allButtons)) return "";
         if (appName === null) {
             const names = versionsOf(button, allButtons).flatMap(({ modern }) => modern?.app ?? []);
-            return names.length ? m.apps.haveVersion(names.join(", ")) : "";
+            return names.length ? m.apps.haveVersion(names) : "";
         }
         if (isOfTable(button)) return button.list !== null && !isModernGroup(button.list) ? "" : m.apps.fromTable;
-        return originalOf(button, allButtons) ? version : m.apps.onlyHere;
+        return originalOf(button, allButtons) ? m.apps.ownVersion : m.apps.onlyHere;
     };
     /** An entry may have to wait for the original of its menu. */
     const canShowAgain = (id: string) => state.withShown(id) !== null;
@@ -424,7 +424,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         if (condition) return canRemove(chain, condition) ? { text: m.details.removeCondition, run: () => removeCondition(button, condition) } : null;
         if (isBound(button)) return null;
         const original = originalOf(button, allButtons);
-        if (original) return { text: m.apps.useOriginal, icon: "undo", run: () => leaveVersion(button, original) };
+        if (original) return { text: m.apps.of[button.menu ? "menu" : "button"].useOriginal, icon: null, run: () => leaveVersion(button, original) };
         if (isTaken(button)) return { text: m.details.hide, icon: "hidden", run: () => leaveOwnVersion(button, false) };
         const isEntry = chain.menus.length > 0 || ownMenusOf(chain, everyChain).length > 0;
         return { text: button.menu ? m.details.deleteMenu : isEntry ? m.details.deleteEntry : m.details.delete, run: () => deleteOwn(button) };
@@ -658,17 +658,26 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         if (!button.modern) return appName !== null && <p className="hint">{m.apps.classic}</p>;
         if (isOfTable(button)) return ofTable(button);
         const onlyApp = onlyAppOf(chain);
-        if (onlyApp !== null) return <p className="hint">{originalOf(button, allButtons) ? m.apps.isVersion(onlyApp) : m.details.onlyInApp(onlyApp)}</p>;
+        if (onlyApp !== null)
+            return (
+                <p className="hint">
+                    {originalOf(button, allButtons) ? m.apps.of[button.menu ? "menu" : "button"].isVersion(onlyApp) : m.details.onlyInApp(onlyApp)}
+                </p>
+            );
         const versions = versionsOf(button, allButtons);
         return (
             <>
                 <p className="hint">{m.apps.shared}</p>
-                <Versions
-                    apps={state.apps}
-                    loadApps={state.loadApps}
-                    versions={everyChain.filter((each) => versions.includes(each.button))}
-                    onOpen={state.selectApp}
-                />
+                {ribbon && (
+                    <Versions
+                        isMenu={button.menu !== null}
+                        ribbon={ribbon}
+                        apps={state.apps}
+                        loadApps={state.loadApps}
+                        versions={everyChain.filter((each) => versions.includes(each.button))}
+                        onOpen={state.selectApp}
+                    />
+                )}
             </>
         );
     };
@@ -708,6 +717,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const { button } = chain.chain;
         const isLocked = isOfTable(button);
         const original = originalOf(button, allButtons);
+        const inOtherApps = original ? everyChain.flatMap((each) => (each.button === original ? functionsOf(each) : [])) : [];
         if (selection?.choosing === "action") return actionPicker(chain.chain, <Findings of={findingsOf(chain.chain, findings)} />);
         if (selection?.choosing === "icon" && ribbon) return iconPicker(ribbon, button);
         if (selection?.choosing === "trial" && environment && base)
@@ -747,7 +757,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     canSwitchOn={!isLocked}
                     onSwitchOn={button.isOff ? () => state.switchOn(button) : null}
                     aboutApps={!canChooseApp(chain.chain) && aboutApps(chain.chain)}
-                    inOtherApps={original ? everyChain.flatMap((each) => (each.button === original ? functionsOf(each) : [])) : []}
+                    inOtherApps={inOtherApps.join() === functionsOf(chain.chain).join() ? [] : inOtherApps}
                     onChooseAction={
                         !isLocked && state.surroundings && lackOf(chain.chain, everyChain) === "incomplete"
                             ? () => setPicked({ button: button.id, choosing: "action" })
@@ -898,7 +908,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         onTake={take}
                         onAddEntry={addEntry}
                         isLocked={isOfTable}
-                        appNote={(button) => (isOfTable(button) ? "" : appNote(button, m.apps.ownVersionShort))}
+                        appNote={(button) => (isOfTable(button) ? "" : appNote(button))}
                         onTakeIn={(button, into) => state.moveButton(button, { into })}
                         hidden={hidden}
                         canHide={(id) => belongsTo(id, location)}

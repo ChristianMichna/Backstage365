@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
 import type { App } from "../../core/apps";
-import { appsWithOwn, originalOf } from "../../core/ribbon/appVersions";
+import { appsToChoose, appsWithOwn, originalOf } from "../../core/ribbon/appVersions";
 import { ownButtons } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { useMessages } from "../i18n";
@@ -77,8 +77,6 @@ function Offers({ app, apps, loadApps, ribbon, onChoose, onLeave }: Omit<Props, 
         return m.has(versions, own.length - versions);
     };
     const loaded = apps.status === "ready" ? apps.value : [];
-    // An app may have lost the table and still have buttons for it.
-    const others = owners.flatMap((each) => (loaded.some(({ name }) => name === each.app.name) ? [] : [each.app]));
     const offer = (each: App | null, name: string, hint: string) => (
         <button key={each?.id ?? ""} type="button" className="row" aria-pressed={app?.id === each?.id} onClick={() => onChoose(each)}>
             <span className="row-text">
@@ -90,7 +88,7 @@ function Offers({ app, apps, loadApps, ribbon, onChoose, onLeave }: Omit<Props, 
     return (
         <div ref={menu} className="panel app-offers" role="group" aria-label={m.choose}>
             {offer(null, m.every, m.everyHint)}
-            {[...loaded, ...others].map((each) => offer(each, each.name, hintOf(each)))}
+            {(ribbon ? appsToChoose(loaded, ribbon) : loaded).map((each) => offer(each, each.name, hintOf(each)))}
             <LoadState of={apps} onRetry={() => void loadApps()} />
         </div>
     );

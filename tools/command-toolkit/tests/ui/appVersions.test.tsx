@@ -102,6 +102,7 @@ describe("a button of the table", () => {
         expect(screen.getByRole("button", { name: "Button löschen" })).toHaveAttribute("aria-disabled", "true");
         expect(within(screen.getByRole("article", { name: M1 })).queryByRole("button", { name: /Bedingung hinzufügen/ })).toBeNull();
         await click(user, details(), "Für jede App ändern");
+        expect(document.activeElement).not.toBe(document.body);
         expect(screen.getByRole("button", { name: "App: Jede App" })).toBeVisible();
         expect(field("Beschriftung")).toHaveValue(M1);
     });
@@ -111,9 +112,10 @@ describe("a button of the table", () => {
         await goTo(user, SALES);
         await click(user, own(), /^Modern M1/);
         await click(user, details(), `Nur für ${SALES} ändern`);
+        expect(document.activeElement).not.toBe(document.body);
         expect(details().getByText(new RegExp(`^Nur ${SALES} benutzt diese Version`))).toBeVisible();
         await type(user, "Beschriftung", "Nur hier{Enter}");
-        expect(own().getByRole("button", { name: /^Nur hier/ })).toHaveTextContent("neu, eigene Version für diese App");
+        expect(own().getByRole("button", { name: /^Nur hier/ })).toHaveTextContent("neu, eigene Version");
         expect(bar()).not.toContain(M1);
         await publishes(user);
         expect(rowIn(world, "Nur hier").AppModuleId).toMatchObject({ name: SALES });
@@ -126,6 +128,7 @@ describe("a button of the table", () => {
         expect(versions.getAllByRole("button").map(({ textContent }) => textContent)).toEqual([
             `${LAB_APP}Wie in jeder App`,
             expect.stringMatching(new RegExp(`^${SALES}Eigene Version`)),
+            `${SETTINGS}Wie in jeder App`,
         ]);
         expect(await offers(user)).toContain(`${SALES}1 eigene Version`);
 
@@ -136,6 +139,18 @@ describe("a button of the table", () => {
         expect(board()).not.toContain("Nur hier");
         await user.click(undo());
         expect(board()).toContain("Nur hier");
+    });
+
+    it("may be a menu, whose entries come with it", async () => {
+        const { user } = await openWindow(/^Formular/, inBothApps);
+        await goTo(user, SALES);
+        await click(user, own(), /^Modern D1/);
+        expect(details().getByText(/^Dieses Menü gehört zur Tabelle/)).toBeVisible();
+        await click(user, details(), `Nur für ${SALES} ändern`);
+        expect(own().getByRole("button", { name: /^Modern D1/ })).toHaveTextContent("Menü, neu, eigene Version");
+        expect(own().getByRole("button", { name: /^Modern K1/ })).not.toHaveTextContent("nur in dieser App");
+        await click(user, details(), "Wieder das Menü der Tabelle nehmen");
+        expect(own().getByRole("button", { name: /^Modern D1/ })).toHaveTextContent("Menü, von der Tabelle");
     });
 
     it("lets the user go on with the condition they were looking at", async () => {
@@ -161,6 +176,6 @@ describe("a button of the table", () => {
         await goTo(user, SALES);
         expect(bar()).not.toContain(M1);
         expect(bar()).not.toContain("Hier aus");
-        expect(own().getByRole("button", { name: /^Hier aus/ })).toHaveTextContent("ausgeschaltet, eigene Version für diese App");
+        expect(own().getByRole("button", { name: /^Hier aus/ })).toHaveTextContent("ausgeschaltet, eigene Version");
     });
 });

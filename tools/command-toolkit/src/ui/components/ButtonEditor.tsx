@@ -116,8 +116,16 @@ export function ButtonEditor({
                     onDelete?.();
                 }}
             >
-                <Icon name={isAppVersion ? "undo" : isTaken ? "hidden" : "trash"} />
-                {isAppVersion ? apps.useOriginal : isTaken ? m.hide : isMenu ? m.deleteMenu : place?.inMenu ? m.deleteEntry : m.delete}
+                {!isAppVersion && <Icon name={isTaken ? "hidden" : "trash"} />}
+                {isAppVersion
+                    ? apps.of[isMenu ? "menu" : "button"].useOriginal
+                    : isTaken
+                      ? m.hide
+                      : isMenu
+                        ? m.deleteMenu
+                        : place?.inMenu
+                          ? m.deleteEntry
+                          : m.delete}
             </button>
         </>
     );

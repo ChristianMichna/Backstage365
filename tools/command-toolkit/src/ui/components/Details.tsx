@@ -259,7 +259,7 @@ export function OwnButtonDetails({
     canSwitchOn: boolean;
     /** Which apps show it. */
     aboutApps: ReactNode;
-    /** The functions the button of the table calls, for a version of one app. */
+    /** The functions the button of the table calls, where a version for one app calls others. */
     inOtherApps: string[];
     /** Leads to what a click does. Null once it does something, and while nobody can choose it. */
     onChooseAction: (() => void) | null;
