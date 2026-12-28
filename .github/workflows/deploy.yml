@@ -25,7 +25,7 @@ jobs:
             IS_TOOL: ${{ inputs.what != 'pptb-marketplace' }}
             FOLDER: ${{ inputs.what == 'pptb-marketplace' && 'scripts/pptb-marketplace' || format('tools/{0}', inputs.what) }}
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   # Also when an older run is started again.
                   ref: main
