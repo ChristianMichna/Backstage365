@@ -102,8 +102,8 @@ export function ExistingValue({ table, column, value, onChange, findValues }: Ex
             if (!open) show();
             else setActive(Math.max(0, Math.min(values.length - 1, active + (event.key === "ArrowDown" ? 1 : -1))));
         } else if (event.key === "Enter") commit(values[active] ?? typed);
-        else if (event.key === "Escape" && open) {
-            // Only the list closes, not the dialog or selection the key would otherwise reach.
+        else if (event.key === "Escape" && (open || draft !== null)) {
+            // Only the typed text and the list go, not the dialog or selection the key would otherwise reach.
             event.stopPropagation();
             setDraft(null);
             close();

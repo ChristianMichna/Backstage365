@@ -1,5 +1,5 @@
 /** Choosing a business unit or a team of the environment for the test data, and the setting that allows new business units. */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
@@ -166,6 +166,12 @@ describe("the list of existing records", () => {
         await user.type(value, "Service{Enter}");
         await user.type(value, "x{Escape}");
         expect(screen.queryByRole("listbox")).toBeNull();
+        expect(value.value).toBe("Service");
+        // Also when something else has closed the list meanwhile.
+        await user.type(value, "x");
+        fireEvent.wheel(document.body);
+        expect(screen.queryByRole("listbox")).toBeNull();
+        await user.keyboard("{Escape}");
         expect(value.value).toBe("Service");
     });
 

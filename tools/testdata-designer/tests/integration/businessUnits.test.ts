@@ -64,7 +64,9 @@ describe("a business unit on a plan", () => {
         await plan.getState().connectNew("n1", "businessunitid", "businessunit");
         plan.getState().setExisting("n2", "name", "Contoso Alt");
         await run.getState().start();
-        expect(run.getState().failures).toMatchObject([{ message: "No businessunit record with name = Contoso Alt found." }]);
+        expect(run.getState().failures).toMatchObject([
+            { message: "No businessunit record with name = Contoso Alt found. Disabled business units are left out." },
+        ]);
         expect(writer.requests).toEqual([]);
     });
 

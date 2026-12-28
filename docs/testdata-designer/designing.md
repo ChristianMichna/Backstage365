@@ -72,9 +72,11 @@ flowchart LR
 
 ## Choosing a record that exists
 
-A card for an existing record offers the values its column has in the environment, the name first. Typing searches. The plan keeps the value and not the id, so
-it also runs in another environment, and a value nobody has there yet can be typed. Disabled users and business units and access teams are not offered, and a run does not find them either, because
-no test record can belong to them.
+A card for an existing record offers the values its column has in the environment, the name first. Typing searches. The plan keeps the value and not the id, so it
+also runs in another environment, and a value nobody has there yet can be typed.
+
+Disabled users, disabled business units and access teams are not offered, and a run does not find them either, because Dataverse gives them no records. Other
+lookups could point to them, but one rule for all is easier to understand.
 
 ## Business units
 

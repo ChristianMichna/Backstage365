@@ -19,14 +19,14 @@ function literal(value: string | number | boolean): string {
 }
 
 /** Which records of a table test data can use, for tables where Dataverse assigns nothing to some. An access team (type 1) belongs to one record and owns none. */
-const USABLE: Readonly<Record<string, string>> = {
-    businessunit: "isdisabled eq false",
-    systemuser: "isdisabled eq false",
-    team: "teamtype ne 1",
+const USABLE: Readonly<Record<string, { condition: string; leftOut: string }>> = {
+    businessunit: { condition: "isdisabled eq false", leftOut: "Disabled business units" },
+    systemuser: { condition: "isdisabled eq false", leftOut: "Disabled users" },
+    team: { condition: "teamtype ne 1", leftOut: "Access teams" },
 };
 
 /** A condition, narrowed to the records of the table that test data can use. */
-const usable = (table: string, condition: string): string => (table in USABLE ? `${condition} and ${String(USABLE[table])}` : condition);
+const usable = (table: string, condition: string): string => [condition, USABLE[table]?.condition ?? []].flat().join(" and ");
 
 /** The query for the first `limit` records a card for an existing record can stand for; answers { value: [{ <id column>: id }] }. */
 export function existingRecordUrl(table: TableDetail["table"], column: string, value: string | number | boolean, limit = 1): string {
@@ -75,11 +75,11 @@ export async function resolveExistingRecords(
             if (!client) throw new Error("There is no connection to look the record up.");
             const found = await find(client, detail, node.existing);
             if (found.length > 0) ids.set(node.id, found);
-            else
-                unresolved.push({
-                    nodeId: node.id,
-                    message: `No ${node.table} record with ${String(node.existing.column)} = ${String(node.existing.value)} found.`,
-                });
+            else {
+                const missing = `No ${node.table} record with ${String(node.existing.column)} = ${String(node.existing.value)} found.`;
+                const leftOut = USABLE[node.table]?.leftOut;
+                unresolved.push({ nodeId: node.id, message: leftOut ? `${missing} ${leftOut} are left out.` : missing });
+            }
         } catch (error) {
             unresolved.push({ nodeId: node.id, message: error instanceof Error ? error.message : String(error) });
         }
