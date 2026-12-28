@@ -27,8 +27,8 @@ export interface DeskState extends View {
     check: (target: Target) => void;
     /** A run begins. A confirmation counts for that one only. */
     begin: () => void;
-    /** Takes one of them away, or adds a new one. */
-    toggle: (breakpoint: Breakpoint) => void;
+    /** Takes away those that stand at the line. Where there are none, it sets the new one. */
+    toggle: (breakpoint: Breakpoint, there: Breakpoint[]) => void;
 }
 
 const NEW_VIEW: View = { openedCase: null, confirmed: null };
@@ -51,8 +51,8 @@ export const createDeskStore = (): StoreApi<DeskState> =>
         confirm: (target, isConfirmed) => set({ confirmed: isConfirmed ? draftKey(target) : null }),
         check: (target) => set({ checked: draftKey(target) }),
         begin: () => set({ confirmed: null }),
-        toggle(breakpoint) {
+        toggle(breakpoint, there) {
             const { breakpoints } = get();
-            set({ breakpoints: breakpoints.includes(breakpoint) ? breakpoints.filter((each) => each !== breakpoint) : [...breakpoints, breakpoint] });
+            set({ breakpoints: there.length ? breakpoints.filter((each) => !there.includes(each)) : [...breakpoints, breakpoint] });
         },
     }));

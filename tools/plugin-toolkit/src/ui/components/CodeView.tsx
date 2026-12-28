@@ -74,8 +74,8 @@ interface Props {
     /** One line back or on. */
     onMove: (by: 1 | -1) => void;
     breakpoints: Breakpoint[];
-    /** Sets one, or takes it away. */
-    onBreakpoint: (breakpoint: Breakpoint) => void;
+    /** Sets one, or takes away those that stand there. */
+    onBreakpoint: (breakpoint: Breakpoint, there: Breakpoint[]) => void;
 }
 
 export function CodeView({ className, file, source, recording, step, onStep, onMove, breakpoints, onBreakpoint }: Props) {
@@ -154,7 +154,7 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
                                     aria-label={m.breakpoint(line)}
                                     title={hasBreakpoint ? m.removeBreakpoint : m.setBreakpoint}
                                     aria-pressed={hasBreakpoint}
-                                    onClick={() => onBreakpoint(stops.get(line) ?? { file, line, lines })}
+                                    onClick={() => onBreakpoint({ file, line, lines }, stops.get(line) ?? [])}
                                 >
                                     {line}
                                 </button>

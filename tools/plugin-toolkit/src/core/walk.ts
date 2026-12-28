@@ -30,16 +30,16 @@ export function lineIn({ line, lines }: Breakpoint, source: Source): number | nu
     return place < after ? place : null;
 }
 
-/** By the line of a file, the breakpoint that stands there. */
-export const breakpointsIn = (breakpoints: Breakpoint[], file: string, source: Source | undefined): Map<number, Breakpoint> =>
-    new Map(
-        breakpoints
-            .filter((each) => isSameFile(each.file, file))
-            .flatMap((each) => {
-                const line = source ? lineIn(each, source) : each.line;
-                return line === null ? [] : [[line, each]];
-            }),
-    );
+/** By the line of a file, the breakpoints that stand there. Two from different builds can come to the same one. */
+export function breakpointsIn(breakpoints: Breakpoint[], file: string, source: Source | undefined): Map<number, Breakpoint[]> {
+    const found = new Map<number, Breakpoint[]>();
+    for (const each of breakpoints) {
+        if (!isSameFile(each.file, file)) continue;
+        const line = source ? lineIn(each, source) : each.line;
+        if (line !== null) found.set(line, [...(found.get(line) ?? []), each]);
+    }
+    return found;
+}
 
 /** Every time the run has come to one of the breakpoints. */
 export const hitsOf = (recording: Recording, sources: Record<string, Source>, breakpoints: Breakpoint[]): number[] =>

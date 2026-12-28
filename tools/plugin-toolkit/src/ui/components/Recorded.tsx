@@ -31,7 +31,7 @@ function firstStep({ recording, target }: Run, places: number[], hits: number[])
 export interface RecordedProps {
     run: Run;
     breakpoints: Breakpoint[];
-    onBreakpoint: (breakpoint: Breakpoint) => void;
+    onBreakpoint: (breakpoint: Breakpoint, there: Breakpoint[]) => void;
     onOpenRecord: OpenRecordPage;
     /** Leads to the newer helper, which also says which method has called which. Null when there is none. */
     onSeeCallers: (() => void) | null;

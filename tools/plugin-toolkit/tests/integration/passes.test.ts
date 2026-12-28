@@ -43,6 +43,20 @@ test("a round of an outer loop has its own rounds of the inner one", () => {
     expect(beside(loops, 5)).toEqual({ 11: 0, 12: 5, 13: null, 15: 11 });
 });
 
+test("a head over several lines is one loop", () => {
+    // The head from 11 to 13, the body from 14 to 15.
+    const loop = lines(11, 12, 14, 15, 13, 12, 14, 15, 13, 12, 16);
+    expect(beside(loop, 6)).toEqual({ 11: 0, 12: 5, 13: 8, 14: 6, 15: 7, 16: 10 });
+    expect(beside(loop, 4)).toEqual({ 11: 0, 12: 1, 13: 4, 14: 2, 15: 3, 16: 10 });
+});
+
+test("a filter that runs before the finally above it is no loop", () => {
+    // Two rounds from 11 to 16, with the finally block at 13 and the filter at 14.
+    const retried = lines(11, 12, 14, 13, 15, 16, 11, 12, 14, 13, 15, 16, 11, 17);
+    expect(beside(retried, 9)).toEqual({ 11: 6, 12: 7, 13: 9, 14: 8, 15: 10, 16: 11, 17: 13 });
+    expect(beside(retried, 2)).toEqual({ 11: 0, 12: 1, 13: 3, 14: 2, 15: 4, 16: 5, 17: 13 });
+});
+
 test("a method shows the call in view, and the loop around it the round it was called in", () => {
     const calls: Event[] = [
         ["e", 1, 0, 0],

@@ -118,7 +118,7 @@ ones. So every line shows its time in the same round, also when that comes only 
 | 13   | 1                    | nothing          |
 | 14   | 1, 2                 | the second time  |
 
-The recording knows no loops. The window sees one where a method goes back to a line it has already run: that line is the head, and the last line that has run in one
+The recording knows no loops. The window sees one where a method goes back to a line it has already run, without a line above it in between: that line is the head, and the last line that has run in one
 of the rounds is the end. In the same way a method shows the values of the call in view, not of another one. Behind a loop, every line shows its last time.
 
 A method with an `await` or a `yield return` goes on as a new call, so nobody can tell its calls and the rounds between them apart. There every line shows the time

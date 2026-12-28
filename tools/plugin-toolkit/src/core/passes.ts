@@ -33,11 +33,9 @@ function loopsOf({ steps }: Recording, file: string): Loop[] {
         if (of !== file) continue;
         const before = lines.get(frame) ?? [];
         const start = line < (before.at(-1) ?? 0) ? before.lastIndexOf(line) : -1;
-        if (start >= 0)
-            lasts.set(
-                line,
-                before.slice(start).reduce((last, each) => Math.max(last, each), lasts.get(line) ?? 0),
-            );
+        const round = start < 0 ? [] : before.slice(start);
+        // Where a line above has run since, `start` was in an earlier round of a loop around it. Such as the last line of a `for (…)` over several lines.
+        if (round.length && round.every((each) => each >= line)) lasts.set(line, Math.max(lasts.get(line) ?? 0, ...round));
         before.push(line);
         lines.set(frame, before);
     }
