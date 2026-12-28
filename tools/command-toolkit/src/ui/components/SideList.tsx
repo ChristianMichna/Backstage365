@@ -55,7 +55,7 @@ interface Props extends Adding {
     isTaken: (button: OwnButton) => boolean;
     /** The buttons the user can drag, by their ids. */
     movable: ReadonlyMap<string, Movable>;
-    onDrag: (dragged: Dragged | null) => void;
+    onDrag?: (dragged: Dragged | null) => void;
 }
 
 function Row({

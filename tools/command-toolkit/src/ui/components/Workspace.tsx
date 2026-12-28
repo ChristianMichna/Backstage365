@@ -435,7 +435,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const dropping: Dropping = {
         dragged,
         isOriginal: (what) => "button" in what && !ownIds?.has(what.button.id),
-        landing: (what, place, menu) => landingOf(what, place, menu, state, ribbon, m),
+        landing: (what, place, menu) => landingOf(what, place, menu, state, { ribbon, bar: appBar }, m),
         onDrop: (what, place) => {
             setDragged(null);
             if ("wanted" in what) add(what.wanted, place ?? undefined);
@@ -813,7 +813,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 added={added}
                 isTaken={isTaken}
                 movable={movable}
-                onDrag={setDragged}
+                // Without the bar nobody knows the places.
+                onDrag={appBar ? setDragged : undefined}
             />
             {!isListClosed && <Splitter panel="list" />}
             <div

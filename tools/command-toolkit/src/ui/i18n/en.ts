@@ -233,6 +233,7 @@ export interface Messages {
         into: (menu: string) => string;
         toOpen: (button: string) => string;
         toAdd: (button: string) => string;
+        notSeen: (button: string, menu: string) => string;
     };
     conditionPicker: {
         kicker: (button: string) => string;
@@ -1080,6 +1081,7 @@ export const en: Messages = {
         after: (button) => `After “${button}”`,
         into: (menu) => `Into the menu “${menu}”`,
         toOpen: (button) => `Drop to open “${button}” here`,
+        notSeen: (button, menu) => `${cannotGo([button], menu)} nobody sees this menu in the app.`,
         toAdd: (button) => `Drop to add “${button}” here`,
     },
     conditionPicker: {

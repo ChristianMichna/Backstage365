@@ -32,7 +32,6 @@ const zoneAt = (depth: number): Zone => (depth < 0.25 ? "edge" : depth < 0.5 ? "
 /** A menu on the board, and the row with the place for its next entry. */
 interface MenuRow extends MenuAround {
     row: number;
-    takesIn: boolean;
 }
 
 /**
@@ -44,7 +43,7 @@ function menuOfEntries(rows: BoardRow[], index: number, depth: number): MenuRow 
     const end = rows.findIndex((each, at) => at > index && each.rails.length < depth);
     const row = rows.findIndex((each, at) => at >= index && (end < 0 || at < end) && each.kind === "add" && each.rails.length === depth);
     const add = rows[row];
-    return add?.kind === "add" ? { row, label: add.label, list: add.list, takesIn: add.takesIn } : undefined;
+    return add?.kind === "add" ? { row, label: add.label, list: add.list } : undefined;
 }
 
 /** The menu the mouse is on: the place for its next entry, the entries of the app, or the menu itself without its upper edge. */
@@ -55,7 +54,6 @@ function menuUnder(rows: BoardRow[], index: number, zone: Zone): MenuRow | undef
 }
 
 function intoMenu(menu: MenuRow, dragged: Dragged, landing: Dropping["landing"], m: Messages["drop"]): Target | null {
-    if ("button" in dragged && !menu.takesIn) return null;
     const place = { into: menu.list };
     const lands = landing(dragged, place, menu);
     if (lands === "stays") return null;

@@ -353,6 +353,38 @@ describe("dragging from the list", () => {
         expect(entries("Dokumente")).toEqual(["Zwei"]);
     });
 
+    it("takes no button into a menu nobody sees, and says why", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        await user.click(inBar("Export to Excel"));
+        const [first] = entries("Export to Excel");
+        expect(drag(inBar("V2"), inMenu("Export to Excel", first!), "before")).toBe(true);
+        await user.click(others(/^Export to Excel\s*Menü/));
+        await user.click(details().getByRole("button", { name: "Für alle ausblenden" }));
+        await user.click(screen.getByRole("switch", { name: /^Verborgene zeigen/ }));
+        const reason = says("„V3“ geht nicht in „Export to Excel“: Dieses Menü sieht in der App niemand.");
+        expect(drag(own(/^V3/), chain("V2"), "before", reason)).toBe(false);
+        expect(drag(own(/^V3/), screen.getByRole("group", { name: "Ins Menü aufnehmen" }), "after", reason)).toBe(false);
+        const hiddenMenu = group("Leiste").getByRole("button", { name: "Export to Excel", expanded: true });
+        expect(drag(own(/^V3/), hiddenMenu, "middle", reason)).toBe(false);
+        expect(drag(own(/^V3/), inMenu("Export to Excel", "V2"), "before", reason)).toBe(false);
+        expect(bar()).toContain("V3");
+        // One that is in there already still changes its place.
+        expect(drag(inMenu("Export to Excel", "V2"), inMenu("Export to Excel", first!), "after")).toBe(true);
+        expect(entries("Export to Excel").slice(0, 2)).toEqual([first, "V2"]);
+    });
+
+    it("adds new ones by a click only while the bar is missing, because nobody knows the places", async () => {
+        const { hold, openAgain } = await openWindow(/^Formular/);
+        const release = hold("GetClientMetadata");
+        await openAgain();
+        const newButton = () => screen.findByRole("button", { name: "Neuer Button" });
+        expect(await newButton()).toBeEnabled();
+        expect(await newButton()).not.toHaveAttribute("draggable", "true");
+        release();
+        await screen.findByRole("group", { name: "Leiste" });
+        expect(await newButton()).toHaveAttribute("draggable", "true");
+    });
+
     it("brings the first button into an empty bar", async () => {
         await openWindow(/^Subgrid/);
         const empty = () => screen.getByRole("region", { name: "An diesem Ort gibt es noch keine eigenen Buttons." });

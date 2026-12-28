@@ -262,6 +262,7 @@ export const de: Messages = {
         after: (button) => `Hinter „${button}“`,
         into: (menu) => `Ins Menü „${menu}“`,
         toOpen: (button) => `Loslassen, um „${button}“ hier zu öffnen`,
+        notSeen: (button, menu) => `${cannotGo([button], menu)} Dieses Menü sieht in der App niemand.`,
         toAdd: (button) => `Loslassen, um „${button}“ hier anzulegen`,
     },
     conditionPicker: {

@@ -130,11 +130,11 @@ function Preview({
      * Where it would go: into a menu the user has the mouse on, or beside the button there. In a menu that is above or below.
      * @param depth How far into the button the mouse is, from 0 to 1.
      */
-    function overAt(depth: number, { id, label, menu: lists, isHidden }: BarControl, menuIndex: number | null): Over | null {
+    function overAt(depth: number, { id, label, menu: lists }: BarControl, menuIndex: number | null): Over | null {
         if (!dragged || (menuIndex !== null && !isAllowedIn(menuIndex))) return null;
         const around = menuIndex === null ? undefined : menus[menuIndex]?.menu;
         const list = lists?.at(-1)?.id;
-        const takesIn = list !== undefined && !isHidden && canBeEntry(dragged) && depth > 0.25 && depth < 0.75;
+        const takesIn = list !== undefined && canBeEntry(dragged) && depth > 0.25 && depth < 0.75;
         const side = depth < 0.5 ? "before" : "after";
         const at = takesIn ? "into" : side;
         if (over?.id === id && over.at === at) return over;
