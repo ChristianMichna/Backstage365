@@ -433,7 +433,6 @@ export const en = {
             "{n} is the record number, {lookup.column} a value of the parent record (e.g. {customerid.name}). a | b*3 | c picks one of several, a value with *3 three times as often. faker(city) picks a kind of fake text: firstName, lastName, fullName, company, jobTitle, city, street, zipCode, country, email, phone, url, word, sentence. file(pdf) fills a column that holds a file (a note's document) with a small sample file: png, txt, csv or pdf.",
         /** The title of a button inside a value box, which its keys open from the box. */
         withShortcut: (title: string) => `${title} (Alt+Down)`,
-        multilineHint: "Shift+Enter starts a new line.",
         samplePicture: "Sample picture",
         numberHint:
             "A number. seq(100, 5) counts 100, 105, 110 …, range(10, 99) picks a random number, 5 | 10*4 picks one of several, a value with *4 four times as often.",

@@ -96,6 +96,8 @@ describe("a column with several choices", () => {
         expect(within(card("Anfrage")).getByRole("button", { name: "Wert für Interessen: Beratung; Schulung" })).toBeTruthy();
         await user.keyboard("{Escape}");
         expect(screen.queryByRole("checkbox", { name: "Schulung" })).toBeNull();
+        await user.click(screen.getByRole("tab", { name: /^Datenvorschau/ }));
+        expect(within(screen.getByRole("tabpanel")).getByText("Beratung; Schulung")).toBeTruthy();
         expect(await fields()).toEqual({ new_interessen: { kind: "fixed", value: "100000000,100000002" } });
     });
 
@@ -170,9 +172,10 @@ describe("the other columns", () => {
         expect(await fields()).toEqual({ entityimage: { kind: "file", format: "png" } });
     });
 
-    it("keeps the line breaks of a long text: Shift+Enter makes one, Enter is done", async () => {
+    it("keeps the line breaks of a long text, but not one at its end", async () => {
         const { user, inspector, fields } = await withColumn("Kontakt", "Beschreibung (description)");
-        await user.type(inspector.getByRole("textbox", { name: "Wert für Beschreibung" }), "Erste Zeile{Shift>}{Enter}{/Shift}Zweite Zeile{Enter}");
+        await user.type(inspector.getByRole("textbox", { name: "Wert für Beschreibung" }), "Erste Zeile{Enter}Zweite Zeile{Enter}");
+        await user.tab();
         expect(await fields()).toEqual({ description: { kind: "fixed", value: "Erste Zeile\nZweite Zeile" } });
     });
 

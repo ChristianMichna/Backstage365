@@ -405,7 +405,6 @@ export const de: Messages = {
         textHint:
             "{n} ist die Nummer des Datensatzes, {verweis.spalte} ein Wert des übergeordneten Datensatzes (z. B. {customerid.name}). a | b*3 | c wählt eines von mehreren, ein Wert mit *3 dreimal so oft. faker(city) wählt eine Art Fake-Text: firstName, lastName, fullName, company, jobTitle, city, street, zipCode, country, email, phone, url, word, sentence. file(pdf) füllt eine Spalte, die eine Datei enthält (z. B. das Dokument einer Notiz), mit einer kleinen Beispieldatei: png, txt, csv oder pdf.",
         withShortcut: (title) => `${title} (Alt+Pfeil runter)`,
-        multilineHint: "Umschalt+Enter beginnt eine neue Zeile.",
         samplePicture: "Beispielbild",
         numberHint:
             "Eine Zahl. seq(100, 5) zählt 100, 105, 110 …, range(10, 99) wählt eine zufällige Zahl, 5 | 10*4 eines von mehreren, ein Wert mit *4 viermal so oft.",

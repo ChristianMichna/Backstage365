@@ -64,7 +64,7 @@ Nobody has to know these forms. The box is the same on the selected card, in the
 | Date            | A calendar, with the time in UTC when the column has one, and days counted from the run |
 | Several choices | A list to tick                                                                          |
 | Picture         | A list with the sample picture                                                          |
-| Several lines   | The box grows. Enter takes the value, Shift and Enter start a new line                  |
+| Several lines   | The box grows, and Enter starts a new line                                              |
 
 All of them only write a text into the box, the same one a user could type. So there is one way to read a value, and a file, an AI and the window cannot mean
 different things. The list checks every suggestion with the reader of the box before it shows it.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "onKeyDown"> {
     /** Called when the input loses the focus, after a commit. */
@@ -9,7 +9,7 @@ interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "v
      * the plan refuses the commit.
      */
     commitOnUnmount?: boolean;
-    /** A box that grows with its text and takes line breaks with Shift+Enter; Enter alone still commits, as in every other field. */
+    /** A box that grows with its text and takes line breaks, so Enter commits only in the other boxes. */
     multiline?: boolean;
     /** What the plan holds now. */
     value: string;
@@ -37,34 +37,31 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
         setShown(value);
         setDraft(value);
     }
-    const latest = useRef({ draft, value, onCommit, commitOnUnmount, commitWhile });
+    /** Line breaks at the end are left over from finishing with Enter. */
+    const commit = (text: string) => onCommit(multiline ? text.replace(/\n+$/, "") : text);
+    const latest = useRef({ draft, value, commit, commitOnUnmount, commitWhile });
     useEffect(() => {
-        latest.current = { draft, value, onCommit, commitOnUnmount, commitWhile };
+        latest.current = { draft, value, commit, commitOnUnmount, commitWhile };
     });
     useEffect(() => {
         if (draft === value || !latest.current.commitWhile?.(draft)) return;
-        const timer = setTimeout(() => latest.current.onCommit(draft), PAUSE_MS);
+        const timer = setTimeout(() => latest.current.commit(draft), PAUSE_MS);
         return () => clearTimeout(timer);
     }, [draft, value]);
     useEffect(
         () => () => {
-            const { draft: unfinished, value: current, onCommit: commit, commitOnUnmount: wanted } = latest.current;
-            if (wanted && unfinished !== current) commit(unfinished);
+            const { draft: unfinished, value: current, commit: finish, commitOnUnmount: wanted } = latest.current;
+            if (wanted && unfinished !== current) finish(unfinished);
         },
         [],
     );
     const box = {
         value: draft,
         onBlur: () => {
-            if (draft !== value) onCommit(draft);
+            if (draft !== value) commit(draft);
             // A changed value arrives as a new `value` and replaces this on the next render.
             setDraft(value);
             onLeave?.();
-        },
-        onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
-            if (e.key !== "Enter" || (multiline && e.shiftKey)) return;
-            if (multiline) e.preventDefault();
-            e.currentTarget.blur();
         },
     };
     if (multiline) {
@@ -89,6 +86,9 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
             {...rest}
             {...box}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+            }}
             onFocus={(e) => {
                 rest.onFocus?.(e);
                 if (rest.type === "number") e.currentTarget.select();

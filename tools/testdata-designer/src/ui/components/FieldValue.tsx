@@ -95,7 +95,7 @@ export function FieldValue({ column, setting, onChange, className = "field-input
                     numeric={kind === "number"}
                     className={className}
                     label={label}
-                    hint={kind === "number" ? m.numberHint : column.type === "memo" ? `${m.multilineHint} ${m.textHint}` : m.textHint}
+                    hint={kind === "number" ? m.numberHint : m.textHint}
                     placeholder={placeholder}
                     value={current}
                     onCommit={typed}
