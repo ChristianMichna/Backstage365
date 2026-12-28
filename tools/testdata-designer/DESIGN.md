@@ -1,5 +1,5 @@
 ---
-name: Dataverse Testdata Designer
+name: D365 Testdata Designer
 description: Soft Studio, a calm, rounded workspace with floating panels for designing Dataverse test data, in light and graphite.
 colors:
     bg: "#f1f4f5"
@@ -77,7 +77,7 @@ components:
         padding: "4px 12px"
 ---
 
-# Design System: Dataverse Testdata Designer
+# Design System: D365 Testdata Designer
 
 The front matter lists the core palette for tools that read it (`colors` is Studio, `colors-graphit` is Studio Graphit, a key
 the format does not know). The table "Roles and values" under "Colors" is the source of truth for every role.

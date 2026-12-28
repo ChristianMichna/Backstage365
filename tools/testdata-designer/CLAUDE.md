@@ -1,4 +1,4 @@
-# Dataverse Testdata Designer
+# D365 Testdata Designer
 
 A Power Platform ToolBox (PPTB) tool for Dynamics 365 CE / Dataverse. Developers design chains of test records
 linked by lookups (drag and drop), run them in one click and clean them up later with a bulk-delete job that
@@ -6,6 +6,9 @@ matches the run prefix in the primary name column (`TDG-<RunID>-`).
 
 The full architecture lives in the "Architektur" Claude Doc (https://claude.ai/artifact/BVZWS88ker9SWnMG8QAiMN).
 Product truth is in `PRODUCT.md`, the visual system in `DESIGN.md`. Read them before larger changes.
+
+Its old name, `dataverse-testdata-designer`, stays the `name` in `package.json` and that of its Cloudflare worker. PPTB takes it as the id of the tool: with another
+one the team would get a second tool, without the saved collections.
 
 ## Commands
 

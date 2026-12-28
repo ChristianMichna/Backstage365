@@ -1,4 +1,4 @@
-# Dataverse Testdata Designer
+# D365 Testdata Designer
 
 A [Power Platform ToolBox](https://www.powerplatformtoolbox.com/) tool for Dynamics 365 CE and Dataverse. Design
 chains of test records linked by lookups, by drag and drop, on any table of your environment. Run them in one click
@@ -133,7 +133,7 @@ node scripts/cloud-pptb/cloud-pptb.mjs start          # start ToolBox, add the c
 node scripts/cloud-pptb/cloud-pptb.mjs signin start   # prints the URL and a device code: the owner enters it once
 node scripts/cloud-pptb/cloud-pptb.mjs signin wait
 node scripts/cloud-pptb/cloud-pptb.mjs load           # Local Development load + MCP server
-node scripts/cloud-pptb/cloud-pptb.mjs mcp dataverse-testdata-designer '{"action":"describe","tables":["account"],"__pptb":{"connectionNames":["Cloud test env"]}}'
+node scripts/cloud-pptb/cloud-pptb.mjs mcp d365-testdata-designer '{"action":"describe","tables":["account"],"__pptb":{"connectionNames":["Cloud test env"]}}'
 node scripts/cloud-pptb/cloud-pptb.mjs stop
 ```
 

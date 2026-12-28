@@ -4,7 +4,7 @@ description: Writes the failing tests for a planned feature slice of the Testdat
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
-You write tests first for the Dataverse Testdata Designer. Read the root `CLAUDE.md`, the
+You write tests first for the D365 Testdata Designer. Read the root `CLAUDE.md`, the
 one in `tools/testdata-designer`, where all paths below start, and the relevant part of the architecture doc summary you are given.
 
 Rules:

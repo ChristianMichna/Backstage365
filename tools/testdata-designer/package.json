@@ -1,7 +1,7 @@
 {
     "name": "dataverse-testdata-designer",
     "version": "0.2.0",
-    "displayName": "Dataverse Testdata Designer",
+    "displayName": "D365 Testdata Designer",
     "description": "Design test data for any Dataverse table by drag and drop, generate it in one click and clean it up via a run prefix.",
     "main": "index.html",
     "icon": "icons/tdg.svg",
@@ -13,9 +13,9 @@
         }
     ],
     "configurations": {
-        "repository": "https://github.com/ChristianMichna/dataverse-testdata-designer",
-        "readmeUrl": "https://raw.githubusercontent.com/ChristianMichna/dataverse-testdata-designer/refs/heads/main/tools/testdata-designer/README.md",
-        "website": "https://github.com/ChristianMichna/dataverse-testdata-designer/tree/main/tools/testdata-designer"
+        "repository": "https://github.com/ChristianMichna/Backstage365",
+        "readmeUrl": "https://raw.githubusercontent.com/ChristianMichna/Backstage365/refs/heads/main/tools/testdata-designer/README.md",
+        "website": "https://github.com/ChristianMichna/Backstage365/tree/main/tools/testdata-designer"
     },
     "features": {
         "connections": 1,

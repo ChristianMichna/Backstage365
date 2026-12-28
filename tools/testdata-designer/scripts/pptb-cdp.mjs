@@ -14,7 +14,7 @@ import { chromium } from "playwright-core";
 
 const port = Number(process.env.PPTB_CDP_PORT ?? 9222);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("PPTB_CDP_PORT must be a port number.");
-const toolTitle = "Dataverse Testdata Designer";
+const toolTitle = "D365 Testdata Designer";
 const defaultExe = process.env.LOCALAPPDATA ? `${process.env.LOCALAPPDATA}\\Programs\\powerplatform-toolbox\\Power Platform Toolbox.exe` : undefined;
 
 /**

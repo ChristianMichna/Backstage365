@@ -25,7 +25,7 @@ const oneLine = (text: string) => text.replace(/[\r\n\u2028\u2029]+/g, " ").repl
  */
 export function headerLines(name: string, model: ExportModel, date: string, usage: string[], cleanup: string): string[] {
     return [
-        `Test data for "${oneLine(name)}": ${String(model.totalRecords)} records, made with Dataverse Testdata Designer on ${date}.`,
+        `Test data for "${oneLine(name)}": ${String(model.totalRecords)} records, made with D365 Testdata Designer on ${date}.`,
         "",
         ...usage,
         "",

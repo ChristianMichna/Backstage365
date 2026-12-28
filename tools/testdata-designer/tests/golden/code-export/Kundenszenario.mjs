@@ -1,5 +1,5 @@
 /**
- * Test data for "Kundenszenario": 9 records, made with Dataverse Testdata Designer on 2026-12-16.
+ * Test data for "Kundenszenario": 9 records, made with D365 Testdata Designer on 2026-12-16.
  *
  * Usage (Node 18 or newer):
  *     const data = await createTestData("https://<org>.crm4.dynamics.com", token);

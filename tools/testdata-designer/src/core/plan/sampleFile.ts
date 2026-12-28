@@ -82,7 +82,7 @@ function hslToRgb(hue: number, saturation: number, lightness: number): [number, 
     return [channel(0), channel(8), channel(4)];
 }
 
-const TEXT = "Testdata file\nCreated by the Dataverse Testdata Designer.\nThe content is made up.\n";
+const TEXT = "Testdata file\nCreated by the D365 Testdata Designer.\nThe content is made up.\n";
 const CSV = "id,name,value\n1,Alpha,10\n2,Beta,20\n3,Gamma,30\n";
 
 /** A one-page PDF with a line of text; the cross-reference table is computed, so every offset is right. */
