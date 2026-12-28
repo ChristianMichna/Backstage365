@@ -82,12 +82,15 @@ test("shows what is different from the expected result", async () => {
         calls: [task("Approval 1: Service contract"), task("Approval 2: Somebody else")],
     };
     await save(localStore, [approve("over the limit", SERVICE, expected), approve("another", SERVICE)]);
-    expect(await resultOf({ action: "test", target: "over the limit" })).toMatchObject({
+    const answer = (await resultOf({ action: "test", target: "over the limit" })) as { cases: Array<{ differences: unknown[] }> };
+    // Only the type is another one, so nothing is said of the text.
+    expect(answer.cases[0]?.differences[0]).toEqual({ value: "ApprovalCount", type: { expected: "OptionSetValue", got: "int" } });
+    expect(answer).toMatchObject({
         asExpected: 0,
         cases: [
             {
                 differences: [
-                    { value: "ApprovalCount", type: { expected: "OptionSetValue", got: "int" } },
+                    expect.anything(),
                     { value: "Approver", expected: '"Anna"', got: "(missing)" },
                     {
                         call: "Create task",

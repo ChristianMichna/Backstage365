@@ -243,10 +243,12 @@ export function caseReport(run: AgentRun, expected: Expected | null, known: stri
         const { before, after } = others(textOf(expected), textOf(got)) ?? {};
         const type = expected?.type && got?.type && expected.type !== got.type ? { expected: expected.type, got: got.type } : null;
         const none = kind === "error" ? "no error" : "(missing)";
+        /** What the user can leave empty. */
+        const empty = kind === "error" ? "any error" : "(no value)";
         return compact({
             [kind]: (expected ?? got)?.name || null,
             type,
-            expected: expected ? before || (kind === "error" ? "any error" : "(no value)") : none,
+            expected: !expected ? none : before === "" ? empty : before,
             got: got ? after : none,
         });
     });
