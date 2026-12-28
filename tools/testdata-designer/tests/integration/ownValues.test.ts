@@ -44,7 +44,7 @@ describe("a value of the same record in a pattern", () => {
     });
 
     it("is a problem when the column does not exist, stays empty or leads back to itself", () => {
-        for (const text of ["{vorname}", "{Vorname}", "{First Name}"])
+        for (const text of ["{vorname}", "{Vorname}", "{First Name}", "{E-Mail}", "{Phone (home)}"])
             expect(issues(plan("contact", 1, { description: text })), text).toEqual(["bad-reference:description"]);
         expect(issues(plan("contact", 1, { description: "{firstname}" }))).toEqual(["bad-reference:description"]);
         expect(issues(plan("contact", 1, { firstname: "{description}", description: "{firstname}" })).sort()).toEqual([
@@ -78,6 +78,17 @@ describe("a generated e-mail address", () => {
             expect(values(s, "lastname")).toEqual([`Contact ${String(values(s, "emailaddress1")[0])}`]);
             expect(values(s, "emailaddress1")[0]).toMatch(/^anna\.(?!contact)[a-z-]+@example\.invalid$/);
         }
+    });
+});
+
+describe("a text that is too long for its column", () => {
+    it("never cuts into the reserved domain of an address", () => {
+        const name = tables.contact?.columns.find((c) => c.logicalName === "firstname");
+        if (name?.type !== "text") throw new Error("contact.firstname missing");
+        const s = plan("contact", 1, { firstname: "{emailaddress1}", lastname: "Meyer", emailaddress1: "" });
+        const short = { ...tables, contact: { ...tables.contact, columns: tables.contact?.columns.map((c) => (c === name ? { ...name, maxLength: 18 } : c)) } };
+        const [record] = previewRun(s, short as typeof tables, { seed: 7, now: new Date("2026-12-28T09:00:00Z") }).records;
+        expect(record?.values.firstname).toMatch(/^[a-z]{1,2}@example\.invalid$/);
     });
 });
 

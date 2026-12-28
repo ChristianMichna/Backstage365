@@ -73,10 +73,10 @@ export const createsInvoice = (table: string, status: TargetStatus | null) => ta
 
 /**
  * What a pattern fills in: {n} is the record's number, {column} another column of the same record, e.g. "{firstname}", and {lookup column.column}
- * one of the parent, e.g. "{new_kundeid.lastname}". Capitals and blanks count too, so that a display name typed by mistake is reported instead
+ * one of the parent, e.g. "{new_kundeid.lastname}". Capitals, blanks, hyphens and parentheses count too, so that a display name typed by mistake is reported instead
  * of written as text. Double braces are text, because templates use them.
  */
-const PLACEHOLDER = /(?<!\{)\{(?:([\p{L}\d_]+)\.)?([\p{L}_][\p{L}\d_ ]*)\}(?!\})/gu;
+const PLACEHOLDER = /(?<!\{)\{(?:([\p{L}\d_][\p{L}\d_ ()-]*)\.)?([\p{L}_][\p{L}\d_ ()-]*)\}(?!\})/gu;
 
 export interface PatternReference {
     /** The lookup column of the card that points to the parent; null for a value of the record itself. */

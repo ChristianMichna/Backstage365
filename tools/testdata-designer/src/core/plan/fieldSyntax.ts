@@ -75,7 +75,7 @@ export function parseSetting(column: ColumnInfo, text: string): FieldSetting | n
     }
     if (kind === "choices" && column.type === "choices") return { kind: "fixed", value: optionValues(column.options, text) ?? text };
     const pattern = kind === "text" && isPattern(text);
-    // A text with {n} or a parent value is a pattern even when it has a pipe: the pipe is part of the text.
+    // A text with something to fill in is a pattern even when it has a pipe: the pipe is part of the text.
     if ((kind === "text" || kind === "number" || kind === "date") && text.includes("|") && !pattern) {
         const items = text
             .split("|")

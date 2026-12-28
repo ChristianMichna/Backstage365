@@ -68,6 +68,10 @@ function fitSafe(text: string, limit: number): string | undefined {
     return head.length > minimum ? head + suffix : undefined;
 }
 
+/** The text cut to `limit` characters; a made-up address in it keeps its reserved domain. */
+export const cutText = (text: string, limit: number): string =>
+    (SAFE_SUFFIXES.some((s) => text.endsWith(s)) ? fitSafe(text, limit) : text.slice(0, limit)) ?? "";
+
 /** Lower-case letters, digits and hyphens only, so any name makes a valid host or user name. */
 const slug = (text: string, fallback: string) =>
     text

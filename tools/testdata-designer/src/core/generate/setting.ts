@@ -6,7 +6,7 @@
 import type { ColumnInfo } from "../metadata";
 import { fillPattern, maxLengthOf, resolveRelativeDate, sampleFile, type FieldSetting, type FixedValue, type PatternReference } from "../plan";
 import { integerIn, type Random } from "./random";
-import { fakerValue, type GeneratedValue, type RecordContext } from "./values";
+import { cutText, fakerValue, type GeneratedValue, type RecordContext } from "./values";
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
@@ -106,9 +106,9 @@ export function settingValue(column: ColumnInfo, setting: Exclude<FieldSetting, 
             return fixed(column, setting.value, ctx.now);
         case "pattern": {
             const text = fillPattern(setting.pattern, ctx.number, ctx.reference);
-            // A parent's value can be longer than the pattern promised, so the text is cut to the column.
+            // A value that is filled in can be longer than the column, so the text is cut.
             const max = maxLengthOf(column);
-            return max === null ? text : text.slice(0, Math.max(0, max - ctx.room));
+            return max === null ? text : cutText(text, Math.max(0, max - ctx.room));
         }
         case "list": {
             const value = pick(setting.items, ctx.random);
