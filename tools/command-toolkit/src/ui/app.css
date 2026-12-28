@@ -526,7 +526,8 @@ button[aria-disabled="true"] {
     width: 4px;
     height: 36px;
     border-radius: 2px;
-    background: var(--border);
+    background: var(--line-off);
+    opacity: 0.5;
     content: "";
 }
 
@@ -540,6 +541,7 @@ button[aria-disabled="true"] {
 .splitter:focus-visible::before {
     height: 100%;
     background: var(--accent);
+    opacity: 1;
 }
 
 .splitter.flat:hover::before,
@@ -1114,9 +1116,12 @@ summary {
 }
 
 .bar {
+    --warn: var(--app-warn);
+
     display: flex;
     align-items: flex-start;
     padding: 6px 10px;
+    border: 1px solid var(--app-border);
     border-radius: 10px;
     background: var(--app-surface);
     color: var(--app-text);
@@ -1169,9 +1174,12 @@ summary {
 .bar.at-top {
     --app-own: var(--app-header-own);
     --app-selected: var(--app-header-selected);
+    --app-warn: var(--app-header-warn);
+    --app-gone: var(--app-header-gone);
 
     gap: 4px;
     align-items: center;
+    border-color: transparent;
     background: var(--app-header);
     color: var(--app-header-text);
 }
@@ -1259,12 +1267,15 @@ summary {
 }
 
 .open-menu {
+    --warn: var(--app-warn);
+
     display: flex;
     flex: none;
     flex-direction: column;
     gap: 2px;
     min-width: 180px;
     padding: 6px;
+    border: 1px solid var(--app-border);
     border-radius: 10px;
     background: var(--app-surface);
     color: var(--app-text);
@@ -2229,6 +2240,7 @@ button.version:hover {
     display: flex;
     align-items: center;
     gap: 10px;
+    border-radius: 8px;
 }
 
 .settings h1 {
@@ -2410,7 +2422,7 @@ button.version:hover {
 /* It is still there now, so it is not crossed out. */
 .bar .gone {
     border-radius: 8px;
-    outline: 2px dashed var(--bad-mark);
+    outline: 2px dashed var(--app-gone);
     outline-offset: -2px;
 }
 

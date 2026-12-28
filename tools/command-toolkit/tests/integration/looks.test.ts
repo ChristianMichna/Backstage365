@@ -19,14 +19,20 @@ const TEXTS: Array<[text: string, surfaces: string[]]> = [
     ["good", ["surface", "good-surface"]],
     ["warn", ["surface", "surface-raised", "warn-surface"]],
     ["bad", ["surface", "surface-raised", "bad-surface"]],
-    ["code-tag", ["surface", "good-surface", "bad-surface"]],
-    ["code-attribute", ["surface", "good-surface", "bad-surface"]],
+    ["code-tag", ["surface", "good-surface", "bad-surface", "good-mark", "bad-mark"]],
+    ["code-attribute", ["surface", "good-surface", "bad-surface", "good-mark", "bad-mark"]],
     ["code-value", ["surface", "good-surface", "bad-surface", "good-mark", "bad-mark"]],
+    ["app-text", ["app-surface", "app-selected"]],
+    ["app-warn", ["app-surface", "app-selected"]],
+    ["app-header-text", ["app-header"]],
+    ["app-header-warn", ["app-header"]],
 ];
 /** Lines and marks that say something. */
 const MARKS: Array<[mark: string, surfaces: string[]]> = [
     ["accent", ["background", "surface", "surface-raised"]],
     ["line-off", ["background", "surface"]],
+    ["app-gone", ["app-surface"]],
+    ["app-header-gone", ["app-header"]],
 ];
 
 function luminance(hex: string) {
