@@ -76,6 +76,7 @@ const types: Record<InputType, string> = {
 
 export const en = {
     language: "Language",
+    settings: { open: "Settings", darkMode: "Dark mode", close: "Close" },
     retry: "Try again",
     loading: "Loading …",
     problems,

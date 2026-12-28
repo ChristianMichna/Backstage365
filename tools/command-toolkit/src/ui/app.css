@@ -765,7 +765,7 @@ summary {
     min-height: 40px;
     padding-inline: 18px;
     background: var(--accent-fill);
-    color: var(--text-strong);
+    color: var(--on-accent);
 }
 
 .chains {
@@ -1585,7 +1585,7 @@ button.chip:hover {
 .primary {
     border-color: var(--accent-fill);
     background: var(--accent-fill);
-    color: var(--text-strong);
+    color: var(--on-accent);
 }
 
 .primary:disabled {
@@ -1599,7 +1599,7 @@ button.chip:hover {
     min-width: 20px;
     padding: 1px 6px;
     border-radius: 999px;
-    background: var(--text-strong);
+    background: var(--on-accent);
     color: var(--accent-fill);
     font-size: 12px;
     font-weight: 700;
@@ -2217,6 +2217,20 @@ button.version:hover {
     width: 100%;
 }
 
+/* What concerns the whole window */
+.window-choices {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 20px;
+}
+
+.window-choices > [role="switch"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .settings h1 {
     margin-bottom: 6px;
     font-size: 22px;
@@ -2268,7 +2282,7 @@ button.version:hover {
 .mode .pill {
     align-self: center;
     background: var(--accent-fill);
-    color: var(--text-strong);
+    color: var(--on-accent);
 }
 
 .feature-groups h2,
@@ -2300,15 +2314,15 @@ button.version:hover {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: var(--text-strong);
+    background: var(--on-accent);
     content: "";
 }
 
-.feature[aria-checked="true"] .switch {
+[role="switch"][aria-checked="true"] .switch {
     background: var(--accent-fill);
 }
 
-.feature[aria-checked="true"] .switch::before {
+[role="switch"][aria-checked="true"] .switch::before {
     margin-left: 16px;
 }
 

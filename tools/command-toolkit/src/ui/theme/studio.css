@@ -1,0 +1,51 @@
+/* The light look, with the values of the Testdata Designer. Colours live only in this folder; everything else uses the roles. */
+:root {
+    color-scheme: light;
+
+    --font: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --background: #f1f4f5;
+    --dots: #cfd9dc;
+    --surface: #fff;
+    --surface-raised: #f1f5f6;
+    --surface-active: #d9e2e5;
+    --border: #dbe3e6;
+    --border-soft: #e6edef;
+    --text: #17262a;
+    --text-strong: #0b1517;
+    --text-secondary: #56666b;
+    --accent: #0e6272;
+    --accent-text: #0b5260;
+    --accent-surface: #dcedf0;
+    --accent-fill: #0e6272;
+    --on-accent: #fff;
+    --good: #16773f;
+    --good-surface: #e3f7ec;
+    --warn: #7a4b00;
+    --warn-surface: #fff1d6;
+    --bad: #a01c14;
+    --bad-surface: #fdeceb;
+    --bad-mark: #f3b3ae;
+    --good-mark: #a5dcbb;
+    --code-tag: #1f5bb5;
+    --code-attribute: #0b6b66;
+    --code-value: #7a4b00;
+    --line-off: #6b7a80;
+    --scrim: rgb(23 38 42 / 40%);
+    --shadow: 0 1px 2px rgb(23 38 42 / 6%), 0 8px 24px rgb(30 70 80 / 10%);
+    --shadow-drawer: -20px 0 50px rgb(23 38 42 / 22%);
+
+    /* The app of Microsoft looks the same in both. */
+    --app-surface: #fff;
+    --app-text: #20222e;
+    --app-own: #0e6272;
+    --app-selected: #dcedf0;
+    --app-header: #742774;
+    --app-header-text: #fff;
+    --app-header-own: #93d6e2;
+    --app-header-selected: rgb(255 255 255 / 22%);
+    --brand-body: #3a3848;
+    --brand-button: #ff9f1c;
+    --brand-red: #ff5d73;
+    --brand-violet: #9a8cff;
+}
