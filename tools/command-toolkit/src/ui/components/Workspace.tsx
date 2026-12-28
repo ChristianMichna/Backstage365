@@ -215,8 +215,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const cannotChoose = isChoosing && allButtons.some((button) => button.id === chosen.button && isOfTable(button));
 
     const { surroundings } = state;
-    // Until the surroundings are known, nothing about a command can change.
-    const opened = useOpened(state, chosen && surroundings ? chosen.button : null, everyChain);
+    const opened = useOpened(state, chosen?.button ?? null, everyChain);
     /** What the board shows: the own ones, and the one of Microsoft the user has open. */
     const chains = opened
         ? chainStates(

@@ -19,10 +19,11 @@ interface Opened {
  * @param ownOnes The chains of the draft.
  */
 export function useOpened(state: RibbonState, id: string | null, ownOnes: Chain[]): Opened | null {
-    const { own, edits, bar, originals, location, withCustomized } = state;
+    const { own, edits, bar, originals, location, surroundings, withCustomized } = state;
     const draft = draftOf({ own, edits });
     return useMemo(() => {
-        const ribbon = draft && id !== null ? withCustomized(id) : null;
+        // Until the surroundings are known, nothing about a command can change.
+        const ribbon = draft && surroundings && id !== null ? withCustomized(id) : null;
         if (!ribbon) return null;
         const isVersion = ownVersions(ribbon);
         const chains = ownChains(ribbon, barWithDraft({ own, bar, originals, location }, ribbon));
@@ -30,8 +31,8 @@ export function useOpened(state: RibbonState, id: string | null, ownOnes: Chain[
         if (!chain) return null;
         // In the copy of a menu its entries are other parts than in the draft, so only the ids tell which own chain comes next.
         const following = chains.slice(chains.indexOf(chain) + 1).map(({ button }) => button);
-        const next = following.flatMap(({ id, location }) => ownOnes.filter(({ button }) => button.id === id && button.location === location))[0];
+        const next = following.flatMap((each) => ownOnes.filter(({ button }) => button.id === each.id && button.location === each.location))[0];
         const place = next ? ownOnes.indexOf(next) : ownOnes.length;
         return { ribbon, chain, all: [...ownOnes.slice(0, place), chain, ...ownOnes.slice(place)] };
-    }, [draft, id, withCustomized, own, bar, originals, location, ownOnes]);
+    }, [draft, id, withCustomized, surroundings, own, bar, originals, location, ownOnes]);
 }

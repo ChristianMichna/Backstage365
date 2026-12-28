@@ -132,6 +132,10 @@ describe("a picture from the user's computer", () => {
         expect(inOtherBar.icon).toEqual(PICTURE);
         const renamed = await uploadFor(DEACTIVATE, ({ state }, button) => state().setText(button, { attribute: "LabelText", language: null }, "Mine"));
         expect(renamed.icon).toEqual(PICTURE);
+        const moved = await uploadFor(DEACTIVATE, ({ state }) =>
+            state().moveButton({ id: DEACTIVATE, action: null }, { beside: "Mscrm.Form.cmdkit_lab.Delete", side: "after" }),
+        );
+        expect(moved.icon).toEqual(PICTURE);
     });
 
     it("does not bring an own version back the user has given up meanwhile", async () => {

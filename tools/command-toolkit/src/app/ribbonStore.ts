@@ -31,11 +31,11 @@ import { draftBar, lacksOriginals } from "../core/ribbon/draftBar";
 import { setText, switchOn, textFrom, textIn, textsOf, type TextField } from "../core/ribbon/editing";
 import { hide } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
-import { belongsTo, type BarLocation } from "../core/ribbon/location";
+import { belongsTo, sameBar, type BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
-import { keepsChanges, moveAny, shownAgain, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
+import { keepsChanges, moveAny, ownVersions, shownAgain, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
 import { deleteButton, isMenuOfModern, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
@@ -136,7 +136,10 @@ export interface RibbonState extends Slots {
      * @param languages Those the user can choose from.
      */
     setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean, languages?: string[]): void;
-    /** @param image What the ribbon calls the icon. Null for none; a button of Microsoft then has its own one again. */
+    /**
+     * @param button Without an action it is one of Microsoft that only gets another icon and no own version.
+     * @param image What the ribbon calls the icon. Null for none; one without an action then has its own one again.
+     */
     setImage(button: IconOwner, image: string | null): void;
     /** Lets only one app show a new modern button. Null: every app. The user goes on where the button is. */
     setApp(button: ButtonName, app: App | null): void;
@@ -744,8 +747,12 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const now = draftOf(get());
                 // Whoever has gone back to the original meanwhile wants that.
                 const isGone = isInDraft && now !== null && !isIn(now, button);
-                const takes = (draft: OwnRibbon) => !isGone && givenImage(draft, button) === image;
-                edit((draft) => (takes(draft) ? withImage(draft, button, webResourceImage(name)) : draft), button, location);
+                // One of Microsoft may have become an own version meanwhile, which has another name after a move.
+                const isVersion = now && ownVersions(now);
+                const version = now && ownButtons(now).find((each) => each.id === button.id && sameBar(each.location, location) && isVersion?.(each));
+                const target = isInDraft ? button : (version ?? button);
+                const takes = (draft: OwnRibbon) => !isGone && givenImage(draft, target) === image;
+                edit((draft) => (takes(draft) ? withImage(draft, target, webResourceImage(name)) : draft), target, location);
                 // A check that is on its way may have asked for the picture too early. Otherwise an edit has started a new one.
                 if (findings.status === "loading" || (wasLookedUp && get().edits === edits)) void checkOwn();
             },
