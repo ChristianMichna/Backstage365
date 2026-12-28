@@ -369,6 +369,8 @@ function Flow({
             // A right click on the empty canvas opens the canvas menu, on a card the list of its columns (the keyboard does the same, see useCanvasMenuKey).
             onPaneContextMenu={(e) => openContextMenu(e, "[data-area=canvas]")}
             onNodeContextMenu={(e, node) => {
+                // A calendar or list of the card is drawn elsewhere and has no menu.
+                if (!(e.target instanceof Element) || !e.target.closest(".react-flow__node")) return;
                 if (!selection.includes(node.id)) state.select(node.id);
                 openContextMenu(e, ".react-flow__node");
             }}

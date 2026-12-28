@@ -45,6 +45,29 @@ describe("run as another user", () => {
         expect(writer.requests.every((r) => r.headers?.MSCRMCallerID === "00000000-0000-4000-8000-0000000000b1")).toBe(true);
     });
 
+    it("says who the records belong to, and proposes the same user for the next run in plain sight", async () => {
+        const { user, writer, dialog } = await openConfirmation();
+        await user.type(within(dialog).getByRole("textbox", { name: "Als Benutzer ausführen (optional)" }), "Anna Admin");
+        await user.click(within(dialog).getByRole("button", { name: "Anlegen" }));
+        await screen.findByText(/^\d+ von \d+ angelegt$/);
+        expect(screen.getByText("als Anna Admin")).toBeTruthy();
+        await user.click(screen.getByRole("tab", { name: /^Letzte Läufe/ }));
+        expect(await screen.findByText("als Anna Admin")).toBeTruthy();
+
+        await user.click(screen.getByRole("button", { name: "Lauf starten" }));
+        const again = within(screen.getByRole("dialog", { name: "Datensätze anlegen?" }));
+        const field = again.getByRole<HTMLInputElement>("textbox", { name: "Als Benutzer ausführen (optional)" });
+        expect(field.value).toBe("Anna Admin");
+        expect(field.closest("details")?.open).toBe(true);
+        // Emptying the field goes back to the signed-in user.
+        await user.clear(field);
+        const before = writer.requests.length;
+        await user.click(await again.findByRole("button", { name: "Anlegen" }));
+        await waitFor(() => expect(writer.requests.length).toBeGreaterThan(before));
+        expect(writer.requests.at(-1)?.headers).toBeUndefined();
+        expect(screen.queryByText("als Anna Admin")).toBeNull();
+    });
+
     it("stops before anything is created when nobody has that name", async () => {
         const { user, writer, dialog } = await openConfirmation();
         await user.type(within(dialog).getByRole("textbox", { name: "Als Benutzer ausführen (optional)" }), "Niemand");

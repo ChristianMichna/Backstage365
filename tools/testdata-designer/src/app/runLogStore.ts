@@ -92,11 +92,21 @@ export function createRunLogStore({ preferences, client, run, cleanup }: RunLogD
         }
 
         /** Adds the run as the run store held it when it finished. */
-        async function add({ ran, runId, startedAt, records, failures, result, error }: RunState, runEnvironment: Promise<EnvironmentInfo | null>) {
+        async function add({ ran, runId, startedAt, records, failures, result, error, runAs }: RunState, runEnvironment: Promise<EnvironmentInfo | null>) {
             if (!ran || !runId || !startedAt) return;
             try {
                 await get().load();
-                const entry = buildRunLogEntry({ runId, at: startedAt, environment: await runEnvironment, ...ran, created: records, failures, result, error });
+                const entry = buildRunLogEntry({
+                    runId,
+                    at: startedAt,
+                    environment: await runEnvironment,
+                    ...ran,
+                    created: records,
+                    failures,
+                    result,
+                    error,
+                    runAs,
+                });
                 await update((entries) => addRunLogEntry(entries, entry));
             } catch (reason) {
                 set({ saveError: errorText(reason) });

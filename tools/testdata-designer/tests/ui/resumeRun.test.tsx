@@ -13,6 +13,7 @@ import { editCard } from "../support/inspector";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
+import { pick } from "../support/pick";
 
 async function setup(count = 3) {
     const user = userEvent.setup();
@@ -59,6 +60,38 @@ describe("continuing a run", () => {
         expect(writer.records.size).toBe(3);
         expect(screen.queryByRole("list", { name: "Fehler" })).toBeNull();
         expect(screen.queryByRole("button", { name: "Lauf fortsetzen" })).toBeNull();
+    });
+
+    it("says which cards were corrected since, and creates the missing record with their values", async () => {
+        const { user, writer, run } = await setup();
+        writer.failNext("contact", "Der Datensatz ist gesperrt.");
+        await run();
+        await screen.findByText("2 von 3 angelegt");
+        const status = within(await editCard(user, "Kontakt")).getByRole("combobox", { name: "Status" });
+        await pick(user, status, "Inaktiv: Inaktiv");
+        await user.click(screen.getByRole("tab", { name: "Lauf" }));
+        await user.click(screen.getByRole("button", { name: "Lauf fortsetzen" }));
+        const dialog = within(await screen.findByRole("dialog"));
+        expect(dialog.getByText(/Mit deinen Änderungen an: Kontakt/)).toBeTruthy();
+        await user.click(dialog.getByRole("button", { name: "Fortsetzen" }));
+        await screen.findByText("3 von 3 angelegt");
+        expect([...writer.records.values()].filter((r) => r.values.statecode === 1)).toHaveLength(1);
+    });
+
+    it("names what is wrong with a corrected card, and does not go on until it is fixed", async () => {
+        const { user, writer, run } = await setup();
+        writer.failNext("contact", "Der Datensatz ist gesperrt.");
+        await run();
+        await screen.findByText("2 von 3 angelegt");
+        await editCard(user, "Kontakt");
+        await user.click(screen.getByRole("tab", { name: /^Spalten/ }));
+        const name = await screen.findByRole("textbox", { name: "Wert für Nachname" });
+        await user.type(name, `${"x".repeat(50)}{Enter}`);
+        await user.click(screen.getByRole("tab", { name: "Lauf" }));
+        await user.click(screen.getByRole("button", { name: "Lauf fortsetzen" }));
+        const dialog = within(await screen.findByRole("dialog"));
+        expect(dialog.getByRole("alert").textContent).toMatch(/Kontakt: .*Nachname/);
+        expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Fortsetzen" }).disabled).toBe(true);
     });
 
     it("is not offered after a run that created everything", async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { LIST } from "../useFloatingList";
 
 export interface MenuItem {
     id: string;
@@ -34,9 +35,6 @@ interface MenuListProps {
 
 /** Space kept free between the menu and the window edge. */
 const MARGIN = 8;
-
-/** The room below a button that is enough: a longer menu scrolls there instead of covering what is above the button. */
-const ENOUGH = 220;
 
 /** The commands of a menu that can be reached with the arrows. */
 const commandsOf = (list: HTMLElement | null) => [...(list?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])];
@@ -73,7 +71,7 @@ export function MenuList({ id, label, items, anchor, host, focusOn = "first", ta
         }
         const rect = anchor.element.getBoundingClientRect();
         const room = { below: window.innerHeight - rect.bottom - MARGIN, above: rect.top - MARGIN };
-        const below = room.below >= Math.min(height, ENOUGH) || room.below >= room.above;
+        const below = room.below >= Math.min(height, LIST.enough) || room.below >= room.above;
         setPlacement({
             left: clampLeft(anchor.align === "end" ? rect.right - width : rect.left),
             ...(below ? { top: rect.bottom + 2 } : { bottom: window.innerHeight - rect.top + 2 }),
@@ -98,9 +96,12 @@ export function MenuList({ id, label, items, anchor, host, focusOn = "first", ta
         const resized = () => onClose(false);
         document.addEventListener("pointerdown", away, true);
         window.addEventListener("resize", resized);
+        // The wheel zooms the canvas or scrolls a list, and the button moves away from its menu.
+        document.addEventListener("wheel", away, { capture: true, passive: true });
         return () => {
             document.removeEventListener("pointerdown", away, true);
             window.removeEventListener("resize", resized);
+            document.removeEventListener("wheel", away, true);
         };
     }, [keepOpenFor, onClose]);
 

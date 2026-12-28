@@ -424,6 +424,8 @@ export const en = {
     fieldValue: {
         viaLookup: "via lookup",
         filledByDataverse: "filled by Dataverse",
+        /** The column that says who created a record. */
+        filledWithRunUser: "the user of the run",
         viaParties: "via cards",
         onCard: "on the card",
         valueFor: (column: string) => `Value for ${column}`,
@@ -596,11 +598,21 @@ export const en = {
         copyPrefix: "Copy run prefix",
         prefixCopied: "Copied",
         prefixCopyFailed: "Copy failed",
-        /** Opens what most runs do not need: the estimate and the user to run as. */
-        moreOptions: "Time, load and running as another user",
+        /** The user a run acts as: when it is continued, in the run tab and in the log. */
+        asUser: (name: string) => `as ${name}`,
+        missingRecords:
+            "Nothing can be created yet. These existing records were not found or cannot be used (disabled, or an access team). Choose others on their cards:",
+        recordsUnreadable: "Nothing can be created yet. Existing records could not be looked up:",
+        /** An existing record a card stands for, by the column and value it is found with. */
+        missingRecord: (column: string, value: string) => `${column} “${value}”`,
+        /** Opens what most runs do not need: the user to run as and the estimate. */
+        moreOptions: "Run as another user, time and load",
         confirmTitle: "Create records?",
         /** The text before and after the environment name, which the dialog shows in bold in between. */
-        confirmBody: (total: number): [before: string, after: string] => [`${total.toLocaleString("en-US")} ${recordNoun(total)} will be created in `, "."],
+        confirmBody: (total: number, user: string): [before: string, after: string] => [
+            `${total.toLocaleString("en-US")} ${recordNoun(total)} will be created in `,
+            user ? ` as ${user}.` : ".",
+        ],
         manyRecords: (records: number, limit: number) =>
             `This run creates ${records.toLocaleString("en-US")} records, more than ${limit.toLocaleString("en-US")}.`,
         continueRun: "Continue run",
@@ -611,8 +623,10 @@ export const en = {
                 : `${missing} ${missing === 1 ? "record is" : "records are"} not complete yet. Only what is missing is created, in `,
             ".",
         ],
+        continueCorrected: (cards: string) => `With your changes to: ${cards}. Counts and links stay as they were when the run started.`,
+        continueProblems: "The run cannot go on with these changes. Links and cards added after its start do not count:",
         continueHint:
-            "The run keeps its run id and values. Records that were created stay as they are, failed records and status steps are tried again, links that are made are not made twice. A record whose answer was lost (a time-out or a server error; for a batch up to 100 records) may exist already: it is created again, so look at the Cleanup tab afterwards.",
+            "The run keeps its run id. Records that were created stay as they are, failed records and status steps are tried again, links that are made are not made twice. A record whose answer was lost (a time-out or a server error; for a batch up to 100 records) may exist already: it is created again, so look at the Cleanup tab afterwards.",
         continueConfirm: "Continue",
         estimateLabel: "Estimate",
         estimateRequests: (total: number, reads: number, creates: number, steps: number, links: number) =>
@@ -651,6 +665,7 @@ export const en = {
         runAsHint:
             "The full name of a user. Records are then created in that user’s name, and “you” on a card is that user. Needs the privilege “Act on Behalf of Another User”; a name nobody has stops the run before anything is created.",
         automationChecking: "Checking for plug-ins, workflows and flows …",
+        recordsChecking: "Checking the existing records …",
         automationIncomplete: "The check could not read everything, so this list may be incomplete.",
         skipPlugins: "Skip custom plug-ins for this run",
         skipPluginsHint: "Needs the privilege “Bypass Custom Business Logic”; the run fails without it. Workflows and cloud flows still run.",
@@ -659,7 +674,7 @@ export const en = {
         cancel: "Cancel",
         create: "Create",
         idle: "No run yet. “Start run” creates the records of the preview.",
-        phases: { running: "Running", failed: "Failed", aborted: "Aborted", done: "Done" },
+        phases: { running: "Running", failed: "Failed", aborted: "Aborted", done: "Done", withErrors: "Finished with errors", nothing: "Nothing created" },
         progress: (created: number, total: number) => `${created} of ${total} created`,
         progressWithLinks: (created: number, total: number, links: number) =>
             `${created} of ${total} created · ${links} ${plural(links, "link", "links")} made`,

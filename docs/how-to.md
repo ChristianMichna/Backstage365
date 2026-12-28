@@ -70,7 +70,8 @@ tool then installs the new page the next time somebody starts a trial run, after
 2. Let [fieldSyntax.ts](../tools/testdata-designer/src/core/plan/fieldSyntax.ts) read and write what is typed.
 3. Make the value in [setting.ts](../tools/testdata-designer/src/core/generate/setting.ts), with the random numbers it is given.
 4. Check in [validation.ts](../tools/testdata-designer/src/core/plan/validation.ts) that it fits the column.
-5. Describe it for an AI in `pptb.config.json` and `agent-skill/`, and in the table on [Values](testdata-designer/values.md#the-box).
+5. Offer it in [valueSuggestions.ts](../tools/testdata-designer/src/ui/valueSuggestions.ts), so that nobody has to know how it is typed.
+6. Describe it for an AI in `pptb.config.json` and `agent-skill/`, and in the table on [Values](testdata-designer/values.md#the-box).
 
 An older version of the tool refuses a file with the new kind, so the README of the tool has to say so.
 

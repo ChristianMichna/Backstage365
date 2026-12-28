@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import type { ColumnInfo } from "../../core/metadata";
 import { useMessages } from "../i18n/useMessages";
 import { suggestionsFor } from "../valueSuggestions";
@@ -23,23 +23,19 @@ interface TextValueProps {
 export function TextValue({ column, className, label, hint, placeholder, value, numeric, onCommit, commitOnUnmount }: TextValueProps) {
     const { suggestions: m, withShortcut, typeValue } = useMessages().fieldValue;
     const box = useRef<HTMLSpanElement>(null);
-    const items = useMemo(
-        () =>
-            suggestionsFor(column, m).flatMap((group, index) => [
-                { id: group.heading, label: group.heading, note: true, separated: index > 0 },
-                ...group.suggestions.map(({ text, label: name }) => ({
-                    id: text,
-                    label: name,
-                    detail: text,
-                    // Most suggestions are a start: the focus goes to the box, where the numbers or words are changed.
-                    onSelect: () => {
-                        onCommit(text);
-                        box.current?.querySelector<HTMLElement>("input, textarea")?.focus();
-                    },
-                })),
-            ]),
-        [column, m, onCommit],
-    );
+    const items = suggestionsFor(column, m).flatMap((group, index) => [
+        { id: group.heading, label: group.heading, note: true, separated: index > 0 },
+        ...group.suggestions.map(({ text, label: name }) => ({
+            id: text,
+            label: name,
+            detail: text,
+            // Most suggestions are a start: the focus goes to the box, where the numbers or words are changed.
+            onSelect: () => {
+                onCommit(text);
+                box.current?.querySelector<HTMLElement>("input, textarea")?.focus();
+            },
+        })),
+    ]);
     return (
         <ValueBox
             ref={box}

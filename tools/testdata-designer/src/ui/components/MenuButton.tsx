@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { overlayHost } from "../overlayHost";
+import { LIST } from "../useFloatingList";
 import { MenuList, type MenuAnchor, type MenuItem } from "./MenuList";
 
 interface MenuButtonProps {
@@ -76,7 +77,7 @@ export function MenuButton({ label, items, children, className = "", title, alig
                     anchor={opened.anchor}
                     host={opened.host}
                     focusOn={opened.focusOn}
-                    tallest={inField ? 320 : undefined}
+                    tallest={inField ? LIST.most : undefined}
                     onClose={close}
                 />
             )}

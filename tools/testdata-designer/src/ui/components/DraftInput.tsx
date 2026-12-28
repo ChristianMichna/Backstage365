@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "onKeyDown"> {
     /** Called when the input loses the focus, after a commit. */
@@ -57,7 +57,9 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
     );
     const box = {
         value: draft,
-        onBlur: () => {
+        onBlur: (e: FocusEvent<HTMLElement>) => {
+            // At rest a long text shows how it begins, not where the user stopped typing.
+            e.currentTarget.scrollTop = 0;
             if (draft !== value) commit(draft);
             // A changed value arrives as a new `value` and replaces this on the next render.
             setDraft(value);
@@ -67,19 +69,7 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
     if (multiline) {
         // Only attributes both kinds of box have are used with `multiline`.
         const shared = rest as TextareaHTMLAttributes<HTMLTextAreaElement>;
-        return (
-            <textarea
-                {...shared}
-                {...box}
-                rows={1}
-                onChange={(e) => setDraft(e.target.value)}
-                onBlur={(e) => {
-                    // At rest it shows how the text begins, not where the user stopped typing.
-                    e.currentTarget.scrollTop = 0;
-                    box.onBlur();
-                }}
-            />
-        );
+        return <textarea {...shared} {...box} rows={1} onChange={(e) => setDraft(e.target.value)} />;
     }
     return (
         <input

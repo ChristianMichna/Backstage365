@@ -87,7 +87,7 @@ describe("run log", () => {
         await runPlan();
         const entry = log.getState().entries[0];
         expect(entry).toMatchObject({ outcome: "done", created: 0, failed: 1, skipped: 1 });
-        expect(entry?.cards[0]?.failed).toEqual([{ number: 1, message: "Plug-in said no.", id: null }]);
+        expect(entry?.cards[0]?.failed).toEqual([{ number: 1, message: "Plug-in said no.", id: null, name: expect.stringMatching(/^TDG-/) as string }]);
         expect(entry?.cards[1]?.skipped).toBe(1);
     });
 
@@ -242,7 +242,7 @@ describe("run log", () => {
             status: "running",
             runId: "ABCDE",
             startedAt: now,
-            ran: { scenario, tables },
+            ran: { scenario, tables, mixedStatus: [] },
             records: [{ nodeId: "n1", number: 1, name: "TDG-ABCDE-Test", outcome: "created", id: "id-1" }],
         });
         run.setState({ status: "finished", error: "Out of memory", result: null });

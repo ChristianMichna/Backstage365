@@ -12,11 +12,11 @@ export interface Placement {
 }
 
 /** The height a list gets at most, and the room below the control that is enough for one. */
-const LIST = { most: 320, enough: 220 };
+export const LIST = { most: 320, enough: 220 };
 
 /**
  * Where the open list of a dropdown or a search box is drawn: over the window, positioned from the control, so canvas zoom and
- * clipping areas do not distort or cut it. It follows a control on a card while the canvas moves the card into view; scrolling and
+ * clipping areas do not distort or cut it. It follows a control that grows with its value, or that the canvas moves into view with its card; scrolling and
  * zooming close it. `placement` is null until it is placed. `whole` is for a panel that is not a list and should not scroll (a
  * calendar): it goes where all of it fits, over the control when neither side has the room.
  */
@@ -24,7 +24,7 @@ export function useFloatingList<Control extends HTMLElement, List extends HTMLEl
     const control = useRef<Control>(null);
     const list = useRef<List>(null);
     /** Where the control was when the list was placed; the list is only right while the control stays there. */
-    const placedAt = useRef<{ top: number; left: number } | null>(null);
+    const placedAt = useRef<{ top: number; left: number; height: number } | null>(null);
     const [placement, setPlacement] = useState<Placement | null>(null);
     const latestClose = useRef(close);
     useEffect(() => {
@@ -36,7 +36,7 @@ export function useFloatingList<Control extends HTMLElement, List extends HTMLEl
     const place = useCallback(() => {
         if (!control.current) return;
         const rect = control.current.getBoundingClientRect();
-        placedAt.current = { top: rect.top, left: rect.left };
+        placedAt.current = { top: rect.top, left: rect.left, height: rect.height };
         const drawn = list.current?.getBoundingClientRect();
         const width = Math.max(rect.width, drawn?.width ?? 0);
         const left = Math.max(MARGIN, Math.min(rect.left, window.innerWidth - MARGIN - width));
@@ -66,7 +66,8 @@ export function useFloatingList<Control extends HTMLElement, List extends HTMLEl
         if (!open) return;
         let frame = requestAnimationFrame(function follow() {
             const now = control.current?.getBoundingClientRect();
-            if (now && (now.top !== placedAt.current?.top || now.left !== placedAt.current.left)) place();
+            const then = placedAt.current;
+            if (now && (now.top !== then?.top || now.left !== then.left || now.height !== then.height)) place();
             frame = requestAnimationFrame(follow);
         });
         return () => cancelAnimationFrame(frame);

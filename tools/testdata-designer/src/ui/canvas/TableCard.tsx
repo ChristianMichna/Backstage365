@@ -130,7 +130,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
         <button
             type="button"
             tabIndex={-1}
-            className={`card-value editable${chosen ? "" : " muted"}`}
+            className={`nodrag card-value editable${chosen ? "" : " muted"}`}
             title={text}
             onClick={(e: MouseEvent) => {
                 if (e.ctrlKey || e.metaKey || e.shiftKey) return;

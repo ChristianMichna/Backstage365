@@ -40,6 +40,7 @@ export function FloatingPanel({ list, placement, opener, label, className, onClo
             ref={list}
             role="dialog"
             aria-label={label}
+            data-floating-panel=""
             // "nokey": the keys belong to the panel, not to the card it was opened from.
             className={`${className} nokey`}
             style={placement ?? { visibility: "hidden" }}

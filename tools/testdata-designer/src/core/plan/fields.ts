@@ -99,7 +99,7 @@ export function fillReferences(pattern: string, valueOf: (reference: PatternRefe
 const MAX_LIST_ITEMS = 500;
 
 /** A real calendar date and time: Date.parse alone accepts 30 February and rolls it over. */
-function isRealDate(value: string): boolean {
+export function isRealDate(value: string): boolean {
     const time = Date.parse(value.length === 10 ? `${value}T00:00Z` : `${value}Z`);
     return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
 }
@@ -225,6 +225,12 @@ function statusOptions(columns: readonly ColumnInfo[]): StatusOption[] {
 function initialReason(columns: readonly ColumnInfo[]): number | null {
     const state = columns.find((c) => c.type === "state");
     return state?.type === "state" ? (state.options.find((o) => o.value === INITIAL_STATE)?.defaultReason ?? null) : null;
+}
+
+/** The status a new record gets when nothing is chosen; null when the metadata does not say. */
+export function initialStatus(detail: TableDetail): TargetStatus | null {
+    const reason = initialReason(detail.columns);
+    return reason === null ? null : { state: INITIAL_STATE, reason };
 }
 
 /**

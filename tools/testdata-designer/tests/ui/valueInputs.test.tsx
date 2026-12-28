@@ -1,5 +1,5 @@
 /** Every type of column has an input that needs no syntax: a calendar, a list to tick, options, suggestions. The text forms keep working. */
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { editCard } from "../support/inspector";
 import { pick } from "../support/pick";
@@ -72,6 +72,44 @@ describe("a date column", () => {
         await user.clear(time);
         await user.type(time, "14:30{Enter}");
         expect(await fields()).toEqual({ scheduledend: { kind: "fixed", value: "2027-01-14T14:30" } });
+    });
+
+    it("keeps the time that was typed when the user goes on somewhere else", async () => {
+        const { user, inspector, fields } = await withColumn("Aufgabe", "Fälligkeitsdatum (scheduledend)");
+        await user.type(inspector.getByRole("textbox", { name: "Wert für Fälligkeitsdatum" }), "2027-01-10T08:15{Enter}");
+        await user.click(inspector.getByRole("button", { name: "Kalender für Fälligkeitsdatum" }));
+        const time = screen.getByLabelText("Uhrzeit (UTC)");
+        await user.clear(time);
+        await user.type(time, "14:30");
+        await user.click(screen.getByRole("tab", { name: /^Probleme/ }));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(await fields()).toEqual({ scheduledend: { kind: "fixed", value: "2027-01-10T14:30" } });
+    });
+
+    it("opens on the date that was just typed", async () => {
+        const { user, inspector } = await withColumn("Kontakt", "Geburtstag (birthdate)");
+        await user.type(inspector.getByRole("textbox", { name: "Wert für Geburtstag" }), "1990-05-17{Alt>}{ArrowDown}{/Alt}");
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Donnerstag, 17. Mai 1990", pressed: true }));
+    });
+
+    it.each(["2024-13-45", "0000-01-01"])("opens on today for %s from a file, which is no date Dataverse takes", async (date) => {
+        const { user, inspector, card, importEdited } = await withColumn("Kontakt", "Geburtstag (birthdate)");
+        await user.type(inspector.getByRole("textbox", { name: "Wert für Geburtstag" }), "2024-01-31{Enter}");
+        await importEdited("2024-01-31", date);
+        await within(card("Kontakt")).findByText(date);
+        const imported = within(await editCard(user, "Kontakt"));
+        await user.click(imported.getByRole("button", { name: "Kalender für Geburtstag" }));
+        expect(within(screen.getByRole("dialog")).queryByRole("button", { pressed: true, name: /\d{4}$/ })).toBeNull();
+        expect(document.activeElement?.getAttribute("aria-current")).toBe("date");
+    });
+
+    it("ends with the last year Dataverse knows", async () => {
+        const { user, inspector } = await withColumn("Kontakt", "Geburtstag (birthdate)");
+        await user.type(inspector.getByRole("textbox", { name: "Wert für Geburtstag" }), "9999-12-31{Enter}");
+        await user.click(inspector.getByRole("button", { name: "Kalender für Geburtstag" }));
+        const calendar = within(screen.getByRole("dialog"));
+        await user.click(calendar.getByRole("button", { name: "Nächster Monat" }));
+        expect(calendar.getByText("Dezember 9999")).toBeTruthy();
     });
 
     it("has no time to set while the day is counted from the run, so that this is not lost", async () => {
@@ -159,6 +197,16 @@ describe("suggestions", () => {
         await user.clear(box);
         await user.type(box, "range(20, 40){Enter}");
         expect(await fields()).toEqual({ new_wahrscheinlichkeit: { kind: "range", min: 20, max: 40 } });
+    });
+});
+
+describe("a menu of suggestions", () => {
+    it("closes when the plan is zoomed, because its box moves away", async () => {
+        const { user, inspector } = await withColumn("Kontakt", "Vorname (firstname)");
+        await user.click(inspector.getByRole("button", { name: "Vorschläge für Vorname" }));
+        expect(screen.getByRole("menu")).toBeTruthy();
+        fireEvent.wheel(screen.getByRole("main", { name: "Plan" }));
+        expect(screen.queryByRole("menu")).toBeNull();
     });
 });
 

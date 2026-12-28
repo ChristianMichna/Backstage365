@@ -1,12 +1,9 @@
 /** Values are entered on the cards of the canvas: the selected card has a field per column, the others show their values as text. */
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { editCard } from "../support/inspector";
 import { pick } from "../support/pick";
 import { openPlan } from "../support/planApp";
-
-/** A click where a card could be dragged. Only the click: dragging listens to the press and cannot handle the one of user-event. */
-const clickOnCard = (element: HTMLElement) => fireEvent.click(element);
 
 describe("values on a card", () => {
     it("are typed into the selected card and show as text once another card is selected", async () => {
@@ -30,7 +27,7 @@ describe("values on a card", () => {
 
         const row = within(card("Kontakt")).getByText("Beschreibung").closest("li");
         if (!row) throw new Error("The column has no row.");
-        clickOnCard(within(row).getByText("automatisch"));
+        await user.click(within(row).getByText("automatisch"));
         await user.keyboard("Stammkunde{Enter}");
         expect((await exported()).nodes[0]?.fields).toEqual({ firstname: { kind: "generated" }, description: { kind: "fixed", value: "Stammkunde" } });
     });
@@ -39,7 +36,7 @@ describe("values on a card", () => {
         const { user, card, addColumn, exported } = await openPlan("Kontakt", "Anfrage");
         await addColumn("Kontakt", "Geschlecht (gendercode)");
         await editCard(user, "Anfrage");
-        clickOnCard(within(card("Kontakt")).getByText("automatisch"));
+        await user.click(within(card("Kontakt")).getByText("automatisch"));
         await user.click(await screen.findByRole("option", { name: "Weiblich" }));
         expect((await exported()).nodes[0]?.fields).toEqual({ gendercode: { kind: "fixed", value: 2 } });
     });

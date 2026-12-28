@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { isRelativeDate, resolveRelativeDate } from "../../core/plan";
+import { isRealDate, isRelativeDate, resolveRelativeDate } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 import { useFloatingList } from "../useFloatingList";
 import { DraftInput } from "./DraftInput";
@@ -22,6 +22,9 @@ const plusMonths = (day: string, months: number) => {
     date.setUTCDate(Math.min(Number(day.slice(8)), date.getUTCDate()));
     return dayOf(date);
 };
+
+/** The days Dataverse can store. Written like this they compare as texts, and a year with more digits begins with a sign. */
+const isDay = (day: string) => day >= "1753-01-01" && day <= "9999-12-31";
 
 /** Six weeks always, so the calendar keeps its height from month to month. */
 const WEEKS = [0, 1, 2, 3, 4, 5];
@@ -115,11 +118,14 @@ function Calendar({ value, dateOnly, ready, onPick }: CalendarProps) {
     const m = useMessages().fieldValue.calendar;
     const [today] = useState(() => dayOf(new Date()));
     const relative = isRelativeDate(value);
-    const moment = relative ? resolveRelativeDate(value, new Date(), dateOnly) : /^\d{4}-\d{2}-\d{2}(T|$)/.test(value) ? value : null;
-    const picked = moment?.slice(0, 10) ?? null;
+    const moment = relative ? resolveRelativeDate(value, new Date(), dateOnly) : /^\d{4}-\d{2}-\d{2}(T|$)/.test(value) && isRealDate(value) ? value : null;
+    const picked = moment !== null && isDay(moment.slice(0, 10)) ? moment.slice(0, 10) : null;
     const time = (!relative && moment?.slice(11)) || NOON;
     /** The day the keyboard is on; the calendar shows its month. */
     const [active, setActive] = useState(picked ?? today);
+    const goTo = (day: string) => {
+        if (isDay(day)) setActive(day);
+    };
     /** Only the keys move the focus along: the buttons for the months keep it. */
     const focusDay = useRef(true);
     const grid = useRef<HTMLTableElement>(null);
@@ -152,7 +158,7 @@ function Calendar({ value, dateOnly, ready, onPick }: CalendarProps) {
         if (!move) return;
         event.preventDefault();
         focusDay.current = true;
-        setActive(move());
+        goTo(move());
     };
 
     return (
@@ -164,11 +170,11 @@ function Calendar({ value, dateOnly, ready, onPick }: CalendarProps) {
                     className="icon-btn previous"
                     aria-label={m.previousMonth}
                     title={m.previousMonth}
-                    onClick={() => setActive(plusMonths(active, -1))}
+                    onClick={() => goTo(plusMonths(active, -1))}
                 >
                     <Icon name="chevron" size={14} />
                 </button>
-                <button type="button" className="icon-btn" aria-label={m.nextMonth} title={m.nextMonth} onClick={() => setActive(plusMonths(active, 1))}>
+                <button type="button" className="icon-btn" aria-label={m.nextMonth} title={m.nextMonth} onClick={() => goTo(plusMonths(active, 1))}>
                     <Icon name="chevron" size={14} />
                 </button>
             </div>
@@ -187,8 +193,9 @@ function Calendar({ value, dateOnly, ready, onPick }: CalendarProps) {
                         <tr key={week}>
                             {WEEKDAYS.map((i) => {
                                 const day = plusDays(start, week * 7 + i);
+                                if (!isDay(day)) return <td key={i} />;
                                 return (
-                                    <td key={day}>
+                                    <td key={i}>
                                         <button
                                             type="button"
                                             className={day.startsWith(active.slice(0, 7)) ? undefined : "other-month"}
@@ -212,6 +219,7 @@ function Calendar({ value, dateOnly, ready, onPick }: CalendarProps) {
                     <span>{m.time}</span>
                     {/* With a time, a day counted from the run would become a fixed one. */}
                     <DraftInput
+                        commitOnUnmount
                         type="time"
                         className="field-input"
                         disabled={relative}

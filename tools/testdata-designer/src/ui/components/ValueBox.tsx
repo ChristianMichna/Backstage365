@@ -31,6 +31,8 @@ export function ValueBox({ ref, className, label, hint, placeholder, typing, val
     const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
         if (!event.altKey || event.key !== "ArrowDown") return;
         event.preventDefault();
+        // Takes what was typed first, so a calendar opens on it.
+        if (event.target instanceof HTMLElement) event.target.blur();
         event.currentTarget.querySelector<HTMLElement>(".value-more")?.click();
     };
     return (
