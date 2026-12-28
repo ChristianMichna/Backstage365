@@ -9,6 +9,7 @@ import type { TableDetail } from "../metadata";
 import { buildPlan, createsInvoice, statusChoices, type Scenario } from "../plan";
 import type { EnvironmentInfo } from "../ports";
 import type { DeleteResult, DeleteSteps } from "./deleteRun";
+import { failureKind } from "./explain";
 import type { CreatedEvent, FailureEvent, RunResult } from "./executeRun";
 
 /** Runs kept in the log; the oldest drops out first. */
@@ -43,6 +44,8 @@ interface RunLogCard {
     /** The status the records were taken to, as the environment words it, e.g. "Fulfilled: Complete"; null for the default, and when it was changed on the way. */
     status: string | null;
     createdCount: number;
+    /** Records that were created too but did not reach their status, counted before the list is cut; missing in older logs. */
+    withoutStatus?: number;
     /** How many of the card's records the tool has deleted while others of the run are still there. */
     goneCount?: number;
     /** The first records created, at most RECORDS_PER_CARD. */
@@ -91,6 +94,12 @@ export interface FinishedRunLog {
     error: string | null;
 }
 
+/** A record that failed without an id may exist all the same, unless the message is a clear refusal or it was never sent. The record of a failed link is among the created ones. */
+function mayExist({ id, link, message }: Extract<FailureEvent, { outcome: "failed" }>): boolean {
+    const kind = failureKind(message);
+    return !id && !link && (kind === null || kind === "unavailable");
+}
+
 export function buildRunLogEntry(run: FinishedRunLog): RunLogEntry {
     const levels = buildPlan(run.scenario);
     const cards = run.scenario.nodes.map((node): RunLogCard => {
@@ -107,6 +116,7 @@ export function buildRunLogEntry(run: FinishedRunLog): RunLogEntry {
             ...(level >= 0 ? { level } : {}),
             status: status && (choice ? `${choice.stateLabel}: ${choice.reasonLabel}` : `${status.state}: ${status.reason}`),
             createdCount: created.length,
+            withoutStatus: failures.filter((e) => e.outcome === "failed" && e.id).length,
             created: created.slice(0, RECORDS_PER_CARD).map(({ number, id, name }) => ({ number, id, name })),
             failed: failures
                 .flatMap((e) =>
@@ -130,8 +140,13 @@ export function buildRunLogEntry(run: FinishedRunLog): RunLogEntry {
             // An order whose status changed on the way may have been invoiced before.
             (n) => createsInvoice(n.table, n.status) || (n.table === "salesorder" && run.mixedStatus.includes(n.id)),
         ),
-        // A failed link has no id either, but its record is among the created ones; a card for an existing record creates nothing.
-        uncertain: run.failures.some((e) => e.outcome === "failed" && !e.id && !e.link && cards.some((c) => c.nodeId === e.nodeId && c.level !== undefined)),
+        uncertain: run.failures.some(
+            (e) =>
+                e.outcome === "failed" &&
+                mayExist(e) &&
+                // A card for an existing record creates nothing.
+                cards.some((c) => c.nodeId === e.nodeId && c.level !== undefined),
+        ),
         cards,
     };
 }
@@ -181,6 +196,7 @@ const isEntry = (value: unknown): value is RunLogEntry =>
                 level: isOptionalCount,
                 status: isNullable(isText),
                 createdCount: isCount,
+                withoutStatus: isOptionalCount,
                 goneCount: isOptionalCount,
                 created: isList((r) => hasShape(r, { number: isCount, id: isText, name: isNullable(isText) })),
                 failed: isList((f) => hasShape(f, { number: isCount, message: isText, id: isNullable(isText), name: isOptionalText })),
@@ -216,13 +232,17 @@ export function withoutDeleted({ gone: before = [], ...entry }: RunLogEntry, gon
 }
 
 /** How many records of a card are still there, as far as the log can tell; the ones whose status failed exist too. */
-export const leftOfCard = ({ createdCount, failed, goneCount = 0 }: RunLogCard): number => createdCount + failed.filter((f) => f.id).length - goneCount;
+export const leftOfCard = ({ createdCount, failed, withoutStatus = failed.filter((f) => f.id).length, goneCount = 0 }: RunLogCard): number =>
+    createdCount + withoutStatus - goneCount;
 
 /** The run may have left records whose ids nobody knows. Only their names tell them, so only a bulk-delete job finds them. */
 export const mayHoldUnknown = (entry: RunLogEntry): boolean => hasInvoices(entry) || (entry.uncertain ?? entry.failed > 0);
 
+/** Only a card for an existing record is on no level. Older logs know no levels at all, and one table more in a job does no harm. */
+const takesExisting = (card: RunLogCard, entry: RunLogEntry): boolean => card.level === undefined && entry.cards.some((c) => c.level !== undefined);
+
 /** Older logs only know that an order had a status, not which one. */
-const hasInvoices = (entry: RunLogEntry): boolean => entry.invoices ?? entry.cards.some((c) => c.table === "salesorder" && c.status !== null);
+export const hasInvoices = (entry: RunLogEntry): boolean => entry.invoices ?? entry.cards.some((c) => c.table === "salesorder" && c.status !== null);
 
 /** The records of a run that are still there, in the order they are deleted; null when the log does not hold the id of every one. */
 export function loggedRecords(entry: RunLogEntry): DeleteSteps | null {
@@ -236,7 +256,7 @@ export function loggedRecords(entry: RunLogEntry): DeleteSteps | null {
 
 /** The tables a bulk-delete job for a run looks at, in delete order: the ones it created records in, or tried to. A card for an existing record is none of them. */
 export function loggedTables(entry: RunLogEntry): string[] {
-    const written = childrenFirst(entry).filter((c) => c.createdCount > 0 || (c.failed.length > 0 && c.level !== undefined));
+    const written = childrenFirst(entry).filter((c) => c.createdCount > 0 || (c.failed.length > 0 && !takesExisting(c, entry)));
     return [...new Set([...(hasInvoices(entry) ? ["invoice"] : []), ...written.map((c) => c.table)])];
 }
 

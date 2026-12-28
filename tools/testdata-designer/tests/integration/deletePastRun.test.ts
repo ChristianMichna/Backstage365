@@ -128,6 +128,22 @@ describe("deleting a run of the log", () => {
         expect(entry.gone?.length).toBeLessThanOrEqual(100);
         expect(entry.cards.map(leftOfCard)).toEqual([1]);
     });
+
+    it("counts the records that exist but did not reach their status, however many they are", async () => {
+        const { writer, open } = environment();
+        const window = await open();
+        await window.plan.getState().addTable("contact");
+        window.plan.getState().setCount("n1", 150);
+        window.plan.getState().setStatus("n1", { state: 1, reason: 2 });
+        // Both batches are refused, and then each record on its own.
+        for (let i = 0; i < 2; i++) writer.failNext("contact", "Locked by a plug-in", "updateMany");
+        for (let i = 0; i < 150; i++) writer.failNext("contact", "Locked by a plug-in", "update");
+        const runId = await window.start();
+        expect(window.entryOf(runId)).toMatchObject({ created: 0, failed: 150 });
+        writer.failNext("contact", "Locked by a plug-in", "delete");
+        await window.remove(runId);
+        expect((await open()).entryOf(runId).cards.map(leftOfCard)).toEqual([1]);
+    });
 });
 
 describe("what a run may have left without the tool knowing", () => {
@@ -155,15 +171,38 @@ describe("what a run may have left without the tool knowing", () => {
         expect(loggedTables(window.entryOf(runId))).toEqual(["invoice", "salesorder", "pricelevel", "account"]);
     });
 
-    it("is a record that failed without an id", async () => {
+    it.each([
+        ["The operation has timed out", true],
+        ["Dataverse created the contact, but the host did not return its id; cleanup removes it by the run prefix.", true],
+        ["A required column is missing: lastname is required", false],
+        ["Principal user is missing prvCreateContact privilege", false],
+    ])("is a record that failed with an unclear answer, not a refused one: %s", async (message, expected) => {
         const { writer, open } = environment();
         const window = await open();
         await window.plan.getState().addTable("contact");
         window.plan.getState().setCount("n1", 2);
-        writer.failNext("contact", "The answer was lost");
+        writer.failNext("contact", message);
         const runId = await window.start();
         await window.remove(runId);
-        expect(mayHoldUnknown(window.entryOf(runId))).toBe(true);
+        expect(mayHoldUnknown(window.entryOf(runId))).toBe(expected);
+    });
+
+    it("is looked for in the tables of refused cards too when the run was logged before the log knew the order", async () => {
+        const { writer, saved, open } = environment();
+        const window = await open();
+        await window.plan.getState().addTable("contact");
+        writer.failNext("contact", "The operation has timed out");
+        const runId = await window.start();
+        const old = (saved.get("runLog") as RunLogEntry[]).map((e) => ({
+            ...e,
+            uncertain: undefined,
+            invoices: undefined,
+            cards: e.cards.map((c) => ({ ...c, level: undefined, withoutStatus: undefined })),
+        }));
+        saved.set("runLog", JSON.parse(JSON.stringify(old)));
+        const entry = (await open()).entryOf(runId);
+        expect(mayHoldUnknown(entry)).toBe(true);
+        expect(loggedTables(entry)).toEqual(["contact"]);
     });
 
     it("is nothing after a run without orders and failures", async () => {

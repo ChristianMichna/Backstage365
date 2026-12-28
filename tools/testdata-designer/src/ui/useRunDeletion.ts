@@ -3,7 +3,7 @@ import { leftOfRun, type CleanupStore } from "../app/cleanupStore";
 import type { RunStore } from "../app/runStore";
 import type { EnvironmentInfo } from "../core/ports";
 import { environmentKey } from "../core/boundEnvironment";
-import { leftOfCard, loggedTables, mayHoldUnknown, type DeleteSteps, type RunLogEntry } from "../core/run";
+import { hasInvoices, leftOfCard, mayHoldUnknown, type DeleteSteps, type RunLogEntry } from "../core/run";
 import type { CleanupQuestion } from "./components/ConfirmCleanup";
 import type { Messages } from "./i18n/en";
 
@@ -36,10 +36,7 @@ export function useRunDeletion(run: RunStore, cleanup: CleanupStore, environment
 export const deletionQuestion = (m: Messages["cleanup"], entry: RunLogEntry, records: DeleteSteps, onConfirm: () => void): CleanupQuestion => ({
     title: m.deleteTitle,
     body: m.deleteBody(entry.runId, records.flat().length),
-    notes: [
-        ...(records.flat().some((r) => r.table === "businessunit") ? [m.businessUnits] : []),
-        ...(loggedTables(entry).includes("invoice") ? [m.invoices] : []),
-    ],
+    notes: [...(records.flat().some((r) => r.table === "businessunit") ? [m.businessUnits] : []), ...(hasInvoices(entry) ? [m.invoices] : [])],
     confirm: m.deleteConfirm,
     onConfirm,
 });

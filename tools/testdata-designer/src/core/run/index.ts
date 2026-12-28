@@ -19,6 +19,7 @@ export { executeRun, recordKey, type CreatedEvent, type FailureEvent, type Resum
 export {
     addRunLogEntry,
     buildRunLogEntry,
+    hasInvoices,
     leftOfCard,
     loggedRecords,
     loggedTables,
