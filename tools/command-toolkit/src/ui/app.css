@@ -450,7 +450,12 @@ button[aria-disabled="true"] {
     background: var(--surface-raised);
 }
 
+.start-column.places {
+    overflow: auto;
+}
+
 .start-column > section {
+    flex: none;
     display: flex;
     flex-direction: column;
     gap: 8px;

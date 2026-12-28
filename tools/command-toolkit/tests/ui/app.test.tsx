@@ -67,6 +67,7 @@ describe("finding a table", () => {
         await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
         expect(region("Tabelle").queryByRole("button", { name: /^Globale Befehlsleiste/ })).toBeNull();
         expect(form()).toBeDisabled();
+        await user.click(await screen.findByRole("button", { name: "Weitere Tabelle aufnehmen" }));
         await user.click(top());
         expect(await findBar()).toBeVisible();
 

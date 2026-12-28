@@ -8,6 +8,7 @@ import { ownChains } from "../../core/ribbon/ownChains";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { previewBar } from "../../core/ribbon/preview";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
+import { isWholeApp } from "../../core/ribbon/wholeApp";
 import type { Table } from "../../core/solutions";
 import { effectText, groupText } from "../changeText";
 import { useMessages, type Messages } from "../i18n";
@@ -17,7 +18,6 @@ import { LoadState } from "./LoadState";
 import { Splitter } from "./Splitter";
 import { situationsAt } from "./PreviewDock";
 import { RibbonDiff } from "./RibbonDiff";
-import { tableText } from "../ribbonText";
 
 interface Props {
     state: RibbonState;
@@ -215,14 +215,15 @@ export function HistoryView({ history, isPublishing, onLoad, onLeave, ...props }
         return details.join(", ");
     }
 
+    const title = isWholeApp(table.name) ? m.history.ofTopBar : m.history.of(table.displayName);
     return (
         <main className="workspace">
-            <nav className="panel side history" aria-label={m.history.of(tableText(table, m))}>
+            <nav className="panel side history" aria-label={title}>
                 <button type="button" className="button" onClick={onLeave}>
                     <Icon name="left" />
                     {m.history.back}
                 </button>
-                <h1>{m.history.of(tableText(table, m))}</h1>
+                <h1>{title}</h1>
                 <LoadState of={history} what={m.history.failed} onRetry={onLoad} />
                 {history.status === "ready" && !entries.length && <p className="hint">{m.history.none}</p>}
                 {changes > 0 && entries.length > 0 && (

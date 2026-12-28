@@ -101,7 +101,7 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                         )}
                     </PickList>
                 )}
-                <div className="start-column">
+                <div className="start-column places">
                     <section aria-label={m.start.place}>
                         <h2>{m.start.place}</h2>
                         <p className="hint">{chosen ? m.start.placeHint : m.start.pickTable}</p>
@@ -111,7 +111,7 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                     </section>
                     <section aria-label={m.start.withoutTable}>
                         <h2>{m.start.withoutTable}</h2>
-                        <PlaceButton location="top" onOpen={solution && mode !== "add" ? () => onOpen(WHOLE_APP, "top") : null} />
+                        <PlaceButton location="top" onOpen={solution && (() => onOpen(WHOLE_APP, "top"))} />
                     </section>
                 </div>
             </div>
@@ -125,7 +125,7 @@ function PlaceButton({ location, onOpen }: { location: BarLocation; onOpen: (() 
     return (
         <button type="button" className="row place" disabled={!onOpen} onClick={() => onOpen?.()}>
             <Icon name={location} size={18} />
-            <span className="row-text">
+            <span className="row-text wrap">
                 <span>{name}</span>
                 <span className="secondary">{hint}</span>
             </span>

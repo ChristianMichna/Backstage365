@@ -503,6 +503,7 @@ export interface Messages {
     history: {
         open: string;
         of: (table: string) => string;
+        ofTopBar: string;
         back: string;
         none: string;
         failed: string;
@@ -1284,6 +1285,7 @@ export const en: Messages = {
     history: {
         open: "History",
         of: (table) => `History of ${table}`,
+        ofTopBar: "History of the global command bar",
         back: "Back to the buttons",
         none: "There are no earlier states yet. The tool keeps the first one before it publishes something for the first time.",
         failed: "The history cannot be read.",

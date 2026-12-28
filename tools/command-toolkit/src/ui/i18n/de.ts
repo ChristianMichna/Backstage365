@@ -570,6 +570,7 @@ export const de: Messages = {
     history: {
         open: "Verlauf",
         of: (table) => `Verlauf von ${table}`,
+        ofTopBar: "Verlauf der globalen Befehlsleiste",
         back: "Zurück zu den Buttons",
         none: "Noch gibt es keine früheren Stände. Den ersten sichert das Tool, bevor es zum ersten Mal etwas veröffentlicht.",
         failed: "Der Verlauf lässt sich nicht lesen.",

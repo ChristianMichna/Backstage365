@@ -82,7 +82,7 @@ describe("the bar at the very top", () => {
 
         await click("Weiterarbeiten");
         await click("Verlauf");
-        expect(await screen.findByRole("heading", { name: "Verlauf von Globale Befehlsleiste" })).toBeVisible();
+        expect(await screen.findByRole("heading", { name: "Verlauf der globalen Befehlsleiste" })).toBeVisible();
         const strip = () => within(screen.getByRole("list", { name: "Leiste" })).queryAllByRole("listitem");
         // The state before is the one to go back to.
         expect(strip()).toEqual([]);
