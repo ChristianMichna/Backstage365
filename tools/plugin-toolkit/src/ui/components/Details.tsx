@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { Run } from "../../app/runStore";
 import { changesTarget } from "../../core/change";
 import type { TypedInput } from "../../core/inputs";
-import { inBrief, saysNothing } from "../../core/lineNotes";
+import { inBrief, saysNothing, visitsOf } from "../../core/lineNotes";
 import { variablesAfter, type Call, type Recording } from "../../core/recording";
 import { useMessages } from "../i18n";
 import { OpenRecord, type OpenRecordPage } from "./OpenRecord";
@@ -194,7 +194,9 @@ export function Details({ run, step, tab, onTab, onStep, onOpenRecord }: Props) 
     const { recording } = run;
     const counts: Partial<Record<Tab, number>> = { calls: recording.calls.length, traces: recording.traces.length };
     const tabs: Tab[] = ["changes", "variables", "calls", "traces"];
-    const line = step === null ? undefined : recording.steps[step]?.line;
+    const now = step === null ? undefined : recording.steps[step];
+    const visits = useMemo(() => (now ? visitsOf(recording, now.file).get(now.line) : null) ?? [], [recording, now]);
+    const visit = visits.filter((each) => each <= (step ?? 0)).length;
     return (
         <section className="below" aria-label={m.title}>
             <div className="tabs" role="group" aria-label={m.show}>
@@ -204,7 +206,12 @@ export function Details({ run, step, tab, onTab, onStep, onOpenRecord }: Props) 
                         {counts[each] !== undefined && <span className="secondary"> {counts[each]}</span>}
                     </button>
                 ))}
-                {tab === "variables" && line !== undefined && <span className="secondary state">{m.after(line)}</span>}
+                {tab === "variables" && now && (
+                    <span className="secondary state">
+                        {m.after(now.line)}
+                        {visits.length > 1 && visit > 0 && `, ${m.visit(visit, visits.length, recording.skipped > 0)}`}
+                    </span>
+                )}
             </div>
             <div className="detail" role="group" aria-label={m.tabs[tab]}>
                 {tab === "changes" && <Changes run={run} onStep={onStep} onOpenRecord={onOpenRecord} />}

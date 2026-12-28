@@ -73,7 +73,8 @@ export function Recorded({ run, breakpoints, onBreakpoint, onOpenRecord, onSeeCa
                 <div className="files" role="group" aria-label={m.walk.calls}>
                     {open.map((at) => (
                         <button key={at} type="button" aria-pressed={at === step} onClick={() => look(at)}>
-                            {steps[at]?.method} <span className="secondary">{steps[at]?.line}</span>
+                            {steps[at]?.method}
+                            <span className="secondary">:{steps[at]?.line}</span>
                         </button>
                     ))}
                 </div>

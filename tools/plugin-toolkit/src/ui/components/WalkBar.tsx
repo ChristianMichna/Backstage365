@@ -1,6 +1,5 @@
 /** The way through a run that has ended, line by line and from breakpoint to breakpoint, with the keys of Visual Studio. */
 import { useEffect, useMemo } from "react";
-import { visitsOf } from "../../core/lineNotes";
 import type { Recording } from "../../core/recording";
 import { walk } from "../../core/walk";
 import { useMessages } from "../i18n";
@@ -36,7 +35,7 @@ interface Props {
 
 export function WalkBar({ recording, places, hits, step, onStep }: Props) {
     const { walk: m } = useMessages();
-    const { steps, skipped } = recording;
+    const { steps } = recording;
     const last = Math.max(steps.length - 1, 1);
     const to: Record<Move, number | undefined> = {
         back: walk(recording, places, step, "over", -1),
@@ -62,16 +61,15 @@ export function WalkBar({ recording, places, hits, step, onStep }: Props) {
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     });
-    const now = steps[step];
-    const visits = useMemo(() => (now ? visitsOf(recording, now.file).get(now.line) : null) ?? [], [recording, now]);
-    const visit = visits.filter((each) => each <= step).length;
     /** In thousandths of the way. A long loop comes to a breakpoint thousands of times, but nobody can tell their dots apart. */
     const dots = useMemo(() => [...new Set(hits.map((each) => Math.round((each / last) * 250) * 4))], [hits, last]);
     const hint = (move: Move) => `${m.hints[move]} (${KEYS[move].isShift ? "⇧" : ""}${KEYS[move].key})`;
-    const jump = (move: "lastStop" | "nextStop", icon: IconName) =>
+    const jump = (move: "lastStop" | "nextStop") =>
         hits.length > 0 && (
-            <button type="button" className="icon-button" aria-label={m[move]} title={hint(move)} disabled={to[move] === undefined} onClick={() => go(move)}>
-                <Icon name={icon} />
+            <button type="button" className="button bare" aria-label={m[move]} title={hint(move)} disabled={to[move] === undefined} onClick={() => go(move)}>
+                {move === "lastStop" && <Icon name="left" />}
+                <span className="stop" />
+                {move === "nextStop" && <Icon name="right" />}
             </button>
         );
     const place = m.at(step + 1, steps.length);
@@ -83,7 +81,7 @@ export function WalkBar({ recording, places, hits, step, onStep }: Props) {
                     {m[move]}
                 </button>
             ))}
-            {jump("lastStop", "left")}
+            {jump("lastStop")}
             <div className="track">
                 <input
                     type="range"
@@ -97,10 +95,10 @@ export function WalkBar({ recording, places, hits, step, onStep }: Props) {
                     <span key={each} className="hit" style={{ "--at": each / 1000 } as React.CSSProperties} />
                 ))}
             </div>
-            {jump("nextStop", "right")}
-            <span className="secondary">
+            {jump("nextStop")}
+            {/* Always as wide as it can get, or the slider would move below the pointer. */}
+            <span className="secondary place" style={{ "--characters": m.at(steps.length, steps.length).length } as React.CSSProperties}>
                 {place}
-                {visits.length > 1 && visit > 0 && `, ${m.visit(now?.line ?? 0, visit, visits.length, skipped > 0)}`}
             </span>
         </div>
     );

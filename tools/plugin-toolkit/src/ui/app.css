@@ -935,12 +935,6 @@ pre.bad {
     overflow: auto;
 }
 
-@media (height <= 700px) {
-    .outcome {
-        max-height: 66px;
-    }
-}
-
 .outcome-text {
     display: flex;
     flex: 1 1 260px;
@@ -1008,8 +1002,17 @@ pre.bad {
     padding-inline: 12px;
 }
 
-.walk .secondary {
+.walk .place {
+    min-width: calc(var(--characters) * 0.7ch);
     font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.walk .stop {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--breakpoint);
 }
 
 .track {
@@ -1022,6 +1025,17 @@ pre.bad {
     width: 100%;
     margin: 0;
     accent-color: var(--accent);
+}
+
+/* Around the dots as well. */
+.track:has(:focus-visible) {
+    border-radius: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 8px;
+}
+
+.track input:focus-visible {
+    outline: none;
 }
 
 /* As far from the ends as the middle of the thumb. */

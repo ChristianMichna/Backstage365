@@ -78,11 +78,11 @@ test("the buttons go the same ways as the keys, and end where the run does", asy
 test("goes to every time a line with a breakpoint has run, and says which one it is", async () => {
     const { click, user } = await openRun("Service contract", 20);
     expect(value("step")).toBe("1");
-    expect(way().getByText(/Zeile 20: 1\. von 2 Malen/)).toBeVisible();
+    expect(details().getByText("nach Zeile 20, 1. von 2 Malen")).toBeVisible();
     expect(way().getByRole("button", { name: "Voriger Haltepunkt" })).toBeDisabled();
     await user.keyboard("{F5}");
     expect(value("step")).toBe("2");
-    expect(way().getByText(/Zeile 20: 2\. von 2 Malen/)).toBeVisible();
+    expect(details().getByText("nach Zeile 20, 2. von 2 Malen")).toBeVisible();
     expect(way().getByRole("button", { name: "Nächster Haltepunkt" })).toBeDisabled();
     await user.keyboard("{Shift>}{F5}{/Shift}");
     expect(value("step")).toBe("1");
@@ -92,9 +92,9 @@ test("goes to every time a line with a breakpoint has run, and says which one it
 
 test("shows through which methods the code came here, and what they held", async () => {
     const { click, user } = await openRun("Framework 2027", 33);
-    expect(callers()).toEqual(["PluginBase.Execute 16", "ApproveOpportunity.Run 15", "ApproveOpportunity.ReadLimit 33"]);
+    expect(callers()).toEqual(["PluginBase.Execute:16", "ApproveOpportunity.Run:15", "ApproveOpportunity.ReadLimit:33"]);
     expect(details().queryByText("deal")).toBeNull();
-    await click("ApproveOpportunity.Run 15");
+    await click("ApproveOpportunity.Run:15");
     expect(currentLine()).toContain("ReadLimit(service)");
     expect(value("deal")).toContain("Framework 2027");
     await user.keyboard("{F11}");
