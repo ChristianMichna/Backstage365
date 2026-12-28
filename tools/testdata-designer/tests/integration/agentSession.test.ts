@@ -218,6 +218,7 @@ describe("an AI launches the tool", () => {
         // Right after the click, while the tool still asks the ToolBox for the connection.
         await session.getState().decline();
         await expect.poll(() => runStore.getState().status).toBe("running");
+        await session.getState().decline();
         expect(session.getState().status).toBe("running");
         release();
         await running;

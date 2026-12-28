@@ -83,7 +83,7 @@ export interface RunState {
     error: string | null;
     /** Why the last start or continuation did not even begin: the window has another connection. The run before it is untouched. */
     refusal: string | null;
-    /** True from the click until the connection is checked: the run is as good as started, so nothing else may begin or be called off. */
+    /** True from the click until the connection is checked: no other run may begin, and the plan of an AI cannot be discarded. */
     checking: boolean;
     /** The environment the run was started for; null when the start did not say. */
     environmentUrl: string | null;
