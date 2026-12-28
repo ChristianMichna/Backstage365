@@ -38,7 +38,7 @@ async function setup(count = 3, { batches = true }: { batches?: boolean } = {}) 
     await plan.getState().addTable("contact");
     plan.getState().setCount("n1", count);
     const run = createRunStore(writer, plan, () => now, client);
-    const cleanup = createCleanupStore(writer, run, () => now, client);
+    const cleanup = createCleanupStore(writer, client, run, () => now);
     const start = () => run.getState().start({ environmentUrl: DEV.url });
     const after = (requests: number, what: () => void) => {
         countdown = requests;
@@ -48,16 +48,44 @@ async function setup(count = 3, { batches = true }: { batches?: boolean } = {}) 
 }
 
 describe("a run after the ToolBox has switched the connection", () => {
-    it("writes nothing and names both environments, and starts once the first one is connected again", async () => {
+    it("does not begin and names both environments, and starts once the first one is connected again", async () => {
         const { connect, run, start, written } = await setup();
         connect(PROD);
         await start();
         expect(written.requests).toEqual([]);
-        expect(run.getState()).toMatchObject({ status: "finished", error: REFUSAL, created: 0, failures: [] });
+        expect(run.getState()).toMatchObject({ status: "idle", refusal: REFUSAL, runId: null });
 
         connect(DEV);
         await start();
-        expect(run.getState()).toMatchObject({ error: null, created: 3 });
+        expect(run.getState()).toMatchObject({ refusal: null, error: null, created: 3 });
+    });
+
+    it("leaves an interrupted run as it is when a new one is refused: it can still go on and be deleted", async () => {
+        const { connect, run, start, cleanup, written } = await setup();
+        written.failNext("contact", "Ein Plug-in hat abgelehnt.");
+        await start();
+        const { runId, records, failures } = run.getState();
+        connect(PROD);
+        await start();
+        expect(run.getState()).toMatchObject({ refusal: REFUSAL, runId, records, failures, error: null, resumable: true });
+
+        connect(DEV);
+        await run.getState().resume();
+        expect(run.getState()).toMatchObject({ runId, refusal: null, created: 3 });
+        await cleanup.getState().deleteLastRun();
+        expect(written.records.size).toBe(0);
+    });
+
+    it("stops with the reason when the connection changes while existing records are looked up", async () => {
+        const { connect, plan, run, start, written } = await setup();
+        await plan.getState().addTable("account");
+        plan.getState().useExisting("n2", true);
+        plan.getState().setExisting("n2", "name", "Contoso");
+        plan.getState().connect("n1", "parentcustomerid", "n2");
+        run.subscribe(({ status }) => status === "running" && connect(PROD));
+        await start();
+        expect(run.getState().error).toBe(REFUSAL);
+        expect(written.requests).toEqual([]);
     });
 
     it("writes nothing when there is no connection any more", async () => {
@@ -65,7 +93,7 @@ describe("a run after the ToolBox has switched the connection", () => {
         connect(null);
         await start();
         expect(written.requests).toEqual([]);
-        expect(run.getState().error).toBe("Opened for Contoso DEV (Demo), connected to nothing.");
+        expect(run.getState().refusal).toBe("Opened for Contoso DEV (Demo), connected to nothing.");
     });
 
     it.each([{ batches: true }, { batches: false }])(
@@ -80,7 +108,7 @@ describe("a run after the ToolBox has switched the connection", () => {
             expect(run.getState()).toMatchObject({ status: "finished", error: REFUSAL, created, resumable: true });
 
             connect(DEV);
-            await run.getState().resume(DEV.url);
+            await run.getState().resume();
             expect(run.getState()).toMatchObject({ error: null, created: 450, failures: [], resumable: false });
             expect(written.records.size).toBe(450);
         },
@@ -90,12 +118,12 @@ describe("a run after the ToolBox has switched the connection", () => {
         const { connect, run, start, written } = await setup();
         written.failNext("contact", "Ein Plug-in hat abgelehnt.");
         await start();
-        const { failures, created } = run.getState();
+        const { failures, records } = run.getState();
         const requests = written.requests.length;
         connect(PROD);
-        await run.getState().resume(DEV.url);
+        await run.getState().resume();
         expect(written.requests).toHaveLength(requests);
-        expect(run.getState()).toMatchObject({ status: "finished", error: REFUSAL, created, failures, resumable: true });
+        expect(run.getState()).toMatchObject({ status: "finished", refusal: REFUSAL, records, failures, resumable: true });
     });
 
     it("sends nothing to the other environment that waited for Dataverse while the connection changed", async () => {
@@ -152,11 +180,22 @@ describe("a cleanup after the ToolBox has switched the connection", () => {
         const { deleting } = cleanup.getState();
         if (deleting.status !== "finished") throw new Error(`deleting is ${deleting.status}`);
         expect(deleting.result).toMatchObject({ aborted: true, deleted: 30 - left });
-        expect(deleting.result.failed.map((f) => f.message)).toContain(REFUSAL);
+        expect(deleting.refusal).toBe(REFUSAL);
 
         connect(DEV);
         await cleanup.getState().deleteLastRun();
         expect(written.records.size).toBe(0);
+    });
+
+    it("leaves the records alone when a run begins during the check of the connection", async () => {
+        const { client, writer, start, run, written } = await setup();
+        await start();
+        const slowCheck = { ...client, getEnvironment: () => start().then(() => client.getEnvironment()) };
+        const cleanup = createCleanupStore(writer, slowCheck, run, () => now);
+        await cleanup.getState().deleteLastRun();
+        expect(cleanup.getState().deleting).toEqual({ status: "idle" });
+        expect(run.getState()).toMatchObject({ created: 3, recordsGone: false });
+        expect(written.records.size).toBe(6);
     });
 
     it("creates no bulk-delete job", async () => {

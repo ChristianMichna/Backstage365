@@ -23,7 +23,7 @@ async function setup(initial: Record<string, unknown> = {}) {
     const { preferences, saved: values } = memoryPreferences(initial);
     const plan = createPlanStore(createTableDetails(client), memoryFiles().files, en.defaults);
     const run = createRunStore(writer, plan, () => now);
-    const cleanup = createCleanupStore(writer, run, () => now);
+    const cleanup = createCleanupStore(writer, client, run, () => now);
     const log = createRunLogStore({ preferences, client, run, cleanup });
     await log.getState().load();
     /** Runs the plan and waits until the run is in the log. */
@@ -97,6 +97,7 @@ describe("run log", () => {
         plan.getState().setCount("n1", 5);
         const release = writer.hold();
         const running = run.getState().start();
+        await expect.poll(() => run.getState().status).toBe("running");
         run.getState().abort();
         release();
         await running;
@@ -201,7 +202,7 @@ describe("run log", () => {
         await plan.getState().addTable("contact");
         const release = writer.hold();
         const running = run.getState().start();
-        await Promise.resolve();
+        await expect.poll(() => run.getState().status).toBe("running");
         current = { name: "Fabrikam PROD", url: "https://fabrikam.crm4.dynamics.com" };
         release();
         await running;

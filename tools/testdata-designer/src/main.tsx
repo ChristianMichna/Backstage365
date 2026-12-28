@@ -48,7 +48,8 @@ async function start() {
     const bound = bindToEnvironment(
         inPptb ? createPptbDataverseClient(window.dataverseAPI, window.toolboxAPI) : createFakeDataverseClient(undefined, demoWriter),
         inPptb ? createPptbDataverseWriter(window.dataverseAPI) : demoWriter,
-        CATALOGS[locale].otherEnvironment,
+        // In the language the window has when it happens: App keeps the one of the page up to date.
+        (...names) => CATALOGS[chooseLocale(document.documentElement.lang)].otherEnvironment(...names),
     );
     const client = governor.client(bound.client);
     const writer = governor.writer(bound.writer);

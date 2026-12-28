@@ -32,7 +32,7 @@ async function ranPlan() {
     plan.getState().connect("n2", "new_kundeid", "n1");
     const run = createRunStore(writer, plan, () => now, client);
     await run.getState().start();
-    const cleanup = createCleanupStore(writer, run, () => now);
+    const cleanup = createCleanupStore(writer, client, run, () => now);
     return { writer, plan, run, cleanup };
 }
 
@@ -134,7 +134,7 @@ describe("delete the records of the last run", () => {
         const client = createFakeDataverseClient();
         const writer = createFakeDataverseWriter();
         const plan = createPlanStore(createTableDetails(client), memoryFiles().files, en.defaults);
-        const cleanup = createCleanupStore(writer, createRunStore(writer, plan), () => now);
+        const cleanup = createCleanupStore(writer, createFakeDataverseClient(), createRunStore(writer, plan), () => now);
         await cleanup.getState().deleteLastRun();
         expect(cleanup.getState().deleting.status).toBe("idle");
         expect(writer.requests).toEqual([]);

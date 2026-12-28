@@ -288,7 +288,9 @@ describe("run", () => {
         await user.click(startButton());
         await user.click(screen.getByRole("button", { name: "Anlegen" }));
         const alert = await screen.findByRole("alert");
-        expect(alert.textContent).toContain("Dieses Fenster gehört zu Contoso DEV (Demo). Die ToolBox hat es inzwischen mit Contoso PROD verbunden.");
+        expect(alert.textContent).toContain(
+            "Der Lauf wurde nicht gestartet. Dieses Fenster gehört zu Contoso DEV (Demo). Die ToolBox hat es inzwischen mit Contoso PROD verbunden.",
+        );
         expect(alert.textContent).toContain("Verbinde es wieder mit Contoso DEV (Demo)");
         expect(writer.requests).toEqual([]);
     });

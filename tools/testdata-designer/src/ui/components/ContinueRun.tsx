@@ -7,7 +7,7 @@ import { useMessages } from "../i18n/useMessages";
 
 interface ContinueRunProps {
     run: RunStore;
-    /** Where the tool is connected now: a run is continued only where it started. */
+    /** Named in the confirmation. The window has only one, so it is the one the run started in. */
     environment: EnvironmentInfo | null;
 }
 
@@ -19,13 +19,11 @@ export function ContinueRun({ run, environment }: ContinueRunProps) {
     const m = useMessages().run;
     const resumable = useStore(run, (s) => s.status === "finished" && s.resumable);
     const missing = useStore(run, (s) => s.total - s.created);
-    const startedIn = useStore(run, (s) => s.environmentUrl);
     const dialog = useRef<HTMLDialogElement>(null);
     const cancel = useRef<HTMLButtonElement>(null);
     // The content exists only while the dialog is open, so the closed dialog adds no hidden text to the page.
     const [open, setOpen] = useState(false);
     if (!resumable) return null;
-    const elsewhere = startedIn !== null && environment?.url !== startedIn;
 
     const openDialog = () => {
         flushSync(() => setOpen(true));
@@ -36,7 +34,7 @@ export function ContinueRun({ run, environment }: ContinueRunProps) {
         setOpen(false);
         const confirmed = dialog.current?.returnValue === "continue";
         if (dialog.current) dialog.current.returnValue = "";
-        if (confirmed) void run.getState().resume(environment?.url);
+        if (confirmed) void run.getState().resume();
     };
     const [before, after] = m.continueBody(missing);
     return (
@@ -53,22 +51,12 @@ export function ContinueRun({ run, environment }: ContinueRunProps) {
                             <strong>{environment?.name ?? m.blocked.notConnected}</strong>
                             {after}
                         </p>
-                        {elsewhere && (
-                            <p className="confirm-warning" role="alert">
-                                {m.continueElsewhere(startedIn)}
-                            </p>
-                        )}
                         <p className="confirm-hint">{m.continueHint}</p>
                         <div className="confirm-actions">
                             <button ref={cancel} type="button" className="btn" onClick={() => dialog.current?.close("")}>
                                 {m.cancel}
                             </button>
-                            <button
-                                type="button"
-                                className="btn primary"
-                                disabled={elsewhere || environment === null}
-                                onClick={() => dialog.current?.close("continue")}
-                            >
+                            <button type="button" className="btn primary" disabled={environment === null} onClick={() => dialog.current?.close("continue")}>
                                 {m.continueConfirm}
                             </button>
                         </div>

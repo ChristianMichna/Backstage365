@@ -70,9 +70,10 @@ flowchart LR
 ```
 
 - The check stands below the governor. A request that has waited there is checked when it is sent, not when it was asked for.
-- It is made for every request, reads too. It asks PPTB and not Dataverse, so it costs nothing of the limits above.
+- It is made for reads too. It asks PPTB and not Dataverse, so it costs nothing of the limits above.
 - It compares the address. A connection with a new name or stage is still the same environment.
-- A run that is stopped in the middle knows what it has created and can go on once the environment is connected again.
+- A run that is stopped in the middle knows what it has created and can go on once the environment is connected again. A run or a deletion that is refused
+  before it begins leaves the last run as it is.
 - A window that was opened without a connection belongs to the first one it gets.
 
 ## Reaching a status
@@ -102,12 +103,13 @@ again. The run then sends only what is missing:
 | Failed, skipped or never sent  | Everything              |
 | Linked                         | Nothing                 |
 
-It only goes on in the environment in which it began. A record whose answer was lost counts as failed, so it is created again and may then exist twice. The
+It only goes on [in the environment of its window](#only-in-its-own-environment). A record whose answer was lost counts as failed, so it is created again and may then exist twice. The
 window says so before.
 
 ## Limits
 
 - Between the check of the connection and the request a moment remains. PPTB offers no way to send a request to a named environment.
+- One question is asked below the check: the name of the id column, once for each kind of activity and right after a create.
 - When the answer is uncertain, the record may exist although the tool shows it as failed. The [cleanup](cleanup.md) finds it by its prefix.
 - For activities PPTB answers a create without an id. The adapter looks up the right column. Without an id a record counts as failed, because no child could
   point to it.

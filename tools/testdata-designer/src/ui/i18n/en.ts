@@ -552,7 +552,6 @@ export const en = {
         ],
         continueHint:
             "The run keeps its run id and values. Records that were created stay as they are, failed records and status steps are tried again, links that are made are not made twice. A record whose answer was lost (a time-out or a server error; for a batch up to 100 records) may exist already: it is created again, so look at the Cleanup tab afterwards.",
-        continueElsewhere: (url: string | null) => `This run was started in ${url ?? "another environment"}. Connect to that environment to continue it.`,
         continueConfirm: "Continue",
         estimateLabel: "Estimate",
         estimateRequests: (total: number, reads: number, creates: number, steps: number, links: number) =>
@@ -608,6 +607,7 @@ export const en = {
         progressLabel: "Run progress",
         cleanUpRun: "Clean up this run",
         abort: "Abort run",
+        notStarted: (reason: string) => `The run did not start. ${reason}`,
         interrupted: (reason: string) => `The run was interrupted: ${reason}`,
         failuresLabel: "Errors",
         recentLabel: "Created last",

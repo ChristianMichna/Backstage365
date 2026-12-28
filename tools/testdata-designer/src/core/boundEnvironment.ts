@@ -42,18 +42,19 @@ export function bindToEnvironment(
 }
 
 /**
- * The writer for work of many requests: the first one refused because of the connection aborts the work, with the refusal as the reason
- * (see `movedReason`), so the rest is not even tried and what was done until then stays known.
+ * For work of many requests: sends each one, and the first that is refused because of the connection aborts the work with the refusal as the
+ * reason (see `movedReason`). So the rest is not even tried, and what was done until then stays known.
  */
-export const abortWhenMoved = (writer: DataverseWriter, work: AbortController): DataverseWriter =>
-    aroundWriter(writer, async (send) => {
+export const abortWhenMoved =
+    (work: AbortController) =>
+    async <T>(send: () => Promise<T>): Promise<T> => {
         try {
             return await send();
         } catch (error) {
             if (error instanceof OtherEnvironmentError) work.abort(error);
             throw error;
         }
-    });
+    };
 
 /** What to tell the user when `abortWhenMoved` has aborted the work; null when it has not. */
 export const movedReason = ({ reason }: AbortSignal): string | null => (reason instanceof OtherEnvironmentError ? reason.message : null);

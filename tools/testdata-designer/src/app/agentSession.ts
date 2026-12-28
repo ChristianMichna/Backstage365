@@ -98,28 +98,24 @@ export function createAgentSession({ host, plan, run, cleanup, log, logWaitMs = 
 
         /** Shows the plan of the run on the canvas and waits for the user to agree to one bulk-delete job for its run id. */
         async function proposeCleanup(launch: Record<string, unknown>) {
+            const refuse = async (error: string) => {
+                set({ error });
+                await answer(errorAnswer(new Error(error)), "invalid");
+            };
             const read = readCleanupRequest(launch);
-            if (!read.ok) {
-                set({ error: read.error });
-                await answer(errorAnswer(new Error(read.error)), "invalid");
-                return;
-            }
+            if (!read.ok) return refuse(read.error);
             await plan.getState().loadPlan(read.name, read.scenario);
             const { tables } = plan.getState();
             const jobTables = cleanupQueries(read.scenario, tables, read.runId).map((q) => q.table);
-            const environment = await client.getEnvironment().catch(() => null);
-            if (!environment) {
-                const error = "No connection is selected in Power Platform ToolBox. Select one for this tool and call again.";
-                set({ error });
-                await answer(errorAnswer(new Error(error)), "invalid");
-                return;
+            let environment: EnvironmentInfo | null;
+            try {
+                environment = await client.getEnvironment();
+            } catch (error) {
+                return refuse(errorText(error));
             }
-            if (jobTables.length === 0) {
-                const error = "None of the plan's tables has a column that carries the run prefix, so a cleanup job cannot find any record.";
-                set({ error });
-                await answer(errorAnswer(new Error(error)), "invalid");
-                return;
-            }
+            if (!environment) return refuse("No connection is selected in Power Platform ToolBox. Select one for this tool and call again.");
+            if (jobTables.length === 0)
+                return refuse("None of the plan's tables has a column that carries the run prefix, so a cleanup job cannot find any record.");
             const ask = { runId: read.runId, tables: jobTables, environment };
             cleanupRequest = { scenario: read.scenario, tables, ask };
             set({ status: "cleanup", cleanupAsk: ask });
@@ -177,12 +173,6 @@ export function createAgentSession({ host, plan, run, cleanup, log, logWaitMs = 
                 cleanupRequest = null;
                 // The status leaves "cleanup" before anything is sent, so a second click cannot create a second job.
                 set({ status: "running" });
-                // The user agreed to a job in the environment that was named; the connection may have changed since.
-                const current = await client.getEnvironment().catch(() => null);
-                if (current?.url !== request.ask.environment.url) {
-                    await answer(errorAnswer(new Error("The connection changed while the user was deciding, so no job was created. Ask again.")));
-                    return;
-                }
                 const { runId, tables } = request.ask;
                 await cleanup.getState().createBulkDeleteJob(request.scenario, request.tables, runId);
                 const { job } = cleanup.getState();
