@@ -73,7 +73,7 @@ export interface RunLogEntry {
     gone?: string[];
     /** The run may have invoiced orders, and Dataverse gave the invoices ids nobody told the tool; missing in older logs. */
     invoices?: boolean;
-    /** A record failed without an id, so Dataverse may have created it all the same (its answer was lost); missing in older logs. */
+    /** A record failed without an id and without a clear refusal, so Dataverse may have created it (its answer was lost); missing in older logs. */
     uncertain?: boolean;
     cards: RunLogCard[];
 }
@@ -94,10 +94,14 @@ export interface FinishedRunLog {
     error: string | null;
 }
 
+/** What the tool itself says about a create whose answer it could not use (see executeRun, batching and the PPTB adapter); such a text can quote anything. */
+const OWN_DOUBT = /the host did not return its id|may exist in Dataverse/;
+
 /** A record that failed without an id may exist all the same, unless the message is a clear refusal or it was never sent. The record of a failed link is among the created ones. */
 function mayExist({ id, link, message }: Extract<FailureEvent, { outcome: "failed" }>): boolean {
+    if (id || link) return false;
     const kind = failureKind(message);
-    return !id && !link && (kind === null || kind === "unavailable");
+    return OWN_DOUBT.test(message) || kind === null || kind === "unavailable";
 }
 
 export function buildRunLogEntry(run: FinishedRunLog): RunLogEntry {

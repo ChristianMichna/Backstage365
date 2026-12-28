@@ -174,6 +174,7 @@ describe("what a run may have left without the tool knowing", () => {
     it.each([
         ["The operation has timed out", true],
         ["Dataverse created the contact, but the host did not return its id; cleanup removes it by the run prefix.", true],
+        ["Dataverse created the new_pluginconfig, but the host did not return its id; cleanup removes it by the run prefix.", true],
         ["A required column is missing: lastname is required", false],
         ["Principal user is missing prvCreateContact privilege", false],
     ])("is a record that failed with an unclear answer, not a refused one: %s", async (message, expected) => {
