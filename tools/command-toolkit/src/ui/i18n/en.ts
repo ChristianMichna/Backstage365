@@ -133,6 +133,8 @@ export interface Messages {
                 copyHint: (app: string) => string;
                 versions: string;
                 isVersion: (app: string) => string;
+                /** The same for a version that somebody has switched off outside of the tool. */
+                isOff: (app: string) => string;
                 useOriginal: string;
                 /** The same as a change of the draft. */
                 isOfTableAgain: string;
@@ -903,6 +905,7 @@ export const en: Messages = {
                 copyHint: (app) => `“Only for ${app}” makes a copy with its own function, conditions, label and icon. The other apps keep the button as it is.`,
                 versions: "Versions of this button",
                 isVersion: (app) => `Only ${app} uses this version. The other apps show the button of the table, and later changes there do not arrive here.`,
+                isOff: (app) => `This version is only for ${app}. While it is switched off, ${app} shows the button of the table.`,
                 useOriginal: "Use the button of the table again",
                 isOfTableAgain: "The button of the table again",
             },
@@ -912,6 +915,7 @@ export const en: Messages = {
                     `“Only for ${app}” makes a copy of the menu with all its entries. The other apps keep the menu as it is. For another entry you need no copy.`,
                 versions: "Versions of this menu",
                 isVersion: (app) => `Only ${app} uses this version. The other apps show the menu of the table, and later changes there do not arrive here.`,
+                isOff: (app) => `This version is only for ${app}. While it is switched off, ${app} shows the menu of the table.`,
                 useOriginal: "Use the menu of the table again",
                 isOfTableAgain: "The menu of the table again",
             },

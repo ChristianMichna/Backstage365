@@ -717,7 +717,7 @@ export function describePublishContract(
                 const query = encodeURIComponent(JSON.stringify(context));
                 const { Metadata } = (await client.getJson(`GetClientMetadata(ClientMetadataQuery=@q)?@q=${query}`)) as { Metadata: string };
                 const named = (commands: RawAppAction[]): string[] =>
-                    commands.flatMap((each) => [`${each.UniqueName} ${each.ButtonLabelText}`, ...named(each.Children)]);
+                    commands.filter(({ Hidden }) => !Hidden).flatMap((each) => [`${each.UniqueName} ${each.ButtonLabelText}`, ...named(each.Children)]);
                 const { AppAction = [] } = JSON.parse(Metadata) as ModernMetadata;
                 // A real environment lists each command several times.
                 const all = new Set(named(AppAction.flatMap((tables) => Object.values(tables).flat())));
@@ -740,21 +740,30 @@ export function describePublishContract(
                 draft = setText(ribbon, button, { attribute: "LabelText", language: null }, `${key} here`, surroundings);
                 return button.id;
             };
-            const [button] = [give("M1", first), give("K1", first), give("D1", second)];
+            const [button, , menu] = [give("M1", first), give("K1", first), give("D1", second)];
             await publish(() => draft);
             for (const app of [first, second]) expect(await inApp(app)).toEqual(await inBar(app));
             const labels = async (app: App) => (await inApp(app)).map((each) => each.slice(each.indexOf(" ") + 1)).sort();
             expect(await labels(first)).toEqual(["K1 here", "M1 here", "Modern D1", "Modern K2"]);
             expect(await labels(second)).toEqual(["D1 here", "Modern K1", "Modern K2", expect.stringMatching(/^Modern M1/)]);
 
-            // Switched off, it leaves its place to the one of the table.
-            const [row] = await getRows<{ appactionid: string }>(
-                client,
-                collectionUrl("appactions", { select: ["appactionid"], filter: `uniquename eq '${button}'` }),
-            );
-            await actions.transact!([{ method: "PATCH", url: `appactions(${row!.appactionid})`, body: { isdisabled: true } }]);
+            const change = async (id: string | undefined, body: Record<string, boolean>) => {
+                const rows = await getRows<{ appactionid: string }>(
+                    client,
+                    collectionUrl("appactions", { select: ["appactionid"], filter: `uniquename eq '${id}'` }),
+                );
+                await actions.transact!(rows.map(({ appactionid }) => ({ method: "PATCH", url: `appactions(${appactionid})`, body })));
+                for (const app of [first, second]) expect(await inApp(app)).toEqual(await inBar(app));
+            };
+            // Hidden, it keeps its place, and the app shows neither.
+            await change(button, { hidden: true });
+            expect(await labels(first)).toEqual(["K1 here", "Modern D1", "Modern K2"]);
+            // Disabled, it leaves its place to the one of the table.
+            await change(button, { hidden: false, isdisabled: true });
             expect(await labels(first)).toEqual(["K1 here", "Modern D1", "Modern K2", expect.stringMatching(/^Modern M1/)]);
-            expect(await inApp(first)).toEqual(await inBar(first));
+            // So does a menu, but not the entries in it, so the one of the table is empty.
+            await change(menu, { isdisabled: true });
+            expect(await labels(second)).toEqual(["Modern D1", expect.stringMatching(/^Modern M1/)]);
 
             await publish(() => start);
             expect(modernChanges(start, await loadOwnRibbon(client, table))).toEqual([]);

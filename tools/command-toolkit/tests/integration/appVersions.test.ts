@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { modernMetadata } from "../../src/adapters/fake/fakeModern";
 import type { App } from "../../src/core/apps";
-import { appsWithOwn, ownIn, withAppVersion } from "../../src/core/ribbon/appVersions";
+import { countIn, ownIn, withAppVersion } from "../../src/core/ribbon/appVersions";
 import { mapInside, mapParts, withAttribute } from "../../src/core/ribbon/ribbonEdits";
 import type { XmlElement } from "../../src/core/xml/xml";
 import { setText } from "../../src/core/ribbon/editing";
@@ -187,12 +187,7 @@ describe("a version of a button for one app", () => {
         state().addVersion(modern("D1"));
         expect(shown(LAB_APP)).toEqual(expect.arrayContaining(["Modern D1", "Nur im Lab", "Modern K2"]));
         expect(shown(twin)).toEqual(expect.arrayContaining(["Modern D1", "Modern K1", "Modern K2"]));
-        expect(appsWithOwn(draft()).map(({ app, buttons }) => [app.id, buttons.length])).toEqual(
-            expect.arrayContaining([
-                [LAB_APP.id, 1],
-                [twin.id, 1],
-            ]),
-        );
+        for (const app of [LAB_APP, twin]) expect(countIn(app, ownButtons(draft())).versions).toBe(1);
     });
 
     it("comes back when it was switched off, instead of a second one", async () => {

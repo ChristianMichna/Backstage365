@@ -323,7 +323,7 @@ export function App({ host, language, isDark }: Props) {
                             <Icon name="down" size={14} />
                         </button>
                     )}
-                    {table && page === "ribbon" && !isWholeApp(table.name) && <AppChoice {...state} ribbon={draft} />}
+                    {table && page === "ribbon" && !isWholeApp(table.name) && <AppChoice state={state} ribbon={draft} />}
                     <span className="space" />
                     {newest && page !== "proposal" && (
                         <button

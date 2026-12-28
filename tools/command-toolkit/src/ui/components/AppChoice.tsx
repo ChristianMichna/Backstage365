@@ -2,19 +2,22 @@
 import { useEffect, useRef, useState } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
 import type { App } from "../../core/apps";
-import { appsToChoose, appsWithOwn, originalOf } from "../../core/ribbon/appVersions";
-import { ownButtons } from "../../core/ribbon/ownButtons";
+import { appsToChoose, countIn } from "../../core/ribbon/appVersions";
+import { ownChains } from "../../core/ribbon/ownChains";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { useMessages } from "../i18n";
+import { barWithDraft } from "../workspace";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 
-interface Props extends Pick<RibbonState, "app" | "apps" | "loadApps" | "selectApp"> {
-    /** Null until the own ribbon is there. */
+interface Props {
+    state: Pick<RibbonState, "app" | "apps" | "loadApps" | "selectApp" | "own" | "bar" | "originals" | "location">;
+    /** The draft. Null until the own ribbon is there. */
     ribbon: OwnRibbon | null;
 }
 
-export function AppChoice({ app, apps, loadApps, selectApp, ribbon }: Props) {
+export function AppChoice({ state, ribbon }: Props) {
+    const { app, selectApp } = state;
     const { apps: m } = useMessages();
     const [isOpen, setIsOpen] = useState(false);
     const around = useRef<HTMLDivElement>(null);
@@ -51,12 +54,13 @@ export function AppChoice({ app, apps, loadApps, selectApp, ribbon }: Props) {
                 <span className="name">{app?.name ?? m.every}</span>
                 <Icon name="down" size={14} />
             </button>
-            {isOpen && <Offers {...{ app, apps, loadApps, ribbon }} onChoose={choose} onLeave={() => setIsOpen(false)} />}
+            {isOpen && <Offers state={state} ribbon={ribbon} onChoose={choose} onLeave={() => setIsOpen(false)} />}
         </div>
     );
 }
 
-function Offers({ app, apps, loadApps, ribbon, onChoose, onLeave }: Omit<Props, "selectApp"> & { onChoose: (app: App | null) => void; onLeave: () => void }) {
+function Offers({ state, ribbon, onChoose, onLeave }: Props & { onChoose: (app: App | null) => void; onLeave: () => void }) {
+    const { app, apps, loadApps } = state;
     const { apps: m } = useMessages();
     const menu = useRef<HTMLDivElement>(null);
     useEffect(() => void loadApps(), [loadApps]);
@@ -70,12 +74,10 @@ function Offers({ app, apps, loadApps, ribbon, onChoose, onLeave }: Omit<Props, 
         return () => document.removeEventListener("pointerdown", leave);
     }, [onLeave]);
 
-    const all = ribbon ? ownButtons(ribbon) : [];
-    const owners = ribbon ? appsWithOwn(ribbon) : [];
-    const hintOf = ({ id }: App) => {
-        const own = owners.find((each) => each.app.id === id)?.buttons ?? [];
-        const versions = own.filter((button) => originalOf(button, all)).length;
-        return m.has(versions, own.length - versions);
+    const own = ribbon ? ownChains(ribbon, barWithDraft(state, ribbon)).map(({ button }) => button) : [];
+    const hintOf = (each: App) => {
+        const { versions, onlyHere } = countIn(each, own);
+        return m.has(versions, onlyHere);
     };
     const loaded = apps.status === "ready" ? apps.value : [];
     const offer = (each: App | null, name: string, hint: string) => (
@@ -89,7 +91,7 @@ function Offers({ app, apps, loadApps, ribbon, onChoose, onLeave }: Omit<Props, 
     return (
         <div ref={menu} className="panel app-offers" role="group" aria-label={m.choose}>
             {offer(null, m.every, m.everyHint)}
-            {(ribbon ? appsToChoose(loaded, ribbon) : loaded).map((each) => offer(each, each.name, hintOf(each)))}
+            {appsToChoose(loaded, own).map((each) => offer(each, each.name, hintOf(each)))}
             <LoadState of={apps} onRetry={() => void loadApps()} />
         </div>
     );

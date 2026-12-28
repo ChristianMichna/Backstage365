@@ -134,19 +134,20 @@ export function onlyInVersion(menu: OwnButton, own: OwnButton[]): OwnButton[] {
 /** What single apps have of their own in a menu of the table. */
 export const ofAppsIn = (menu: OwnButton, own: OwnButton[]): OwnButton[] => own.filter((each) => each.modern?.app && menuAround(each, own) === menu);
 
-/** The apps that have buttons of their own, and those buttons without what only comes along with its menu. */
-export function appsWithOwn(ribbon: OwnRibbon): Array<{ app: App; buttons: OwnButton[] }> {
-    const own = ownButtons(ribbon);
-    return appsIn(own).map((app) => ({
-        app,
-        buttons: own.filter((button) => button.modern?.app?.id === app.id && !comesWithMenu(button, own)),
-    }));
+/** The buttons only one app has, without the versions of others and without what comes along with its menu. */
+export const onlyInOneApp = (own: OwnButton[]): Array<{ app: App; button: OwnButton }> =>
+    own.flatMap((button) => (button.modern?.app && roleOf(button, null, own) === "onlyHere" ? [{ app: button.modern.app, button }] : []));
+
+/** How many versions an app has, and how many buttons nobody else has. */
+export function countIn(app: App, own: OwnButton[]): { versions: number; onlyHere: number } {
+    const roles = own.flatMap((button) => (button.modern?.app?.id === app.id ? [roleOf(button, null, own)] : []));
+    const count = (role: Role) => roles.filter((each) => each === role).length;
+    return { versions: count("version"), onlyHere: count("onlyHere") };
 }
 
 /** The apps the user can choose from. One that has lost the table may still have buttons for it. */
-export function appsToChoose(withTable: App[], ribbon: OwnRibbon): App[] {
-    const others = appsWithOwn(ribbon).map(({ app }) => app);
-    return [...withTable, ...others.filter(({ id }) => !withTable.some((each) => each.id === id))];
+export function appsToChoose(withTable: App[], own: OwnButton[]): App[] {
+    return [...withTable, ...appsIn(own).filter(({ id }) => !withTable.some((each) => each.id === id))];
 }
 
 /** The row a control or a group of a menu stands for. The one of a group has the id of its list. */

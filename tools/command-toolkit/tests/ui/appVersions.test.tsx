@@ -83,6 +83,26 @@ describe("the choice of an app", () => {
         expect(details().getByRole("heading", { name: "Modern M2 scli837" })).toBeVisible();
     });
 
+    it("finds an entry in the menu of somebody else that only one app has", async () => {
+        const { user, world, opened } = await openWindow(/^Formular/, (world) => {
+            inBothApps(world);
+            rowIn(world, "Modern D1").AppModuleId = world.tables.appmodules![0];
+            for (const label of ["Modern D1", "Modern G1", "Modern K2"]) rowIn(world, label).ismanaged = true;
+        });
+        expect(board()).not.toContain("Modern K1");
+        expect(section("Nur in einer App").getByRole("button", { name: /^Modern K1/ })).toHaveTextContent(LAB_APP);
+        expect(await offers(user)).toContain(`${LAB_APP}1 Button nur hier`);
+        await goTo(user, SALES);
+        expect(own().queryByRole("button", { name: /^Modern K1/ })).toBeNull();
+        await goTo(user, "Jede App");
+        await click(user, section("Nur in einer App"), /^Modern K1/);
+        expect(screen.getByRole("button", { name: `App: ${LAB_APP}` })).toBeVisible();
+        expect(details().getByText(`Ein moderner Button. Nur die App „${LAB_APP}“ zeigt ihn.`)).toBeVisible();
+        expect(own().getByRole("button", { name: /^Modern K1/ })).toHaveTextContent("nur in dieser App");
+        await openDesigner(user, "Modern K1");
+        await expect.poll(() => opened).toEqual([expect.stringContaining(String(world.tables.appmodules![0]!.appmoduleid))]);
+    });
+
     it("is what a new button is for", async () => {
         const { user, world } = await openWindow(/^Formular/, inBothApps);
         await goTo(user, SALES);
@@ -117,8 +137,9 @@ describe("the choice of an app", () => {
 
     it("is not there for the bar that is the same in every app", async () => {
         const { user } = await openWindow(/^Formular/);
-        expect(screen.getByRole("button", { name: /^App: / })).toBeVisible();
-        await click(user, screen, /^Verlauf/);
+        await click(user, screen, /Tabelle wechseln|^Command Lab/);
+        await click(user, screen, /^Globale Befehlsleiste/);
+        expect(await screen.findByRole("group", { name: "Leiste" })).toBeVisible();
         expect(screen.queryByRole("button", { name: /^App: / })).toBeNull();
     });
 });
@@ -255,6 +276,15 @@ describe("a button of the table", () => {
         await click(user, own(), /^Modern M1/);
         expect(details().getByText("In jeder App mit dieser Tabelle zu sehen.")).toBeVisible();
         expect(details().getByRole("button", { name: new RegExp(`^${LAB_APP}`) })).toHaveTextContent("Wie in jeder App");
+        await goTo(user, LAB_APP);
+        await user.click(
+            own()
+                .getAllByRole("button", { name: /^Modern M1/ })
+                .at(-1)!,
+        );
+        expect(details().getByText(new RegExp(`Solange sie ausgeschaltet ist, zeigt ${LAB_APP} den Button der Tabelle`))).toBeVisible();
+        await goTo(user, "Jede App");
+        await click(user, own(), /^Modern M1/);
         await openDesigner(user, M1);
         await expect.poll(() => opened).toEqual([expect.stringContaining(String(world.tables.appmodules![0]!.appmoduleid))]);
     });

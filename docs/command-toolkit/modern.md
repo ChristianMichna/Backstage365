@@ -91,6 +91,9 @@ the two they mean:
 The changes of a draft name the app of a version, because all versions may have the same label. A version that goes away reads as "The button of the table
 again" and not as deleted. Deleting a menu of the table also deletes what single apps have in there, and its details name those entries.
 
+An own entry can stand in the menu of an installed solution. Its row may name no app while the menu is for one, and then only this app shows the entry. The
+own ribbon does not have the menu, so the tool takes its app from the bar.
+
 A button that finds no free number next to its new neighbours still gives them new ones, whichever app is open. The tool looks at the buttons of all apps then, so
 the order stays the same in each of them. Two apps can have the same name, so the tool tells them apart by their ids.
 

@@ -4,13 +4,19 @@ import type { Loadable, RibbonState } from "../app/ribbonStore";
 import { entriesIn, everyControl, everyPlace, type AppBar, type BarControl } from "../core/ribbon/appBar";
 import type { Finding } from "../core/ribbon/check";
 import { conditionKey, type Check, type Condition } from "../core/ribbon/conditions";
+import { draftBar } from "../core/ribbon/draftBar";
 import type { BarLocation } from "../core/ribbon/location";
 import { ownMenusOf, type Chain } from "../core/ribbon/ownChains";
+import type { OwnRibbon } from "../core/ribbon/ownRibbon";
 import { answerTo, visibilityOf, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
 import { nextGroup } from "../core/ribbon/placing";
 import type { RecordValues } from "../core/records";
 import { isNowhere, type Screen } from "../core/screens";
 import type { Table } from "../core/solutions";
+
+/** The bar with the draft in it and the buttons of all apps. Null until it is there. */
+export const barWithDraft = ({ own, bar, originals, location }: Pick<RibbonState, "own" | "bar" | "originals" | "location">, draft: OwnRibbon | null) =>
+    own.status === "ready" && bar.status === "ready" && draft ? draftBar(bar.value, own.value, draft, originals[location]) : null;
 
 /** A button, or one condition of it. */
 export interface Selection {
@@ -120,11 +126,6 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
         return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status: statusOf(chain, visibility, inApp) };
     });
 }
-
-/** The app of the menus around a button. An entry shows nowhere else. */
-const appOfMenus = ({ menus }: Chain): App | null => menus.find(({ modern }) => modern?.app)?.modern?.app ?? null;
-/** The only app that shows a button. */
-export const onlyAppOf = (chain: Chain): App | null => chain.button.modern?.app ?? appOfMenus(chain);
 
 /** The menu a selected button is or stands in, with the menus around it. The outermost comes first. */
 export function openMenus(bar: AppBar, id: string | undefined): BarControl[] {

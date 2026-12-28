@@ -138,6 +138,7 @@ export const de: Messages = {
                 versions: "Versionen dieses Buttons",
                 isVersion: (app) =>
                     `Nur ${app} benutzt diese Version. Die anderen Apps zeigen den Button der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
+                isOff: (app) => `Diese Version ist nur für ${app}. Solange sie ausgeschaltet ist, zeigt ${app} den Button der Tabelle.`,
                 useOriginal: "Wieder den Button der Tabelle nehmen",
                 isOfTableAgain: "Wieder der Button der Tabelle",
             },
@@ -148,6 +149,7 @@ export const de: Messages = {
                 versions: "Versionen dieses Menüs",
                 isVersion: (app) =>
                     `Nur ${app} benutzt diese Version. Die anderen Apps zeigen das Menü der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
+                isOff: (app) => `Diese Version ist nur für ${app}. Solange sie ausgeschaltet ist, zeigt ${app} das Menü der Tabelle.`,
                 useOriginal: "Wieder das Menü der Tabelle nehmen",
                 isOfTableAgain: "Wieder das Menü der Tabelle",
             },

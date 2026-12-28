@@ -11,8 +11,7 @@ import type { Environment } from "../../core/ports";
 import { namesCondition, type ConditionName, type NewButton } from "../../core/ribbon/commandEditing";
 import { demandIn, isOthersToo, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
 import { conditionKey, scriptsIn, type Condition } from "../../core/ribbon/conditions";
-import { appsWithOwn, barIn, counterpartOf, originalOf, ownIn, replacedIn, roleOf, versionsOf } from "../../core/ribbon/appVersions";
-import { draftBar } from "../../core/ribbon/draftBar";
+import { barIn, counterpartOf, onlyInOneApp, originalOf, ownIn, replacedIn, roleOf, versionsOf } from "../../core/ribbon/appVersions";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
 import { belongsTo, isModernGroup, locationOf } from "../../core/ribbon/location";
@@ -52,7 +51,7 @@ import {
     screensAt,
     withAnswer,
     type Selection,
-    onlyAppOf,
+    barWithDraft,
 } from "../workspace";
 import { ActionPicker } from "./ActionPicker";
 import type { Adding } from "./AddButton";
@@ -151,18 +150,18 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const ribbon = draftOf(state);
     /** The app the user works on. Null for what all apps share. */
     const { app } = state;
-    // From here on the bar is the one the user will get.
-    const bar = useMemo(
-        () =>
-            published.status === "ready" && base && ribbon
-                ? { ...published, value: barIn(app, draftBar(published.value, base, ribbon, state.originals[location]), ownButtons(ribbon)) }
-                : published,
-        [published, base, ribbon, state.originals, location, app],
-    );
-    const appBar = bar.status === "ready" ? bar.value : null;
-    const everyChain = useMemo(() => (ribbon ? ownChains(ribbon, appBar) : []), [ribbon, appBar]);
+    const { originals } = state;
+    const barOfAll = useMemo(() => barWithDraft({ own, bar: published, originals, location }, ribbon), [own, published, originals, location, ribbon]);
+    // Only a bar with the buttons of all apps tells which of them have which menu.
+    const everyChain = useMemo(() => (ribbon ? ownChains(ribbon, barOfAll) : []), [ribbon, barOfAll]);
     /** Those of every app. */
     const allButtons = useMemo(() => everyChain.map((chain) => chain.button), [everyChain]);
+    // From here on the bar is the one the user will get.
+    const bar = useMemo(
+        () => (published.status === "ready" && barOfAll ? { ...published, value: barIn(app, barOfAll, allButtons) } : published),
+        [published, barOfAll, app, allButtons],
+    );
+    const appBar = bar.status === "ready" ? bar.value : null;
     const buttons = useMemo(() => ribbon && ownIn(app, allButtons), [ribbon, app, allButtons]);
     /** The buttons of Microsoft this ribbon has an own version of. */
     const isVersion = useMemo(() => (ribbon ? ownVersions(ribbon) : () => false), [ribbon]);
@@ -228,7 +227,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     );
     const shownIn = (chain: Chain, all: Chain[]): ShownIn => {
         const own = all.map(({ button }) => button);
-        return { onlyInApp: onlyAppOf(chain), notInApps: replacedIn(chain.button, own).map((each) => each.app), workedOn: app };
+        return { onlyInApp: chain.button.modern?.app ?? null, notInApps: replacedIn(chain.button, own).map((each) => each.app), workedOn: app };
     };
     const trialOf = (id: string): Trial | null => {
         const chain = publishedChains.find(({ button }) => button.id === id);
@@ -368,7 +367,6 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const id = state.addVersion(button);
         if (id !== null) open({ button: id, condition: selection?.condition });
     };
-    const inOneApp = !app && ribbon ? appsWithOwn(ribbon) : [];
     const appNote = (button: OwnButton) => appNoteOf(button, app, allButtons, m);
     /** An entry may have to wait for the original of its menu. */
     const canShowAgain = (id: string) => state.withShown(id) !== null;
@@ -463,7 +461,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 appChoice={
                     canChooseApp(chain)
                         ? {
-                              app: onlyAppOf(chain),
+                              app: button.modern?.app ?? null,
                               isInSubgrid: button.location === "subgrid",
                               apps: state.apps,
                               load: state.loadApps,
@@ -632,9 +630,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     };
 
     const aboutApps = (chain: Chain) =>
-        ribbon && (
-            <AboutApps chain={chain} chains={everyChain} state={state} ribbon={ribbon} onChangeHere={state.surroundings && (() => changeHere(chain.button))} />
-        );
+        ribbon && <AboutApps chain={chain} chains={everyChain} state={state} onChangeHere={state.surroundings && (() => changeHere(chain.button))} />;
 
     const details = () => {
         const chain = selected;
@@ -778,9 +774,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 location={location}
                 app={app?.name ?? null}
                 appNote={appNote}
-                inOneApp={inOneApp.flatMap(({ app, buttons: own }) =>
-                    own.flatMap((button) => (button.location === location && !originalOf(button, allButtons) ? [{ app, button }] : [])),
-                )}
+                inOneApp={app ? [] : onlyInOneApp(allButtons.filter((button) => button.location === location))}
                 onOpenIn={(app, button) => {
                     state.selectApp(app);
                     setPicked({ button });

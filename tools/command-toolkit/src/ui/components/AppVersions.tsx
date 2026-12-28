@@ -6,12 +6,10 @@ import { appsToChoose, ofAppsIn, onlyInVersion, replacedIn, roleOf, versionsOf, 
 import type { Chain } from "../../core/ribbon/ownChains";
 import { isModernGroup } from "../../core/ribbon/location";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
-import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { nameOf } from "../changeText";
 import { focusAround } from "../focusAround";
 import { useMessages, type Messages } from "../i18n";
 import { shortFunction } from "../ribbonText";
-import { onlyAppOf } from "../workspace";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 
@@ -39,7 +37,6 @@ interface Props {
     /** Those of all apps. */
     chains: Chain[];
     state: Pick<RibbonState, "app" | "apps" | "loadApps" | "selectApp">;
-    ribbon: OwnRibbon;
     /** Gives the open app its own version. Null while nothing can change. */
     onChangeHere: (() => void) | null;
 }
@@ -51,7 +48,8 @@ export function AboutApps(props: Props) {
     const { button } = chain;
     const own = chains.map((each) => each.button);
     const isMenu = button.menu !== null;
-    const app = onlyAppOf(chain)?.name ?? "";
+    const texts = m.of[isMenu ? "menu" : "button"];
+    const app = button.modern?.app?.name ?? "";
     switch (roleOf(button, state.app, own)) {
         case "classic":
             return state.app && <p className="hint">{m.classic}</p>;
@@ -61,7 +59,7 @@ export function AboutApps(props: Props) {
             const others = onlyInVersion(button, own).map(({ label }) => label);
             return (
                 <>
-                    <p className="hint">{m.of[isMenu ? "menu" : "button"].isVersion(app)}</p>
+                    <p className="hint">{texts[button.modern?.isDisabled ? "isOff" : "isVersion"](app)}</p>
                     {isMenu && <p className="hint">{m.menuGoes(app, others)}</p>}
                 </>
             );
@@ -70,13 +68,12 @@ export function AboutApps(props: Props) {
         case "onlyHere":
             return <p className="hint">{details.onlyInApp(app)}</p>;
         case "shared":
-            // The menu around it may be one of somebody else, for one app.
-            return app ? <p className="hint">{details.onlyInApp(app)}</p> : <Versions {...props} />;
+            return <Versions {...props} />;
     }
 }
 
 /** Which app shows the button of the table, and which one something of its own. */
-function Versions({ chain: { button }, chains, state: { apps, loadApps, selectApp }, ribbon }: Props) {
+function Versions({ chain: { button }, chains, state: { apps, loadApps, selectApp } }: Props) {
     const { apps: m } = useMessages();
     useEffect(() => void loadApps(), [loadApps]);
     const title = m.of[button.menu ? "menu" : "button"].versions;
@@ -98,7 +95,7 @@ function Versions({ chain: { button }, chains, state: { apps, loadApps, selectAp
             <div className="app-versions" role="group" aria-label={title}>
                 <span className="label">{title}</span>
                 {apps.status === "ready" &&
-                    appsToChoose(apps.value, ribbon).map((app) => (
+                    appsToChoose(apps.value, own).map((app) => (
                         <button
                             key={app.id}
                             type="button"
