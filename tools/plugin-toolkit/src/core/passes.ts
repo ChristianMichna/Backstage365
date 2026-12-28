@@ -49,11 +49,11 @@ const isAround = (line: number, { head, last }: Loop) => head <= line && line <=
 const isSameMethod = (one: Step | undefined, other: Step | undefined) =>
     one?.method === other?.method && one?.first === other?.first && one?.length === other?.length;
 
-/** Whether a method can go on as another frame. Without its code nobody knows. */
+/** Whether a method can go on as another frame. Then nobody can tell its calls and rounds apart, and without its code nobody knows whether it can. */
 const canPause = (code: string[], { first, length }: Step) =>
     !code.length || code.slice(first - 1, first + length).some((line) => /\b(?:await|yield)\b/.test(line));
 
-/** @param code Its file as `codeOnly` leaves it, empty when it is not the one that has run. @returns When each line was run, for the step in view. */
+/** @param code The lines of its file, empty when they are not those that have run. @returns When each line was run, for the step in view. */
 export function passesOf(recording: Recording, file: string, code: string[]): (step: number | null) => Map<number, Time> {
     const { steps } = recording;
     const visits = visitsOf(recording, file);
@@ -71,20 +71,24 @@ export function passesOf(recording: Recording, file: string, code: string[]): (s
                 return { ...loop, at, from: heads.findLast((each) => each <= at) ?? 0, until: heads.find((each) => each > at) ?? steps.length };
             });
     const isInRound = (time: number, { at, from, until }: Round) => time >= from && time < until && !isLeftOut(time, at);
-    /** The frame that runs the method of a line. Undefined when none does, or when the method may have run other lines in the frames before. */
-    const frameOf = (open: number[], visit: number | undefined) => {
-        const call = steps[open.findLast((at) => isSameMethod(steps[at], steps[visit ?? -1])) ?? -1];
-        return call && !canPause(code, call) ? call.frame : undefined;
-    };
+    /** The open calls in the file that are one frame each. */
+    const callsAt = (step: number) =>
+        openCalls(recording, step).filter((at) => {
+            const call = steps[at];
+            return call?.file === file && !canPause(code, call);
+        });
 
     return (step) => {
-        const open = step === null ? [] : openCalls(recording, step).filter((at) => steps[at]?.file === file);
+        const open = step === null ? [] : callsAt(step);
         const rounds = open.flatMap(roundsAt);
         const closestOf = (times: number[]) => (step === null ? undefined : times.findLast((each) => each <= step)) ?? times[0];
         const timeOf = (line: number, all: number[]): Time => {
-            const frame = frameOf(open, all[0]);
+            /** The one that runs the method of the line. */
+            const call = open.findLast((at) => isSameMethod(steps[at], steps[all[0] ?? -1]));
             const around = rounds.filter((round) => isAround(line, round));
-            const inPass = all.filter((time) => (frame === undefined || steps[time]?.frame === frame) && around.every((round) => isInRound(time, round)));
+            const inPass = all.filter(
+                (time) => (call === undefined || steps[time]?.frame === steps[call]?.frame) && around.every((round) => isInRound(time, round)),
+            );
             return { closest: closestOf(all) ?? 0, inPass: closestOf(inPass) ?? null };
         };
         return new Map([...visits].map(([line, all]) => [line, timeOf(line, all)]));

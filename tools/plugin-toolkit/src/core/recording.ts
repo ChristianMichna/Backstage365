@@ -240,6 +240,9 @@ export function variablesAt(recording: Recording, number: number): Variable[] {
 /** Such as "Create task". */
 export const callName = ({ message, table }: Call): string => [message, table].filter(Boolean).join(" ");
 
+/** Whether a call does more than read. */
+export const isWrite = ({ message }: Call): boolean => !/^(?:Retrieve|WhoAmI)/.test(message);
+
 /** The calls Dataverse has refused. The code may have caught the error, and then nothing else tells. */
 export const refusedOf = ({ calls }: Recording): Call[] => calls.filter(({ error }) => error !== null);
 

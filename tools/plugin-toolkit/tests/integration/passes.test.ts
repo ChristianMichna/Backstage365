@@ -96,4 +96,10 @@ describe("a method that goes on as another frame", () => {
         expect(beside(words, 6, code)).toEqual({ 10: 0, 11: 5, 12: 6, 13: 3, 14: 4, 15: 10 });
         expect(beside(words, 9, code)).toEqual({ 10: 0, 11: 9, 12: 6, 13: 7, 14: 8, 15: 10 });
     });
+
+    test("shows no later round as the one in view when only some rounds pause", () => {
+        // A loop from 11. The first and the third round go on at 13 without a pause, the others pause at 14.
+        const rows = frames([11, 12, 13, 11, 12, 14], [11, 12, 13, 11, 12, 14], [11, 15]);
+        expect(beside(rows, 4, codeWith(14, "yield return row;"))).toEqual({ 11: 3, 12: 4, 13: 2, 14: 5, 15: 13 });
+    });
 });

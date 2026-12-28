@@ -442,7 +442,7 @@ export const de: Messages = {
         after: (line) => `nach Zeile ${line}`,
         visit: (visit, all, isCut) => `${count(visit)}. von ${count(all)} ${isCut ? "aufgezeichneten " : ""}Malen`,
         failed: "Der Lauf ist abgestürzt, deshalb hat sich nichts geändert.",
-        undone: "Bis dahin hatte dein Code das geschrieben:",
+        undone: "Bis dahin hatte dein Code D365 mit diesen Änderungen aufgerufen:",
         number: (number, isCut) => `${count(number)}${isCut ? "+" : ""}`,
         refused: (number) => `${count(number)} abgelehnt`,
         nothing: "Dein Code hat nichts verändert und nichts geschrieben.",

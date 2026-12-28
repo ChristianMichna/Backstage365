@@ -1,7 +1,7 @@
 /** What came of a run, in a way that two runs with other builds can be compared by it. */
 import { createdBy, GUID, naming } from "./compare";
 import { isSameText } from "./matching";
-import type { Recording } from "./recording";
+import { callName, isWrite, type Recording } from "./recording";
 
 /** Something that came of a run. */
 export interface Fact {
@@ -115,11 +115,12 @@ export function outcomeOf(recording: Recording): Outcome {
         error: null,
         values: [...outputs, ...target].map(({ name, type, text }) => ({ name, type, text: text === null ? null : inOrder(type, text) })),
         calls: calls
-            .filter(({ message, error }) => !error && !/^(?:Retrieve|WhoAmI)/.test(message))
-            .map(({ message, table, request, answer }) => {
+            .filter((call) => !call.error && isWrite(call))
+            .map((call) => {
+                const { message, request, answer } = call;
                 // An Upsert says only there whether it has found a record.
                 const isNew = message === "Upsert" ? /RecordCreated: \w+/.exec(answer ?? "")?.[0] : undefined;
-                return { name: [message, table].filter(Boolean).join(" "), type: null, text: [sorted(plain(request)), isNew].filter(Boolean).join("\n") };
+                return { name: callName(call), type: null, text: [sorted(plain(request)), isNew].filter(Boolean).join("\n") };
             }),
     };
 }

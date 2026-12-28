@@ -455,7 +455,7 @@ export const en = {
         after: (line: number) => `after line ${line}`,
         visit: (visit: number, all: number, isCut: boolean) => `visit ${count(visit)} of ${count(all)}${isCut ? " recorded" : ""}`,
         failed: "The run has failed, so nothing has changed.",
-        undone: "Until then your code had written this:",
+        undone: "Until then your code had called D365 with these changes:",
         number: (number: number, isCut: boolean) => `${count(number)}${isCut ? "+" : ""}`,
         refused: (number: number) => `${count(number)} refused`,
         nothing: "Your code has changed nothing and has written nothing.",

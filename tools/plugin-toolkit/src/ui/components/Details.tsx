@@ -4,15 +4,12 @@ import type { Run } from "../../app/runStore";
 import { changesTarget } from "../../core/change";
 import type { TypedInput } from "../../core/inputs";
 import { inBrief, requestInBrief, saysNothing, visitsOf } from "../../core/lineNotes";
-import { callName, refusedOf, variablesAfter, type Call, type Recording } from "../../core/recording";
+import { callName, isWrite, refusedOf, variablesAfter, type Call, type Recording } from "../../core/recording";
 import { useMessages } from "../i18n";
 import { OpenRecord, type OpenRecordPage } from "./OpenRecord";
 
 /** So that a loop with thousands of calls does not slow the window down. */
 const MOST_ROWS = 200;
-
-/** Whether a call does more than read. */
-const isWrite = ({ message }: Call) => !/^(?:Retrieve|WhoAmI)/.test(message);
 
 function Fact({ name, note, isNew, children }: { name: ReactNode; note?: ReactNode; isNew?: boolean; children: ReactNode }) {
     return (

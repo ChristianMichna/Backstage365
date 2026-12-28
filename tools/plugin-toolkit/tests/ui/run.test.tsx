@@ -273,3 +273,21 @@ test("names the record of every change, also of those a crash has undone", async
     expect(value("Update task")).toBe(`task ${TASK}, scheduledend: 2027-01-31`);
     expect(value("Create task")).toContain('subject: "Approval 1: Service contract"');
 });
+
+test("shows a refused write as the reason of a crash, not as something written", async () => {
+    const { start, click } = await openProject((world) =>
+        rerecord(world, (recording) => {
+            const { events } = recording;
+            const refused = createsOf(recording)[0]!;
+            refused.splice(5, 2, null, "The subject is too long.");
+            const at = events.indexOf(refused) + 1;
+            events.splice(at, events.length, ["x", 2, "System.ServiceModel.FaultException", "The subject is too long."]);
+            recording.error = { type: "System.ServiceModel.FaultException", message: "The subject is too long.", at };
+        }),
+    );
+    await start("Service contract");
+    expect(result().getByRole("heading")).toHaveTextContent("Absturz in Zeile 20 von ApproveOpportunity.cs");
+    await click("Änderungen");
+    expect(details().getByText(/^Der Lauf ist abgestürzt/)).not.toHaveTextContent("geschrieben");
+    expect(value("Create task")).toMatch(/^Abgelehnt: The subject is too long\./);
+});

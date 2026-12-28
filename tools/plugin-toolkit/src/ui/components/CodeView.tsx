@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "
 import { codeOnly, indentOf, insideOf, statementsIn } from "../../core/code";
 import { notesOf, type LineNote } from "../../core/lineNotes";
 import { passesOf, type Time } from "../../core/passes";
-import type { Recording } from "../../core/recording";
+import { callName, type Recording } from "../../core/recording";
 import type { Source } from "../../core/run";
 import { breakpointsIn, type Breakpoint } from "../../core/walk";
 import { fileName } from "../file";
@@ -32,8 +32,8 @@ function tell(note: LineNote, isNamed: boolean, m: Messages): string {
         case "value":
             return `${isNamed ? `${note.name} = ` : ""}${note.before === null ? "" : `${note.before} → `}${note.text}`;
         case "call": {
-            const { message, table, error, durationMs } = note.call;
-            return `${[message, table].filter(Boolean).join(" ")}, ${error === null ? m.ms(durationMs) : `${m.code.refused}: ${error}`}`;
+            const { error, durationMs } = note.call;
+            return `${callName(note.call)}, ${error === null ? m.ms(durationMs) : `${m.code.refused}: ${error}`}`;
         }
         case "thrown":
             return `${note.type.replace(/^[\w.]*\./, "")}: ${note.message}`;
@@ -87,16 +87,18 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
     const inside = useMemo(() => insideOf(code, [className.split(/[.+]/).at(-1) ?? className, fileName(file).replace(/\.\w+$/, "")]), [code, className, file]);
     /** Below the bracket that closes the class. */
     const hasMore = code.slice(inside.last + 1).some((line) => /[^\s}]/.test(line));
-    /** The lines of a newer file are others than those that ran. */
-    const ran = useMemo(() => (source?.isNewer ? [] : code), [source, code]);
-    const timesAt = useMemo(() => (recording ? passesOf(recording, file, ran) : null), [recording, file, ran]);
+    // The lines of a newer file are others than those that ran.
+    const timesAt = useMemo(() => (recording ? passesOf(recording, file, source?.isNewer ? [] : lines) : null), [recording, file, source, lines]);
     const now = step === null ? undefined : recording?.steps[step];
     const isOutside = now !== undefined && (now.line < inside.first || now.line > inside.last);
     const { first, last, indent } = isWhole || isOutside ? { first: 1, last: lines.length, indent: 0 } : inside;
     const times = useMemo(() => timesAt?.(step) ?? new Map<number, Time>(), [timesAt, step]);
     const notes = useMemo(
-        () => new Map([...times].map(([line, { inPass }]) => [line, recording && inPass !== null ? notesOf(recording, inPass, ran) : []])),
-        [recording, times, ran],
+        () =>
+            new Map(
+                [...times].map(([line, { inPass }]) => [line, recording && inPass !== null ? notesOf(recording, inPass, source?.isNewer ? [] : code) : []]),
+            ),
+        [recording, times, source, code],
     );
     const stops = useMemo(() => breakpointsIn(breakpoints, file, source ?? undefined), [breakpoints, file, source]);
     const stoppable = recording?.stoppable.get(file);
