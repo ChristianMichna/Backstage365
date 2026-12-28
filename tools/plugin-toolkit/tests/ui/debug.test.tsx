@@ -20,6 +20,14 @@ async function openWithBreakpoint(record = "Framework 2027") {
     return opened;
 }
 
+test("stops at a breakpoint with a helper from before", async () => {
+    const { click, pickRecord } = await openProject((world) => (world.helper = "1.0.0.11"));
+    await pickRecord("Target", "Framework 2027");
+    await click("Haltepunkt in Zeile 10");
+    await click(START);
+    expect(await stopped(10)).toBeVisible();
+});
+
 test("stops at a breakpoint and goes on line by line, into a method and out of it", async () => {
     const { click, user } = await openWithBreakpoint();
     await click(START);

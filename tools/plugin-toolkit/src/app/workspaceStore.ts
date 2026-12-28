@@ -32,6 +32,7 @@ export interface WorkspaceState {
     helper: Loadable<HelperState>;
     /** Of the helper, to or from the environment. */
     installing: Loadable<void>;
+    isRemoving: boolean;
     projects: Loadable<Project[]>;
     project: Project | null;
     build: Loadable<KnownBuild>;
@@ -52,6 +53,10 @@ export interface WorkspaceState {
     findCallers: (inBackground?: boolean) => Promise<void>;
 }
 
+/** Nothing may run while the helper is being replaced. */
+export const isHelperReady = ({ helper, installing }: WorkspaceState): boolean =>
+    helper.status === "ready" && helper.value.kind === "ready" && installing.status !== "loading";
+
 const FOLDER = "folder";
 
 export function createWorkspaceStore({ client, actions, files, localStore, loadEnvironment }: WorkspaceHost): StoreApi<WorkspaceState> {
@@ -59,8 +64,8 @@ export function createWorkspaceStore({ client, actions, files, localStore, loadE
     let asked = 0;
     return createStore<WorkspaceState>((set, get) => {
         /** Of the helper. What is there afterwards is up to the environment to say, also after an error. */
-        const change = async (work: Promise<void>) => {
-            set({ installing: { status: "loading" } });
+        const change = async (work: Promise<void>, isRemoving = false) => {
+            set({ installing: { status: "loading" }, isRemoving });
             const installing = await loaded(RUN_LIMIT_MS, work);
             set({ installing, helper: { status: "idle" } });
             await get().checkHelper();
@@ -83,6 +88,7 @@ export function createWorkspaceStore({ client, actions, files, localStore, loadE
             place: { status: "idle" },
             helper: { status: "idle" },
             installing: { status: "idle" },
+            isRemoving: false,
             projects: { status: "idle" },
             project: null,
             build: { status: "idle" },
@@ -99,12 +105,12 @@ export function createWorkspaceStore({ client, actions, files, localStore, loadE
             async checkHelper() {
                 const isKnown = get().helper.status === "ready";
                 if (!isKnown) set({ helper: { status: "loading" } });
-                const helper = await loaded(QUERY_LIMIT_MS, loadHelperState(client));
+                const helper = await loaded(QUERY_LIMIT_MS, loadHelperState(client, actions));
                 // What is known stays until there is a better answer.
                 if (!isKnown || helper.status === "ready") set({ helper });
             },
             install: () => change(installHelper(actions)),
-            uninstall: () => change(removeHelper(client, actions)),
+            uninstall: () => change(removeHelper(client, actions), true),
             async chooseFolder() {
                 const before = await localStore.get(FOLDER).catch(() => null);
                 try {

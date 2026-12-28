@@ -35,8 +35,10 @@ contract against a real environment.
   `Samples/Corrected` is Sales after a correction, to compare two runs.
 - `Tests/` runs the sources of the helper under modern .NET, against a few rows in memory. `dotnet test helper/Tests` needs
   `dotnet build -c Release helper/Samples/Sales` once before.
-- Raise the last number of `HelperVersion` in `helper/Directory.Build.props` with every change of the helper. The window refuses any other version, and environments keep the one
-  they have until the user updates it.
+- Raise the last number of `HelperVersion` in `helper/Directory.Build.props` with every change of the helper. Environments keep the one they have until the
+  user updates it, so the window must work with every helper from `OLDEST` in `src/core/helper.ts` on, and a helper with every older window of the same first
+  number. What an old helper lacks is left out, and the window says there that a new one has it. Raise `OLDEST` only when nothing works otherwise: that stops
+  every user until they have updated.
 
 The rules in the root `CLAUDE.md` say how we work.
 

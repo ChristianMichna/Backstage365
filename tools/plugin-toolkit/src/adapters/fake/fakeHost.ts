@@ -131,6 +131,7 @@ function answer(world: FakeWorld, request: HelperRequest): string {
     }
     if (request.do === "names") return world.names;
     if (request.do === "listen") {
+        if (world.helper === "1.0.0.11") throw new Error('The helper does not know "listen". Update it.');
         const like = world.steps.find(({ sdkmessageprocessingstepid }) => sdkmessageprocessingstepid === request.step.id);
         if (!like) throw new Error("There is no such step.");
         if (world.refusesNotes) throw new Error("The attachment is not a valid file type.");
