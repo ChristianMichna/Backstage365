@@ -1794,6 +1794,7 @@ button.chip:hover {
     display: flex;
     flex: none;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     padding: 12px 16px;
 }
@@ -1801,6 +1802,12 @@ button.chip:hover {
 .diff-head .pill {
     align-self: center;
     font-weight: 600;
+}
+
+.diff-switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .diff-names {
@@ -1831,8 +1838,13 @@ button.chip:hover {
     font-size: 13px;
 }
 
-.diff-body section:focus-visible {
+.diff-body :is(section, tbody):focus-visible {
     outline-offset: -2px;
+}
+
+.hidden-lines {
+    padding: 10px 14px;
+    border-top: 1px dashed var(--border-soft);
 }
 
 .diff table {
@@ -1851,7 +1863,13 @@ button.chip:hover {
     vertical-align: top;
 }
 
-.diff .number {
+/* Also when one side has nothing to show, its column lies below its name. */
+.diff table:not(.inline) td {
+    width: 50%;
+}
+
+.diff .number,
+.diff table:not(.inline) .number {
     width: 64px;
     padding-left: 14px;
     color: var(--text-secondary);
@@ -1862,8 +1880,12 @@ button.chip:hover {
     float: right;
 }
 
+/* What does not fit goes on a little deeper than its line begins. */
 .diff code {
+    display: block;
+    padding-left: calc(var(--depth) + 4ch);
     font: inherit;
+    text-indent: calc(-1 * (var(--depth) + 4ch));
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
@@ -2073,7 +2095,9 @@ button.version:hover {
     color: var(--warn);
 }
 
+/* Its lines scroll on their own, so that the switches and the names of the columns stay in sight. */
 .with-diff .diff {
+    max-height: max(320px, calc(100vh - 320px));
     border: 1px solid var(--border-soft);
     border-radius: 12px;
     overflow: hidden;

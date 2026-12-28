@@ -5,7 +5,7 @@ import { groupChanges, type ChangeGroup } from "../../src/core/ribbon/changeGrou
 import { placesOfHides } from "../../src/core/ribbon/hiding";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
-import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
+import { blockOf, ribbonDiff, ribbonText } from "../../src/core/ribbon/ribbonDiff";
 import { carryOver, changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import { edited, hiddenGroup, menu, mixedMenu, moved, overrides, ownGroup, placedIn, withParts, without } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
@@ -131,7 +131,7 @@ describe("the diff", () => {
         const { state, own, draft } = await openLab();
         state().setText(buttonOf("R1"), LABEL, "Eins");
         const change = changesBetween(own(), draft()).find(({ part }) => part.kind === "LocLabel");
-        const rows = ribbonDiff(own(), draft())(change!);
+        const { rows } = blockOf(ribbonDiff(own(), draft()), change!);
         expect(rows.map(({ isChanged }) => isChanged)).toEqual([false, false, true, false, false]);
         expect(rows[2]!.before!.text).toBe('    <Title description="Eins &amp; &lt;Zwei&gt;" languagecode="1033" />');
         expect(rows[2]!.after!.text).toBe('    <Title description="Eins" languagecode="1033" />');
@@ -145,16 +145,41 @@ describe("the diff", () => {
             edited(own(), "cmdkit.lab.R1.Command", "<EnableRules>", '<EnableRules><EnableRule Id="Mscrm.Enabled" />'),
             hiddenGroup("Workflow"),
         );
-        const rowsOf = ribbonDiff(own(), after);
-        const [command, hidden] = ["cmdkit.lab.R1.Command", "cmdkit.lab.HideWorkflow"].map((id) =>
-            rowsOf(changesBetween(own(), after).find(({ part }) => part.id === id)!),
-        );
+        const blocks = ribbonDiff(own(), after);
+        const [command, hidden] = ["cmdkit.lab.R1.Command", "cmdkit.lab.HideWorkflow"].map((id) => blocks.find(({ part }) => part?.id === id)?.rows);
         expect(hidden).toMatchObject([{ before: null, isChanged: true }]);
         const added = command!.filter(({ isChanged }) => isChanged);
         expect(added).toMatchObject([{ before: null, after: { text: '    <EnableRule Id="Mscrm.Enabled" />' } }]);
         // One line more from the hidden group above it, and another one from the new rule.
         expect(command![0]!.after!.number - command![0]!.before!.number).toBe(1);
         expect(command!.at(-1)!.after!.number - command!.at(-1)!.before!.number).toBe(2);
+    });
+
+    it("holds the whole ribbon, and marks nothing but what the change is about", async () => {
+        const { own } = await openLab();
+        const after = withParts(without(own(), "cmdkit.lab.V"), hiddenGroup("Workflow"));
+        const blocks = ribbonDiff(own(), after);
+        const written = blocks
+            .filter(({ isModern }) => !isModern)
+            .flatMap(({ rows, indent }) => rows.flatMap(({ after: line }) => (line ? [`${indent}${line.text}\n`] : [])));
+        expect(written.join("")).toBe(ribbonText(after));
+        expect(blocks.flatMap(({ part, isChanged }) => (isChanged ? [part!.id] : [])).sort()).toEqual(
+            changesBetween(own(), after)
+                .map(({ part }) => part.id)
+                .sort(),
+        );
+    });
+
+    it("does not take another order of the parts for a change, and shows a part twice that is there twice", async () => {
+        const { own } = await openLab();
+        const [first, ...others] = own().parts;
+        const turned = { ...own(), parts: [...others, first!] };
+        expect(ribbonDiff(own(), turned).filter(({ isChanged }) => isChanged)).toEqual([]);
+        const twice = { ...own(), parts: [...own().parts, first!] };
+        const [added, ...rest] = ribbonDiff(own(), twice).filter(({ isChanged }) => isChanged);
+        expect(rest).toEqual([]);
+        expect(added!.part!.id).toBe(first!.id);
+        expect(added!.rows.every(({ before }) => !before)).toBe(true);
     });
 });
 

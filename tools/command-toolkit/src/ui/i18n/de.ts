@@ -618,6 +618,11 @@ export const de: Messages = {
                 ? "Ein weiterer Button bekommt nur eine neue Nummer, um Platz zu machen. Er bleibt, wo er ist."
                 : `${count} weitere Buttons bekommen nur eine neue Nummer, um Platz zu machen. Sie bleiben, wo sie sind.`,
         view: "Ansicht",
+        extent: "Umfang",
+        onlyChanges: "Nur Änderungen",
+        fullXml: "Ganzes XML",
+        hiddenLines: (count) => (count === 1 ? "1 unveränderte Zeile ausgeblendet" : `${count} unveränderte Zeilen ausgeblendet`),
+        modern: "Moderne Buttons (nicht im RibbonDiffXml)",
         sideBySide: "Nebeneinander",
         inline: "Untereinander",
         inEnvironment: "In der Umgebung",
