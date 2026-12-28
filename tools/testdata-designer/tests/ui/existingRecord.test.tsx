@@ -1,5 +1,5 @@
 /** A card for an existing record: switched on in the inspector, found by a column and a value, used by a run. */
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
@@ -141,14 +141,18 @@ describe("existing record on a card", () => {
         expect(writer.requests.map((r) => [r.method, r.table, r.size])).toEqual([["createMany", "quote", 3]]);
     });
 
-    it("shows a record that cannot be found as a failure and creates nothing", async () => {
+    it("names a record that cannot be found before the run, which cannot start without it", async () => {
         const { user, writer } = await setup(COLLECTION.replace("Standardpreisliste", "Gibt es nicht"));
         await user.click(screen.getByRole("button", { name: "Importieren" }));
         await screen.findByRole("group", { name: "Karte Price List" });
         await user.click(await screen.findByRole("button", { name: "Lauf starten" }));
-        await user.click(within(screen.getByRole("dialog", { name: "Datensätze anlegen?" })).getByRole("button", { name: "Anlegen" }));
+        const dialog = within(screen.getByRole("dialog", { name: "Datensätze anlegen?" }));
 
-        expect(await screen.findByText(/No pricelevel record with name = Gibt es nicht/)).toBeTruthy();
+        const missing = await dialog.findByRole("alert");
+        expect(missing.textContent).toContain("Price List: No pricelevel record with name = Gibt es nicht found.");
+        const create = dialog.getByRole<HTMLButtonElement>("button", { name: "Anlegen" });
+        await waitFor(() => expect(dialog.queryByText(/^Prüfe/)).toBeNull());
+        expect(create.disabled).toBe(true);
         expect(writer.requests).toEqual([]);
     });
 });

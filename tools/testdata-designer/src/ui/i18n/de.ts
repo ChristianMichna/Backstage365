@@ -527,6 +527,8 @@ export const de: Messages = {
         copyPrefix: "Lauf-Präfix kopieren",
         prefixCopied: "Kopiert",
         prefixCopyFailed: "Kopieren fehlgeschlagen",
+        asUser: (name) => `als ${name}`,
+        missingRecords: "Der Plan braucht Datensätze, die nicht gefunden wurden. So würde nichts angelegt. Wähle auf diesen Karten andere:",
         moreOptions: "Dauer, Last und Lauf als anderer Benutzer",
         confirmTitle: "Datensätze anlegen?",
         confirmBody: (total) => ["In ", ` ${plural(total, "wird", "werden")} ${total.toLocaleString("de-DE")} ${recordNoun(total)} angelegt.`],
@@ -544,6 +546,7 @@ export const de: Messages = {
         runAsHint:
             "Der vollständige Name eines Benutzers. Die Datensätze werden dann in dessen Namen angelegt, und „du“ auf einer Karte ist dieser Benutzer. Braucht die Berechtigung „Act on Behalf of Another User“; ein Name, den niemand trägt, stoppt den Lauf, bevor etwas angelegt wird.",
         automationChecking: "Prüfe Plug-ins, Workflows und Flows …",
+        recordsChecking: "Prüfe die vorhandenen Datensätze …",
         automationIncomplete: "Die Prüfung durfte nicht alles lesen, die Liste kann deshalb unvollständig sein.",
         skipPlugins: "Eigene Plug-ins für diesen Lauf überspringen",
         skipPluginsHint: "Braucht die Berechtigung „Bypass Custom Business Logic“, sonst schlägt der Lauf fehl. Workflows und Cloud-Flows laufen trotzdem.",
@@ -555,8 +558,10 @@ export const de: Messages = {
                 : `${missing} ${plural(missing, "Datensatz ist", "Datensätze sind")} noch nicht vollständig. Angelegt wird nur, was fehlt, in `,
             ".",
         ],
+        continueCorrected: (cards) => `Mit deinen Änderungen an: ${cards}. Anzahl und Verknüpfungen bleiben wie beim Start des Laufs.`,
+        continueProblems: (n) => `Die geänderten Karten haben ${n} ${plural(n, "Problem", "Probleme")}. Behebe sie zuerst, siehe Probleme.`,
         continueHint:
-            "Der Lauf behält seine Lauf-ID und seine Werte. Bereits angelegte Datensätze bleiben, fehlgeschlagene Datensätze und Statusschritte werden erneut versucht, bestehende Verknüpfungen werden nicht ein zweites Mal gemacht. Ein Datensatz, dessen Antwort verloren ging (Zeitüberschreitung oder Serverfehler, bei einem Stapel bis zu 100 Datensätze), kann schon existieren: er wird neu angelegt. Danach lohnt ein Blick in den Reiter Aufräumen.",
+            "Der Lauf behält seine Lauf-ID. Bereits angelegte Datensätze bleiben, fehlgeschlagene Datensätze und Statusschritte werden erneut versucht, bestehende Verknüpfungen werden nicht ein zweites Mal gemacht. Ein Datensatz, dessen Antwort verloren ging (Zeitüberschreitung oder Serverfehler, bei einem Stapel bis zu 100 Datensätze), kann schon existieren: er wird neu angelegt. Danach lohnt ein Blick in den Reiter Aufräumen.",
         continueConfirm: "Fortsetzen",
         estimateLabel: "Schätzung",
         estimateRequests: (total, reads, creates, steps, links) =>
@@ -587,7 +592,14 @@ export const de: Messages = {
         cancel: "Abbrechen",
         create: "Anlegen",
         idle: "Noch kein Lauf. „Lauf starten“ legt die Datensätze der Vorschau an.",
-        phases: { running: "Läuft", failed: "Fehlgeschlagen", aborted: "Abgebrochen", done: "Fertig" },
+        phases: {
+            running: "Läuft",
+            failed: "Fehlgeschlagen",
+            aborted: "Abgebrochen",
+            done: "Fertig",
+            withErrors: "Mit Fehlern beendet",
+            nothing: "Nichts angelegt",
+        },
         progress: (created, total) => `${created} von ${total} angelegt`,
         progressWithLinks: (created, total, links) =>
             `${created} von ${total} angelegt · ${links} ${plural(links, "Verknüpfung", "Verknüpfungen")} hergestellt`,

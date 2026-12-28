@@ -2,12 +2,13 @@ import { useMemo } from "react";
 import { useStore } from "zustand";
 import type { Clipboard, EnvironmentInfo, LinkOpener } from "../../core/ports";
 import type { RunLogStore } from "../../app/runLogStore";
-import type { RunStore } from "../../app/runStore";
+import type { RunState, RunStore } from "../../app/runStore";
 import type { CreatedEvent, FailureEvent, RunEvent } from "../../core/run";
 import { recordTotals } from "../../core/plan";
 import type { Messages } from "../i18n";
 import { useMessages } from "../i18n/useMessages";
 import { failureHint } from "../failureHint";
+import { recordTitle } from "../recordTitle";
 import { ContinueRun } from "./ContinueRun";
 import { CreatedRecord } from "./CreatedRecord";
 import { Icon } from "./Icon";
@@ -45,6 +46,15 @@ function failureText(event: FailureEvent, m: Messages["run"], labels: Record<str
     return event.id ? m.statusNotSet(event.message) : event.message;
 }
 
+/** How the run stands; one that finished is only done when nothing is missing. */
+function phaseOf({ status, error, result, created, total }: RunState): keyof Messages["run"]["phases"] {
+    if (status === "running") return "running";
+    if (error) return "failed";
+    if (result?.aborted) return "aborted";
+    if (result?.failed === 0 && result.skipped === 0) return "done";
+    return created === 0 && total > 0 ? "nothing" : "withErrors";
+}
+
 /** The run tab: progress of the current run, every failed or skipped record and the records created last. */
 export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environment, clipboard, links }: RunPanelProps) {
     const messages = useMessages();
@@ -60,16 +70,17 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
 
     const tableOf = Object.fromEntries((state.ran?.scenario.nodes ?? []).map((n) => [n.id, n.table]));
     const linked = state.result?.associated ?? 0;
-    const succeeded = state.status === "finished" && !state.error && !state.result?.aborted && state.result?.failed === 0 && state.result.skipped === 0;
-    const phase = state.status === "running" ? m.phases.running : state.error ? m.phases.failed : state.result?.aborted ? m.phases.aborted : m.phases.done;
+    const phase = phaseOf(state);
+    const succeeded = phase === "done";
     return (
         <>
             <div className="dock-filters">
                 <span className="preview-run">{messages.preview.runId(state.runId ?? "")}</span>
                 <span className={`run-phase${succeeded ? " done" : state.status === "finished" ? " failed" : ""}`}>
                     {state.status === "finished" && <Icon name={succeeded ? "check" : "alert"} size={14} />}
-                    {phase}
+                    {m.phases[phase]}
                 </span>
+                {state.runAs && <span>{m.asUser(state.runAs)}</span>}
                 <progress
                     className={succeeded ? "run-progress done" : "run-progress"}
                     aria-label={m.progressLabel}
@@ -84,7 +95,7 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
                         {m.abort}
                     </button>
                 )}
-                <ContinueRun run={run} environment={environment} />
+                <ContinueRun run={run} environment={environment} labels={labels} />
                 {state.status === "finished" && state.created > 0 && deleted !== "all" && (
                     <button type="button" className="btn run-cleanup" onClick={onOpenCleanup}>
                         {m.cleanUpRun}
@@ -109,7 +120,10 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
                                     <Icon name="alert" size={14} />
                                     <span className="problem-body">
                                         <span>
-                                            <span className="problem-card">{recordName(event, labels)}:</span> {failureText(event, m, labels)}
+                                            <span className="problem-card">
+                                                {recordTitle(labels[event.nodeId] ?? event.nodeId, event.number, event.name, state.runId)}:
+                                            </span>{" "}
+                                            {failureText(event, m, labels)}
                                         </span>
                                         {hint && <span className="problem-hint">{hint}</span>}
                                     </span>

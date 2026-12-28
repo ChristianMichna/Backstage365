@@ -252,6 +252,33 @@ describe("run", () => {
         expect(await screen.findByText("2 von 3 angelegt")).toBeTruthy();
         const failures = screen.getByRole("list", { name: "Fehler" });
         expect(within(failures).getByRole("listitem").textContent).toContain("Der Datensatz ist gesperrt.");
+        expect(screen.getByText("Mit Fehlern beendet")).toBeTruthy();
+    });
+
+    it("does not call a run done that created nothing", async () => {
+        const { user, writer, startButton, addContacts } = await setup();
+        writer.failNext("contact", "Der Datensatz ist gesperrt.");
+        await addContacts(1);
+        await user.click(startButton());
+        await user.click(screen.getByRole("button", { name: "Anlegen" }));
+        expect(await screen.findByText("Nichts angelegt")).toBeTruthy();
+    });
+
+    it("names the failed record as the preview did, in the run and in the log", async () => {
+        const { user, writer, add, startButton } = await setup();
+        await add("Firma");
+        await within(await editCard(user, "Firma")).findByRole("combobox", { name: "Status" });
+        await user.click(startButton());
+        const dialog = within(screen.getByRole("dialog"));
+        await user.click(dialog.getByRole("button", { name: /^Firma/ }));
+        const [prefix, name] = /^(TDG-\w+-)(.+)$/.exec(within(dialog.getAllByRole("list")[1] as HTMLElement).getByRole("listitem").textContent)?.slice(1) ?? [];
+        expect(prefix).toBeTruthy();
+        writer.failNext("account", "Der Datensatz ist gesperrt.");
+        await user.click(dialog.getByRole("button", { name: "Anlegen" }));
+        const line = `Firma 1 (${name ?? ""}): Der Datensatz ist gesperrt.`;
+        expect(within(await screen.findByRole("list", { name: "Fehler" })).getByRole("listitem").textContent).toContain(line);
+        await user.click(screen.getByRole("tab", { name: /^Letzte Läufe/ }));
+        expect(within(await screen.findByRole("list", { name: "Fehler" })).getByRole("listitem").textContent).toContain(line);
     });
 
     it("says what probably happened and what to do for a failure it knows, and shows the card of the record", async () => {
@@ -278,7 +305,7 @@ describe("run", () => {
         await user.click(startButton());
         await user.click(screen.getByRole("button", { name: "Anlegen" }));
         const failures = await screen.findByRole("list", { name: "Fehler" });
-        expect(within(failures).getByRole("listitem").textContent).toBe("Kontakt 1: Der Datensatz ist gesperrt.Karte zeigen");
+        expect(within(failures).getByRole("listitem").textContent).toMatch(/^Kontakt 1 \(.+\): Der Datensatz ist gesperrt\.Karte zeigen$/);
     });
 
     it("writes nothing once the ToolBox has given the window another connection, and says what to do", async () => {

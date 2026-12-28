@@ -15,6 +15,8 @@ flowchart TB
     status --> links["Many-to-many links,<br/>when both ends exist"]
 ```
 
+The confirmation looks the existing records up as well and names the missing ones, so that nobody starts a run that would stop at once.
+
 The user is needed for a [lookup that is left empty](values.md#a-lookup-that-is-left-empty).
 
 A record whose parent was not created is skipped, and its children after it. A parent that exists and only missed its status is good enough. Everything else
@@ -105,6 +107,20 @@ again. The run then sends only what is missing:
 | Failed, skipped or never sent  | Everything              |
 | Linked                         | Nothing                 |
 
+Most errors come from a value. So the run goes on with the values, the status and the existing record that its cards have on the canvas now:
+
+```mermaid
+flowchart LR
+    ran["Plan of the run"] --> m["Cards with the same id<br/>and table: values, status,<br/>existing record"]
+    now["Plan on the canvas,<br/>if it is still the same one"] --> m
+    m --> ok{"A problem in it?"}
+    ok -- no --> on["Goes on with it"]
+    ok -- yes --> stop["Cannot go on<br/>until it is fixed"]
+```
+
+Counts, links and new cards stay as they were at the start, because the records that exist were made with them. The dialog names the cards it takes over. When
+another plan was opened since, the run keeps its own.
+
 It only goes on [in the environment of its window](#only-in-its-own-environment). A record whose answer was lost counts as failed, so it is created again and may then exist twice. The
 window says so before.
 
@@ -126,6 +142,6 @@ window says so before.
 | Governor          | [governor.ts](../../tools/testdata-designer/src/core/governor.ts)                                                                                                                                                                                                 |
 | Connection        | [boundEnvironment.ts](../../tools/testdata-designer/src/core/boundEnvironment.ts), [boundEnvironment.test.ts](../../tools/testdata-designer/tests/integration/boundEnvironment.test.ts)                                                                           |
 | Status            | [statusSteps.ts](../../tools/testdata-designer/src/core/run/statusSteps.ts), [moveToStatus.ts](../../tools/testdata-designer/src/core/run/moveToStatus.ts), [fields.ts](../../tools/testdata-designer/src/core/plan/fields.ts)                                    |
-| Stop and go on    | [runStore.ts](../../tools/testdata-designer/src/app/runStore.ts)                                                                                                                                                                                                  |
+| Stop and go on    | [runStore.ts](../../tools/testdata-designer/src/app/runStore.ts), [corrections.ts](../../tools/testdata-designer/src/core/run/corrections.ts)                                                                                                                     |
 | Ids of activities | [pptbDataverseClient.ts](../../tools/testdata-designer/src/adapters/pptb/pptbDataverseClient.ts)                                                                                                                                                                  |
 | Tests             | [batchedRun.test.ts](../../tools/testdata-designer/tests/integration/batchedRun.test.ts), [governor.test.ts](../../tools/testdata-designer/tests/integration/governor.test.ts), [writeContract.ts](../../tools/testdata-designer/tests/contract/writeContract.ts) |

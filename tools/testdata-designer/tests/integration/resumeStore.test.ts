@@ -93,6 +93,64 @@ describe("continuing a run in the store", () => {
         expect(run.getState().resumable).toBe(false);
     });
 
+    it("creates what is missing with the values corrected since, and leaves the records that exist and the counts alone", async () => {
+        const { writer, plan, run } = await setup();
+        writer.failNext("contact", "Der Vorname ist gesperrt.");
+        await run.getState().start({ environmentUrl: ENVIRONMENT });
+        plan.getState().setField("n1", "firstname", { kind: "fixed", value: "Hamburg" });
+        plan.getState().setCount("n1", 5);
+        expect(run.getState().continuation()).toEqual({ corrected: ["n1"], problems: 0 });
+
+        await run.getState().resume();
+        expect(run.getState()).toMatchObject({ created: 2, total: 2, failures: [] });
+        expect([...writer.records.values()].filter((r) => r.values.firstname === "Hamburg")).toHaveLength(1);
+    });
+
+    it("takes a record to the status corrected since", async () => {
+        const { writer, plan, run } = await setup(true);
+        writer.failNext("contact", "Ein Plug-in hat abgelehnt.", "update");
+        await run.getState().start({ environmentUrl: ENVIRONMENT });
+        plan.getState().setStatus("n1", null);
+        await run.getState().resume();
+        expect(run.getState()).toMatchObject({ created: 2, failures: [] });
+        expect([...writer.records.values()].map((r) => r.values.statecode ?? 0).sort()).toEqual([0, 1]);
+    });
+
+    it("finds an existing record that was corrected since", async () => {
+        const { writer, plan, run } = await setup();
+        await plan.getState().addTable("account");
+        plan.getState().connect("n1", "parentcustomerid", "n2");
+        plan.getState().useExisting("n2", true);
+        plan.getState().setExisting("n2", "name", "Gibt es nicht");
+        await run.getState().start({ environmentUrl: ENVIRONMENT });
+        expect(writer.records.size).toBe(0);
+        plan.getState().setExisting("n2", "name", "Beispiel GmbH");
+        await run.getState().resume();
+        expect(run.getState()).toMatchObject({ created: 2, failures: [] });
+    });
+
+    it("does not go on while a corrected card has a problem", async () => {
+        const { writer, plan, run } = await setup();
+        writer.failNext("contact", "Ein Plug-in hat abgelehnt.");
+        await run.getState().start({ environmentUrl: ENVIRONMENT });
+        plan.getState().setField("n1", "lastname", { kind: "fixed", value: "x".repeat(50) });
+        expect(run.getState().continuation()).toEqual({ corrected: ["n1"], problems: 1 });
+        await run.getState().resume();
+        expect(run.getState()).toMatchObject({ created: 1, resumable: true });
+    });
+
+    it("keeps the values of the run when another plan was opened since", async () => {
+        const { writer, plan, run } = await setup();
+        writer.failNext("contact", "Ein Plug-in hat abgelehnt.");
+        await run.getState().start({ environmentUrl: ENVIRONMENT });
+        plan.getState().reset();
+        await plan.getState().addTable("contact");
+        plan.getState().setField("n1", "firstname", { kind: "fixed", value: "Hamburg" });
+        expect(run.getState().continuation()).toEqual({ corrected: [], problems: 0 });
+        await run.getState().resume();
+        expect([...writer.records.values()].filter((r) => r.values.firstname === "Hamburg")).toEqual([]);
+    });
+
     it("leaves one entry in the run log, with everything the run created", async () => {
         const { writer, run, client } = await setup();
         const log = createRunLogStore({ preferences: memoryPreferences().preferences, client, run });

@@ -68,7 +68,10 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
     const automation = useStore(run, (s) => s.automation);
     const [skipPlugins, setSkipPlugins] = useState(false);
     const skipHint = useId();
+    // Kept for the next run: whoever tests a role runs as that user again and again. The field is not folded away then.
     const [runAs, setRunAs] = useState("");
+    const [moreOpen, setMoreOpen] = useState(false);
+    const missing = useStore(run, (s) => s.missing);
     const runAsHint = useId();
     const [prefixCopy, setPrefixCopy] = useState<"idle" | "copied" | "failed">("idle");
     const prefix = runPrefixOf(seed);
@@ -79,8 +82,12 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
     const openDialog = () => {
         // Render the content first, so Cancel exists to be focused. showModal would focus the first
         // card in the list, which is not the safe choice.
-        flushSync(() => setOpen(true));
+        flushSync(() => {
+            setOpen(true);
+            setMoreOpen(runAs !== "");
+        });
         void run.getState().checkAutomation();
+        void run.getState().checkExisting();
         dialog.current?.showModal();
         cancel.current?.focus();
     };
@@ -94,7 +101,6 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
         const skip = skipPlugins;
         const runAsName = runAs.trim();
         setSkipPlugins(false);
-        setRunAs("");
         if (!confirmed) return;
         void run
             .getState()
@@ -132,6 +138,7 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                         <p>
                             {before}
                             <strong>{environment?.name}</strong>
+                            {runAs.trim() && ` ${m.run.asUser(runAs.trim())}`}
                             {after}
                         </p>
                         <p className="confirm-env">
@@ -173,6 +180,21 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                                 );
                             })}
                         </ul>
+                        {missing && missing.length > 0 && (
+                            <div className="confirm-warning confirm-automation" role="alert">
+                                <Icon name="alert" size={14} />
+                                <div>
+                                    <p>{m.run.missingRecords}</p>
+                                    <ul>
+                                        {missing.map(({ nodeId, message }) => (
+                                            <li key={nodeId}>
+                                                {labels[nodeId]}: {message}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </div>
+                        )}
                         {manyRecords && (
                             <p className="confirm-warning">
                                 <Icon name="alert" size={14} />
@@ -212,6 +234,7 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                             </div>
                         )}
                         {automation === null && <p className="confirm-hint">{m.run.automationChecking}</p>}
+                        {missing === null && <p className="confirm-hint">{m.run.recordsChecking}</p>}
                         {automation?.incomplete && <p className="confirm-hint">{m.run.automationIncomplete}</p>}
                         <div className="confirm-prefix">
                             <span className="label">{m.run.prefixLabel}</span>
@@ -230,7 +253,7 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                             </button>
                             <span className="confirm-hint">{m.run.prefixHint}</span>
                         </div>
-                        <details className="confirm-more">
+                        <details className="confirm-more" open={moreOpen}>
                             <summary>{m.run.moreOptions}</summary>
                             {estimate && (
                                 <div className="confirm-estimate" role="group" aria-labelledby={estimateLabel}>
@@ -276,8 +299,13 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                             <button ref={cancel} type="button" className="btn" onClick={() => dialog.current?.close("")}>
                                 {m.run.cancel}
                             </button>
-                            {/* Until the check has answered the warning and the plug-in choice are not there yet, so the run waits for it. */}
-                            <button type="button" className="btn primary" disabled={automation === null} onClick={() => dialog.current?.close("run")}>
+                            {/* Until the checks have answered the warnings and the plug-in choice are not there yet, so the run waits for them. */}
+                            <button
+                                type="button"
+                                className="btn primary"
+                                disabled={automation === null || missing === null || missing.length > 0}
+                                onClick={() => dialog.current?.close("run")}
+                            >
                                 {m.run.create}
                             </button>
                         </div>

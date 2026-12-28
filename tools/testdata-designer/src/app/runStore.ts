@@ -9,7 +9,7 @@ import { abortWhenMoved, movedReason } from "../core/boundEnvironment";
 import { messageOf } from "../core/errors";
 import { createRunId } from "../core/generate";
 import type { TableDetail } from "../core/metadata";
-import { totalRecords, type Scenario } from "../core/plan";
+import { totalRecords, validateScenario, type Scenario } from "../core/plan";
 import type { DataverseClient, DataverseWriter, RequestHeaders } from "../core/ports";
 import {
     BYPASS_PLUGINS_HEADERS,
@@ -19,6 +19,8 @@ import {
     impersonationHeaders,
     readBack as readComputedColumns,
     recordKey,
+    resolveExistingRecords,
+    withCorrections,
     type AutomationReport,
     type CreatedEvent,
     type FailureEvent,
@@ -27,6 +29,7 @@ import {
     type RunEstimate,
     type RunEvent,
     type RunResult,
+    type UnresolvedRecord,
 } from "../core/run";
 import type { PlanStore } from "./planStore";
 
@@ -53,6 +56,8 @@ interface Session {
     /** False when the headers could not be worked out (a user to act as was not found): a run that never began must not continue without them. */
     headersReady: boolean;
     linked: Set<string>;
+    /** Which plan was on the canvas (see `revision` of the plan store): only that one can correct the run. */
+    revision: number;
     /** Records that exist in Dataverse but whose status steps failed, by record key: kept across parts, because only their failure event knows their id. */
     statusOnly: Map<string, string>;
     /** Set when records of the run are being or were deleted from the tool: the run cannot be continued any more. */
@@ -87,12 +92,18 @@ export interface RunState {
     checking: boolean;
     /** The environment the run was started for; null when the start did not say. */
     environmentUrl: string | null;
+    /** The user the run acts as, by the name that was typed; null for the signed-in one. */
+    runAs: string | null;
     /** True when the run finished but did not create everything (aborted, interrupted, or with failed records): `resume` can continue it. */
     resumable: boolean;
     /** What reacts to the tables of the plan (plug-ins, workflows, flows); null until `checkAutomation` has answered. */
     automation: AutomationReport | null;
     /** Reads the automation on the tables the plan writes to, for the confirmation. */
     checkAutomation(): Promise<void>;
+    /** The cards for existing records whose record is not there or could not be looked up; null until `checkExisting` has answered. */
+    missing: UnresolvedRecord[] | null;
+    /** Looks up the existing records the plan points to, for the confirmation: without them the run would stop before it creates anything. */
+    checkExisting(): Promise<void>;
     /** What a run of the plan on the canvas would cost on this host, for the confirmation. */
     estimate(): RunEstimate;
     /**
@@ -102,9 +113,12 @@ export interface RunState {
     start(options?: StartOptions): Promise<void>;
     /** Tells the store that records of the run are being deleted: it cannot be continued any more. */
     recordsDeleted(): void;
+    /** What `resume` would take over from the canvas: the cards corrected since the run, and how many problems they have now. */
+    continuation(): { corrected: string[]; problems: number };
     /**
-     * Continues the run that finished without everything created: the same run id, values and headers; only what is missing is
-     * created (records that failed or were never sent, status steps that failed, links not made). Failed records are tried again.
+     * Continues the run that finished without everything created: the same run id and headers; only what is missing is
+     * created (records that failed or were never sent, status steps that failed, links not made). Failed records are tried again,
+     * with what was corrected on their cards since; does nothing while a corrected card has a problem.
      */
     resume(): Promise<void>;
     /** The read-back of the last run (see `readComputed`); starts again when the run is continued or a new one begins. */
@@ -134,6 +148,8 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
     let controller: AbortController | null = null;
     /** Counts the automation checks, so the answer of an older one never replaces a newer one. */
     let checks = 0;
+    /** The same for the look at the existing records. */
+    let lookups = 0;
     /** Counts what makes a read-back stale: a new or continued run, or the records being deleted. */
     let reads = 0;
     let waiting: RunEvent[] = [];
@@ -163,6 +179,15 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                         : s.failures,
             }));
         };
+        /** The plan the run goes on with: its own, with what was corrected on its cards since, unless another plan was opened. */
+        function corrected() {
+            const { ran } = get();
+            const { scenario: current, revision, rules } = plan.getState();
+            if (!ran || revision !== session?.revision) return { scenario: ran?.scenario, corrected: [], problems: 0 };
+            const next = withCorrections(ran.scenario, current);
+            const problems = next.corrected.length > 0 ? validateScenario(next.scenario, ran.tables, [], rules).length : 0;
+            return { ...next, problems };
+        }
         /** True when the window still has its connection. Asked before anything of the last run is replaced: a refusal must leave it as it is. */
         async function mayBegin() {
             if (get().checking) return false;
@@ -239,8 +264,10 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
             refusal: null,
             checking: false,
             environmentUrl: null,
+            runAs: null,
             resumable: false,
             automation: null,
+            missing: null,
             readBack: { status: "idle" },
             recordsGone: false,
             async readComputed(recalculate) {
@@ -271,10 +298,17 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                 const report = client ? await findAutomation(client, written) : { tables: [], incomplete: false };
                 if (check === checks) set({ automation: report });
             },
+            async checkExisting() {
+                const lookup = ++lookups;
+                set({ missing: null });
+                const { scenario, tables } = plan.getState();
+                const { unresolved } = await resolveExistingRecords(scenario, tables, client);
+                if (lookup === lookups) set({ missing: unresolved });
+            },
             async start(options) {
                 if (get().status === "running") return;
                 // The plan the user confirmed, whatever happens to it during the check.
-                const { scenario, tables, seed } = plan.getState();
+                const { scenario, tables, seed, revision } = plan.getState();
                 if (!(await mayBegin())) return;
                 const started = now();
                 set({
@@ -290,6 +324,7 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                     result: null,
                     error: null,
                     environmentUrl: options?.environmentUrl ?? null,
+                    runAs: options?.runAs ?? null,
                     resumable: false,
                     readBack: { status: "idle" },
                     recordsGone: false,
@@ -301,6 +336,7 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                     headers: undefined,
                     headersReady: false,
                     linked: new Set(),
+                    revision,
                     statusOnly: new Map(),
                     deleted: false,
                 };
@@ -318,19 +354,34 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                 reads++;
                 set({ resumable: false, recordsGone: true, readBack: { status: "idle" } });
             },
+            continuation() {
+                const { corrected: cards, problems } = corrected();
+                return { corrected: cards, problems };
+            },
             async resume() {
                 const { status, resumable, ran, records, failures } = get();
                 if (status === "running" || !resumable || !ran || !session) return;
                 const current = session;
+                // What the user confirmed, whatever happens to the plan during the check.
+                const { scenario = ran.scenario, problems } = corrected();
+                if (problems > 0) return;
                 // Its records can be deleted during the check.
                 if (!(await mayBegin()) || !get().resumable) return;
                 // Everything that failed is tried again, so the list starts empty, except records that exist but are not in their status:
                 // only their failure knows their id (cleanup and the run log need it) until a part of the run takes them there.
                 const keep = failures.filter((f) => f.outcome === "failed" && f.id && !f.link);
                 reads++;
-                set({ status: "running", failures: keep, result: null, error: null, resumable: false, readBack: { status: "idle" } });
+                set({
+                    status: "running",
+                    ran: { ...ran, scenario },
+                    failures: keep,
+                    result: null,
+                    error: null,
+                    resumable: false,
+                    readBack: { status: "idle" },
+                });
                 const again = { done: new Map(records.map((e) => [recordKey(e), e.id])), statusOnly: current.statusOnly };
-                await runIt(ran.scenario, ran.tables, current, current.headers, again);
+                await runIt(scenario, ran.tables, current, current.headers, again);
             },
             abort() {
                 controller?.abort();
