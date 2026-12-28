@@ -242,7 +242,7 @@ describe("run log", () => {
             status: "running",
             runId: "ABCDE",
             startedAt: now,
-            ran: { scenario, tables },
+            ran: { scenario, tables, mixedStatus: [] },
             records: [{ nodeId: "n1", number: 1, name: "TDG-ABCDE-Test", outcome: "created", id: "id-1" }],
         });
         run.setState({ status: "finished", error: "Out of memory", result: null });

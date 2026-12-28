@@ -10,6 +10,7 @@ import type { Clipboard, EnvironmentInfo } from "../../core/ports";
 import { recordNames } from "../recordNames";
 import { runBlocker } from "../runBlocker";
 import { useMessages } from "../i18n/useMessages";
+import { ConfirmProblems } from "./ConfirmProblems";
 import { Icon } from "./Icon";
 
 interface RunButtonProps {
@@ -79,14 +80,19 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
     const blocker = runBlocker({ running, connected: environment !== null, cards: scenario.nodes.length, loaded, problems, records: total });
     const blocked = blocker === null ? null : blocker === "problems" ? m.run.blocked.problems(problems) : m.run.blocked[blocker];
 
-    /** What a card looks for, in the words of the environment; why, when it could not be looked up at all. */
-    const missingText = ({ nodeId, message, notFound }: UnresolvedRecord) => {
+    /** What a card looks for, in the words of the environment. */
+    const lookedFor = (nodeId: string) => {
         const node = scenario.nodes.find((n) => n.id === nodeId);
-        if (!notFound || !node?.existing) return message;
-        const { column, value } = node.existing;
-        const name = tables[node.table]?.columns.find((c) => c.logicalName === column)?.displayName;
+        const { column, value } = node?.existing ?? {};
+        const name = node && tables[node.table]?.columns.find((c) => c.logicalName === column)?.displayName;
         return m.run.missingRecord(name ?? String(column), String(value));
     };
+    const lineOf = (record: UnresolvedRecord) => ({
+        key: record.nodeId,
+        text: `${labels[record.nodeId] ?? record.nodeId}: ${record.notFound ? lookedFor(record.nodeId) : record.message}`,
+    });
+    const notFound = (missing ?? []).filter((r) => r.notFound).map(lineOf);
+    const unreadable = (missing ?? []).filter((r) => !r.notFound).map(lineOf);
 
     const openDialog = () => {
         // Render the content first, so Cancel exists to be focused. showModal would focus the first
@@ -153,21 +159,8 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                             {environment?.stage && <span className="env-stage">{environment.stage}</span>}
                             <code className="confirm-url">{environment?.url}</code>
                         </p>
-                        {missing && missing.length > 0 && (
-                            <div className="confirm-warning confirm-automation blocks" role="alert">
-                                <Icon name="alert" size={14} />
-                                <div>
-                                    <p>{m.run.missingRecords}</p>
-                                    <ul>
-                                        {missing.map((record) => (
-                                            <li key={record.nodeId}>
-                                                {labels[record.nodeId]}: {missingText(record)}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            </div>
-                        )}
+                        <ConfirmProblems heading={m.run.missingRecords} lines={notFound} />
+                        <ConfirmProblems heading={m.run.recordsUnreadable} lines={unreadable} />
                         <ul className="confirm-cards">
                             {scenario.nodes.map((n) => {
                                 const count = totals.get(n.id) ?? 0;

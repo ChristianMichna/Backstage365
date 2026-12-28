@@ -7,9 +7,9 @@ import { createStore } from "zustand/vanilla";
 import { aroundWriter } from "../core/aroundWriter";
 import { abortWhenMoved, movedReason } from "../core/boundEnvironment";
 import { messageOf } from "../core/errors";
-import { createRunId } from "../core/generate";
+import { createRunId, previewRun, type PreviewRecord } from "../core/generate";
 import type { TableDetail } from "../core/metadata";
-import { totalRecords, validateScenario, type Scenario } from "../core/plan";
+import { recordTotals, totalRecords, validateScenario, type Issue, type Scenario } from "../core/plan";
 import type { DataverseClient, DataverseWriter, RequestHeaders } from "../core/ports";
 import {
     BYPASS_PLUGINS_HEADERS,
@@ -58,6 +58,8 @@ interface Session {
     linked: Set<string>;
     /** Which plan was on the canvas (see `revision` of the plan store): only that one can correct the run. */
     revision: number;
+    /** The records that existed when the run was continued, as they were created: a corrected card does not change them. */
+    made: Map<string, PreviewRecord>;
     /** Records that exist in Dataverse but whose status steps failed, by record key: kept across parts, because only their failure event knows their id. */
     statusOnly: Map<string, string>;
     /** Set when records of the run are being or were deleted from the tool: the run cannot be continued any more. */
@@ -72,8 +74,8 @@ export interface RunState {
     runId: string | null;
     /** When the run started. */
     startedAt: Date | null;
-    /** The plan and metadata the last run used, so its cleanup still matches after the plan changes. */
-    ran: { scenario: Scenario; tables: Record<string, TableDetail> } | null;
+    /** The plan and metadata the last run used, so its cleanup still matches after the plan changes; `mixedStatus` are the cards whose status changed on the way. */
+    ran: { scenario: Scenario; tables: Record<string, TableDetail>; mixedStatus: string[] } | null;
     /** Records the run will create. */
     total: number;
     created: number;
@@ -113,8 +115,8 @@ export interface RunState {
     start(options?: StartOptions): Promise<void>;
     /** Tells the store that records of the run are being deleted: it cannot be continued any more. */
     recordsDeleted(): void;
-    /** What `resume` would take over from the canvas: the cards corrected since the run, and how many problems they have now. */
-    continuation(): { corrected: string[]; problems: number };
+    /** What `resume` would take over from the canvas: the unfinished cards corrected since the run, and the problems the run would have with them. */
+    continuation(): { corrected: string[]; issues: Issue[] };
     /**
      * Continues the run that finished without everything created: the same run id and headers; only what is missing is
      * created (records that failed or were never sent, status steps that failed, links not made). Failed records are tried again,
@@ -179,14 +181,24 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                         : s.failures,
             }));
         };
-        /** The plan the run goes on with: its own, with what was corrected on its cards since, unless another plan was opened. */
-        function corrected() {
-            const { ran } = get();
+        /** The plan a run goes on with: its own, with what was corrected on its unfinished cards since, unless another plan was opened. */
+        function planToContinue({ scenario, tables }: NonNullable<RunState["ran"]>): { scenario: Scenario; corrected: string[]; issues: Issue[] } {
             const { scenario: current, revision, rules } = plan.getState();
-            if (!ran || revision !== session?.revision) return { scenario: ran?.scenario, corrected: [], problems: 0 };
-            const next = withCorrections(ran.scenario, current);
-            const problems = next.corrected.length > 0 ? validateScenario(next.scenario, ran.tables, [], rules).length : 0;
-            return { ...next, problems };
+            if (revision !== session?.revision) return { scenario, corrected: [], issues: [] };
+            const totals = recordTotals(scenario);
+            const done = get().records;
+            const next = withCorrections(
+                scenario,
+                current,
+                (node) => !node.existing && done.filter((e) => e.nodeId === node.id).length >= (totals.get(node.id) ?? 0),
+            );
+            return { ...next, issues: next.corrected.length > 0 ? validateScenario(next.scenario, tables, [], rules) : [] };
+        }
+        /** Remembers the records that exist as they were created, before the plan of the run changes. */
+        function keepMade(current: Session, { scenario, tables }: NonNullable<RunState["ran"]>) {
+            const exists = new Set([...get().records.map(recordKey), ...current.statusOnly.keys()]);
+            const { records } = previewRun(scenario, tables, { seed: current.seed, now: current.started, kept: current.made });
+            for (const record of records) if (exists.has(recordKey(record))) current.made.set(recordKey(record), record);
         }
         /** True when the window still has its connection. Asked before anything of the last run is replaced: a refusal must leave it as it is. */
         async function mayBegin() {
@@ -315,7 +327,7 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                     status: "running",
                     runId: createRunId(seed),
                     startedAt: started,
-                    ran: { scenario, tables },
+                    ran: { scenario, tables, mixedStatus: [] },
                     total: totalRecords(scenario),
                     created: 0,
                     failures: [],
@@ -338,6 +350,7 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                     linked: new Set(),
                     revision,
                     statusOnly: new Map(),
+                    made: new Map(),
                     deleted: false,
                 };
                 const current = session;
@@ -355,32 +368,37 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                 set({ resumable: false, recordsGone: true, readBack: { status: "idle" } });
             },
             continuation() {
-                const { corrected: cards, problems } = corrected();
-                return { corrected: cards, problems };
+                const { ran } = get();
+                if (!ran) return { corrected: [], issues: [] };
+                const { corrected, issues } = planToContinue(ran);
+                return { corrected, issues };
             },
             async resume() {
                 const { status, resumable, ran, records, failures } = get();
                 if (status === "running" || !resumable || !ran || !session) return;
                 const current = session;
                 // What the user confirmed, whatever happens to the plan during the check.
-                const { scenario = ran.scenario, problems } = corrected();
-                if (problems > 0) return;
+                const { scenario, corrected, issues } = planToContinue(ran);
+                if (issues.length > 0) return;
                 // Its records can be deleted during the check.
                 if (!(await mayBegin()) || !get().resumable) return;
                 // Everything that failed is tried again, so the list starts empty, except records that exist but are not in their status:
                 // only their failure knows their id (cleanup and the run log need it) until a part of the run takes them there.
                 const keep = failures.filter((f) => f.outcome === "failed" && f.id && !f.link);
                 reads++;
+                keepMade(current, ran);
+                const statusOf = (plan: Scenario, id: string) => JSON.stringify(plan.nodes.find((n) => n.id === id)?.status);
+                const changed = corrected.filter((id) => statusOf(scenario, id) !== statusOf(ran.scenario, id) && records.some((e) => e.nodeId === id));
                 set({
                     status: "running",
-                    ran: { ...ran, scenario },
+                    ran: { ...ran, scenario, mixedStatus: [...new Set([...ran.mixedStatus, ...changed])] },
                     failures: keep,
                     result: null,
                     error: null,
                     resumable: false,
                     readBack: { status: "idle" },
                 });
-                const again = { done: new Map(records.map((e) => [recordKey(e), e.id])), statusOnly: current.statusOnly };
+                const again = { done: new Map(records.map((e) => [recordKey(e), e.id])), statusOnly: current.statusOnly, made: current.made };
                 await runIt(scenario, ran.tables, current, current.headers, again);
             },
             abort() {

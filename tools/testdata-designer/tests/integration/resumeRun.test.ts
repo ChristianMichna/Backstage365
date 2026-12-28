@@ -28,6 +28,7 @@ function ok(result: { ok: true; scenario: Scenario } | { ok: false; error: strin
 const resumeStateOf = (created: CreatedEvent[], failures: FailureEvent[]): ResumeState => ({
     done: new Map(created.map((e) => [recordKey(e), e.id])),
     statusOnly: new Map(failures.flatMap((f) => (f.outcome === "failed" && f.id && !f.link ? [[recordKey(f), f.id] as const] : []))),
+    made: new Map(),
 });
 
 const contacts = (count: number) => setCount(addNode(emptyScenario(), "contact", { x: 0, y: 0 }).scenario, "n1", count);

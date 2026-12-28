@@ -425,7 +425,7 @@ export const en = {
         viaLookup: "via lookup",
         filledByDataverse: "filled by Dataverse",
         /** The column that says who created a record. */
-        filledWithRunUser: "you, or the user you choose at “Start run”",
+        filledWithRunUser: "the user of the run",
         viaParties: "via cards",
         onCard: "on the card",
         valueFor: (column: string) => `Value for ${column}`,
@@ -558,7 +558,9 @@ export const en = {
         prefixCopyFailed: "Copy failed",
         /** The user a run acts as: when it is continued, in the run tab and in the log. */
         asUser: (name: string) => `as ${name}`,
-        missingRecords: "Nothing can be created yet. These existing records were not found, or they are disabled. Choose others on their cards:",
+        missingRecords:
+            "Nothing can be created yet. These existing records were not found or cannot be used (disabled, or an access team). Choose others on their cards:",
+        recordsUnreadable: "Nothing can be created yet. Existing records could not be looked up:",
         /** An existing record a card stands for, by the column and value it is found with. */
         missingRecord: (column: string, value: string) => `${column} “${value}”`,
         /** Opens what most runs do not need: the user to run as and the estimate. */
@@ -580,8 +582,7 @@ export const en = {
             ".",
         ],
         continueCorrected: (cards: string) => `With your changes to: ${cards}. Counts and links stay as they were when the run started.`,
-        continueProblems: (n: number) =>
-            `${n} ${plural(n, "problem", "problems")} on the changed cards. Open Problems and fix ${plural(n, "it", "them")} first.`,
+        continueProblems: "The run cannot go on with these changes. Links and cards added after its start do not count:",
         continueHint:
             "The run keeps its run id. Records that were created stay as they are, failed records and status steps are tried again, links that are made are not made twice. A record whose answer was lost (a time-out or a server error; for a batch up to 100 records) may exist already: it is created again, so look at the Cleanup tab afterwards.",
         continueConfirm: "Continue",

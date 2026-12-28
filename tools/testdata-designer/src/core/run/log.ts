@@ -37,7 +37,7 @@ interface RunLogCard {
     nodeId: string;
     table: string;
     alias: string | null;
-    /** The status the records were taken to, as the environment words it, e.g. "Fulfilled: Complete". */
+    /** The status the records were taken to, as the environment words it, e.g. "Fulfilled: Complete"; null for the default, and when it was changed on the way. */
     status: string | null;
     createdCount: number;
     /** The first records created, at most RECORDS_PER_CARD. */
@@ -70,6 +70,8 @@ export interface FinishedRunLog {
     environment: EnvironmentInfo | null;
     runAs?: string | null;
     scenario: Scenario;
+    /** Cards whose status was changed before the run was continued: their records do not share one. */
+    mixedStatus: readonly string[];
     tables: Readonly<Record<string, TableDetail>>;
     created: readonly CreatedEvent[];
     failures: readonly FailureEvent[];
@@ -82,12 +84,13 @@ export function buildRunLogEntry(run: FinishedRunLog): RunLogEntry {
     const cards = run.scenario.nodes.map((node): RunLogCard => {
         const created = run.created.filter((e) => e.nodeId === node.id);
         const failures = run.failures.filter((e) => e.nodeId === node.id);
-        const choice = node.status && statusChoices(run.tables[node.table]?.columns ?? []).find((c) => c.reason === node.status?.reason);
+        const status = run.mixedStatus.includes(node.id) ? null : node.status;
+        const choice = status && statusChoices(run.tables[node.table]?.columns ?? []).find((c) => c.reason === status.reason);
         return {
             nodeId: node.id,
             table: node.table,
             alias: node.alias,
-            status: node.status && (choice ? `${choice.stateLabel}: ${choice.reasonLabel}` : `${node.status.state}: ${node.status.reason}`),
+            status: status && (choice ? `${choice.stateLabel}: ${choice.reasonLabel}` : `${status.state}: ${status.reason}`),
             createdCount: created.length,
             created: created.slice(0, RECORDS_PER_CARD).map(({ number, id, name }) => ({ number, id, name })),
             failed: failures

@@ -24,6 +24,8 @@ interface RunPanelProps {
     onOpenCleanup: () => void;
     /** Selects a card on the canvas, so the failed record's card can be fixed. */
     onSelect: (nodeId: string) => void;
+    /** Display name of a column of a card's table, falling back to the logical name. */
+    columnName: (nodeId: string, column: string) => string;
     /** Where the tool is connected, for continuing a run. */
     environment: EnvironmentInfo | null;
     clipboard: Clipboard;
@@ -46,17 +48,20 @@ function failureText(event: FailureEvent, m: Messages["run"], labels: Record<str
     return event.id ? m.statusNotSet(event.message) : event.message;
 }
 
+/** A record that was created and only missed its status counts as failed, but it is there. */
+const exists = (event: FailureEvent) => event.outcome === "failed" && event.id !== undefined;
+
 /** How the run stands; one that finished is only done when nothing is missing. */
-function phaseOf({ status, error, result, created, total }: RunState): keyof Messages["run"]["phases"] {
+function phaseOf({ status, error, result, created, failures }: RunState): keyof Messages["run"]["phases"] {
     if (status === "running") return "running";
     if (error) return "failed";
     if (result?.aborted) return "aborted";
     if (result?.failed === 0 && result.skipped === 0) return "done";
-    return created === 0 && total > 0 ? "nothing" : "withErrors";
+    return created === 0 && !failures.some(exists) ? "nothing" : "withErrors";
 }
 
 /** The run tab: progress of the current run, every failed or skipped record and the records created last. */
-export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environment, clipboard, links }: RunPanelProps) {
+export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, columnName, environment, clipboard, links }: RunPanelProps) {
     const messages = useMessages();
     const m = messages.run;
     const state = useStore(run);
@@ -96,8 +101,8 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
                             {m.abort}
                         </button>
                     )}
-                    <ContinueRun run={run} environment={environment} labels={labels} />
-                    {state.status === "finished" && state.created > 0 && deleted !== "all" && (
+                    <ContinueRun run={run} environment={environment} labels={labels} columnName={columnName} />
+                    {state.status === "finished" && (state.created > 0 || state.failures.some(exists)) && deleted !== "all" && (
                         <button type="button" className="btn" onClick={onOpenCleanup}>
                             {m.cleanUpRun}
                         </button>

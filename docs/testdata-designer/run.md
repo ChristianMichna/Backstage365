@@ -118,8 +118,11 @@ flowchart LR
     ok -- yes --> stop["Cannot go on<br/>until it is fixed"]
 ```
 
-Counts, links and new cards stay as they were at the start, because the records that exist were made with them. The dialog names the cards it takes over. When
-another plan was opened since, the run keeps its own.
+Counts, links and new cards stay as they were at the start, because the records that exist were made with them. The dialog names the cards it takes over, and
+what is wrong with them. When another plan was opened since, the run keeps its own.
+
+Before the plan changes, the store writes down the records that exist as they were created. A later record that takes a value of its parent gets the one the
+parent really has, and the list and the log show the real names.
 
 It only goes on [in the environment of its window](#only-in-its-own-environment). A record whose answer was lost counts as failed, so it is created again and may then exist twice. The
 window says so before.

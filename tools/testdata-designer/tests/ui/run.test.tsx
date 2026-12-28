@@ -11,6 +11,7 @@ import { CATALOGS } from "../../src/ui/i18n";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 import { memoryClipboard } from "../support/memoryClipboard";
+import { pick } from "../support/pick";
 import { editCard } from "../support/inspector";
 import { PROD, switchableHost } from "../support/switchableHost";
 
@@ -262,6 +263,17 @@ describe("run", () => {
         await user.click(startButton());
         await user.click(screen.getByRole("button", { name: "Anlegen" }));
         expect(await screen.findByText("Nichts angelegt")).toBeTruthy();
+    });
+
+    it("does not say that nothing was created when a record only missed its status, and offers to clean it up", async () => {
+        const { user, writer, startButton, addContacts } = await setup();
+        writer.failNext("contact", "Der Datensatz ist gesperrt.", "update");
+        await addContacts(1);
+        await pick(user, within(await editCard(user, "Kontakt")).getByRole("combobox", { name: "Status" }), "Inaktiv: Inaktiv");
+        await user.click(startButton());
+        await user.click(screen.getByRole("button", { name: "Anlegen" }));
+        expect(await screen.findByText("Mit Fehlern beendet")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Diesen Lauf aufräumen" })).toBeTruthy();
     });
 
     it("names the failed record as the preview did, in the run and in the log", async () => {

@@ -397,7 +397,7 @@ export const de: Messages = {
     fieldValue: {
         viaLookup: "über Verweis",
         filledByDataverse: "füllt Dataverse selbst",
-        filledWithRunUser: "du oder der Benutzer, den du bei „Lauf starten“ wählst",
+        filledWithRunUser: "der Benutzer des Laufs",
         viaParties: "über Karten",
         onCard: "an der Karte",
         valueFor: (column) => `Wert für ${column}`,
@@ -530,7 +530,8 @@ export const de: Messages = {
         prefixCopyFailed: "Kopieren fehlgeschlagen",
         asUser: (name) => `als ${name}`,
         missingRecords:
-            "Noch kann nichts angelegt werden. Diese vorhandenen Datensätze wurden nicht gefunden oder sind deaktiviert. Wähle auf ihren Karten andere:",
+            "Noch kann nichts angelegt werden. Diese vorhandenen Datensätze wurden nicht gefunden oder sind nicht verwendbar (deaktiviert oder ein Zugriffsteam). Wähle auf ihren Karten andere:",
+        recordsUnreadable: "Noch kann nichts angelegt werden. Vorhandene Datensätze konnten nicht nachgeschlagen werden:",
         missingRecord: (column, value) => `${column} „${value}“`,
         moreOptions: "Lauf als anderer Benutzer, Dauer und Last",
         confirmTitle: "Datensätze anlegen?",
@@ -565,8 +566,7 @@ export const de: Messages = {
             ".",
         ],
         continueCorrected: (cards) => `Mit deinen Änderungen an: ${cards}. Anzahl und Verknüpfungen bleiben wie beim Start des Laufs.`,
-        continueProblems: (n) =>
-            `${n} ${plural(n, "Problem", "Probleme")} auf den geänderten Karten. Öffne den Reiter Probleme und behebe ${plural(n, "es", "sie")} zuerst.`,
+        continueProblems: "Mit diesen Änderungen kann der Lauf nicht weitergehen. Verknüpfungen und Karten, die nach seinem Start dazukamen, zählen nicht:",
         continueHint:
             "Der Lauf behält seine Lauf-ID. Bereits angelegte Datensätze bleiben, fehlgeschlagene Datensätze und Statusschritte werden erneut versucht, bestehende Verknüpfungen werden nicht ein zweites Mal gemacht. Ein Datensatz, dessen Antwort verloren ging (Zeitüberschreitung oder Serverfehler, bei einem Stapel bis zu 100 Datensätze), kann schon existieren: er wird neu angelegt. Danach lohnt ein Blick in den Reiter Aufräumen.",
         continueConfirm: "Fortsetzen",
