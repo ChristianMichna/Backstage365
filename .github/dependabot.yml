@@ -1,4 +1,5 @@
-# Weekly pull requests for vulnerable or outdated dependencies and for the actions CI uses. Small updates come together in one.
+# Weekly pull requests for vulnerable or outdated dependencies and for the actions CI uses. Small updates come together in one, and so do all of .NET and
+# all of the actions.
 version: 2
 updates:
     - package-ecosystem: npm
@@ -20,9 +21,17 @@ updates:
           interval: weekly
       open-pull-requests-limit: 5
       groups:
+          # The packages of .NET itself have its version number, so they move together. System.ServiceModel has its own.
+          # A package goes into the first group that fits.
+          dotnet:
+              patterns: ["System.*"]
+              exclude-patterns: ["System.ServiceModel.*"]
           small-updates:
               update-types: [minor, patch]
     - package-ecosystem: github-actions
       directory: /
       schedule:
           interval: weekly
+      groups:
+          actions:
+              patterns: ["*"]
