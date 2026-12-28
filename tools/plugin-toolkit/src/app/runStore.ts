@@ -33,10 +33,6 @@ export interface Run extends Order {
     build: KnownBuild;
     recording: Recording;
     sources: Record<string, Source>;
-    /** How often it has stopped on the computer of the user. Null for a run in the environment. */
-    stops: number | null;
-    /** It went past the breakpoints, because only its recording says how the build spells its files. The next one stops. */
-    isBlind?: boolean;
 }
 
 /** What became of the last try to run something. */
@@ -87,12 +83,9 @@ export interface RunState {
     startAll: (orders: Array<Omit<Order, "keep">>) => Promise<void>;
     /** Runs what a real call has handed over, after what is on its way. */
     follow: (order: Omit<Order, "keep">, by: Follower) => Promise<void>;
-    /** Takes in a run that was made elsewhere, and shows it. */
-    add: (run: Omit<Run, "id">) => void;
-    /** Says why one that was made elsewhere has no recording. Null for a new try. */
-    fail: (failure: Omit<FailedStart, "mayHaveWritten"> | null) => void;
     /** @param before An earlier run to compare it with. */
     show: (id: number, before?: number) => void;
+    forgetFailure: () => void;
 }
 
 /** Whether a run belongs to a class as it stands in the list. What nothing calls yet can be described in many ways, and all of them are its runs. */
@@ -109,7 +102,7 @@ export const earlierRuns = (runs: Run[], { id, target }: Run): Run[] => {
 export const isSameStep = (run: Run, other: Run): boolean => JSON.stringify(run.target.step) === JSON.stringify(other.target.step);
 
 /** What the helper gets of the inputs. */
-export const sent = ({ target, inputs, record, call }: Omit<Order, "keep">): Input[] => (call ? [] : prepare(target, inputs, record?.id ?? null).inputs);
+const sent = ({ target, inputs, record, call }: Omit<Order, "keep">): Input[] => (call ? [] : prepare(target, inputs, record?.id ?? null).inputs);
 
 const inputOf = (order: Omit<Order, "keep">) => order.call?.id ?? sent(order);
 
@@ -163,7 +156,7 @@ export function createRunStore({ files, actions }: { files: ProjectFiles; action
                 const build = await workspace.refresh();
                 builtAt = build.builtAt;
                 const recording = await runTarget(files, actions, { ...order, build, inputs: sent(order) });
-                return { ...order, id: ++last, isNew, at, build, recording, stops: null, sources: await readSources(files, recording, build.builtAt) };
+                return { ...order, id: ++last, isNew, at, build, recording, sources: await readSources(files, recording, build.builtAt) };
             };
             const done = await loaded(RUN_LIMIT_MS, work());
             const attempt: Attempt =
@@ -235,11 +228,7 @@ export function createRunStore({ files, actions }: { files: ProjectFiles; action
                 followed = done.catch(() => {});
                 await done;
             },
-            add(run) {
-                const added = { ...run, id: ++last };
-                set({ runs: withRun(added), shown: [added.id, ...get().shown], failure: null });
-            },
-            fail: (failure) => set({ failure: failure && { ...failure, mayHaveWritten: false } }),
+            forgetFailure: () => set({ failure: null }),
             show: (id, before) =>
                 set({
                     shown: [id, ...get().shown.filter((each) => each !== id)],

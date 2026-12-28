@@ -51,16 +51,16 @@ The secure configuration is not among them. The helper reads it itself, so that 
 
 An event is a list whose first entry is its kind. That keeps thousands of them small:
 
-| Event                                                                   | Meaning                                      |
-| ----------------------------------------------------------------------- | -------------------------------------------- |
-| `["e", frame, method]`                                                  | A method begins. The frame is this one call  |
-| `["l", frame, line, ms]`                                                | This line is next                            |
-| `["v", frame, name, type, text]`                                        | A variable has a new value                   |
-| `["c", frame, message, table, request, answer, error, start, duration]` | A call to Dataverse                          |
-| `["t", frame, text]`                                                    | A trace                                      |
-| `["x", frame, type, message]`                                           | An exception, also one the code catches      |
-| `["skip", count]`                                                       | So many events are left out here             |
-| `["novalues"]`                                                          | From here on variables are not read any more |
+| Event                                                                   | Meaning                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `["e", frame, method, caller]`                                          | A method begins. The frame is this one call, the caller the frame that has made it, or 0. It is missing [after an exception](recording.md#going-through-it-afterwards), when that one may be over, and from a helper before 1.0.0.14 |
+| `["l", frame, line, ms]`                                                | This line is next                                                                                                                                                                                                                    |
+| `["v", frame, name, type, text]`                                        | A variable has a new value                                                                                                                                                                                                           |
+| `["c", frame, message, table, request, answer, error, start, duration]` | A call to Dataverse                                                                                                                                                                                                                  |
+| `["t", frame, text]`                                                    | A trace                                                                                                                                                                                                                              |
+| `["x", frame, type, message]`                                           | An exception, also one the code catches                                                                                                                                                                                              |
+| `["skip", count]`                                                       | So many events are left out here                                                                                                                                                                                                     |
+| `["novalues"]`                                                          | From here on variables are not read any more                                                                                                                                                                                         |
 
 The window makes steps of these. A variable belongs to a line when its event comes after that line and before the next one of the same frame:
 
@@ -74,7 +74,7 @@ sequenceDiagram
     Note over S: beside line 14: null
     E->>S: l, frame 1, line 15
     Note over S: next step
-    E->>S: e, frame 2, ReadLimit
+    E->>S: e, frame 2, ReadLimit, called by 1
     E->>S: l, frame 2, line 33
     Note over S: inside of ReadLimit
 ```

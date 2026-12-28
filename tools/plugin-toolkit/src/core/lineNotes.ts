@@ -13,24 +13,30 @@ export type LineNote =
 /** Such as a service, of which the recording only knows what it is. */
 export const saysNothing = ({ type, text }: Variable): boolean => text === type;
 
+/** The steps that begin another line of their method. Several statements of a line that follow each other are one time. */
+export function startsOf(recording: Recording): number[] {
+    /** By the frame. */
+    const last = new Map<number, Step>();
+    return recording.steps.flatMap((step, number) => {
+        const before = last.get(step.frame);
+        last.set(step.frame, step);
+        return before?.line === step.line && !hasGap(recording, before, step) ? [] : [number];
+    });
+}
+
 /**
- * The times each line of a file was run. Several statements of a line that follow each other are one time. A lambda on the line of a statement is a method
+ * The times each line of a file was run, see `startsOf`. A lambda on the line of a statement is a method
  * of its own for the recording, but no other time of that line.
  */
 export function visitsOf(recording: Recording, file: string): Map<number, number[]> {
     const visits = new Map<number, number[]>();
-    /** By the frame. */
-    const last = new Map<number, Step>();
     /** By the line, the length of the method around everything on it. */
     const outer = new Map<number, number>();
     for (const { file: of, line, length } of recording.steps) if (of === file) outer.set(line, Math.max(length, outer.get(line) ?? 0));
-    recording.steps.forEach((step, number) => {
-        const before = last.get(step.frame);
-        const isGoingOn = before?.line === step.line && !hasGap(recording, before, step);
-        last.set(step.frame, step);
-        if (step.file !== file || isGoingOn || step.length !== outer.get(step.line)) return;
-        visits.set(step.line, [...(visits.get(step.line) ?? []), number]);
-    });
+    for (const number of startsOf(recording)) {
+        const step = recording.steps[number];
+        if (step?.file === file && step.length === outer.get(step.line)) visits.set(step.line, [...(visits.get(step.line) ?? []), number]);
+    }
     return visits;
 }
 

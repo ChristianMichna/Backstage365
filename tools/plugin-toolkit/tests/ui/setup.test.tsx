@@ -131,22 +131,18 @@ test("the runs of another project are not in the way", async () => {
     expect(screen.queryByRole("button", { name: "Frühere Läufe" })).toBeNull();
 });
 
-test("ends the run that waits at a breakpoint when another project is opened, and asks for the class again", async () => {
-    const { click, pickRecord, host } = await openProject((world) => {
+test("asks for the class again when another project is opened", async () => {
+    const { click, start } = await openProject((world) => {
         world.files.set("C:\\Source\\Contoso\\Service\\Contoso.Service.csproj", { text: "Microsoft.CrmSdk.CoreAssemblies", changedAt: 1 });
         world.files.set("C:\\Source\\Contoso\\Service\\bin\\Debug\\net462\\Contoso.Service.dll", { text: "Contoso.Service", changedAt: 1 });
         world.classes["Contoso.Service"] = ["Contoso.Service.CloseCase", "Contoso.Service.OpenCase"];
     }, "Contoso.Sales");
-    await pickRecord("Target", "Framework 2027");
-    await click("Haltepunkt in Zeile 10");
-    await click(/^Starten, hält an/);
-    await screen.findByRole("heading", { name: /^Angehalten in Zeile 10/ });
+    await start("Framework 2027");
     await click(/^Contoso\.Sales\.dll/);
     await click(/^Contoso\.Service/);
     await click("Weiter");
     expect(await screen.findByRole("group", { name: "Was läuft" })).toBeVisible();
-    expect(screen.queryByText(/hält in Zeile|Angehalten/)).toBeNull();
-    await expect.poll(() => host.localPrograms()).toBe(0);
+    expect(screen.queryByText(/Absturz/)).toBeNull();
 });
 
 test("says nothing of the classes before the environment has told what calls them", async () => {
@@ -168,13 +164,6 @@ test("says nothing of the classes before the environment has told what calls the
 test("names the files the build lacks", async () => {
     await openProject((world) => world.files.delete(`${BIN}\\Contoso.Pricing.dll`));
     expect(screen.getByText(/Dem Build fehlen Dateien.*Contoso\.Pricing/)).toBeVisible();
-});
-
-test("speaks the language the user has chosen, also the next time", async () => {
-    const { user, host } = await openProject();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Sprache" }), "English");
-    expect(screen.getByRole("heading", { name: "Not run yet" })).toBeVisible();
-    expect(await host.localStore.get("language")).toBe("en");
 });
 
 describe("when PPTB gives the window another connection", () => {

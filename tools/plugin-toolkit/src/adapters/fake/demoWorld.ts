@@ -319,7 +319,18 @@ export function demoWorld() {
                 "telephone1",
                 "versionnumber",
             ],
-            contact: ["birthdate", "contactid", "createdon", "emailaddress1", "fullname", "lastname", "lastonholdtime", "parentcustomerid", "statecode"],
+            contact: [
+                "birthdate",
+                "contactid",
+                "createdon",
+                "emailaddress1",
+                "fullname",
+                "lastname",
+                "lastonholdtime",
+                "parentcustomerid",
+                "statecode",
+                "telephone1",
+            ],
             opportunity: ["opportunityid", "name", "estimatedvalue"],
             phonecall: ["activityid", "phonenumber", "subject"],
             task: ["activityid", "regardingobjectid", "subject", "subcategory"],
@@ -339,10 +350,6 @@ export function demoWorld() {
         isCorrected: false,
         /** After what time somebody in the app sets off a step that is recorded. Null for never. */
         clicksAfterMs: null as number | null,
-        /** What PPTB asks before it starts the program on the computer of the user. */
-        consent: () => Promise.resolve(),
-        /** What PPTB does before it ends that program. */
-        beforeStop: () => Promise.resolve(),
         /** So that a person sees that something is going on. */
         delayMs: 0,
     };

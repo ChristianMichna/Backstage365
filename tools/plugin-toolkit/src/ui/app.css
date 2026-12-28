@@ -7,10 +7,14 @@
 
 body {
     margin: 0;
-    background: var(--background);
     color: var(--text);
     font: 13px/1.45 var(--font);
     scrollbar-color: var(--line-off) transparent;
+}
+
+/* Not before it is known which look the user wants. */
+[data-theme] body {
+    background: var(--background);
 }
 
 h1,
@@ -199,7 +203,7 @@ pre {
 .button.primary {
     border-color: transparent;
     background: var(--accent-fill);
-    color: var(--text-strong);
+    color: var(--on-accent);
 }
 
 .button.large {
@@ -389,7 +393,8 @@ textarea.field {
 }
 
 .tile.quiet:hover {
-    background: var(--surface-raised);
+    border-color: var(--border);
+    background: var(--surface);
 }
 
 .tile:disabled {
@@ -421,8 +426,8 @@ textarea.field {
     gap: 16px;
 
     /* As wide as the window, because what scrolls cuts off the shadows of the panels. */
-    width: 100%;
-    padding: 24px max(0px, 50% - 340px);
+    margin-inline: -16px;
+    padding: 24px max(16px, 50% - 340px);
     overflow: auto;
 }
 
@@ -724,7 +729,7 @@ pre.bad {
 
 .segments button[aria-pressed="true"] {
     background: var(--accent-fill);
-    color: var(--text-strong);
+    color: var(--on-accent);
 }
 
 /* A record, with the way to it beside it. */
@@ -868,7 +873,7 @@ pre.bad {
     padding: 4px 0;
 }
 
-/* How it ended, or where it waits */
+/* How it ended */
 .light {
     flex: none;
     width: 9px;
@@ -923,11 +928,6 @@ pre.bad {
     margin: 10px 14px 0;
 }
 
-.run > .about {
-    padding: 10px 14px;
-    border-top: 1px solid var(--border-soft);
-}
-
 .outcome {
     display: flex;
     flex-wrap: wrap;
@@ -968,14 +968,22 @@ pre.bad {
     min-width: 0;
 }
 
-.files {
+.files,
+.files > div {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+}
+
+.files {
     padding: 8px 14px;
 }
 
-.files button {
+.files + .files {
+    padding-top: 0;
+}
+
+.files button:not(.link) {
     min-height: 30px;
     padding: 4px 10px;
     border-radius: 8px;
@@ -989,11 +997,74 @@ pre.bad {
     font-weight: 600;
 }
 
-/* The code */
+/* The way through it */
+.walk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.walk .button {
+    padding-inline: 12px;
+}
+
+.walk .place {
+    min-width: calc(var(--characters) * 0.7ch);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.walk .stop {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--breakpoint);
+}
+
+.track {
+    position: relative;
+    display: flex;
+    flex: 1 1 90px;
+}
+
+.track input {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+/* Around the dots as well. */
+.track:has(:focus-visible) {
+    border-radius: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 8px;
+}
+
+.track input:focus-visible {
+    outline: none;
+}
+
+/* As far from the ends as the middle of the thumb. */
+.track .hit {
+    position: absolute;
+    top: 16px;
+    left: calc(8px + (100% - 16px) * var(--at));
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    border-radius: 50%;
+    background: var(--breakpoint);
+    pointer-events: none;
+}
+
+/* The code. It is what matters, so in a low window the rest gives way. */
 .run > .code-box {
     position: relative;
     flex: 1 1 0;
-    min-height: 0;
+    min-height: 140px;
     padding: 8px 8px 14px;
     overflow: auto;
 }
@@ -1051,17 +1122,13 @@ pre.bad {
     background: var(--accent-surface);
 }
 
-.code li.now.next {
-    background: var(--warn-surface);
-}
-
 .code li.bad {
     background: var(--bad-surface);
 }
 
 .code li.idle .line-text,
 .code li.idle > code {
-    opacity: 0.55;
+    opacity: 0.7;
 }
 
 .code code {
@@ -1090,7 +1157,7 @@ pre.bad {
     gap: 8px;
     height: 24px;
     padding-right: 14px;
-    color: var(--line-off);
+    color: var(--text-secondary);
     font: 400 12px/1 var(--font-mono);
 }
 
@@ -1101,7 +1168,7 @@ button.breakpoint {
 button.breakpoint::before {
     width: 11px;
     height: 11px;
-    border: 1.5px solid var(--surface-active);
+    border: 1.5px solid var(--line-off);
     border-radius: 50%;
     content: "";
 }
@@ -1144,8 +1211,7 @@ button.breakpoint[aria-pressed="true"]::before {
     color: var(--bad);
 }
 
-.note-call,
-.note-waits {
+.note-call {
     color: var(--accent-text);
 }
 
@@ -1164,7 +1230,7 @@ button.breakpoint[aria-pressed="true"]::before {
     flex: none;
     width: 52px;
     padding-right: 14px;
-    color: var(--line-off);
+    color: var(--text-secondary);
     text-align: right;
 }
 
@@ -1173,6 +1239,11 @@ button.breakpoint[aria-pressed="true"]::before {
 }
 
 /* Below the code */
+.run > .below {
+    flex: 0 1 auto;
+    min-height: 92px;
+}
+
 .below {
     display: flex;
     flex-direction: column;
@@ -1288,6 +1359,7 @@ button.breakpoint[aria-pressed="true"]::before {
 
 /* Two runs next to each other */
 .compare {
+    gap: 16px;
     overflow: auto;
 }
 
@@ -1367,6 +1439,10 @@ button.breakpoint[aria-pressed="true"]::before {
         min-height: 100vh;
     }
 
+    .app > header {
+        flex-wrap: wrap;
+    }
+
     .workspace {
         flex-direction: column;
     }
@@ -1385,11 +1461,11 @@ button.breakpoint[aria-pressed="true"]::before {
     }
 }
 
-/* What an AI can do with the tool */
-.ai-guide:modal {
-    width: min(660px, calc(100vw - 32px));
+/* Dialogs */
+.dialog:modal {
+    width: min(500px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
-    padding: 20px 24px 12px;
+    padding: 20px 24px;
     border: 1px solid var(--border);
     border-radius: 16px;
     background: var(--surface);
@@ -1399,8 +1475,82 @@ button.breakpoint[aria-pressed="true"]::before {
     overscroll-behavior: contain;
 }
 
-.ai-guide::backdrop {
+.dialog::backdrop {
     background: var(--scrim);
+}
+
+/* The settings */
+.settings {
+    display: grid;
+    gap: 18px;
+}
+
+.settings fieldset {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.settings legend {
+    margin-bottom: 8px;
+    padding: 0;
+    color: var(--text-secondary);
+}
+
+.settings label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.settings input[type="radio"] {
+    margin: 0;
+    accent-color: var(--accent-fill);
+}
+
+.settings .button {
+    justify-self: end;
+}
+
+.switch {
+    flex: none;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    padding: 2px;
+    border: 1px solid var(--line-off);
+    border-radius: 999px;
+    background: var(--surface-raised);
+    appearance: none;
+    cursor: pointer;
+}
+
+.switch::before {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    content: "";
+}
+
+.switch:checked {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+}
+
+.switch:checked::before {
+    margin-left: 16px;
+    background: var(--on-accent);
+}
+
+/* What an AI can do with the tool */
+.ai-guide:modal {
+    width: min(660px, calc(100vw - 32px));
+    padding-bottom: 12px;
 }
 
 .ai-guide :where(h1, h2, p, ol) {

@@ -12,7 +12,7 @@ export function openWindow(change: (world: FakeWorld) => void = () => {}) {
     change(world);
     const host = createFakeHost(world);
     const user = userEvent.setup();
-    render(<App host={host} locale="de" />);
+    render(<App host={host} locale="de" isDark={false} />);
     const click = async (name: string | RegExp) => user.click(await screen.findByRole("button", { name }));
     return { world, host, user, click };
 }
@@ -59,7 +59,7 @@ export async function openProject(prepare: (world: FakeWorld) => void = () => {}
     return { ...opened, choose, pickRecord, change, run, start, compare };
 }
 
-/** How the run in view has ended, or where it waits. */
+/** How the run in view has ended. */
 export const result = () => within(within(screen.getByRole("main")).getByRole("status"));
 /** All values of the record, or all columns of a new one. */
 export const columns = () => within(screen.getByRole("region", { name: /^(Alle Werte|Spalten)$/ }));

@@ -8,7 +8,7 @@
 {"name":"CleanPhone.Clean","file":"C:\\Source\\Contoso\\Sales\\CleanPhone.cs","lines":[26,27,28,29]}
 ],
 "events": [
-["e",1,0],
+["e",1,0,0],
 ["v",1,"provider","IServiceProvider","IServiceProvider"],
 ["l",1,11,0],
 ["l",1,12,1],
@@ -19,7 +19,7 @@
 ["v",1,"entered","string","\"0176 / 123-45\""],
 ["l",1,15,4],
 ["l",1,17,5],
-["e",2,1],
+["e",2,1,1],
 ["v",2,"entered","string","\"0176 / 123-45\""],
 ["l",2,26,6],
 ["l",2,27,7],

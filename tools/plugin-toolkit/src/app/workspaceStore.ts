@@ -3,7 +3,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { changedSince, describeBuild, findBuild, findProjects, canBeCompleted, type KnownBuild, type Project } from "../core/build";
 import { isDev } from "../core/environment";
 import { installHelper, loadHelperState, removeHelper, type HelperState } from "../core/helper";
-import type { CopyText, DataverseActions, DataverseClient, Environment, LocalStore, OpenPage, ProjectFiles, StartLocalProgram } from "../core/ports";
+import type { CopyText, DataverseActions, DataverseClient, Environment, LocalStore, OpenPage, ProjectFiles } from "../core/ports";
 import { loadCallers, type Callers } from "../core/run";
 import { failureOf, loaded, type Loadable } from "./loadable";
 import { QUERY_LIMIT_MS, RUN_LIMIT_MS } from "./within";
@@ -13,7 +13,6 @@ export interface WorkspaceHost {
     actions: DataverseActions;
     files: ProjectFiles;
     localStore: LocalStore;
-    startLocal: StartLocalProgram;
     copyText: CopyText;
     openPage: OpenPage;
     loadEnvironment: () => Promise<Environment | null>;

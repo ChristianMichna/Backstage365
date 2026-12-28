@@ -1,11 +1,10 @@
 /** The code of a file, with what each line has done beside it. */
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { DebugState } from "../../app/debugStore";
 import { codeOnly, indentOf, insideOf, statementsIn } from "../../core/code";
-import { isSameFile } from "../../core/debug";
 import { notesOf, visitsOf, type LineNote } from "../../core/lineNotes";
 import type { Recording } from "../../core/recording";
 import type { Source } from "../../core/run";
+import { isSame, type Breakpoint } from "../../core/walk";
 import { fileName } from "../file";
 import { tokensOf } from "../highlight";
 import { useMessages, type Messages } from "../i18n";
@@ -70,15 +69,15 @@ interface Props {
     recording: Recording | null;
     /** The one in view. */
     step: number | null;
-    /** While the code waits: the calls that are open, the innermost first. Its line is next. */
-    open: Array<{ frame: number; step: number }>;
     onStep: (step: number) => void;
     /** One line back or on. */
     onMove: (by: 1 | -1) => void;
-    debug: Pick<DebugState, "breakpoints" | "toggle">;
+    breakpoints: Breakpoint[];
+    /** Sets one, or takes it away. */
+    onBreakpoint: (breakpoint: Breakpoint) => void;
 }
 
-export function CodeView({ className, file, source, recording, step, open, onStep, onMove, debug }: Props) {
+export function CodeView({ className, file, source, recording, step, onStep, onMove, breakpoints, onBreakpoint }: Props) {
     const messages = useMessages();
     const { code: m } = messages;
     const [isWhole, setWhole] = useState(false);
@@ -111,9 +110,6 @@ export function CodeView({ className, file, source, recording, step, open, onSte
         scrolled.current = recording;
     }, [step, file, recording]);
     if (!source) return <p className="notice">{m.noSource(file)}</p>;
-    const waiting = new Map(open.map(({ step: at }, depth) => [recording?.steps[at], depth] as const));
-    const waitsAt = (line: number) => [...waiting].find(([at]) => at?.file === file && at.line === line)?.[1];
-    const inner = recording?.steps[open[0]?.step ?? -1]?.method;
     const crash = recording?.crash?.origin.step;
     const crashLine = crash == null ? undefined : recording?.steps[crash];
     const onKeyDown = (event: KeyboardEvent) => {
@@ -136,12 +132,11 @@ export function CodeView({ className, file, source, recording, step, open, onSte
                     const line = first + index;
                     const isNow = line === now?.line;
                     const time = times.get(line);
-                    const hasBreakpoint = debug.breakpoints.some((each) => isSameFile(each.file, file) && each.line === line);
+                    const hasBreakpoint = breakpoints.some((each) => isSame(each, { file, line }));
                     const canStop = hasBreakpoint || (stoppable ? stoppable.has(line) : guessed.has(line));
-                    const depth = waitsAt(line);
-                    const isIdle = Boolean(stoppable?.has(line)) && time === undefined && !open.length && recording?.skipped === 0;
+                    const isIdle = Boolean(stoppable?.has(line)) && time === undefined && recording?.skipped === 0;
                     const isCrash = crashLine?.file === file && crashLine.line === line;
-                    const colour = [isNow && "now", isNow && depth === 0 && "next", isCrash && "bad", isIdle && "idle"].filter(Boolean).join(" ");
+                    const colour = [isNow && "now", isCrash && "bad", isIdle && "idle"].filter(Boolean).join(" ");
                     const indented = { "--indent": `${Math.max(indentOf(text) - indent, 0)}ch` } as React.CSSProperties;
                     const shown = (
                         <code style={indented}>
@@ -157,7 +152,7 @@ export function CodeView({ className, file, source, recording, step, open, onSte
                                     aria-label={m.breakpoint(line)}
                                     title={hasBreakpoint ? m.removeBreakpoint : m.setBreakpoint}
                                     aria-pressed={hasBreakpoint}
-                                    onClick={() => debug.toggle({ file, line })}
+                                    onClick={() => onBreakpoint({ file, line })}
                                 >
                                     {line}
                                 </button>
@@ -174,11 +169,7 @@ export function CodeView({ className, file, source, recording, step, open, onSte
                             )}
                             <span className="line-notes">
                                 {isIdle && <span className="unseen">{m.didNotRun}</span>}
-                                {depth === undefined ? (
-                                    <Notes of={notes.get(line) ?? []} />
-                                ) : (
-                                    <span className="note-waits">{depth === 0 ? m.waitsHere : m.runsIn(inner ?? "")}</span>
-                                )}
+                                <Notes of={notes.get(line) ?? []} />
                             </span>
                         </li>
                     );

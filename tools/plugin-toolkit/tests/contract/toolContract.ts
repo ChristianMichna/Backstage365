@@ -7,18 +7,18 @@ import { loadValues } from "../../src/core/change";
 import { loadColumns } from "../../src/core/columns";
 import { loadTables } from "../../src/core/tables";
 import { loadCustomApis } from "../../src/core/customApis";
-import { startDebugging, type Stop } from "../../src/core/debug";
-import { HELPER_VERSION, hasUpdate, installHelper, loadHelperState, removeHelper, type Input } from "../../src/core/helper";
+import { HELPER_VERSION, hasUpdate, installHelper, loadHelperState, removeHelper } from "../../src/core/helper";
 import { isNoteOf, LISTENER } from "../../src/core/listening";
 import { checkNames } from "../../src/core/names";
 import { hasSameValues } from "../../src/core/recordedCall";
 import { findRecords } from "../../src/core/records";
 import type { Call, Recording } from "../../src/core/recording";
-import { readSources, runTarget, type Target } from "../../src/core/run";
+import { readSources, runTarget } from "../../src/core/run";
 import { loadMessage, loadSteps, targetOf, type PluginStep, type Stage } from "../../src/core/steps";
+import { openCalls } from "../../src/core/walk";
 import { idIn } from "../../src/core/webApi";
 
-export interface ContractHost extends Pick<WorkspaceHost, "client" | "actions" | "files" | "localStore" | "startLocal"> {
+export interface ContractHost extends Pick<WorkspaceHost, "client" | "actions" | "files" | "localStore"> {
     /** Of the sample builds. */
     folder: string;
     /** An assembly that a Custom API with one parameter belongs to. */
@@ -32,35 +32,13 @@ export interface ContractHost extends Pick<WorkspaceHost, "client" | "actions" |
     quietStep: (isAsync?: boolean, column?: "telephone1" | "fax") => Promise<{ id: string; click: () => Promise<unknown> }>;
 }
 
-const visitOf = ({ account }: ContractHost, build: KnownBuild) => {
-    const inputs: Input[] = [{ name: "Account", type: "EntityReference", table: "account", value: account.id }];
-    return { build, target: { className: "Contoso.Sales.PlanVisit", api: null, step: null }, inputs };
-};
-
 export const planVisit = (host: ContractHost, build: KnownBuild, keep = false): Promise<Recording> =>
-    runTarget(host.files, host.actions, { ...visitOf(host, build), keep });
-
-/** The same on this computer, from line to line. */
-export const stepThroughVisit = (host: ContractHost, build: KnownBuild) => stepThrough(host, visitOf(host, build));
-
-export async function stepThrough(
-    host: ContractHost,
-    order: { build: KnownBuild; target: Target; inputs: Input[] },
-): Promise<{ recording: Recording; stops: Stop[] }> {
-    const stops: Stop[] = [];
-    const session = startDebugging(host, order, [], {
-        onStart: () => {},
-        onStop(stop) {
-            stops.push(stop);
-            session.resume("over");
-        },
+    runTarget(host.files, host.actions, {
+        build,
+        target: { className: "Contoso.Sales.PlanVisit", api: null, step: null },
+        inputs: [{ name: "Account", type: "EntityReference", table: "account", value: host.account.id }],
+        keep,
     });
-    try {
-        return { recording: await session.done, stops };
-    } finally {
-        await session.end();
-    }
-}
 
 /** Runs WatchAccount as a step that gets a new phone number, of the account of the host or of a new one with this id. */
 export function watchAccount(host: ContractHost, build: KnownBuild, stage: Stage, newId?: string): Promise<Recording> {
@@ -302,23 +280,8 @@ export function toolContract(open: () => Promise<ContractHost>, more: () => void
             return sources[file]!.lines[line - 1];
         };
         expect(lineOf(recording.calls[1]!)).toContain("service.Create(visit)");
-    });
-
-    test("on the computer of the user the code goes the same way and finds what it has written", async () => {
-        const build = await openBuild(host);
-        const inEnvironment = await planVisit(host, build);
-        const { recording, stops } = await stepThroughVisit(host, build);
-        expect(recording.crash).toBeNull();
-        const course = ({ steps, calls, outputs }: Recording) => ({
-            lines: steps.map(({ method, line }) => `${method} ${line}`),
-            calls: calls.map(({ message, table, error }) => [message, table, error]),
-            // Without the id of the new task.
-            outputs: outputs.map(({ name, text }) => [name, text.split(" ")[0]]),
-        });
-        expect(course(recording)).toEqual(course(inEnvironment));
-        expect(stops[0]!.open).toHaveLength(2);
-        const beforeTheEnd = stops.findLast(({ open }) => open.length === 2)!;
-        expect(beforeTheEnd.recording.calls.map(({ message }) => message)).toEqual(["Retrieve", "Create", "RetrieveMultiple"]);
+        const open = openCalls(recording, recording.calls[1]!.step!).map((step) => recording.steps[step]!.method);
+        expect(open).toEqual(["PluginBase.Execute", "PlanVisit.Run"]);
     });
 
     test("a step before saving shows what it makes of the target", async () => {

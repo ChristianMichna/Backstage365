@@ -9,24 +9,11 @@ using Microsoft.Xrm.Sdk;
 
 namespace PluginToolkit
 {
-    /// <summary>Lets a run on the computer of the user wait before a line. It stops the thread of the code by not coming back.</summary>
-    interface IDebugger
-    {
-        /// <param name="frames">The calls that are open on this thread, the innermost first.</param>
-        void Before(Recorder recorder, IEnumerable<int> frames, Method method, int line);
-    }
-
-    /// <summary>Something of the tool, not of the code, keeps the run from going on. It ends at the next line, even when the code catches this.</summary>
-    sealed class RunEndedException : Exception
-    {
-        public RunEndedException(string message) : base(message) { }
-    }
-
     /// <summary>
     /// Writes down one run. An event is a list that starts with its kind. A frame is one call of a method, 0 where no code of the
     /// build is running. Times are in ms.
     /// <code>
-    /// "e", frame, method                                               a method begins
+    /// "e", frame, method, caller                                       a method begins, called by the code of another frame. Without a caller where that one may be over
     /// "l", frame, line, time                                           a line is next
     /// "v", frame, name, type, text                                     a variable has a new value
     /// "c", frame, message, table, request, answer, error, start, duration   a call of the environment
@@ -53,22 +40,21 @@ namespace PluginToolkit
         readonly Stopwatch clock = new Stopwatch();
         readonly Stopwatch reading = new Stopwatch();
         /// <summary>The frames each thread is in, the last one on top. A later frame has a higher number.</summary>
-        readonly ThreadLocal<Stack<int>> open = new ThreadLocal<Stack<int>>(() => new Stack<int>());
-        readonly Dictionary<int, Frame> last = new Dictionary<int, Frame>();
+        readonly ThreadLocal<Stack<Open>> open = new ThreadLocal<Stack<Open>>(() => new Stack<Open>());
+        /// <summary>The values of the variables in each open frame.</summary>
+        readonly Dictionary<int, Dictionary<string, string>> last = new Dictionary<int, Dictionary<string, string>>();
         readonly ConditionalWeakTable<Exception, object[]> thrown = new ConditionalWeakTable<Exception, object[]>();
         readonly List<Method> methods;
         readonly TimeSpan longest;
-        readonly IDebugger debugger;
         volatile bool ended;
         /// <summary>The error of a run that was stopped, even when the code has made nothing of it.</summary>
         volatile Exception stopped;
-        int frames, paused;
+        int frames;
 
-        internal Recorder(List<Method> methods, TimeSpan? longest = null, IDebugger debugger = null)
+        internal Recorder(List<Method> methods, TimeSpan? longest = null)
         {
             this.methods = methods;
             this.longest = longest ?? Longest;
-            this.debugger = debugger;
         }
 
         /// <summary>Stands in no recording, because an AI may read it.</summary>
@@ -82,7 +68,6 @@ namespace PluginToolkit
             return new Stop(this);
         }
 
-        /// <summary>The recording so far. It can go on after that.</summary>
         internal Recording Finish(ParameterCollection outputs, Exception error, List<Output> target = null)
         {
             var hidden = new SecretText(Secret);
@@ -103,81 +88,109 @@ namespace PluginToolkit
             }
         }
 
-        /// <summary>The method of a call, or null when the call has ended.</summary>
-        internal Method MethodOf(int frame)
-        {
-            lock (log) return last.TryGetValue(frame, out var known) ? known.Method : null;
-        }
-
         /// <summary>The frame this thread is in.</summary>
-        int Inside => open.Value.Count == 0 ? 0 : open.Value.Peek();
+        int Inside => open.Value.Count == 0 ? 0 : open.Value.Peek().Frame;
 
         internal int Enter(int method)
         {
             lock (log)
             {
-                log.Add(new object[] { "e", ++frames, method });
-                last[frames] = new Frame(methods[method]);
-                open.Value.Push(frames);
+                var inside = open.Value;
+                log.Add(inside.Count > 0 && inside.Peek().MayBeOver ? new object[] { "e", ++frames, method } : new object[] { "e", ++frames, method, Inside });
+                last[frames] = new Dictionary<string, string>();
+                inside.Push(new Open { Frame = frames });
                 return frames;
             }
         }
 
         internal void Leave(int frame)
         {
-            lock (log) Close(frame);
-        }
-
-        /// <summary>This frame is over, and with it all it has called. One that an exception has ended does not say so itself.</summary>
-        void Close(int frame)
-        {
-            var inside = open.Value;
-            while (inside.Count > 0 && inside.Peek() >= frame)
+            lock (log)
             {
-                var over = inside.Pop();
-                last.Remove(over);
-                log.End(over);
+                EndCallsOf(frame);
+                if (open.Value.Count > 0 && Inside == frame) End();
             }
         }
 
-        internal void Line(int frame, int line, bool endsCalls = true)
+        /// <summary>All that a frame has called is over. A call that an exception has ended does not say so itself.</summary>
+        /// <returns>Whether an exception may have ended one of them.</returns>
+        bool EndCallsOf(int frame)
+        {
+            var inside = open.Value;
+            var mayHaveThrown = false;
+            while (inside.Count > 0 && (inside.Peek().IsFilter || inside.Peek().Frame > frame)) mayHaveThrown |= End().MayBeOver;
+            return mayHaveThrown;
+        }
+
+        /// <summary>The last frame of this thread is over.</summary>
+        Open End()
+        {
+            var over = open.Value.Pop();
+            if (over.IsFilter) return over;
+            last.Remove(over.Frame);
+            log.End(over.Frame);
+            return over;
+        }
+
+        internal void Line(int frame, int line)
+        {
+            StopInTime();
+            lock (log)
+            {
+                EndCallsOf(frame);
+                if (open.Value.Count > 0) open.Value.Peek().MayBeOver = false;
+                AddLine(frame, line);
+            }
+        }
+
+        internal void Finally(int frame, int line)
+        {
+            StopInTime();
+            lock (log)
+            {
+                if (EndCallsOf(frame) && open.Value.Count > 0) open.Value.Peek().MayBeOver = true;
+                AddLine(frame, line);
+            }
+        }
+
+        internal void Filter(int frame, int line)
+        {
+            StopInTime();
+            lock (log)
+            {
+                open.Value.Push(new Open { Frame = frame, IsFilter = true });
+                AddLine(frame, line);
+            }
+        }
+
+        internal void EndFilter(int frame)
+        {
+            lock (log)
+                while (open.Value.Any(each => each.IsFilter && each.Frame == frame)) End();
+        }
+
+        void AddLine(int frame, int line) => log.Add(new object[] { "l", frame, line, clock.ElapsedMilliseconds });
+
+        void StopInTime()
         {
             if (stopped == null && clock.Elapsed > longest) stopped = new TimeoutException("The run was stopped because it took too long. Dataverse allows two minutes.");
             if (stopped != null) throw stopped;
-            Frame known;
-            lock (log)
-            {
-                if (endsCalls) Close(frame + 1);
-                log.Add(new object[] { "l", frame, line, clock.ElapsedMilliseconds });
-                // A line can have several places the PDB knows, like the head of a loop.
-                if (debugger == null || !last.TryGetValue(frame, out known) || known.Line == line) return;
-                known.Line = line;
-            }
-            busy = true;
-            // Several threads can be here. The time counts again when none is.
-            if (Interlocked.Increment(ref paused) == 1) clock.Stop();
-            try { debugger.Before(this, open.Value, known.Method, line); }
-            finally
-            {
-                if (Interlocked.Decrement(ref paused) == 0) clock.Start();
-                busy = false;
-            }
         }
 
         internal void Value(int frame, string name, object value, Type type)
         {
             if (reading.Elapsed > LongestReading) return;
-            // A service of the tool stands in for several of the SDK. The code knows which one it has.
-            var isStandIn = value is RunServices || value is RunService || value?.GetType().Assembly.IsDynamic == true;
+            // A service of the recorder stands in for several of the SDK. The code knows which one it has.
+            var isStandIn = value is RunServices || value is RunService;
             lock (log)
             {
                 if (!last.TryGetValue(frame, out var known)) return;
                 reading.Start();
                 var text = isStandIn ? TypeName.Of(type) : Quietly(() => ValueText.Of(value, ValueText.Short));
                 reading.Stop();
-                if (!known.Values.TryGetValue(name, out var before) || before != text)
+                if (!known.TryGetValue(name, out var before) || before != text)
                 {
-                    known.Values[name] = text;
+                    known[name] = text;
                     log.Add(new object[] { "v", frame, name, TypeName.Of(isStandIn || value == null ? type : value.GetType()), text });
                 }
                 if (reading.Elapsed > LongestReading) log.Add(new object[] { "novalues" });
@@ -240,9 +253,9 @@ namespace PluginToolkit
         void Thrown(object sender, FirstChanceExceptionEventArgs args)
         {
             if (Current != this) return;
-            if (args.Exception is RunEndedException) stopped = args.Exception;
             lock (log)
             {
+                if (open.Value.Count > 0) open.Value.Peek().MayBeOver = true;
                 // Thrown again on its way up, it is still the same one.
                 if (thrown.TryGetValue(args.Exception, out _)) return;
                 var entry = new object[] { "x", Inside, args.Exception.GetType().FullName, Quietly(() => ValueText.Cut(ValueText.MessageOf(args.Exception) ?? "", ValueText.Long)) };
@@ -271,13 +284,17 @@ namespace PluginToolkit
             finally { busy = before; }
         }
 
-        /// <summary>One open call of a method.</summary>
-        sealed class Frame
+        /// <summary>A frame on the stack of a thread.</summary>
+        sealed class Open
         {
-            public readonly Method Method;
-            public readonly Dictionary<string, string> Values = new Dictionary<string, string>();
-            public int Line;
-            public Frame(Method method) { Method = method; }
+            public int Frame;
+            /// <summary>
+            /// The exception filter of a frame further down. It runs before the finally blocks of the frames the exception comes from, so those are
+            /// not over yet, but what the filter calls is called by its own frame.
+            /// </summary>
+            public bool IsFilter;
+            /// <summary>An exception was thrown since its last line. It may have left the frame, or code outside the build has caught it.</summary>
+            public bool MayBeOver;
         }
 
         sealed class Stop : IDisposable

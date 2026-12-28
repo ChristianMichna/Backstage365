@@ -115,6 +115,13 @@ then it is replaced here, and the reason for the change is written down.
 - **Because** nobody can attach a debugger to the sandbox. A [recording](plugin-toolkit/recording.md) can also be read again, compared and given to an AI.
 - **It costs** time in each line, and the care that the rewritten code does the same as before.
 
+### Breakpoints are marks in a finished recording
+
+- **Instead of** running the code on the developer's computer and stopping it there. That was built, and removed in December 2026.
+- **Because** PPTB starts such a program only from a public package on nuget.org, and the code then does not run in the real sandbox. Going through the
+  [recording](plugin-toolkit/recording.md#going-through-it-afterwards) also works backwards.
+- **It costs** changing a variable on the way, the middle of very long runs, and "Next line" loses a method after an `await`.
+
 ## Adding a decision
 
 When a pull request chooses between ways that are both reasonable, and somebody will ask later. Four lines are enough: the choice, what else was possible, why,
