@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import { previewRun } from "../../core/generate";
@@ -22,7 +22,7 @@ import { valueText } from "../fieldFormat";
 import type { Messages } from "../i18n";
 import { useMessages } from "../i18n/useMessages";
 import { Icon } from "./Icon";
-import { PasteDialog } from "./PasteDialog";
+import { PasteDialog, PasteLineText, type PasteLine } from "./PasteDialog";
 import { RecordGrid, type GridColumn } from "./RecordGrid";
 
 /** Large cards show only their first records; the run creates all of them. */
@@ -52,7 +52,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
     const [now] = useState(() => new Date());
     const preview = useMemo(() => previewRun(scenario, tables, { seed, now, maxPerCard: SHOWN_RECORDS }), [scenario, tables, seed, now]);
     /** What became of the last change; it is gone as soon as the plan is another one. */
-    const [notice, setNotice] = useState<{ text: string; refused: boolean; nodeId: string; scenario: Scenario } | null>(null);
+    const [notice, setNotice] = useState<{ lines: PasteLine[]; refused: boolean; nodeId: string; scenario: Scenario } | null>(null);
 
     const node = scenario.nodes.find((n) => n.id === selected);
     const detail = node && tables[node.table];
@@ -122,15 +122,14 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
         });
     const columns = [...values, ...(choices.length > 0 ? [status] : []), ...links];
 
-    const say = (text: string | null, refused: boolean) =>
-        setNotice(text === null ? null : { text, refused, nodeId: node.id, scenario: plan.getState().scenario });
+    const say = (lines: PasteLine[], refused: boolean) => setNotice({ lines, refused, nodeId: node.id, scenario: plan.getState().scenario });
     const read = (text: string, place: PastePlace) => pasteRecords(scenario, node.id, detail, text, place);
     const describe = (result: PasteResult, done: boolean) => pasteLines(result, { nodeId: node.id, before: node.count, detail, done }, messages);
     const apply = (text: string, place: PastePlace) => {
         const result = read(text, place);
         if (!result) return;
         plan.getState().pasteRecords(node.id, text, place);
-        say(describe(result, true).join(" "), result.records === 0);
+        say(describe(result, true), false);
     };
     const first: PastePlace = { record: 1, columns: columns.flatMap((c) => (c.takes === null ? [] : [c.key])) };
     const shown = notice?.nodeId === node.id && notice.scenario === scenario ? notice : null;
@@ -150,9 +149,19 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                     onApply={(text) => apply(text, first)}
                 />
                 {total > records.length && <span className="preview-hint">{m.showing(records.length, total)}</span>}
-                <span role="status" className={shown?.refused ? "preview-hint refused" : "preview-hint"}>
+                <span
+                    role="status"
+                    className={`preview-status${shown ? "" : " resting"}${shown?.refused ? " refused" : ""}`}
+                    title={shown ? undefined : m.hint}
+                >
                     {shown?.refused && <Icon name="alert" size={14} />}
-                    {shown?.text ?? (node.records ? m.hintOwn : m.hint)}
+                    {shown
+                        ? shown.lines.map((line) => (
+                              <Fragment key={line.text}>
+                                  <PasteLineText {...line} />{" "}
+                              </Fragment>
+                          ))
+                        : m.hint}
                 </span>
             </div>
             <RecordGrid
@@ -164,7 +173,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                 columns={columns}
                 records={records.length}
                 statuses={statuses}
-                onRefused={(reason) => say(reason, true)}
+                onRefused={(reason) => (reason === null ? setNotice(null) : say([{ text: reason, leftOut: false }], true))}
                 onPaste={apply}
             />
         </>
@@ -175,18 +184,21 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
 const NAMED_CELLS = 3;
 
 /** What pasted rows do (or did, once `done`) to a card, a sentence each: what they fill, and everything of them that is left out. */
-function pasteLines(result: PasteResult, card: { nodeId: string; before: number; detail: TableDetail; done: boolean }, messages: Messages): string[] {
+function pasteLines(result: PasteResult, card: { nodeId: string; before: number; detail: TableDetail; done: boolean }, messages: Messages): PasteLine[] {
     const m = messages.preview.paste;
     const nameOf = (column: string) =>
         column === STATUS_COLUMN ? messages.card.status : (card.detail.columns.find((c) => c.logicalName === column)?.displayName ?? column);
     const count = result.scenario.nodes.find((n) => n.id === card.nodeId)?.count ?? 0;
     const total = recordTotals(result.scenario).get(card.nodeId) ?? 0;
     const unread = result.unread.slice(0, NAMED_CELLS).map((c) => m.unreadCell(c.text, nameOf(c.column), c.record));
-    return [
+    const done = [
         result.records === 0 ? m.nothing : (card.done ? m.filled : m.fills)(result.records, result.columns.map(nameOf)),
         ...(count !== card.before ? [m.count(total)] : []),
+    ];
+    const leftOut = [
         ...(result.unread.length > 0 ? [m.unread(unread, result.unread.length - unread.length)] : []),
         ...(result.unknown.length > 0 ? [m.noColumn(result.unknown)] : []),
         ...(result.left > 0 ? [m.rowsLeft(result.left, total)] : []),
     ];
+    return [...done.map((text) => ({ text, leftOut: false })), ...leftOut.map((text) => ({ text, leftOut: true }))];
 }

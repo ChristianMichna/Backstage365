@@ -1,10 +1,29 @@
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMessages } from "../i18n/useMessages";
+import { Icon } from "./Icon";
+
+/** A sentence about pasted rows. */
+export interface PasteLine {
+    text: string;
+    /** It names something of the rows that is not taken. */
+    leftOut: boolean;
+}
+
+/** Such a sentence, with a mark when something is lost. */
+export function PasteLineText({ text, leftOut }: PasteLine) {
+    if (!leftOut) return <span>{text}</span>;
+    return (
+        <span className="left-out">
+            <Icon name="alert" size={14} />
+            {text}
+        </span>
+    );
+}
 
 interface PasteDialogProps {
     /** What the rows would do to the card, a sentence each, and whether that is anything at all. */
-    describe: (text: string) => { lines: string[]; fits: boolean };
+    describe: (text: string) => { lines: PasteLine[]; fits: boolean };
     onApply: (text: string) => void;
 }
 
@@ -50,7 +69,9 @@ export function PasteDialog({ describe, onApply }: PasteDialogProps) {
                         />
                         <div role="status">
                             {lines.map((line) => (
-                                <p key={line}>{line}</p>
+                                <p key={line.text}>
+                                    <PasteLineText {...line} />
+                                </p>
                             ))}
                         </div>
                         <div className="confirm-actions">

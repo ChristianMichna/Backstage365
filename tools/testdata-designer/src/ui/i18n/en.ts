@@ -539,7 +539,6 @@ export const en = {
         showing: (shown: number, total: number) => `Showing ${shown} of ${total} records.`,
         tableLabel: (card: string) => `Preview of ${card}`,
         hint: "Type into a cell to change one record.",
-        hintOwn: "Tinted values are for one record only.",
         ownTitle: "For this record only. Delete goes back to the value of the card.",
         cellLabel: (column: string, record: number) => `${column}, record ${record}`,
         fromCard: "as on the card",
