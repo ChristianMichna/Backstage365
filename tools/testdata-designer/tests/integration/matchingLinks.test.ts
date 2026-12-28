@@ -119,8 +119,11 @@ describe("a lookup that matches the other links of its card", () => {
     });
 
     it("goes back to in turn while nothing leads there, and matches again once something does", () => {
+        const apart = removeNode(orders(), "n2");
+        expect(linkMode(apart, edgeOf(apart, "customerid"))).toBe("assign");
+        const again = link(link(add(apart, "contact", 1), "n5", "parentcustomerid", "n1"), "n3", "new_kundeid", "n5");
+        expect(linkMode(again, edgeOf(again, "customerid"))).toBe("match");
         const s = disconnect(orders(), "n4", "new_anfrageid");
-        expect(linkMode(removeNode(orders(), "n2"), edgeOf(orders(), "customerid"))).toBe("assign");
         // The only lookup left decides the count.
         expect(edgeOf(s, "customerid").mode).toBe("perParent");
         expect(setLinkMode(s, edgeOf(s, "customerid").id, "match")).toEqual({ ok: false, error: "no-match" });
@@ -146,6 +149,17 @@ describe("a lookup that matches the other links of its card", () => {
         expect(modes(disconnect(s, "n4", "new_ansprechpartnerid"))).toEqual(["match", "perParent"]);
     });
 
+    it("lets the link its records come from decide the count, not one that matches as well", () => {
+        // A request for each contact n1; its broker n2 is the one of its customer n3, and n2 belongs to n1.
+        let s = add(add(add(add(emptyScenario(), "contact", 2), "contact", 2), "contact", 1), "new_anfrage", 1);
+        s = link(link(link(s, "n2", "parentcustomerid", "n1"), "n3", "parentcustomerid", "n2"), "n4", "new_ansprechpartnerid", "n1");
+        s = link(link(s, "n4", "new_kundeid", "n3"), "n4", "new_vermittlerid", "n2");
+        expect(edgeOf(s, "new_vermittlerid").mode).toBe("match");
+        const matched = ok(setLinkMode(s, edgeOf(s, "new_ansprechpartnerid").id, "match"));
+        expect(matched.edges.filter((e) => e.from === "n4").map((e) => e.mode)).toEqual(["match", "perParent", "match"]);
+        expect(planWarnings(matched)).toEqual([]);
+    });
+
     describe("with accounts that exist already", () => {
         const name = () => tables.account?.columns.find((c) => c.logicalName === "name") as ColumnInfo;
         /** The three accounts are the first three that match, not new ones. */
@@ -165,6 +179,23 @@ describe("a lookup that matches the other links of its card", () => {
             expect(planWarnings(s)).toEqual([]);
             const apart = ok(setLinkMode(s, edgeOf(s, "customerid").id, "assign"));
             expect(planWarnings(apart)).toMatchObject([{ code: "no-match", to: "n1", via: "n3", records: null }]);
+        });
+
+        it("warns about chance also where a single order could get the right account by luck", () => {
+            const one = setCount(ok(setLinkMode(pool("random"), "e3", "assign")), "n4", 1);
+            expect(recordTotals(one).get("n4")).toBe(1);
+            expect(planWarnings(ok(setLinkMode(one, edgeOf(one, "customerid").id, "assign")))).toMatchObject([{ code: "no-match" }]);
+        });
+
+        it("matches without a new count when the accounts were to be created before", () => {
+            // The order is made for each account, until the account is one that exists and then several.
+            const created = link(link(cards(), "n4", "customerid", "n1"), "n4", "new_anfrageid", "n3");
+            const several = ok(setPool(ok(markExisting(created, "n1", true, "name")), "n1", 3, "turn"));
+            expect(edgeOf(several, "customerid").mode).toBe("match");
+            expect(recordTotals(several).get("n4")).toBe(1);
+            // Chosen by hand it leaves the count alone, too: the lookup multiplied nothing any more.
+            const inTurn = { ...several, edges: several.edges.map((e): PlanEdge => (e.column === "customerid" ? { ...e, mode: "perParent" } : e)) };
+            expect(recordTotals(ok(setLinkMode(inTurn, edgeOf(inTurn, "customerid").id, "match"))).get("n4")).toBe(1);
         });
 
         it("matches from the moment one existing record becomes several", () => {

@@ -56,6 +56,8 @@ function countOnceMatched(scenario: Scenario, edge: PlanEdge): number | null {
 function differs(scenario: Scenario, edge: PlanEdge, path: readonly PlanEdge[]): boolean {
     const structure = planStructure(scenario);
     const total = Math.min(structure.totals.get(edge.from) ?? 0, MAX_RECORDS_PER_CARD);
+    // What a pool draws by chance is another one in every run.
+    if (total > 0 && scenario.nodes.find((n) => n.id === edge.to)?.existing?.pool?.order === "random") return true;
     for (let number = 1; number <= total; number++) {
         if (structure.parentNumber(edge, number) !== path.reduce((at, e) => structure.parentNumber(e, at), number)) return true;
     }

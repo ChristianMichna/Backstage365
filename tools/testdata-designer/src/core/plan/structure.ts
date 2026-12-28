@@ -58,6 +58,8 @@ interface Graph {
     /** The cards a card's records descend from through any lookup, itself included; cards for existing records are left out. */
     ancestorsOf(nodeId: string): Set<string>;
     shapeOf(nodeId: string): Shape;
+    /** The way a matching lookup follows (see `matchPath`); null for the other lookups and where nothing leads there. */
+    wayOf(edge: PlanEdge): readonly PlanEdge[] | null;
 }
 
 function ancestry(scenario: Scenario, nodes: ReadonlyMap<string, PlanNode>): (nodeId: string) => Set<string> {
@@ -102,10 +104,12 @@ export function planStructure(scenario: Scenario): PlanStructure {
 function build(scenario: Scenario): PlanStructure {
     const nodes = new Map(scenario.nodes.map((n) => [n.id, n]));
     const shapes = new Map<string, Shape>();
+    const ways = new Map(scenario.edges.filter((e) => e.mode === "match").map((e) => [e.id, matchPath(scenario, e)]));
     const graph: Graph = {
         nodes,
         scenario,
         ancestorsOf: ancestry(scenario, nodes),
+        wayOf: (edge) => ways.get(edge.id) ?? null,
         shapeOf: (nodeId) => {
             const known = shapes.get(nodeId);
             if (known) return known;
@@ -134,7 +138,7 @@ function poolNumber(pool: ExistingPool, edge: PlanEdge, number: number, seed: nu
 
 /** The record of its card that a lookup without "for each" gives to the record `number`: the one the other links lead to, or the next in turn. */
 function given(graph: Graph, edge: PlanEdge, number: number, seed: number): number {
-    const path = edge.mode === "match" ? matchPath(graph.scenario, edge) : null;
+    const path = graph.wayOf(edge);
     return path ? followed(graph, path, number, seed) : assigned(graph, edge, number, seed);
 }
 

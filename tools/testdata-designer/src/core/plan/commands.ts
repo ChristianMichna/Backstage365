@@ -503,18 +503,23 @@ export function disconnect(scenario: Scenario, from: string, column: string): Sc
 /**
  * Says what a lookup does with the records of the card it points to: the lookup's card is created "for each" of them, they are handed
  * out in turn, or each record gets the one its other links lead to ("match"). A card for an existing record multiplies nothing.
- * When the only "for each" lookup of a card is to match, the first link of the way it follows takes over, so the count stays one per parent.
+ * When the only "for each" lookup of a card is to match, the link whose records it follows takes over, so the count stays one per parent.
  */
 export function setLinkMode(scenario: Scenario, edgeId: string, mode: PlanEdge["mode"]): CommandResult {
     const edge = scenario.edges.find((e) => e.id === edgeId);
     if (!edge) return { ok: false, error: "not-bound" };
     if (mode === "perParent" && isExisting(scenario, edge.to)) return { ok: false, error: "existing-record" };
-    const [via] = mode === "match" ? (matchPath(scenario, edge) ?? []) : [];
-    if (mode === "match" && !via) return { ok: false, error: "no-match" };
     const edges = scenario.edges.map((e) => (e.id === edgeId ? { ...e, mode } : e));
     const next = { ...scenario, edges };
-    if (!via || edge.mode !== "perParent" || multipliersOf(next, edge.from).length > 0) return { ok: true, scenario: next };
-    return { ok: true, scenario: { ...next, edges: edges.map((e) => (e.id === via.id ? { ...e, mode: "perParent" } : e)) } };
+    if (mode !== "match") return { ok: true, scenario: next };
+    let [lead] = matchPath(scenario, edge) ?? [];
+    if (!lead) return { ok: false, error: "no-match" };
+    const [only, ...others] = multipliersOf(scenario, edge.from);
+    if (only?.id !== edge.id || others.length > 0) return { ok: true, scenario: next };
+    // A link that matches itself would stop doing so: the one that it follows takes over. Links make no cycle, so this ends.
+    while (linkMode(next, lead) === "match") lead = matchPath(next, lead)?.[0] ?? lead;
+    const { id } = lead;
+    return { ok: true, scenario: { ...next, edges: edges.map((e) => (e.id === id ? { ...e, mode: "perParent" } : e)) } };
 }
 
 export interface LookupChoice {

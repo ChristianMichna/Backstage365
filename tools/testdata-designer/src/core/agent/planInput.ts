@@ -132,7 +132,7 @@ export function readAgentPlan(input: unknown): AgentPlanResult {
     if (!scenario) return { ok: false, error: "plan has no scenario" };
     if (scenario.nodes.length === 0) return { ok: false, error: "plan.nodes must hold at least one card" };
     if (isCollection) return { ok: true, name: parsed.collection.name, scenario };
-    const said = Array.isArray(input.edges) ? input.edges.map((e: unknown) => isObject(e) && e.mode !== undefined) : [];
+    const said = Array.isArray(input.edges) ? input.edges.map((e: unknown) => isObject(e) && e.mode != null) : [];
     const matched = matchLinks(scenario, said);
     if (matched.error) return { ok: false, error: matched.error };
     return { ok: true, name: parsed.collection.name, scenario: layOut(matched.scenario, placed) };

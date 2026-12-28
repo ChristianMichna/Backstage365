@@ -51,7 +51,7 @@ export function hasLinkModes(scenario: Scenario, edge: PlanEdge): boolean {
  */
 export function matchNewWays(before: Scenario, after: Scenario): Scenario {
     const edges = after.edges.map((e): PlanEdge => {
-        if (e.mode !== "assign" || !matchPath(after, e)) return e;
+        if (linkMode(after, e) !== "assign" || !matchPath(after, e)) return e;
         const old = before.edges.find((o) => o.id === e.id && o.to === e.to);
         return old && matchPath(before, old) ? e : { ...e, mode: "match" };
     });
