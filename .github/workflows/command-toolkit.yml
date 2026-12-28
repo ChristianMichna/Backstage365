@@ -18,7 +18,8 @@ permissions:
     contents: read
 
 concurrency:
-    group: command-toolkit-${{ github.ref }}
+    # A run of a draft does nothing. In a group of its own it cannot cancel the real one when a push and "ready" arrive together.
+    group: command-toolkit-${{ github.ref }}-${{ github.event.pull_request.draft }}
     cancel-in-progress: true
 
 defaults:
