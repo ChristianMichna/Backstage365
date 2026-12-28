@@ -1,0 +1,34 @@
+/* The light look, with the values of the Testdata Designer. Colours live only in this folder; everything else uses the roles. */
+:root {
+    color-scheme: light;
+
+    --font: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --background: #f1f4f5;
+    --surface: #fff;
+    --surface-raised: #f1f5f6;
+    --surface-active: #a3b1b6;
+    --border: #dbe3e6;
+    --border-soft: #e6edef;
+    --text: #17262a;
+    --text-secondary: #56666b;
+    --accent: #0e6272;
+    --accent-text: #0b5260;
+    --accent-surface: #dcedf0;
+    --accent-fill: #0e6272;
+    --on-accent: #fff;
+    --good: #16773f;
+    --good-surface: #e3f7ec;
+    --warn: #7a4b00;
+    --warn-surface: #fff1d6;
+    --bad: #a01c14;
+    --bad-surface: #fdeceb;
+    --breakpoint: #c4261d;
+    --brand: #6353d6;
+    --code-keyword: #5a45c4;
+    --code-text: #16773f;
+    --code-comment: #5b696e;
+    --line-off: #6b7a80;
+    --scrim: rgb(23 38 42 / 40%);
+    --shadow: 0 1px 2px rgb(23 38 42 / 6%), 0 8px 24px rgb(30 70 80 / 10%);
+}

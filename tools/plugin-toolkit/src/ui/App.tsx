@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useId, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { bindToEnvironment } from "../app/boundHost";
 import { createCaptureStore, type CaptureState } from "../app/captureStore";
 import { createCaseStore } from "../app/caseStore";
 import { createDeskStore } from "../app/deskStore";
+import { keepLanguage, keepLook } from "../app/startChoices";
 import { createRunStore, isOfTarget, orderKey, type Run, type RunState } from "../app/runStore";
 import { workOf } from "../app/work";
 import { createWorkspaceStore, isHelperReady, type WorkspaceHost } from "../app/workspaceStore";
@@ -20,13 +21,12 @@ import { Icon } from "./components/Icon";
 import { FailureNote } from "./components/LoadState";
 import { PluginBar } from "./components/PluginBar";
 import type { ClassCode } from "./components/RunPanel";
+import { Settings, type Choices } from "./components/Settings";
 import { Setup } from "./components/Setup";
 import { StepFacts } from "./components/StepFacts";
 import { TriggerFields } from "./components/TriggerFields";
 import { Workspace } from "./components/Workspace";
 import { CATALOGS, MessagesContext, useMessages, type Locale } from "./i18n";
-
-export const LANGUAGE = "language";
 
 /** The runs of a project. */
 const ofBuild = ({ runs }: RunState, build: KnownBuild | null): Run[] => runs.filter((run) => run.build.assembly === build?.assembly);
@@ -62,8 +62,17 @@ function createStores(host: WorkspaceHost) {
     };
 }
 
-export function App({ host, locale: firstLocale }: { host: WorkspaceHost; locale: Locale }) {
+interface AppProps {
+    host: WorkspaceHost;
+    /** The language the window starts in. */
+    locale: Locale;
+    /** Whether it starts dark. */
+    isDark: boolean;
+}
+
+export function App({ host, locale: firstLocale, isDark: startsDark }: AppProps) {
     const [locale, setLocale] = useState(firstLocale);
+    const [isDark, setDark] = useState(startsDark);
     /** How often the window has got another connection. */
     const [moves, setMoves] = useState(0);
     /** The environment whose settings nobody could put back, because the window has another one now. */
@@ -71,16 +80,27 @@ export function App({ host, locale: firstLocale }: { host: WorkspaceHost; locale
     useEffect(() => {
         document.documentElement.lang = locale;
     }, [locale]);
+    // Before the first drawing. Until then the page has no background of its own (`app.css`).
+    useLayoutEffect(() => {
+        document.documentElement.dataset.theme = isDark ? "graphit" : "studio";
+    }, [isDark]);
     return (
         <MessagesContext value={CATALOGS[locale].messages}>
             {/* Nothing of one environment is left when another one takes its place. */}
             <Workbench
                 key={moves}
                 host={host}
-                locale={locale}
-                onLocale={(chosen) => {
-                    setLocale(chosen);
-                    void host.localStore.set(LANGUAGE, chosen).catch(() => {});
+                choices={{
+                    locale,
+                    onLocale: (chosen) => {
+                        setLocale(chosen);
+                        void keepLanguage(host.localStore, chosen).catch(() => {});
+                    },
+                    isDark,
+                    onDark: (chosen) => {
+                        setDark(chosen);
+                        void keepLook(host.localStore, chosen).catch(() => {});
+                    },
                 }}
                 leftOn={leftOn}
                 onMoved={(from, { phase, leftOn, isClean }) => {
@@ -115,13 +135,12 @@ function useCode(files: ProjectFiles, build: KnownBuild | null, className: strin
 
 interface Props {
     host: WorkspaceHost;
-    locale: Locale;
-    onLocale: (locale: Locale) => void;
+    choices: Choices;
     leftOn: Environment | null;
     onMoved: (from: Environment | null, capture: CaptureState) => void;
 }
 
-function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
+function Workbench({ host, choices, leftOn, onMoved }: Props) {
     const [stores] = useState(() => createStores(bindToEnvironment(host)));
     const workspace = useStore(stores.workspace);
     const runs = useStore(stores.runs);
@@ -215,8 +234,9 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
     const toSetup = () => setSetup(true);
     return (
         <div className="app">
-            <Header environment={environment} build={isReady ? build : null} locale={locale} onLocale={onLocale} onChangeProject={toSetup}>
+            <Header environment={environment} build={isReady ? build : null} onChangeProject={toSetup}>
                 <AiGuide copyText={(text) => host.copyText(text)} />
+                <Settings {...choices} />
             </Header>
             {capture.leftOn && (
                 <FailureNote of={capture.leftOn} title={m.capture.leftOn} onRetry={capture.phase === "off" ? () => void capture.restore() : undefined} />

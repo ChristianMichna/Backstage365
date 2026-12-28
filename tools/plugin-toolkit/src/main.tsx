@@ -2,6 +2,7 @@ import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
+import "./ui/theme/studio.css";
 import "./ui/theme/graphit.css";
 import "./ui/app.css";
 import { StrictMode } from "react";
@@ -13,14 +14,16 @@ import {
     createPptbDataverseActions,
     createPptbDataverseClient,
     createPptbLocalStore,
+    createPptbLook,
     createPptbOpenPage,
     createPptbProjectFiles,
     hasPptbHost,
     onPptbConnectionChange,
     pptbEnvironment,
 } from "./adapters/pptb/pptbHost";
+import { startDark, startLanguage } from "./app/startChoices";
 import type { WorkspaceHost } from "./app/workspaceStore";
-import { App, LANGUAGE } from "./ui/App";
+import { App } from "./ui/App";
 import { isLocale } from "./ui/i18n";
 
 const createPptbHost = (): WorkspaceHost => ({
@@ -47,14 +50,12 @@ if (import.meta.env.PROD && !hasPptbHost()) {
     root.textContent = "D365 Plugin Toolkit runs inside the Power Platform ToolBox.";
 } else {
     const host = createHost();
-    void host.localStore
-        .get(LANGUAGE)
-        .catch(() => null)
-        .then((saved) => {
-            createRoot(root).render(
-                <StrictMode>
-                    <App host={host} locale={isLocale(saved) ? saved : "en"} />
-                </StrictMode>,
-            );
-        });
+    const loadLook = hasPptbHost() ? createPptbLook(window.toolboxAPI.utils) : () => Promise.resolve("light" as const);
+    void Promise.all([startLanguage(host.localStore), startDark(host.localStore, loadLook)]).then(([language, isDark]) =>
+        createRoot(root).render(
+            <StrictMode>
+                <App host={host} locale={isLocale(language) ? language : "en"} isDark={isDark} />
+            </StrictMode>,
+        ),
+    );
 }

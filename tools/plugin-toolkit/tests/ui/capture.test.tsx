@@ -305,7 +305,7 @@ test("warns before a project is open when a closed window has left the settings 
     const { host } = await openWaiting();
     refuseChanges(host);
     cleanup();
-    render(<App host={host} locale="de" />);
+    render(<App host={host} locale="de" isDark={false} />);
     expect(await screen.findByText(/vielleicht noch eingeschaltet/, undefined, SOON)).toBeVisible();
     expect(screen.getByRole("button", { name: "Ordner wählen" })).toBeVisible();
 }, 15_000);

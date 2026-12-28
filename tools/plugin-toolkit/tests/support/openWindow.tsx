@@ -12,7 +12,7 @@ export function openWindow(change: (world: FakeWorld) => void = () => {}) {
     change(world);
     const host = createFakeHost(world);
     const user = userEvent.setup();
-    render(<App host={host} locale="de" />);
+    render(<App host={host} locale="de" isDark={false} />);
     const click = async (name: string | RegExp) => user.click(await screen.findByRole("button", { name }));
     return { world, host, user, click };
 }
