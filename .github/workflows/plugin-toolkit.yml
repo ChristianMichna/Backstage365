@@ -1,0 +1,63 @@
+# Checks one tool, when it or something all tools share has changed. It waits until the pull request is no longer a draft: open it as one, and mark it as
+# ready after the review, so that the checks run once and not for every step on the way.
+name: Plugin Toolkit
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+        paths:
+            - "tools/plugin-toolkit/**"
+            - "package.json"
+            - "package-lock.json"
+            - ".prettierrc.json"
+            - ".github/workflows/plugin-toolkit.yml"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: plugin-toolkit-${{ github.ref }}
+    cancel-in-progress: true
+
+defaults:
+    run:
+        working-directory: tools/plugin-toolkit
+
+jobs:
+    helper:
+        if: ${{ !github.event.pull_request.draft }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-dotnet@v4
+              with:
+                  dotnet-version: 8.0.x
+            - run: dotnet format --verify-no-changes helper/Helper
+            - run: dotnet format --verify-no-changes helper/Local
+            - run: dotnet format --verify-no-changes helper/Tests
+            - run: dotnet format --verify-no-changes helper/Samples/Sales
+            - run: dotnet format --verify-no-changes helper/Samples/Corrected
+            - run: dotnet format --verify-no-changes helper/Samples/Pricing
+            - run: dotnet build -c Release helper/Helper
+            - run: dotnet build -c Release helper/Samples/Sales
+            - run: dotnet test helper/Tests
+
+    window:
+        if: ${{ !github.event.pull_request.draft }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-dotnet@v4
+              with:
+                  dotnet-version: 8.0.x
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Audit shipped dependencies (fails on high severity)
+              run: npm run audit:prod
+            - name: Check (types, lint, styles, format, dead code, tests, build, manifest)
+              run: npm run check

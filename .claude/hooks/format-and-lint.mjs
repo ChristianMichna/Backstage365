@@ -2,12 +2,14 @@
 // Exit code 2 feeds stderr back so Claude fixes the problem in the same turn.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { toolFolder } from "./tool-folder.mjs";
 
 const input = JSON.parse(readFileSync(0, "utf8"));
 const file = input.tool_input?.file_path;
 if (!file || !existsSync(file) || /[\\/](node_modules|dist)[\\/]/.test(file)) process.exit(0);
 
-const run = (cmd, args) => execFileSync(cmd, args, { stdio: "pipe", encoding: "utf8", shell: process.platform === "win32" });
+const tool = toolFolder(file);
+const run = (cmd, args) => execFileSync(cmd, args, { cwd: tool, stdio: "pipe", encoding: "utf8", shell: process.platform === "win32" });
 const problems = [];
 
 if (/\.(ts|tsx|js|mjs|json|css|md|html|ya?ml)$/.test(file)) {
@@ -17,14 +19,14 @@ if (/\.(ts|tsx|js|mjs|json|css|md|html|ya?ml)$/.test(file)) {
         problems.push(String(error.stdout || error.stderr || error.message));
     }
 }
-if (/\.(ts|tsx)$/.test(file)) {
+if (tool && /\.(ts|tsx)$/.test(file)) {
     try {
         run("npx", ["eslint", "--fix", file]);
     } catch (error) {
         problems.push(String(error.stdout || error.stderr || error.message));
     }
 }
-if (/\.css$/.test(file) && /[\\/]src[\\/]/.test(file)) {
+if (tool && /\.css$/.test(file) && /[\\/]src[\\/]/.test(file)) {
     try {
         run("npx", ["stylelint", "--fix", file]);
     } catch (error) {

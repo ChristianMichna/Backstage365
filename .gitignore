@@ -1,10 +1,13 @@
 node_modules
 dist
+bin
+obj
 marketplace
 .wrangler
 coverage
 reports
 *.log
+*.tsbuildinfo
 .DS_Store
 .env
 .env.*

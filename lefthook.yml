@@ -1,22 +1,32 @@
-# Fast checks before every commit, the same ones the Claude Code hooks and CI run.
+# Fast checks of the Testdata Designer before every commit, the same ones the Claude Code hooks and CI run. They are skipped when it has not changed.
 pre-commit:
     parallel: true
     jobs:
         - name: format
+          root: tools/testdata-designer/
           glob: "*.{ts,tsx,js,json,css,md}"
           run: npx prettier --check {staged_files}
         - name: lint
+          root: tools/testdata-designer/
           glob: "*.{ts,tsx}"
           run: npx eslint {staged_files}
         - name: styles
+          root: tools/testdata-designer/
           glob: "*.css"
           run: npx stylelint {staged_files}
         - name: typecheck
+          root: tools/testdata-designer/
           glob: "*.{ts,tsx}"
           run: npm run typecheck
 pre-push:
     jobs:
         - name: tests
+          root: tools/testdata-designer/
+          files: git diff --name-only origin/main...HEAD
+          glob: "*"
           run: npm test
         - name: validate
+          root: tools/testdata-designer/
+          files: git diff --name-only origin/main...HEAD
+          glob: "*"
           run: npm run build && npm run validate

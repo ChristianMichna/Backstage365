@@ -7,12 +7,12 @@ const input = JSON.parse(readFileSync(0, "utf8"));
 const file = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
 if (!file) process.exit(0);
 
-const rel = relative(input.cwd ?? process.cwd(), file).replaceAll("\\", "/");
+const rel = relative(process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), file).replaceAll("\\", "/");
 const rules = [
-    [/^\.env(\..*)?$/, "Secrets files are off limits."],
+    [/(^|\/)\.env(\..*)?$/, "Secrets files are off limits."],
     [/(^|\/)package-lock\.json$/, "Change dependencies with npm, not by editing the lockfile."],
     [/^skills-lock\.json$/, "Change skills with `npx skills add/remove`, not by editing the lockfile."],
-    [/^dist\//, "dist/ is build output. Change src/ and run the build."],
+    [/(^|\/)dist\//, "dist/ is build output. Change src/ and run the build."],
     [/^\.git\//, "Never edit .git internals."],
     [
         /^\.claude\/skills\/(impeccable|intake-policy-review|modern-web-guidance|pptb-tool-dev|tool-verification)\//,

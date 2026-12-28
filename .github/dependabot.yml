@@ -6,6 +6,16 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+    - package-ecosystem: nuget
+      directories:
+          - /tools/plugin-toolkit/helper/Helper
+          - /tools/plugin-toolkit/helper/Local
+          - /tools/plugin-toolkit/helper/Tests
+          - /tools/plugin-toolkit/helper/Samples/Pricing
+          - /tools/plugin-toolkit/helper/Samples/Sales
+      schedule:
+          interval: weekly
+      open-pull-requests-limit: 5
     - package-ecosystem: github-actions
       directory: /
       schedule:
