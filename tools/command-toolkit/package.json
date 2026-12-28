@@ -23,7 +23,8 @@
         "test:contract:live": "vitest run --project live",
         "validate": "node ../../scripts/validate-manifest.mjs",
         "audit:prod": "npm audit --omit=dev --audit-level=high",
-        "check": "npm run typecheck && npm run lint && npm run lint:styles && npm run format:check && npm run knip && npm test && npm run build && npm run validate"
+        "check": "npm run check:code && npm test",
+        "check:code": "npm run typecheck && npm run lint && npm run lint:styles && npm run format:check && npm run knip && npm run build && npm run validate"
     },
     "dependencies": {
         "@fontsource/ibm-plex-mono": "^5.3.2",

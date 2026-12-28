@@ -58,6 +58,8 @@ export interface LiveTools extends DataverseClient, DataverseWriter, DataverseRo
     deletePicture: (name: string) => Promise<void>;
     /** Makes a solution and deletes it afterwards. */
     withEmptySolution: (work: (solution: Solution) => Promise<void>) => Promise<void>;
+    /** The pause of a publish before it looks again. */
+    wait: (milliseconds: number) => Promise<unknown>;
 }
 
 export async function createLiveDataverseClient(url: string): Promise<LiveTools> {
@@ -135,5 +137,6 @@ export async function createLiveDataverseClient(url: string): Promise<LiveTools>
             const id = createdId(response);
             await work({ id, name, displayName: name, prefix: "cmdkit" }).finally(() => deleteAt(`solutions(${id})`));
         },
+        wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     };
 }
