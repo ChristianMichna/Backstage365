@@ -53,6 +53,12 @@ export interface Lines {
     last: number;
 }
 
+/** The last line of the statement that begins on a line. @param code The file as `codeOnly` leaves it. */
+export function lastLineOf(code: string[], line: number): number {
+    const text = code.slice(line - 1).join("\n");
+    return line - 1 + text.slice(0, endOf(text, 0)).split("\n").length;
+}
+
 /** The loops of a file, inner ones behind the ones around them. What a `goto` goes back over is one as well. @param code The file as `codeOnly` leaves it. */
 export function loopsIn(code: string[]): Lines[] {
     const text = code.join("\n");

@@ -214,11 +214,73 @@ describe("a lambda in a loop", () => {
 
         test("shows the closest time when the helper has not noted who has called", () => {
             const code = codeFrom11("Total(id);", "Do();", "Children(id)", "    .Sum(child => 1);", "Do();");
-            const inner = frames([1, 0, 11], [2, 1, 11], [2, 1, 13], [3, 2, 14], [2, 1, 15], [1, 0, 13], [4, 1, 14], [1, 0, 15]);
-            const untold = inner.map((event): Event => (event[0] === "e" ? ["e", event[1], event[2]] : event));
-            expect(beside(untold, 0, code, [14])).toMatchObject({ 11: 0, 13: 5, 14: 3, 15: 7 });
-            expect(beside(untold, 5, code, [14])).toMatchObject({ 11: 0, 13: 5, 14: 3, 15: 7 });
+            const untold = (events: Event[]) => events.map((event): Event => (event[0] === "e" ? ["e", event[1], event[2]] : event));
+            const inner = untold(frames([1, 0, 11], [2, 1, 11], [2, 1, 13], [3, 2, 14], [2, 1, 15], [1, 0, 13], [4, 1, 14], [1, 0, 15]));
+            expect(beside(inner, 0, code, [14])).toMatchObject({ 11: 0, 13: 5, 14: 3, 15: 7 });
+            expect(beside(inner, 5, code, [14])).toMatchObject({ 11: 0, 13: 5, 14: 3, 15: 7 });
+            // The call in view is one inside the lambda, and does not run it.
+            const last = untold(frames([1, 0, 13], [2, 1, 14], [3, 2, 11], [3, 2, 13], [4, 1, 14], [1, 0, 15]));
+            expect(beside(last, 2, code, [14])).toMatchObject({ 11: 2, 13: 3, 14: 1 });
         });
+    });
+
+    test.each([
+        ["an expression", [40], "List<string> Save(string[] names) =>", "    names.Select(name =>"],
+        ["its last statement", [39, 40], "var prefix = Prefix();", "return names.Select(name =>"],
+    ])("belongs to the method whose code is %s", (_, own, before, begin) => {
+        const code = [...Array<string>(38).fill("Do();"), before, begin, "{", "    return name;", "}).ToList();"];
+        const recording = readRecording({
+            durationMs: 9,
+            outputs: [],
+            target: [],
+            error: null,
+            methods: [
+                { name: "Plugin.Save", file: "Plugin.cs", lines: own },
+                { name: "Plugin.Save", file: "Plugin.cs", lines: [42] },
+            ],
+            // The second call has no names.
+            events: [
+                ["e", 1, 0, 0],
+                ["l", 1, 40, 0],
+                ["e", 2, 1, 1],
+                ["l", 2, 42, 0],
+                ["e", 3, 0, 0],
+                ["l", 3, 40, 0],
+            ],
+        });
+        const times = passesOf(recording, "Plugin.cs", code);
+        expect(times(2).get(42)).toEqual({ closest: 1, inPass: null });
+        expect(times(0).get(42)).toEqual({ closest: 1, inPass: 1 });
+    });
+
+    test("shows what a method of one expression does after it has called itself, also when nobody has noted who called", () => {
+        const code = [
+            ...Array<string>(39).fill("Do();"),
+            "int Total(int id) =>",
+            "    Children(id).Sum(child => {",
+            "    var all = Total(child);",
+            "    return all + 1; });",
+        ];
+        const recording = readRecording({
+            durationMs: 9,
+            outputs: [],
+            target: [],
+            error: null,
+            methods: [
+                { name: "Plugin.Total", file: "Plugin.cs", lines: [40] },
+                { name: "Plugin.Total", file: "Plugin.cs", lines: [42, 43] },
+            ],
+            events: [
+                ["e", 1, 0],
+                ["l", 1, 40, 0],
+                ["e", 2, 1],
+                ["l", 2, 42, 0],
+                ["e", 3, 0],
+                ["l", 3, 40, 0],
+                ["l", 2, 43, 0],
+            ],
+        });
+        expect(passesOf(recording, "Plugin.cs", code)(0).get(43)).toEqual({ closest: 3, inPass: 3 });
     });
 
     test("shows the closest time of the method around it when that one can pause", () => {
