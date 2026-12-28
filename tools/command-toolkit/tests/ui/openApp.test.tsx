@@ -70,17 +70,30 @@ describe("seeing the published buttons in the app", () => {
         expect(isAsked()).toBe(false);
     });
 
-    it("opens the app the user works on, and any other one on demand", async () => {
-        const window = await openWindow(/^Formular/, inBothApps);
-        await window.user.click(await screen.findByRole("button", { name: /^App:/ }));
-        await click(window, /^Sales/);
+    /** The window right after a publish of somebody who works on the bar of one app. */
+    async function publishedFrom(app: RegExp, change?: (world: FakeWorld) => void) {
+        const window = await openWindow(/^Formular/, change);
+        await click(window, /^App:/);
+        await click(window, app);
         await type(window.user, "Beschriftung", "Uno{Enter}");
         await click(window, "Prüfen und veröffentlichen 1");
         await click(window, "In Contoso veröffentlichen");
+        await screen.findByRole("heading", { level: 1, name: /^Veröffentlicht, nach/ });
+        return window;
+    }
+
+    it("opens the app the user works on, and the other one on demand", async () => {
+        const window = await publishedFrom(/^Sales/, inBothApps);
         await click(window, "In „Sales“ ansehen");
         await vi.waitFor(() => expect(window.opened).toEqual([listIn(SALES)]));
         await click(window, "In einer anderen App ansehen");
-        expect(within(await question()).getAllByRole("button")).toHaveLength(2);
+        await vi.waitFor(() => expect(window.opened).toEqual([listIn(SALES), listIn()]));
+    });
+
+    it("offers no other app when only this one holds the table", async () => {
+        await publishedFrom(/^Command Lab App/);
+        expect(screen.getByRole("button", { name: "In „Command Lab App“ ansehen" })).toBeVisible();
+        expect(screen.queryByRole("button", { name: "In einer anderen App ansehen" })).toBeNull();
     });
 
     it("offers every app when none holds the table", async () => {

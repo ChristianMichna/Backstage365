@@ -95,6 +95,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                     const [{ apps, isTableInApp }, isThere] = await Promise.all([loadApps(client, table), goal.kind !== "trial" || hasPage(client)]);
                     const isWorkedOn = ({ id }: App) => !goal.workedOn || goal.workedOn.id === id;
                     if (goal.kind === "app") {
+                        if (goal.isOther) return { apps: apps.filter((each) => !isWorkedOn(each)), isTableInApp, isThere };
                         const wanted = apps.filter(isWorkedOn);
                         // That app may have lost the table. Any other one shows the bar as well.
                         return { apps: wanted.length ? wanted : apps, isTableInApp, isThere };

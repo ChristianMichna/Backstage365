@@ -1180,7 +1180,7 @@ summary {
     color: var(--app-text);
 }
 
-/* As high as the bar with the line below it, so that nothing moves once they are there. */
+/* As high as the bar with the line below it, so that little moves once they are there. */
 .bar-place {
     min-height: 86px;
 }
@@ -1520,6 +1520,10 @@ button.chip:hover {
     gap: 6px;
 }
 
+.offers:has(> .fields) {
+    gap: 16px;
+}
+
 .picked-file .button,
 .editor > .button {
     align-self: flex-start;
@@ -1576,7 +1580,7 @@ button.chip:hover {
 
 /* Ends in the middle of a row, so that everybody sees that it goes on. */
 .details .pick-list {
-    max-height: 308px;
+    max-height: 298px;
 }
 
 .button.two-lines {
@@ -2129,11 +2133,21 @@ button.version:hover {
     font-size: 14px;
 }
 
-.publish-panel > footer {
+.publish-panel > footer,
+.onward {
     display: flex;
-    flex: none;
     flex-wrap: wrap;
     gap: 10px;
+}
+
+.publish-panel > footer {
+    flex: none;
+}
+
+/* Stays at the right, also in a row of its own. */
+.onward {
+    justify-content: flex-end;
+    margin-left: auto;
 }
 
 .publish-panel > .where {

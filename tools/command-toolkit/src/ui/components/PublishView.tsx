@@ -24,8 +24,9 @@ interface Props {
     openApp: OpenAppState;
     /** The app the user has been working on. Null for what all apps share. */
     app: App | null;
-    /** Opens that app, or lets the user choose one. Null when the environment is not known. */
-    onLook: ((app: App | null) => void) | null;
+    hasOtherApp: boolean;
+    /** Opens that app or another one, and lets the user choose when there are several. Null when the environment is not known. */
+    onLook: ((app: App | null, isOther: boolean) => void) | null;
     environment: string;
     onRetry: () => void;
     /** What becomes of putting the table into the solution. */
@@ -145,7 +146,7 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
     );
 }
 
-export function PublishView({ publishing, openApp, app, onLook, environment, onRetry, adding, onAddTable, onGoOn, onGoBack, onStartFrom }: Props) {
+export function PublishView({ publishing, openApp, app, hasOtherApp, onLook, environment, onRetry, adding, onAddTable, onGoOn, onGoBack, onStartFrom }: Props) {
     const messages = useMessages();
     const m = messages.publish;
     const { steps, result, table, solution, base, draft, isStored, wasSent } = publishing;
@@ -257,8 +258,8 @@ export function PublishView({ publishing, openApp, app, onLook, environment, onR
                                 </p>
                             </details>
                         </div>
-                        {onLook && app && (
-                            <button type="button" className="button" disabled={openApp.question !== null} onClick={() => onLook(null)}>
+                        {onLook && app && hasOtherApp && (
+                            <button type="button" className="button" disabled={openApp.question !== null} onClick={() => onLook(app, true)}>
                                 {messages.openApp.otherApp}
                             </button>
                         )}
@@ -276,41 +277,42 @@ export function PublishView({ publishing, openApp, app, onLook, environment, onR
                             {m.conflict.drop}
                         </button>
                     )}
-                    <span className="space" />
-                    {canRetry && (
-                        <button type="button" className="button" onClick={onRetry}>
-                            <Icon name="refresh" />
-                            {m.retry}
+                    <div className="onward">
+                        {canRetry && (
+                            <button type="button" className="button" onClick={onRetry}>
+                                <Icon name="refresh" />
+                                {m.retry}
+                            </button>
+                        )}
+                        <button type="button" className={`button${isMerged || (isArrived && onLook) || isMissing ? "" : " primary"}`} onClick={onGoOn}>
+                            {!result ? m.background : isStored ? m.goOn : m.back}
                         </button>
-                    )}
-                    <button type="button" className={`button${isMerged || (isArrived && onLook) || isMissing ? "" : " primary"}`} onClick={onGoOn}>
-                        {!result ? m.background : isStored ? m.goOn : m.back}
-                    </button>
-                    {canLook && onLook && (
-                        <button
-                            type="button"
-                            className={`button${isArrived ? " primary" : ""}`}
-                            disabled={openApp.question !== null}
-                            onClick={() => onLook(app)}
-                        >
-                            <Icon name="open" />
-                            {openApp.question && !openApp.question.isAsked
-                                ? messages.openApp.opening
-                                : app
-                                  ? messages.openApp.openIn(app.name)
-                                  : messages.openApp.open}
-                        </button>
-                    )}
-                    {isMissing && (
-                        <button type="button" className="button primary" aria-disabled={isAdding} onClick={() => !isAdding && onAddTable()}>
-                            {isAdding ? messages.addTable.adding : m.notInSolution.add}
-                        </button>
-                    )}
-                    {isMerged && (
-                        <button type="button" className="button primary" onClick={() => setIsRefused(!onStartFrom("keep"))}>
-                            {m.conflict.keep}
-                        </button>
-                    )}
+                        {canLook && onLook && (
+                            <button
+                                type="button"
+                                className={`button${isArrived ? " primary" : ""}`}
+                                disabled={openApp.question !== null}
+                                onClick={() => onLook(app, false)}
+                            >
+                                <Icon name="open" />
+                                {openApp.question && !openApp.question.isAsked
+                                    ? messages.openApp.opening
+                                    : app
+                                      ? messages.openApp.openIn(app.name)
+                                      : messages.openApp.open}
+                            </button>
+                        )}
+                        {isMissing && (
+                            <button type="button" className="button primary" aria-disabled={isAdding} onClick={() => !isAdding && onAddTable()}>
+                                {isAdding ? messages.addTable.adding : m.notInSolution.add}
+                            </button>
+                        )}
+                        {isMerged && (
+                            <button type="button" className="button primary" onClick={() => setIsRefused(!onStartFrom("keep"))}>
+                                {m.conflict.keep}
+                            </button>
+                        )}
+                    </div>
                 </footer>
             </div>
         </main>
