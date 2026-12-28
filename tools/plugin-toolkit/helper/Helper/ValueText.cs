@@ -75,6 +75,7 @@ namespace PluginToolkit
                     NewLine(text, depth + 1).Append("columns: ");
                     Write(text, simple.ColumnSet, depth + 1, length);
                     Pairs(text, simple.Attributes.Zip(simple.Values, (name, wanted) => new KeyValuePair<string, object>(name, wanted)), depth, length);
+                    Page(text, simple.PageInfo, depth + 1);
                     return;
                 case Exception problem:
                     text.Append(problem.GetType().Name);
@@ -185,6 +186,15 @@ namespace PluginToolkit
             foreach (var link in query.LinkEntities) Link(text, link, depth + 1, length);
             foreach (var order in query.Orders) NewLine(text, depth + 1).Append("order: ").Append(order.AttributeName).Append(' ').Append(order.OrderType);
             if (query.TopCount != null) NewLine(text, depth + 1).Append("top: ").Append(query.TopCount);
+            Page(text, query.PageInfo, depth + 1);
+        }
+
+        /// <summary>A query that has not asked for a page has one all the same, with zeros.</summary>
+        static void Page(StringBuilder text, PagingInfo page, int depth)
+        {
+            if (page == null || (page.PageNumber == 0 && page.Count == 0)) return;
+            NewLine(text, depth).Append("page: ").Append(page.PageNumber).Append(", ").Append(page.Count).Append(" per page");
+            if (page.PagingCookie != null) NewLine(text, depth).Append("paging cookie: ").Append(page.PagingCookie);
         }
 
         static void Link(StringBuilder text, LinkEntity link, int depth, int length)

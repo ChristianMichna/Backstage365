@@ -47,6 +47,7 @@ namespace Contoso.Sales
                 case "attribute": answer = Newtonsoft.Json.JsonConvert.SerializeObject(new Approval { Level = Level.High }); break;
                 case "defaults": answer = Defaults(); break;
                 case "sets": answer = Sets(service); break;
+                case "pages": answer = Pages(service); break;
                 case "latecrash": answer = LateRule.Limit(); break;
                 case "yield": answer = string.Join("|", Lengths(new List<string> { "a", "bb" })); break;
                 case "wrapped": answer = Wrapped(); break;
@@ -292,6 +293,18 @@ namespace Contoso.Sales
             query.AddAttributeValue("con_name", "ApprovalLimit");
             var found = service.RetrieveMultiple(query).Entities.Count;
             return names.Count + pair.Level + found;
+        }
+
+        static int Pages(IOrganizationService service)
+        {
+            var found = 0;
+            var query = new QueryExpression("con_setting") { PageInfo = new PagingInfo { PageNumber = 1, Count = 50 } };
+            found += service.RetrieveMultiple(query).Entities.Count;
+            query.PageInfo.PageNumber++;
+            query.PageInfo.PagingCookie = "<cookie page=\"1\"/>";
+            found += service.RetrieveMultiple(query).Entities.Count;
+            var simple = new QueryByAttribute("con_setting") { PageInfo = new PagingInfo { PageNumber = 3, Count = 10 } };
+            return found + service.RetrieveMultiple(simple).Entities.Count;
         }
 
         static int Long()
