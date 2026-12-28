@@ -1,0 +1,86 @@
+# Drafts
+
+**The problem.** There are two kinds of buttons. Classic ones are XML in the ribbon of a table. Modern ones are rows in the table `appaction`. A user sees one bar and
+wants to edit one bar. And the most wanted change is one to a button that belongs to neither, because it is Microsoft's.
+
+**The idea.** One model for everything: a draft is a list of parts, each an XML element with an id. Modern commands are translated into the same elements and carry a mark. Edits are
+functions that take a ribbon and return a new one.
+
+```mermaid
+flowchart LR
+    xml["Ribbon XML"] --> parts
+    rows["Rows of appaction"] -- "translated,<br/>marked with modern" --> parts
+    parts["Parts<br/>CustomAction, CommandDefinition,<br/>EnableRule, LocLabel …"] --> edit["Edits, preview, check,<br/>comparison, history"]
+    edit -- "without the mark" --> imp["Import of a solution"]
+    edit -- "with the mark" --> tx["Changes of rows<br/>in one transaction"]
+```
+
+So moving, renaming, deleting, undoing and comparing exist once. Only publishing takes the two kinds apart again. What a row has and the ribbon has no word for stays on the element under
+its own name, so that a deleted button can come back whole.
+
+A classic command never gets a rule of a modern one, nor the other way round.
+
+## Editing a button of Microsoft
+
+Microsoft's buttons cannot be changed. But the ribbon can write a button once more with the same id, and then the new one counts. The tool copies the original as the app has it,
+and from then on it can be edited like an own one.
+
+```mermaid
+flowchart TB
+    o["Deactivate, by Microsoft"] --> where{"What does<br/>the user do?"}
+    where -- "edits it where it is" --> inplace["CustomAction with<br/>Location = id of the button.<br/>It takes the place of the original."]
+    where -- "moves it" --> moved["CustomAction at the new place<br/>+ HideCustomAction for the old one"]
+    inplace --> own["Own version<br/>same id, everything can change"]
+    moved --> own
+    own -- "back to the original" --> gone["The parts are removed.<br/>Microsoft's button is there again."]
+```
+
+The price is told to the user: later changes of Microsoft to the original do not arrive in the copy. The same trick, limited to the picture, gives a button another icon.
+
+## Whose change is it?
+
+A draft keeps the state it was made from. Both together answer three questions without asking anybody.
+
+```mermaid
+flowchart LR
+    base["Base<br/>as it was loaded"] -- "difference" --> mine["What I have changed"]
+    draft["Draft"] --> mine
+    base -- "difference" --> theirs["What others have changed"]
+    now["Environment now"] --> theirs
+    mine --> groups["Grouped by button:<br/>text, icon, place, condition, click"]
+    theirs --> conflict["Conflict before publishing"]
+```
+
+- Two states are the same when they mean the same. The order of attributes, spaces and comments do not count, because Dataverse does not keep them.
+- The changes are shown by button. Every changed part is in exactly one group, so nothing goes out that the user has not seen.
+- The draft is on the computer of the user, for each environment and table. The window and an AI work on the same one.
+
+## The check
+
+Dataverse accepts most broken ribbons without an error, and only the app shows later that something is wrong. So the tool checks everything itself, while the user edits and again before
+anything is sent.
+
+| Check                | What it finds                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Schema               | Everything Microsoft's schema files forbid. They are compiled into `ribbonSchema.json`                   |
+| Names                | A command, rule, place, label, web resource or JavaScript function that is nowhere                       |
+| Duplicates           | An id twice in the same bar                                                                              |
+| Order of the actions | An action worked off before the one that creates its place. Dataverse drops it without a word (measured) |
+| Whole app            | A part of the ribbon for all tables that is gone while tables still use it                               |
+
+## Limits
+
+- The tool reads Power Fx formulas of modern commands but does not explain or write them. A link leads to Microsoft's designer.
+- Buttons of both kinds cannot stand in the same menu.
+- JavaScript functions are looked for as words in the scripts. A name that is only put together while the script runs is not found.
+
+## In the code
+
+| What                        | Where                                                                                                                                                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Classic and modern as parts | [ownRibbon.ts](../../tools/command-toolkit/src/core/ribbon/ownRibbon.ts), [modernParts.ts](../../tools/command-toolkit/src/core/ribbon/modernParts.ts), [modernRows.ts](../../tools/command-toolkit/src/core/ribbon/modernRows.ts) |
+| Edits                       | [editing.ts](../../tools/command-toolkit/src/core/ribbon/editing.ts), [placing.ts](../../tools/command-toolkit/src/core/ribbon/placing.ts), [conditionEditing.ts](../../tools/command-toolkit/src/core/ribbon/conditionEditing.ts) |
+| Buttons of Microsoft        | [movingOriginals.ts](../../tools/command-toolkit/src/core/ribbon/movingOriginals.ts), [hiding.ts](../../tools/command-toolkit/src/core/ribbon/hiding.ts), [restyling.ts](../../tools/command-toolkit/src/core/ribbon/restyling.ts) |
+| Differences                 | [ribbonChanges.ts](../../tools/command-toolkit/src/core/ribbon/ribbonChanges.ts), [changeGroups.ts](../../tools/command-toolkit/src/core/ribbon/changeGroups.ts)                                                                   |
+| Check                       | [check.ts](../../tools/command-toolkit/src/core/ribbon/check.ts), [schema.ts](../../tools/command-toolkit/src/core/ribbon/schema.ts), [surroundings.ts](../../tools/command-toolkit/src/core/ribbon/surroundings.ts)               |
+| Tests                       | [movingOriginals.test.ts](../../tools/command-toolkit/tests/integration/movingOriginals.test.ts), [brokenRibbon.test.ts](../../tools/command-toolkit/tests/properties/brokenRibbon.test.ts)                                        |

@@ -1,0 +1,75 @@
+# Recording
+
+**The problem.** Nobody can attach a debugger to the sandbox of Dataverse. A trace shows only what somebody has thought of writing.
+
+**The idea.** The helper has the build in its hands before it runs. So it rewrites it: before every line that the PDB knows, it puts a call that notes the line and the
+variables. Afterwards the window can go through the run line by line, forwards and backwards, although the code is long over.
+
+```mermaid
+flowchart TB
+    dll["DLL and PDB<br/>of the user"] --> weaver["Weaver<br/>reads the IL with Mono.Cecil"]
+    weaver --> woven["The same code<br/>with calls of the recorder"]
+    woven -- "runs" --> probe["Probe<br/>Enter, Value, Line, Leave"]
+    probe --> rec["Recorder"]
+    svc["Services given to the code<br/>every call goes through here"] --> rec
+    trace["Tracing service"] --> rec
+    ex["First-chance exceptions<br/>also those the code catches"] --> rec
+    rec --> log["Event log"] --> answer["Recording"]
+```
+
+What this makes of a method, written as C#:
+
+```csharp
+// What the developer wrote            // What runs
+int Rate(Entity account)               int Rate(Entity account)
+{                                      {
+                                           var frame = Probe.Enter(17);
+                                           Probe.Value(frame, "account", account); Probe.Line(frame, 42);
+    var rate = 5;                          var rate = 5;
+                                           Probe.Value(frame, "account", account); Probe.Value(frame, "rate", rate); Probe.Line(frame, 43);
+                                           Probe.Leave(frame);
+    return rate;                           return rate;
+}                                      }
+```
+
+Outside a run the calls do nothing.
+
+## What makes it hard
+
+- **Jumps.** A branch or an exception handler that led to a line has to lead to the calls before it now. Otherwise a loop would be recorded only once.
+- **Lambdas, iterators and async methods.** The compiler moves their variables into classes and fields with names like `<rate>5__2`. The weaver finds them there and gives them their
+  names back, so that the user sees plain variables. After an `await` a method goes on as a new call, possibly on another thread.
+- **Variables without a value.** Before a variable is written, its memory holds something old. The weaver knows from the order of the code which ones have been written
+  and leaves the others out. It does not follow branches, so in the second branch of an `if` a variable can still show as 0 or null, like in Visual Studio.
+- **Several runs in one process.** The recorder belongs to the chain of tasks of its run (`AsyncLocal`), so two developers at the same time do not mix.
+
+## Too much to keep
+
+An endless loop makes millions of events, and everything has to fit into one error text. The log keeps the beginning, the end, and what matters in between:
+
+```mermaid
+flowchart LR
+    first["First 5,000 events<br/>complete"] --> middle["In between<br/>up to 6,000 calls, traces<br/>and exceptions, no lines"] --> last["Last 2,000 events<br/>complete"]
+    middle -. "what the last ones need:<br/>open methods and current values" .-> last
+```
+
+A variable is noted only when it has changed. Reading them may take 20 seconds in total, after that only lines and calls are recorded.
+
+## What must not break
+
+- **Recording never changes what the code does.** The recorder reads fields and never properties, because a property can run code. It walks through no sequence that is not there
+  yet, because asking a lazy query runs it. Even reading a field avoids reflection, which would run the static fields of the class too early.
+- **The recorder's own exceptions are not those of the code.** While it works, it ignores itself.
+- **The secure configuration never appears as a whole**, because an AI may read recordings. Every text goes through a filter. A part of the secret that the code takes out can still show.
+- A build without a PDB still runs, but only its calls are recorded, and nothing can end an endless loop.
+
+## In the code
+
+| What                     | Where                                                                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rewriting the build      | [Weaver.cs](../../tools/plugin-toolkit/helper/Helper/Weaver.cs), [MethodWeaver.cs](../../tools/plugin-toolkit/helper/Helper/MethodWeaver.cs)                                                                              |
+| What the woven calls do  | [Probe.cs](../../tools/plugin-toolkit/helper/Helper/Probe.cs), [Recorder.cs](../../tools/plugin-toolkit/helper/Helper/Recorder.cs)                                                                                        |
+| What stays of a long run | [EventLog.cs](../../tools/plugin-toolkit/helper/Helper/EventLog.cs)                                                                                                                                                       |
+| Values as text           | [ValueText.cs](../../tools/plugin-toolkit/helper/Helper/ValueText.cs), [FieldReader.cs](../../tools/plugin-toolkit/helper/Helper/FieldReader.cs), [SecretText.cs](../../tools/plugin-toolkit/helper/Helper/SecretText.cs) |
+| Calls of the environment | [RunServices.cs](../../tools/plugin-toolkit/helper/Helper/RunServices.cs)                                                                                                                                                 |
+| Reading it in the window | [recording.ts](../../tools/plugin-toolkit/src/core/recording.ts)                                                                                                                                                          |

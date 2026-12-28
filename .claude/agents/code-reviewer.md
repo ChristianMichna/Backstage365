@@ -43,7 +43,8 @@ that the change starts, in the same folders, and include any failure.
    CSP unchanged unless justified; dependencies justified and maintained.
 8. **Design system.** Only role variables, no raw colours/fonts outside the theme files, `DESIGN.md` respected, UI text only
    through the i18n catalogs (German and English).
-9. **Repo hygiene.** Config duplication, scripts that drift from CI, docs that no longer match the code.
+9. **Repo hygiene.** Config duplication, scripts that drift from CI, docs that no longer match the code. For the wiki, search
+   `docs/` for the names of the changed files and read the pages that name them: a page this change makes wrong is a must-fix.
 
 ## Output
 

@@ -1,0 +1,49 @@
+# Playing a step
+
+**The problem.** A plug-in step does not stand alone. Before it runs, Dataverse has taken images of the record, filled in columns, and in PostOperation it has already saved the
+change. Called directly, the same code finds none of that and behaves differently.
+
+**The idea.** The helper does what Dataverse does around the step, in the same transaction that is [rolled back](trial-run.md) at the end. Where the change has to be saved
+already, it really saves it.
+
+```mermaid
+flowchart TB
+    start["The user picks a record and what changes"] --> pre["Take the images before the change,<br/>as SYSTEM, with every column"]
+    pre --> stage{"Stage of the step"}
+    stage -- "PreValidation" --> run
+    stage -- "PreOperation" --> fill["Fill in what Dataverse has filled in by then,<br/>such as modifiedby on an Update"] --> run
+    stage -- "PostOperation" --> save["Really save the change,<br/>without other synchronous plug-ins"] --> post["Add user, times, owner and status to Target,<br/>take the images after the change"] --> run
+    run["Run the code of the user"] --> back["Roll everything back"]
+```
+
+## Why other plug-ins stay out of the change
+
+The registered version of the same plug-in is usually among them. It would run first, on the change the helper makes, and the new code would find what the old one has already
+done. So the change carries `BypassBusinessLogicExecution`, for which the user needs the privilege `prvBypassCustomBusinessLogic`. What the code of the user itself writes
+sets off all plug-ins, like in reality.
+
+## Details that would otherwise surprise
+
+- **Who the plug-in runs as.** A Delete from PreOperation on runs as SYSTEM in Dataverse, unless the step names a user. The one who asked for it stands only in
+  `InitiatingUserId`.
+- **The id of a new record.** Dataverse chooses it before the first stage, but it stands in the columns only from PreOperation on.
+- **The secure configuration** is read by the helper itself. It never passes the window in a trial run.
+- A class that is registered nowhere can be tried too. The user says which message, table and stage it is meant for.
+
+## Limits
+
+- Default values of other columns are missing before a new record is saved.
+- For messages other than Create, Update and Delete the operation itself is not made. The code runs with the parameters it is given.
+- Elastic and virtual tables have no transaction, so the helper refuses to make the change of a PostOperation step there.
+- Every run is one transaction, also for an asynchronous step, which Dataverse would run without one.
+
+With a [real click](real-clicks.md) none of this has to be played: the images and parameters are the ones Dataverse gave.
+
+## In the code
+
+| What                         | Where                                                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Before and after the change  | [StepRun.cs](../../tools/plugin-toolkit/helper/Helper/StepRun.cs)                                                                        |
+| The context the code gets    | [RunContext.cs](../../tools/plugin-toolkit/helper/Helper/RunContext.cs), [Inputs.cs](../../tools/plugin-toolkit/helper/Helper/Inputs.cs) |
+| Reading the registered steps | [steps.ts](../../tools/plugin-toolkit/src/core/steps.ts)                                                                                 |
+| Tests                        | [StepTests.cs](../../tools/plugin-toolkit/helper/Tests/StepTests.cs)                                                                     |
