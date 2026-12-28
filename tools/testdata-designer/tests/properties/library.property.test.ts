@@ -1,5 +1,5 @@
 /** The stored library reads back exactly what was written, whatever the names and entries are. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { buildLibrary, parseLibrary, searchLibrary, type LibraryEntry } from "../../src/core/library";
 import { createCollection, emptyScenario } from "../../src/core/plan";
@@ -15,8 +15,8 @@ const entriesArb = fc
     .map((list): LibraryEntry[] => list.map((e) => ({ id: e.id, savedAt: e.savedAt, collection: createCollection(e.name, [emptyScenario("S")]) })));
 
 describe("library properties", () => {
-    it("reads back what it wrote, in the same order", () => {
-        fc.assert(
+    it("reads back what it wrote, in the same order", async () => {
+        await fc.assert(
             fc.property(entriesArb, fc.array(fc.jsonValue(), { maxLength: 3 }), (entries, damaged) => {
                 // Stored values go through JSON in every host.
                 const stored = JSON.parse(JSON.stringify(buildLibrary(entries, damaged))) as unknown;
@@ -30,8 +30,8 @@ describe("library properties", () => {
         );
     });
 
-    it("finds every entry by its own name", () => {
-        fc.assert(
+    it("finds every entry by its own name", async () => {
+        await fc.assert(
             fc.property(entriesArb, (entries) => {
                 for (const entry of entries) {
                     expect(searchLibrary(entries, entry.collection.name.trim()).map((e) => e.id)).toContain(entry.id);

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { partOf } from "../../src/core/ribbon/ownRibbon";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
@@ -22,8 +22,8 @@ const part = fc
         partOf(element(kind, { [ID_ATTRIBUTES[kind] ?? "Id"]: id }, [element("EnableRules", {}, [element("EnableRule", { Id: value })])])),
     );
 
-it("puts every part of a ribbon into the import file, whatever is in it", () => {
-    fc.assert(
+it("puts every part of a ribbon into the import file, whatever is in it", async () => {
+    await fc.assert(
         fc.property(fc.uniqueArray(part, { selector: ({ id, xml }) => `${xml.name}|${id}`, maxLength: 12 }), (parts) => {
             const ribbon = { table: "cmdkit_lab", parts };
             const read = readFile(ribbonFile(ribbon));

@@ -1,5 +1,5 @@
 /** Which language the tool speaks: English, unless the user saved another language the tool has. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { CATALOGS, chooseLocale } from "../../src/ui/i18n";
 
@@ -21,8 +21,8 @@ describe("chooseLocale", () => {
         expect(chooseLocale("__proto__")).toBe("en");
     });
 
-    it("always answers with a language that has a catalog", () => {
-        fc.assert(
+    it("always answers with a language that has a catalog", async () => {
+        await fc.assert(
             fc.property(fc.anything(), (saved) => {
                 expect(Object.keys(CATALOGS)).toContain(chooseLocale(saved));
             }),

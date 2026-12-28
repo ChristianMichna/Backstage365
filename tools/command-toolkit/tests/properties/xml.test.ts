@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseXml, writeXml, type XmlElement, type XmlNode } from "../../src/core/xml/xml";
 
@@ -31,8 +31,8 @@ const element: fc.Arbitrary<XmlElement> = fc.letrec<{ element: XmlElement }>((ti
 })).element;
 
 describe("XML", () => {
-    it("reads back exactly what it wrote, whatever the content", () => {
-        fc.assert(
+    it("reads back exactly what it wrote, whatever the content", async () => {
+        await fc.assert(
             fc.property(element, (tree) => {
                 expect(parseXml(writeXml(tree))).toEqual(tree);
             }),

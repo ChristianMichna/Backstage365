@@ -1,5 +1,5 @@
 /** Modern commands in an environment with several languages. Dataverse keeps their texts apart by language. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
@@ -170,7 +170,7 @@ describe("the texts of a modern command", () => {
         const change = (ribbon: OwnRibbon, all: typeof edits extends fc.Arbitrary<infer Edits> ? Edits : never) =>
             all.reduce((draft, { button, field, text }) => write(draft, field, text, button), ribbon);
         await fc.assert(
-            fc.asyncProperty(edits, edits, async (first, second) => {
+            fc.property(edits, edits, async (first, second) => {
                 const { draft, run, stored } = await publish((ribbon) => change(ribbon, first), { setUp: inThree });
                 const next = change(draft, second);
                 expect(proofOf({ result: await run(await stored(), next) }).environment).toEqual([]);

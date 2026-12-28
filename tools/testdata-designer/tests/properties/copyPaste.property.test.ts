@@ -1,5 +1,5 @@
 /** Pasting any part of any valid plan leaves a valid plan: no cycle, no card with two per-parent links. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { brokenPlanRule, copyCards, pasteCards, recordTotals, type PlanEdge, type Scenario } from "../../src/core/plan";
 
@@ -38,8 +38,8 @@ const scenarioArb = fc.integer({ min: 2, max: 10 }).chain((size) =>
 );
 
 describe("pasteCards properties", () => {
-    it("keeps the plan valid and adds exactly the copied cards", () => {
-        fc.assert(
+    it("keeps the plan valid and adds exactly the copied cards", async () => {
+        await fc.assert(
             fc.property(scenarioArb, ({ scenario, ids }) => {
                 expect(brokenPlanRule(scenario)).toBeNull();
                 const pasted = pasteCards(scenario, copyCards(scenario, ids), { x: 5, y: 5 });
