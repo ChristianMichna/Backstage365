@@ -11,7 +11,7 @@ flowchart TB
     weaver --> woven["The same code<br/>with calls of the recorder"]
     woven -- "runs" --> probe["Probe<br/>Enter, Value, Line, Leave"]
     probe --> rec["Recorder"]
-    svc["Services given to the code<br/>every call goes through here"] --> rec
+    svc["Services given to the code<br/>every call to Dataverse goes through here"] --> rec
     trace["Tracing service"] --> rec
     ex["First-chance exceptions<br/>also those the code catches"] --> rec
     rec --> log["Event log"] --> answer["Recording"]

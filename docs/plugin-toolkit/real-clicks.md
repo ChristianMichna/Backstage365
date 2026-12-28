@@ -21,12 +21,15 @@ flowchart TB
     window --> run["Trial run of the new code<br/>with this call"]
 ```
 
-|                             | Note of the listening step                           | Log of Dataverse                    |
-| --------------------------- | ---------------------------------------------------- | ----------------------------------- |
-| Is there after              | a second or two                                      | up to half a minute                 |
-| Has calls that were refused | no, the note is rolled back with the change          | yes                                 |
-| Knows the final values      | no, a plug-in of the same rank can still change them | yes, it is what the plug-in has got |
-| Works everywhere            | no, some environments refuse such a note             | yes                                 |
+|                             | Note of the listening step                                                                        | Log of Dataverse                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Is there after              | a second or two                                                                                   | up to half a minute                 |
+| Has calls that were refused | only for asynchronous steps, without the error. Otherwise the note is rolled back with the change | yes, with the error                 |
+| Knows the final values      | no, a plug-in of the same rank can still change them                                              | yes, it is what the plug-in has got |
+| Works everywhere            | no, some environments refuse such a note, and a helper before 1.0.0.12 cannot listen              | yes                                 |
+
+The listening step copies the stage and mode of the step and gets a rank one lower, so that it hears the call before the plug-in changes anything. That order is
+certain only for a synchronous step with a rank above 0. For an asynchronous step Dataverse makes two jobs that know nothing of each other.
 
 So the note shows the call at once, and the log has the last word. When it holds other values, the code runs once more with those.
 

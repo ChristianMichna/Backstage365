@@ -30,7 +30,8 @@ flowchart TB
 ```
 
 An arrow means "may import". Between the layers ESLint fails on every other one (`eslint-plugin-boundaries`). The adapters may import the types and helpers of
-the whole core, and the two entry files are free to import everything.
+the whole core, and the two entry files are free to import everything. The Command Toolkit has one more folder, `src/helper`, for the page of its
+[trial run](command-toolkit/trial-run.md). It may import only itself.
 
 - **The core builds every address itself.** A port only takes a finished one, such as `EntityDefinitions?$select=LogicalName`, and gives back what came. All
   knowledge about Dataverse is therefore in one layer, and the adapters stay thin.

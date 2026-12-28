@@ -85,7 +85,8 @@ build. The library that rewrites the code (Mono.Cecil) is packed inside the help
 - Every request names the version of the helper it is meant for, and any other one refuses it. After an update some servers of Dataverse still have the old
   helper for a while. The window recognises that answer and asks again.
 - The helper is a managed solution of its own. Deleting it removes everything.
-- Raise `HelperVersion` with every change of the helper.
+- Raise `HelperVersion` with every change of the helper. Nobody has to update at once: the window works with every helper from `OLDEST` in `helper.ts` on that
+  has the same first number, asks each in its own version, and leaves out what an old one lacks. Raise `OLDEST` only when nothing works otherwise.
 
 ## Limits
 

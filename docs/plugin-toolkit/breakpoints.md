@@ -57,7 +57,7 @@ stateDiagram-v2
         The thread waits on a semaphore.
         The window has the recording so far:
         open calls, variables, every line before.
-        The time limit does not count.
+        A run with breakpoints<br/>has no time limit.
     end note
 ```
 
