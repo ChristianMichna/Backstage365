@@ -3,7 +3,7 @@ import { differencesOf, isIncomplete, outcomeOf, type Fact, type Outcome } from 
 import { compareRuns, type ComparedRun, type Comparison } from "../compare";
 import { isSameText, startOfDifference, type ChangedLine } from "../matching";
 import { shortName } from "../paths";
-import { setBy, variablesAt, type Call, type Variable } from "../recording";
+import { callName, setBy, variablesAt, type Variable } from "../recording";
 import type { CheckedNames } from "../names";
 
 export interface AgentRun extends ComparedRun {
@@ -46,8 +46,6 @@ function placeOf(run: AgentRun, step: number | null) {
     const at = step === null ? undefined : run.recording.steps[step];
     return at && { step, file: fileOf(run, at.file), line: at.line };
 }
-
-const nameOf = ({ message, table }: Call): string => [message, table].filter(Boolean).join(" ");
 
 /** The lines of a file as the build has them. Of one that has changed since, nobody knows. */
 function linesOf({ sources }: AgentRun, file: string): string[] | null {
@@ -102,7 +100,7 @@ export function summaryOf(run: AgentRun) {
         calls: calls
             .slice(0, MOST_CALLS)
             .map((call, index) =>
-                compact({ call: index, does: nameOf(call), ...placeOf(run, call.step), durationMs: call.durationMs, error: cutOrNull(call.error, SHORT) }),
+                compact({ call: index, does: callName(call), ...placeOf(run, call.step), durationMs: call.durationMs, error: cutOrNull(call.error, SHORT) }),
             ),
         moreCalls: calls.length > MOST_CALLS ? calls.length - MOST_CALLS : null,
         traces: traces.slice(0, MOST_TRACES).map(({ step, text }) => ({ ...placeOf(run, step), text: cut(text, SHORT) })),
@@ -143,7 +141,7 @@ export function callOf(run: AgentRun, index: number) {
     return compact({
         run: run.id,
         call: index,
-        does: nameOf(call),
+        does: callName(call),
         ...placeOf(run, step),
         durationMs,
         request: cut(request, LONG),
@@ -170,7 +168,9 @@ export function stepsOf(run: AgentRun, wanted: number | null, count: number) {
             code: linesOf(run, file)?.[line - 1]?.trim(),
             set: textsOf(setBy(recording, step), SHORT),
             calls: calls.flatMap((call, number) =>
-                isHere(call) ? [compact({ call: number, does: nameOf(call), answer: cutOrNull(call.answer, SHORT), error: cutOrNull(call.error, SHORT) })] : [],
+                isHere(call)
+                    ? [compact({ call: number, does: callName(call), answer: cutOrNull(call.answer, SHORT), error: cutOrNull(call.error, SHORT) })]
+                    : [],
             ),
             traces: traces.filter(isHere).map(({ text }) => cut(text, SHORT)),
             exceptions: exceptions.filter(isHere).map(({ type, message }) => `${type}: ${cut(message, SHORT)}`),
@@ -269,7 +269,7 @@ export function caseReport(run: AgentRun, expected: Outcome | null, known: strin
 function callDifferences(before: AgentRun, after: AgentRun, { calls, plain }: Comparison) {
     const tell = (run: AgentRun, number: number | null) => {
         const call = number === null ? undefined : run.recording.calls[number];
-        return call ? [compact({ call: number, does: nameOf(call), ...placeOf(run, call.step) })] : [];
+        return call ? [compact({ call: number, does: callName(call), ...placeOf(run, call.step) })] : [];
     };
     const listOf = <T>(list: T[], most: number) => compact({ calls: list.slice(0, most), more: Math.max(list.length - most, 0) || null });
     const changed = calls.flatMap((pair) => {
@@ -280,7 +280,7 @@ function callDifferences(before: AgentRun, after: AgentRun, { calls, plain }: Co
             others(was[part] && plain.before(was[part]), is[part] && plain.after(is[part])),
         );
         if (!request && !answer && !error) return [];
-        return [compact({ does: nameOf(is), callBefore: pair.before, callAfter: pair.after, ...placeOf(after, is.step), request, answer, error })];
+        return [compact({ does: callName(is), callBefore: pair.before, callAfter: pair.after, ...placeOf(after, is.step), request, answer, error })];
     });
     return compact({
         onlyBefore: listOf(

@@ -44,16 +44,22 @@ const GUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const ONLY_ID = new RegExp(`^(?:[\\w.]+: )?${GUID}$`, "i");
 const ID = new RegExp(` ${GUID}\\b`, "gi");
 
-/** A value in one line. The ids of records say little there. */
-export function inBrief(text: string): string {
-    if (!text.includes("\n")) return text;
-    return text
-        .split("\n")
+/** The ids of records say little beside the code. */
+const withoutIds = (lines: string[]): string[] =>
+    lines
         .map((line) => line.trim())
         .filter((line) => !ONLY_ID.test(line))
-        .map((line) => line.replace(ID, ""))
-        .join(", ")
-        .replaceAll(":, ", ": ");
+        .map((line) => line.replace(ID, ""));
+
+const inOneLine = (lines: string[]): string => lines.join(", ").replaceAll(":, ", ": ");
+
+/** A value in one line. */
+export const inBrief = (text: string): string => (text.includes("\n") ? inOneLine(withoutIds(text.split("\n"))) : text);
+
+/** What a call has asked for, in one line. The record it is about comes first, and keeps its id. */
+export function requestInBrief(request: string): string {
+    const [record = "", ...rest] = request.split("\n");
+    return inOneLine([record, ...withoutIds(rest)]);
 }
 
 /** What a line has made of a variable. Null when it is the same as before. */
@@ -165,12 +171,15 @@ export function notesOf(recording: Recording, first: number, code: string[] = []
     const own = changes.filter(({ isContext }) => !isContext);
     const values = (own.length ? own : changes).map(({ kind, name, before, text }): LineNote => ({ kind, name, before, text }));
     const isMet = conditionOf(recording, first, code);
+    const made = calls.filter(isHere);
+    // The refused call says the same as the error the code has got of it.
+    const isTold = (thrown: (typeof exceptions)[number]) => thrown !== crash?.origin && made.some(({ error }) => error === thrown.message);
     return [
         ...exceptions
-            .filter(isHere)
+            .filter((thrown) => isHere(thrown) && !isTold(thrown))
             .map((thrown): LineNote => ({ kind: "thrown", type: thrown.type, message: thrown.message, isCrash: thrown === crash?.origin })),
         ...values,
-        ...calls.filter(isHere).map((call): LineNote => ({ kind: "call", call })),
+        ...made.map((call): LineNote => ({ kind: "call", call })),
         ...traces.filter(isHere).map(({ text }): LineNote => ({ kind: "trace", text })),
         ...(isMet === null ? [] : [{ kind: "condition" as const, isMet }]),
     ];

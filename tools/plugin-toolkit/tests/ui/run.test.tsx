@@ -1,5 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
+import type { FakeWorld } from "../../src/adapters/fake/demoWorld";
+import type { RawRecording } from "../../src/core/recording";
 import { currentLine, details, openProject, result, runs, value } from "../support/openWindow";
 
 /** The line with this number, with what stands beside it. */
@@ -204,4 +207,87 @@ test("leads back to the start when somebody has taken the helper away", async ()
     world.helper = null;
     await click("Starten");
     expect(await screen.findByRole("button", { name: "Helfer installieren" })).toBeVisible();
+});
+
+type Recorded = Omit<RawRecording, "events"> & { events: Array<[string, ...unknown[]]> };
+
+/** Changes what D365 has answered in the run for "Service contract". */
+function rerecord(world: FakeWorld, change: (recording: Recorded) => void) {
+    const run = world.runs[1]!;
+    const recording = JSON.parse(run.recording) as Recorded;
+    change(recording);
+    run.recording = JSON.stringify(recording);
+}
+
+const createsOf = ({ events }: Recorded) => events.filter(([kind, , message]) => kind === "c" && message === "Create");
+
+test("says at the top, in the changes and in the list that D365 has refused a call the code got over", async () => {
+    const { start, click, user } = await openProject((world) =>
+        rerecord(world, (recording) => {
+            const refused = createsOf(recording)[1]!;
+            refused.splice(5, 2, null, "The subject is too long.");
+            const { events } = recording;
+            events.splice(events.indexOf(refused) + 1, 0, ["x", 2, "System.ServiceModel.FaultException", "The subject is too long."]);
+        }),
+    );
+    await start("Service contract");
+    expect(result().getByRole("heading")).toHaveTextContent("Durchgelaufen, aber D365 hat 1 Aufruf abgelehnt");
+    expect(result().getByText("Create task: The subject is too long.")).toBeVisible();
+    expect(details().getAllByText("Create task")).toHaveLength(2);
+    expect(details().getByText("Abgelehnt: The subject is too long.")).toBeVisible();
+    expect(details().getByRole("button", { name: /^Aufrufe an D365/ })).toHaveTextContent("Aufrufe an D365 4, 1 abgelehnt");
+    await user.click(result().getByRole("button", { name: "Zeile 20" }));
+    // The error the code gets says the same once more.
+    expect(currentLine()?.match(/The subject is too long\./g)).toHaveLength(1);
+    expect(value("step")).toBe("2");
+    await click("Frühere Läufe");
+    expect(runs()[0]).toHaveTextContent("Erfolgreich, 1 Aufruf abgelehnt");
+    await user.click(within(screen.getByRole("heading", { level: 1 })).getByRole("button"));
+    expect(within(screen.getByRole("group", { name: "Was läuft" })).getByRole("button", { name: /^ApproveOpportunity/ })).toHaveTextContent(
+        "1 Aufruf abgelehnt",
+    );
+});
+
+test("counts of a run that was too long only what is recorded, and says so", async () => {
+    const { start } = await openProject((world) => rerecord(world, ({ events }) => events.splice(-3, 0, ["skip", 96_523])));
+    await start("Service contract");
+    expect(screen.getByText(/96\.523 Einträge in der Mitte fehlen.*Aufrufe/)).toBeVisible();
+    expect(details().getByRole("button", { name: /^Aufrufe an D365/ })).toHaveTextContent("Aufrufe an D365 4+");
+    expect(details().getByRole("button", { name: /^Trace/ })).toHaveTextContent("Trace 1+");
+});
+
+test("names the record of every change, also of those a crash has undone", async () => {
+    const TASK = "c0a80002-0000-4000-8000-000000000000";
+    const { start } = await openProject((world) =>
+        rerecord(world, (recording) => {
+            const { events } = recording;
+            createsOf(recording)[1]!.splice(2, 4, "Update", "task", `task ${TASK}\n  scheduledend: 2027-01-31`, null);
+            const at = events.findIndex(([kind]) => kind === "t");
+            events.splice(at, 0, ["x", 2, "System.InvalidOperationException", "No more."]);
+            recording.error = { type: "System.InvalidOperationException", message: "No more.", at };
+        }),
+    );
+    await start("Service contract");
+    await userEvent.click(details().getByRole("button", { name: "Änderungen" }));
+    expect(details().getByText(/^Der Lauf ist abgestürzt, deshalb hat sich nichts geändert/)).toHaveTextContent("Bis dahin");
+    expect(value("Update task")).toBe(`task ${TASK}, scheduledend: 2027-01-31`);
+    expect(value("Create task")).toContain('subject: "Approval 1: Service contract"');
+});
+
+test("shows a refused write as the reason of a crash, not as something written", async () => {
+    const { start, click } = await openProject((world) =>
+        rerecord(world, (recording) => {
+            const { events } = recording;
+            const refused = createsOf(recording)[0]!;
+            refused.splice(5, 2, null, "The subject is too long.");
+            const at = events.indexOf(refused) + 1;
+            events.splice(at, events.length, ["x", 2, "System.ServiceModel.FaultException", "The subject is too long."]);
+            recording.error = { type: "System.ServiceModel.FaultException", message: "The subject is too long.", at };
+        }),
+    );
+    await start("Service contract");
+    expect(result().getByRole("heading")).toHaveTextContent("Absturz in Zeile 20 von ApproveOpportunity.cs");
+    await click("Änderungen");
+    expect(details().getByText(/^Der Lauf ist abgestürzt/)).not.toHaveTextContent("geschrieben");
+    expect(value("Create task")).toMatch(/^Abgelehnt: The subject is too long\./);
 });

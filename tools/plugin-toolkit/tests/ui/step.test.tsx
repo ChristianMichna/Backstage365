@@ -268,7 +268,7 @@ test("names the images the trial does not have", async () => {
         world.steps[0]!.sdkmessageprocessingstepid_sdkmessageprocessingstepimage = [{ entityalias: "both", imagetype: 2, attributes: "name" }];
     });
     await openFacts(opened);
-    expect(bar().getByText('PreImage "both"').nextElementSibling).toHaveTextContent("1 Spalte");
+    expect(bar().getByText('PreImage "both"').nextElementSibling).toHaveTextContent("name");
     expect(bar().getByText('PostImage "both"').nextElementSibling).toHaveTextContent("Fehlt");
     expect(bar().getByText(/Dein Plugin findet sie nicht/)).toBeVisible();
 });

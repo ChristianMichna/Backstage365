@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { readRecording, type RawRecording } from "../../src/core/recording";
-import { openCalls, placesOf, walk, type Way } from "../../src/core/walk";
+import { lineIn, openCalls, placesOf, walk, type Way } from "../../src/core/walk";
 
 /** A plug-in with a constructor. Line 20 of its `Execute` calls `Add` twice, and then a lambda runs for two rows. */
 const RAW: RawRecording = {
@@ -103,4 +103,19 @@ test("goes through a second try whose caller is not known", () => {
     expect(leadsTo(raw, "3:31", "over")).toBe("1:21");
     const { steps } = readRecording(raw);
     expect(openCalls(readRecording(raw), 3).map((at) => steps[at]?.line)).toEqual([30, 40]);
+});
+
+test.each([
+    ["stays where it is", ["a;", "b;", "c;", "d;"], 3],
+    ["moves with its statement", ["new;", "a;", "new;", "b;", "c;", "d;"], 5],
+    ["stays at a statement that was changed", ["new;", "a;", "b;", "c(1);", "d;"], 4],
+    ["stays at a changed one although the next has gone", ["a;", "b;", "c(1);"], 3],
+    ["goes with its statement", ["a;", "b;", "d;"], null],
+])("a breakpoint %s", (_, lines, line) => {
+    expect(lineIn({ file: "Plugin.cs", line: 3, lines: ["a;", "b;", "c;", "d;"] }, { lines, isNewer: false })).toBe(line);
+});
+
+test("a breakpoint waits for the build before it moves", () => {
+    const source = { lines: ["new;", "a;", "b;"], isNewer: true };
+    expect(lineIn({ file: "Plugin.cs", line: 1, lines: ["a;", "b;"] }, source)).toBe(1);
 });

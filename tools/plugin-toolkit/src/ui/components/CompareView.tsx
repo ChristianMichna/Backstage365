@@ -5,11 +5,12 @@ import { isSameInput, isSameStep, type Run } from "../../app/runStore";
 import { changesTarget } from "../../core/change";
 import { compareRuns, type ComparedRun, type Comparison } from "../../core/compare";
 import { compareTexts, isSameText } from "../../core/matching";
-import { setBy, variablesAt, type Call, type ChangedColumn } from "../../core/recording";
+import { callName, refusedOf, setBy, variablesAt, type Call, type ChangedColumn } from "../../core/recording";
 import { nameOf } from "../../core/run";
 import { changedCalls, verdictOf, type CallChange } from "../comparison";
 import { fileName, firstLine } from "../file";
 import { useMessages, type Messages } from "../i18n";
+import { toneOf } from "../tone";
 import { Diff } from "./Diff";
 import { FailureNote } from "./LoadState";
 
@@ -37,16 +38,15 @@ const codeOf = ({ sources }: Run, file: string): string[] | null => {
     return source && !source.isNewer ? source.lines : null;
 };
 
-const callName = ({ message, table }: Call) => [message, table].filter(Boolean).join(" ");
-
 function Outcome({ run, plain }: { run: Run; plain: (text: string) => string }) {
     const m = useMessages();
     const { crash } = run.recording;
     const step = crashStep(run);
+    const refused = refusedOf(run.recording).length;
     if (!crash)
         return (
             <>
-                <strong className="mark good">{m.result.success}</strong>
+                <strong className={`mark ${toneOf(run.recording)}`}>{refused ? m.result.refused(refused, run.recording.skipped > 0) : m.result.success}</strong>
                 {run.keep && <div className="hint">{m.result.kept}</div>}
             </>
         );
@@ -241,7 +241,8 @@ export function CompareView({ before, after, earlier, failure, onBefore, onBack 
     };
     const titleOf = ({ before: was, after: is }: CallChange) =>
         [is ? callName(is) : was && callName(was), !was && m.compare.onlyAfter, !is && m.compare.onlyBefore].filter(Boolean).join(" ");
-    const describe = (run: Run) => `${m.exactTime(run.at)}, ${run.recording.crash ? m.list.crashed(crashStep(run)?.line ?? null) : m.list.succeeded(run.keep)}`;
+    const describe = (run: Run) =>
+        `${m.exactTime(run.at)}, ${run.recording.crash ? m.list.crashed(crashStep(run)?.line ?? null) : m.list.succeeded(run.keep, refusedOf(run.recording).length)}`;
     type Row = [string, (run: Run, other: Run) => ReactNode];
     const targetRow: Row = [m.compare.target, (run, other) => <Values of={shown(run, run.recording.target)} others={shown(other, other.recording.target)} />];
     const rows: Row[] = [

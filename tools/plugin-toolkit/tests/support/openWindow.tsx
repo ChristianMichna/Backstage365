@@ -44,7 +44,7 @@ export async function openProject(prepare: (world: FakeWorld) => void = () => {}
     /** Starts what is entered, and waits until it has ended. */
     const run = async () => {
         await opened.click(/^(Starten|Ausführen|Aufruf erneut)/);
-        await waitFor(() => expect(result().getByRole("heading")).toHaveTextContent(/^(Absturz|Ohne Fehler|Der Lauf)/));
+        await waitFor(() => expect(result().getByRole("heading")).toHaveTextContent(/^(Absturz|Ohne Fehler|Durchgelaufen|Der Lauf)/));
     };
     /** A trial run for one of the opportunities. */
     const start = async (record: "Framework 2027" | "Service contract") => {

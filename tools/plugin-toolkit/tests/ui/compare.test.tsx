@@ -242,6 +242,7 @@ test("says that a call only one run made was refused", async () => {
         (world) => build(world, ["Try();"], [line(1), refused]),
     );
     expect(cells("Aufrufe")).toEqual(["Keine", "Create task (Abgelehnt)"]);
+    expect(cells("Ergebnis")).toEqual(["Ohne Fehler durchgelaufen", "Durchgelaufen, aber D365 hat 1 Aufruf abgelehnt"]);
     expect(lines("Create task: Abgelehnt").map((each) => each.textContent)).toEqual(["1 +Principal user is missing prvCreateActivity"]);
 });
 

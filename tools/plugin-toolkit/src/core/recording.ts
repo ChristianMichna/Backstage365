@@ -56,7 +56,9 @@ export interface Step {
     at: number;
     frame: number;
     method: string;
-    /** From its first line to its last one. A lambda has the name of the method it stands in, but is shorter. */
+    /** The first line of the method in which a run can stop. */
+    first: number;
+    /** From there to its last one. A lambda has the name of the method it stands in, but is shorter. */
     length: number;
     file: string;
     line: number;
@@ -132,10 +134,13 @@ export interface Variable {
 /** .NET writes FaultException`1[[Some.Fault, Some.Assembly, Version=…]] for what the code calls FaultException<Some.Fault>. */
 const typeName = (type: string): string => type.replace(/`1\[\[([^,\]]+).*$/, "<$1>");
 
-const NO_METHOD = { name: "", file: "", length: 0 };
+const NO_METHOD = { name: "", file: "", first: 0, length: 0 };
 
-const methodOf = (raw: RawRecording["methods"][number] | undefined): typeof NO_METHOD =>
-    raw ? { name: raw.name, file: raw.file, length: Math.max(...(raw.lines ?? [0])) - Math.min(...(raw.lines ?? [0])) } : NO_METHOD;
+function methodOf(raw: RawRecording["methods"][number] | undefined): typeof NO_METHOD {
+    if (!raw) return NO_METHOD;
+    const first = Math.min(...(raw.lines ?? [0]));
+    return { name: raw.name, file: raw.file, first, length: Math.max(...(raw.lines ?? [0])) - first };
+}
 
 export function readRecording(raw: RawRecording): Recording {
     const { events, error } = raw;
@@ -170,10 +175,10 @@ export function readRecording(raw: RawRecording): Recording {
                 break;
             case "l": {
                 const [, frame, line, ms] = event;
-                const { name, file, length } = methods.get(frame) ?? NO_METHOD;
+                const { name, file, first, length } = methods.get(frame) ?? NO_METHOD;
                 now = ms;
                 current.set(frame, steps.length);
-                steps.push({ at, frame, method: name, length, file, line, ms });
+                steps.push({ at, frame, method: name, first, length, file, line, ms });
                 break;
             }
             case "c": {
@@ -231,6 +236,15 @@ export function variablesAt(recording: Recording, number: number): Variable[] {
     }
     return [...variables.values()].reverse();
 }
+
+/** Such as "Create task". */
+export const callName = ({ message, table }: Call): string => [message, table].filter(Boolean).join(" ");
+
+/** Whether a call does more than read. */
+export const isWrite = ({ message }: Call): boolean => !/^(?:Retrieve|WhoAmI)/.test(message);
+
+/** The calls Dataverse has refused. The code may have caught the error, and then nothing else tells. */
+export const refusedOf = ({ calls }: Recording): Call[] => calls.filter(({ error }) => error !== null);
 
 /** Whether something between two steps is left out. */
 export const hasGap = ({ gaps }: Recording, one: Step, other: Step): boolean => gaps.some((at) => at > one.at && at < other.at);

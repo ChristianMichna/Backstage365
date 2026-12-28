@@ -3,8 +3,10 @@ import { Fragment } from "react";
 import type { CaptureState } from "../../app/captureStore";
 import type { Attempt, Run } from "../../app/runStore";
 import type { RealCall } from "../../core/capture";
+import { refusedOf } from "../../core/recording";
 import type { PluginStep } from "../../core/steps";
 import { useMessages, type Messages } from "../i18n";
+import { toneOf } from "../tone";
 import { FailureNote, LoadState } from "./LoadState";
 
 interface Props {
@@ -33,8 +35,10 @@ function tell(run: Run | undefined, attempt: Attempt | undefined, m: Messages): 
     if (attempt && !run) return { text: m.calls.isGone, tone: "idle" };
     if (!run) return { text: m.calls.open, tone: "idle" };
     const { crash, steps } = run.recording;
-    const text = crash ? m.list.crashed(steps[crash.origin.step ?? -1]?.line ?? null) : m.calls.good;
-    return { text: run.isNew ? `${m.calls.isNew}, ${text}` : text, tone: crash ? "bad" : "good" };
+    const refused = refusedOf(run.recording).length;
+    const success = refused ? m.list.succeeded(run.keep, refused) : m.calls.good;
+    const text = crash ? m.list.crashed(steps[crash.origin.step ?? -1]?.line ?? null) : success;
+    return { text: run.isNew ? `${m.calls.isNew}, ${text}` : text, tone: toneOf(run.recording) };
 }
 
 export function RealCalls({ step, environment, capture, attemptOf, runs, call, onCall, onUpdateHelper }: Props) {

@@ -1128,7 +1128,7 @@ pre.bad {
 
 .code li.idle .line-text,
 .code li.idle > code {
-    opacity: 0.7;
+    opacity: 0.85;
 }
 
 .code code {

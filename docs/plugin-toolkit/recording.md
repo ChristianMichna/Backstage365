@@ -102,6 +102,40 @@ What stays difficult:
 A breakpoint is only a mark: the window opens a run at the first time one of them was reached, and jumps between them. The build may spell the path of a file in
 another way than the disk (`c:\source`, `C:\Source`), so paths are compared without upper and lower case.
 
+It also keeps the code of its file from when it was set. For every run that code is compared with the code of the run, so the mark stays at its statement when lines
+above it come or go. When the statement itself was changed, the mark goes where it stood between the lines around it, and when it was deleted, there is no mark. While
+the file is newer than the build, the mark keeps its number, because the recorded lines are still the old ones.
+
+### The values beside the code
+
+A line in a loop has many times, and those of different rounds do not fit together: below the line in view, the values of the round before would look like current
+ones. So every line shows its time in the same round, also when that comes only after the line in view. In this loop, the line in view is 12 in the second round:
+
+| Line | Rounds it has run in | Beside it stands |
+| ---- | -------------------- | ---------------- |
+| 11   | 1, 2                 | the second time  |
+| 12   | 1, 2                 | the second time  |
+| 13   | 1                    | nothing          |
+| 14   | 1, 2                 | the second time  |
+
+The recording knows no loops, so the window reads from the code where they are. The recording says where a round begins: when the method comes into the loop,
+and whenever it goes back to the head of it or to the line at which it came in. The head is the first of the lines it goes back to, which need not be the first
+line of the loop: a `do` runs none, and `while (true)` runs for the first time after the first round. In a Release build, a `continue` can even leave that line
+out. A round ends with the next one, and the last one where the method goes on behind the loop. The lines of a loop come from the code, because a round that
+leaves it by `break`, `return` or an exception can go on further down than all rounds before it. What a `goto` goes back over counts as a loop as well. One that
+never goes back counts as no loop.
+
+In the same way a method shows the values of the call in view, not of another one. A lambda is a method of its own: it has the loops in its own code, and what
+it does belongs to the round in which it runs and to the call of the method it stands in. The callers in the recording say which call that is: the nearest one
+of that method. For a lambda that a method hands on to a call of itself, that is the wrong one. Nobody knows the call of a lambda that runs only when its method
+is over, such as that of a LINQ query the method returns, nor where the callers are missing, after an exception or from an older helper. Then the line shows the
+time that is the closest, which can be one of another call. Behind a loop, and in a method or a local function that is not open, every line shows its last time.
+
+When a call stops at the same line several times in a row, that is one time. So two rounds that run only one line are one.
+
+A method with an `await` or a `yield return` goes on as a new call, so nobody can tell its calls and the rounds between them apart. There every line shows the
+time that is the closest to the line in view: the last one before it, which can be one of the round before, or else the first one after it.
+
 ## What must not break
 
 - **Recording never changes what the code does.** Of the user's own types the recorder reads fields and never properties, because a property can run code. It
@@ -122,4 +156,5 @@ another way than the disk (`c:\source`, `C:\Source`), so paths are compared with
 | Values as text           | [ValueText.cs](../../tools/plugin-toolkit/helper/Helper/ValueText.cs), [FieldReader.cs](../../tools/plugin-toolkit/helper/Helper/FieldReader.cs), [SecretText.cs](../../tools/plugin-toolkit/helper/Helper/SecretText.cs) |
 | Calls of the environment | [RunServices.cs](../../tools/plugin-toolkit/helper/Helper/RunServices.cs)                                                                                                                                                 |
 | Going through it         | [walk.ts](../../tools/plugin-toolkit/src/core/walk.ts), [WalkBar.tsx](../../tools/plugin-toolkit/src/ui/components/WalkBar.tsx)                                                                                           |
+| The rounds of a loop     | [passes.ts](../../tools/plugin-toolkit/src/core/passes.ts), [code.ts](../../tools/plugin-toolkit/src/core/code.ts)                                                                                                        |
 | Reading it in the window | [recording.ts](../../tools/plugin-toolkit/src/core/recording.ts)                                                                                                                                                          |

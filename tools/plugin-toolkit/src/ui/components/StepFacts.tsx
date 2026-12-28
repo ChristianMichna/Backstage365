@@ -14,11 +14,11 @@ export function StepFacts({ step, draft }: { step: PluginStep; draft: Draft }) {
     // The form asks for the record of a change before anything runs.
     const images = imagesOf(step, isChange || namesRecord(named));
     const missing = images.filter(({ isMissing }) => isMissing);
-    const countOf = (columns: string[] | null) => (columns ? m.count(columns.length) : m.allColumns);
+    const namesOf = (columns: string[] | null) => (columns ? columns.join(", ") : m.allColumns);
     // Dataverse fills in the target from the moment it opens the transaction, the id of a known record also before that.
     const columns = message === "Create" && stage === "PreValidation" ? m.count(named.length) : m.withOthers(named.length);
     const inputs = isChange ? [["Target", message === "Delete" ? m.reference : columns] as const] : named.map(({ name, type }) => [name, types[type]] as const);
-    const imageFacts = images.map(({ alias, moment, columns, isMissing }) => [`${moment} "${alias}"`, isMissing ? m.missing : countOf(columns)] as const);
+    const imageFacts = images.map(({ alias, moment, columns, isMissing }) => [`${moment} "${alias}"`, isMissing ? m.missing : namesOf(columns)] as const);
     const facts = [
         ...(step.id === null ? [] : [[m.registered, step.name] as const]),
         ["Message", message],
