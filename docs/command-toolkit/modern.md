@@ -58,9 +58,9 @@ In the extension for VS Code PPTB has no transactions, so the tool does not send
 
 ## Global command bar
 
-The bar at the very top of every app belongs to no table. Its ribbon is the one without a table name, and the tool treats it as a table of its own. On the start page it stands apart from the tables, under "Without a table". It
-also holds what somebody has given to all tables, where ids carry the placeholder `{!EntityLogicalName}`. Dataverse refuses modern commands there, so its
-buttons are always classic.
+The bar at the very top of every app belongs to no table. Its ribbon is the one without a table name, and the tool treats it as a table of its own. On the start
+page it stands apart from the tables, under "Without a table". It also holds what somebody has given to all tables, where ids carry the placeholder
+`{!EntityLogicalName}`. Dataverse refuses modern commands there, so its buttons are always classic.
 
 ## Limits
 

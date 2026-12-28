@@ -58,8 +58,9 @@ sequenceDiagram
     Note over A: the app takes a new copy
 ```
 
-The last import looks pointless, because it changes nothing. (For the ribbon of the global command bar it is the full file once more.) It is what makes Dataverse throw
-away the copy the app gets. Without it, a publish is done and the app shows the old bar. Both facts were found by measuring, Microsoft documents neither.
+The last import looks pointless, because it changes nothing. (For the ribbon of the global command bar it is the full file once more.) It is what makes
+Dataverse throw away the copy the app gets. Without it, a publish is done and the app shows the old bar. Both facts were found by measuring, Microsoft documents
+neither.
 
 Modern commands go first and in one transaction. If Dataverse refuses one of them, none has arrived and the ribbon stays as it was, too.
 

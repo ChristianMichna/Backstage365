@@ -215,7 +215,7 @@ export function HistoryView({ history, isPublishing, onLoad, onLeave, ...props }
         return details.join(", ");
     }
 
-    const title = isWholeApp(table.name) ? m.history.ofTopBar : m.history.of(table.displayName);
+    const title = isWholeApp(table.name) ? m.history.ofWholeApp : m.history.of(table.displayName);
     return (
         <main className="workspace">
             <nav className="panel side history" aria-label={title}>

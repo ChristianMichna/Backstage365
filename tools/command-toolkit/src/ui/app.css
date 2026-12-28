@@ -454,14 +454,14 @@ button[aria-disabled="true"] {
     overflow: auto;
 }
 
-.start-column > section {
+.places > section {
     flex: none;
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-.start-column > section + section {
+.places > section + section {
     margin-top: 20px;
 }
 
