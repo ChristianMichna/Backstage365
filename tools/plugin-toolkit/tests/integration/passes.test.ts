@@ -219,6 +219,44 @@ describe("a lambda in a loop", () => {
     });
 });
 
+test("an endless loop goes back to its head or, after a continue, to its first statement", () => {
+    const code = codeFrom11(
+        "while (true)",
+        "{",
+        "    var name = names.Dequeue();",
+        '    if (name == "")',
+        "    {",
+        "        skipped++;",
+        "        continue;",
+        "    }",
+        "    saved++;",
+        "}",
+    );
+    // As a Release build runs it. The second round skips.
+    const names = lines(13, 14, 19, 11, 13, 14, 16, 13, 14, 19, 11, 13);
+    expect(beside(names, 7, code)).toEqual({ 11: null, 13: 7, 14: 8, 16: null, 19: 9 });
+    expect(beside(names, 4, code)).toEqual({ 11: 3, 13: 4, 14: 5, 16: 6, 19: null });
+});
+
+test("the head of an endless loop inside a do belongs to the round of the do", () => {
+    const code = codeFrom11(
+        "do",
+        "{",
+        "    while (true)",
+        "    {",
+        "        Take();",
+        "        if (IsDone())",
+        "            break;",
+        "    }",
+        "}",
+        "while (Next());",
+    );
+    // As a Release build runs it. Only the first round of the outer loop has two of the inner one.
+    const nested = lines(15, 16, 13, 15, 16, 17, 20, 15, 16, 17, 20);
+    expect(beside(nested, 10, code)).toEqual({ 13: null, 15: 7, 16: 8, 17: 9, 20: 10 });
+    expect(beside(nested, 3, code)).toEqual({ 13: 2, 15: 3, 16: 4, 17: 5, 20: 6 });
+});
+
 test("a filter that runs before the finally above it is no loop", () => {
     const code = codeFrom11(
         "while (IsOpen())",

@@ -119,14 +119,16 @@ ones. So every line shows its time in the same round, also when that comes only 
 | 14   | 1, 2                 | the second time  |
 
 The recording knows no loops, so the window reads from the code where they are. The recording says where a round begins: when the method comes into the loop, and
-whenever it goes back to the head of it. The head is the first of the lines it goes back to, which need not be the first line of the loop: a `do` runs none, and
-`while (true)` runs for the first time after the first round. The recording cannot say where a loop ends, because a round that leaves it by `break`, `return` or
-an exception can go on further down than all rounds before it. What a `goto` goes back over counts as a loop as well.
+whenever it goes back to the head of it or to the line at which it came in. The head is the first of the lines it goes back to, which need not be the first line of
+the loop: a `do` runs none, and `while (true)` runs for the first time after the first round. In a Release build, a `continue` can even leave that line out. The
+recording cannot say where a loop ends, because a round that leaves it by `break`, `return` or an exception can go on further down than all rounds before it. What a
+`goto` goes back over counts as a loop as well.
 
 In the same way a method shows the values of the call in view, not of another one. A lambda is a method of its own: it has the loops in its own code, and what it
-does belongs to the round and to the call of the method it stands in. Which call that is, the callers in the recording say, also when a method calls itself. Behind a loop, every line shows its last time.
+does belongs to the round and to the call of the method it stands in. Which call that is, the callers in the recording say, also when a method calls itself.
+Behind a loop, every line shows its last time.
 
-One shape is known to be wrong: when a `do` begins with a `while (true)` in a Release build, the line `while (true)` can show another round of the `do`.
+When a call stops at the same line several times in a row, that is one time. So two rounds that run only one line are one.
 
 A method with an `await` or a `yield return` goes on as a new call, so nobody can tell its calls and the rounds between them apart. There every line shows the time
 that is the closest to the line in view: the last one before it, which can be one of the round before, or else the first one after it. The same goes for a method that

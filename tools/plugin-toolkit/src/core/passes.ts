@@ -5,7 +5,7 @@ import { hasGap, type Recording, type Step } from "./recording";
 import { openCalls } from "./walk";
 
 interface Loop extends Lines {
-    /** The line its rounds begin with. The ones above it, such as the first of a `for (…)` over several lines, have no round. */
+    /** The line its rounds begin with. When the first line is another one, that one has no round, such as the `var i = 0` of a `for (…)` over several lines. */
     head: number;
     /** A step of the method it belongs to. A lambda inside a loop is a method of its own, without that loop. */
     of: Step;
@@ -63,7 +63,7 @@ function loopsOf(recording: Recording, file: string, code: string[]): Loop[] {
     return written.flatMap((loop) => found.get(loop) ?? []);
 }
 
-/** The steps at which the rounds of a loop begin: where a method comes into it, and where it goes back to its head. */
+/** The steps at which the rounds of a loop begin: where a method comes into it, and where it goes back to its head or to where it came in. */
 function startsOf(recording: Recording, file: string, loops: Loop[], loop: Loop): number[] {
     /** The lines at which it was entered from above. */
     const entries = new Set<number>();
@@ -75,7 +75,9 @@ function startsOf(recording: Recording, file: string, loops: Loop[], loop: Loop)
         if (isFromOutside && line > previous) entries.add(line);
         // A filter below the loop runs before a `finally` in it, which is no way into the loop.
         const isEntered = isFromOutside && entries.has(line);
-        const isNext = line === loop.head && line < previous && loopAround(loops, line, previous) === loop;
+        // A `continue` in `while (true)` can leave out the head of a Release build.
+        const isAtBegin = line === loop.head || entries.has(line);
+        const isNext = isAtBegin && line < previous && loopAround(loops, line, previous) === loop;
         if (isEntered || isNext) starts.push(at);
     }
     return starts;
@@ -137,7 +139,7 @@ export function passesOf(recording: Recording, file: string, code: string[]): (s
         const closestOf = (times: number[]) => (step === null ? undefined : times.findLast((each) => each <= step)) ?? times[0];
         const timeOf = (line: number, all: number[]): Time => {
             const callsAround = calls.filter((at) => isPartOf(steps[all[0] ?? -1], steps[at]));
-            const roundsAround = rounds.filter(({ head, last }) => head <= line && line <= last);
+            const roundsAround = rounds.filter(({ first, head, last }) => (line > first || line === head) && line <= last);
             const inPass = all.filter((time) => callsAround.every((at) => isInCall(time, at)) && roundsAround.every((round) => isInRound(time, round)));
             return { closest: closestOf(all) ?? 0, inPass: closestOf(inPass) ?? null };
         };
