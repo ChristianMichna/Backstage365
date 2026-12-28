@@ -11,11 +11,11 @@ interface Loop extends Lines {
     of: Step;
 }
 
-/** What is open at a step: the round of a loop, or the call of a method. */
-interface Pass {
+/** The round of a loop that is open at a step. */
+interface Round extends Loop {
     at: number;
     from: number;
-    /** The step the next one begins with. */
+    /** The step the next round begins with. */
     until: number;
 }
 
@@ -63,20 +63,27 @@ function loopsOf(recording: Recording, file: string, code: string[]): Loop[] {
     return written.flatMap((loop) => found.get(loop) ?? []);
 }
 
-/** The steps at which the rounds of each loop begin: where a method comes into it, and where it goes back to its head. */
-function startsOf(recording: Recording, file: string, loops: Loop[]): Map<Loop, number[]> {
-    const starts = new Map(loops.map((loop) => [loop, [] as number[]]));
-    for (const { step, at, previous } of stepsIn(recording, file))
-        for (const loop of loops) {
-            const isEntered = isInside(step.line, loop) && !isInside(previous, loop);
-            const isNext = step.line === loop.head && step.line < previous && loopAround(loops, step.line, previous) === loop;
-            if (isEntered || isNext) starts.get(loop)?.push(at);
-        }
+/** The steps at which the rounds of a loop begin: where a method comes into it, and where it goes back to its head. */
+function startsOf(recording: Recording, file: string, loops: Loop[], loop: Loop): number[] {
+    /** The lines at which it was entered from above. */
+    const entries = new Set<number>();
+    const starts: number[] = [];
+    for (const { step, at, previous } of stepsIn(recording, file)) {
+        if (!isSameMethod(step, loop.of)) continue;
+        const { line } = step;
+        const isFromOutside = isInside(line, loop) && !isInside(previous, loop);
+        if (isFromOutside && line > previous) entries.add(line);
+        // A filter below the loop runs before a `finally` in it, which is no way into the loop.
+        const isEntered = isFromOutside && entries.has(line);
+        const isNext = line === loop.head && line < previous && loopAround(loops, line, previous) === loop;
+        if (isEntered || isNext) starts.push(at);
+    }
     return starts;
 }
 
-/** The lines of the method that a step is in. */
-const linesOf = (step: Step | undefined): Lines => ({ first: step?.first ?? 0, last: step ? step.first + step.length : 0 });
+/** Whether a step runs the method of another one, or a lambda in the code of it, which has the same name. */
+const isPartOf = (step: Step | undefined, whole: Step | undefined) =>
+    step !== undefined && step.method === whole?.method && step.first >= whole.first && step.first + step.length <= whole.first + whole.length;
 
 /** Whether a method can go on as another frame. Then nobody can tell its calls and rounds apart, and without its code nobody knows whether it can. */
 const canPause = (code: string[], { first, length }: Step) =>
@@ -84,23 +91,23 @@ const canPause = (code: string[], { first, length }: Step) =>
 
 /** @param code The lines of its file, empty when they are not those that have run. @returns When each line was run, for the step in view. */
 export function passesOf(recording: Recording, file: string, code: string[]): (step: number | null) => Map<number, Time> {
-    const { steps } = recording;
+    const { steps, callers } = recording;
     const visits = visitsOf(recording, file);
     const loops = loopsOf(recording, file, code);
-    const starts = startsOf(recording, file, loops);
+    const starts = new Map(loops.map((loop) => [loop, startsOf(recording, file, loops, loop)]));
 
     const isLeftOut = (one: number, other: number) => {
         const [first, second] = [steps[Math.min(one, other)], steps[Math.max(one, other)]];
         return first !== undefined && second !== undefined && hasGap(recording, first, second);
     };
-    const roundsAt = (at: number): (Loop & Pass)[] =>
+    const roundsAt = (at: number): Round[] =>
         loops
             .filter((loop) => isInside(steps[at]?.line ?? 0, loop) && isSameMethod(loop.of, steps[at]))
             .map((loop) => {
                 const own = (starts.get(loop) ?? []).filter((each) => steps[each]?.frame === steps[at]?.frame);
                 return { ...loop, at, from: own.findLast((each) => each <= at) ?? 0, until: own.find((each) => each > at) ?? steps.length };
             });
-    const isInRound = (time: number, { at, from, until }: Pass) => time >= from && time < until && !isLeftOut(time, at);
+    const isInRound = (time: number, { at, from, until }: Round) => time >= from && time < until && !isLeftOut(time, at);
     /** The open calls in the file that are one frame each. */
     const callsAt = (step: number) =>
         openCalls(recording, step).filter((at) => {
@@ -108,27 +115,30 @@ export function passesOf(recording: Recording, file: string, code: string[]): (s
             return call?.file === file && !canPause(code, call);
         });
 
-    const callAt = (at: number): Pass & { own: Step | undefined } => {
+    /** By the frame, its first step. */
+    const begins = new Map<number, number>();
+    steps.forEach(({ frame }, index) => begins.has(frame) || begins.set(frame, index));
+    const beginOf = (frame: number) => steps[begins.get(frame) ?? -1];
+
+    /** Whether a time belongs to the call of a method that is open at a step, itself or by a lambda in the code of it. */
+    const isInCall = (time: number, at: number) => {
         const own = steps[at];
+        for (let frame = steps[time]?.frame; frame; frame = callers.get(frame)) if (isSameMethod(beginOf(frame), own)) return frame === own?.frame;
+        // Something else has run the lambda, or nobody knows who. Then it belongs to the method until that is called again.
         const again = steps.findIndex((each, index) => index > at && each.frame > (own?.frame ?? 0) && isSameMethod(each, own));
-        return { own, at, from: steps.findIndex(({ frame }) => frame === own?.frame), until: again < 0 ? steps.length : again };
+        return time >= (begins.get(own?.frame ?? 0) ?? 0) && (again < 0 || time < again);
     };
-    /** A lambda in the code of a method is a call of its own, and belongs to that method until it is called again. */
-    const isInCall = (time: number, { own, from, until }: ReturnType<typeof callAt>) =>
-        isSameMethod(own, steps[time]) ? steps[time]?.frame === own?.frame : time >= from && time < until;
 
     return (step) => {
         const open = step === null ? [] : callsAt(step);
-        const rounds = open.flatMap(roundsAt);
-        /** The innermost one of each method, which can call itself. */
-        const calls = open.filter((at, index) => !open.slice(index + 1).some((inner) => isSameMethod(steps[inner], steps[at]))).map(callAt);
+        /** Without those around another call of the same method, which has run its own lines since. */
+        const calls = open.filter((at, index) => !open.slice(index + 1).some((inner) => isPartOf(steps[at], steps[inner])));
+        const rounds = calls.flatMap(roundsAt);
         const closestOf = (times: number[]) => (step === null ? undefined : times.findLast((each) => each <= step)) ?? times[0];
         const timeOf = (line: number, all: number[]): Time => {
-            /** The method of the line, which can be a lambda in the code of an open one. */
-            const { first, last } = linesOf(steps[all[0] ?? -1]);
-            const callsAround = calls.filter(({ own }) => isInside(first, linesOf(own)) && isInside(last, linesOf(own)));
+            const callsAround = calls.filter((at) => isPartOf(steps[all[0] ?? -1], steps[at]));
             const roundsAround = rounds.filter(({ head, last }) => head <= line && line <= last);
-            const inPass = all.filter((time) => callsAround.every((call) => isInCall(time, call)) && roundsAround.every((round) => isInRound(time, round)));
+            const inPass = all.filter((time) => callsAround.every((at) => isInCall(time, at)) && roundsAround.every((round) => isInRound(time, round)));
             return { closest: closestOf(all) ?? 0, inPass: closestOf(inPass) ?? null };
         };
         return new Map([...visits].map(([line, all]) => [line, timeOf(line, all)]));

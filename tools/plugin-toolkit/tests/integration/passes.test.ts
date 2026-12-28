@@ -14,7 +14,7 @@ function beside(events: Event[], step: number, code: string[] = Array<string>(42
         methods: [
             { name: "Plugin.Execute", file: "Plugin.cs", lines: [10, 30] },
             { name: "Plugin.Add", file: "Plugin.cs", lines: [40, 42] },
-            { name: "Plugin.Execute (lambda)", file: "Plugin.cs", lines: lambda },
+            { name: "Plugin.Execute", file: "Plugin.cs", lines: lambda },
         ],
         events,
     });
@@ -186,6 +186,33 @@ describe("a lambda in a loop", () => {
         expect(beside([...call(1), ...call(3)], 1, code, [14])).toEqual({ 11: 0, 12: 1, 14: 2 });
     });
 
+    describe("whose method calls itself", () => {
+        /** Every list is a frame of `Execute` or, when it has only line 14, of the lambda, with its caller. */
+        const frames = (...all: [frame: number, caller: number, line: number][]): Event[] =>
+            all.flatMap(([frame, caller, line], index) => [
+                ...(all.findIndex(([each]) => each === frame) === index ? [["e", frame, line === 14 ? 2 : 0, caller] as Event] : []),
+                ["l", frame, line, 0] as Event,
+            ]);
+
+        test("belongs to the call that has made it", () => {
+            const code = codeFrom11("var own = id * 10;", "return own + Children(id)", "", "    .Sum(child => Total(child));");
+            // Two children, one after the other.
+            const tree = frames([1, 0, 11], [1, 0, 12], [2, 1, 14], [3, 2, 11], [3, 2, 12], [4, 1, 14], [5, 4, 11], [5, 4, 12]);
+            expect(beside(tree, 5, code, [14])).toEqual({ 11: 0, 12: 1, 14: 5 });
+            expect(beside(tree, 1, code, [14])).toEqual({ 11: 0, 12: 1, 14: 2 });
+            // A call without children has not run the lambda.
+            expect(beside(tree, 4, code, [14])).toEqual({ 11: 3, 12: 4, 14: null });
+        });
+
+        test("shows what it does before and after the call inside", () => {
+            const code = codeFrom11("Total(id);", "Do();", "Children(id)", "    .Sum(child => 1);", "Do();");
+            const inner = frames([1, 0, 11], [2, 1, 11], [2, 1, 13], [3, 2, 14], [2, 1, 15], [1, 0, 13], [4, 1, 14], [1, 0, 15]);
+            expect(beside(inner, 0, code, [14])).toEqual({ 11: 0, 13: 5, 14: 6, 15: 7 });
+            expect(beside(inner, 5, code, [14])).toEqual({ 11: 0, 13: 5, 14: 6, 15: 7 });
+            expect(beside(inner, 1, code, [14])).toEqual({ 11: 1, 13: 2, 14: 3, 15: 4 });
+        });
+    });
+
     test("shows the closest time of the method around it when that one can pause", () => {
         const code = codeFrom11("foreach (var limit in limits)", "{", "    found += all.Count(amount => amount > limit);", "    await Done();", "}");
         expect(beside(rounds([11, 13], [13], [14]), 2, code, [13])).toEqual({ 11: 0, 13: 1, 14: 4 });
@@ -206,6 +233,22 @@ test("a filter that runs before the finally above it is no loop", () => {
     const retried = lines(11, 12, 14, 13, 15, 16, 11, 12, 14, 13, 15, 16, 11, 17);
     expect(beside(retried, 9, code)).toEqual({ 11: 6, 12: 7, 13: 9, 14: 8, 15: 10, 16: 11, 17: 13 });
     expect(beside(retried, 2, code)).toEqual({ 11: 0, 12: 1, 13: 3, 14: 2, 15: 4, 16: 5, 17: 13 });
+});
+
+test("a finally that runs after a filter below its loop belongs to the round before", () => {
+    const code = codeFrom11(
+        "try {",
+        "    foreach (var row in rows)",
+        "        try { Take(row);",
+        "            Save(row); }",
+        "        finally { Close(); }",
+        "}",
+        "catch (Exception) when (IsKnown())",
+        "{ Skip(); }",
+    );
+    const failed = lines(12, 13, 14, 15, 12, 13, 17, 15, 18);
+    expect(beside(failed, 7, code)).toEqual({ 12: 4, 13: 5, 14: null, 15: 7, 17: 6, 18: 8 });
+    expect(beside(failed, 5, code)).toEqual({ 12: 4, 13: 5, 14: null, 15: 7, 17: 6, 18: 8 });
 });
 
 test("a method shows the call in view, and the loop around it the round it was called in", () => {

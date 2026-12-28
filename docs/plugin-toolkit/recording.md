@@ -124,7 +124,7 @@ whenever it goes back to the head of it. The head is the first of the lines it g
 an exception can go on further down than all rounds before it. What a `goto` goes back over counts as a loop as well.
 
 In the same way a method shows the values of the call in view, not of another one. A lambda is a method of its own: it has the loops in its own code, and what it
-does belongs to the round and to the call of the method it stands in. Behind a loop, every line shows its last time.
+does belongs to the round and to the call of the method it stands in. Which call that is, the callers in the recording say, also when a method calls itself. Behind a loop, every line shows its last time.
 
 One shape is known to be wrong: when a `do` begins with a `while (true)` in a Release build, the line `while (true)` can show another round of the `do`.
 
@@ -152,5 +152,5 @@ is not open: until the loop calls it again, every line shows its last time.
 | Values as text           | [ValueText.cs](../../tools/plugin-toolkit/helper/Helper/ValueText.cs), [FieldReader.cs](../../tools/plugin-toolkit/helper/Helper/FieldReader.cs), [SecretText.cs](../../tools/plugin-toolkit/helper/Helper/SecretText.cs) |
 | Calls of the environment | [RunServices.cs](../../tools/plugin-toolkit/helper/Helper/RunServices.cs)                                                                                                                                                 |
 | Going through it         | [walk.ts](../../tools/plugin-toolkit/src/core/walk.ts), [WalkBar.tsx](../../tools/plugin-toolkit/src/ui/components/WalkBar.tsx)                                                                                           |
-| The rounds of a loop     | [passes.ts](../../tools/plugin-toolkit/src/core/passes.ts)                                                                                                                                                                |
+| The rounds of a loop     | [passes.ts](../../tools/plugin-toolkit/src/core/passes.ts), [code.ts](../../tools/plugin-toolkit/src/core/code.ts)                                                                                                        |
 | Reading it in the window | [recording.ts](../../tools/plugin-toolkit/src/core/recording.ts)                                                                                                                                                          |
