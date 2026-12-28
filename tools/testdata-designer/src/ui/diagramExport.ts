@@ -1,6 +1,7 @@
 import {
     buildDiagram,
     safeFileName,
+    hasOwnStatuses,
     statusChoices,
     toDescription,
     toMermaid,
@@ -51,8 +52,11 @@ export function diagramFile(
             return tables[table ?? ""]?.columns.find((c) => c.logicalName === column)?.displayName ?? column;
         },
         status: (node) => {
+            // Records that end in different statuses have none to name.
             const choice =
-                node.status && statusChoices(tables[node.table]?.columns ?? []).find((c) => c.state === node.status?.state && c.reason === node.status.reason);
+                node.status &&
+                !hasOwnStatuses(node) &&
+                statusChoices(tables[node.table]?.columns ?? []).find((c) => c.state === node.status?.state && c.reason === node.status.reason);
             return choice ? `${choice.stateLabel}: ${choice.reasonLabel}` : null;
         },
         existing: (node) => {

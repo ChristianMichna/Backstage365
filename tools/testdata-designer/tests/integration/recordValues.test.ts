@@ -201,4 +201,26 @@ describe("a run that is continued", () => {
         expect(runs.getState()).toMatchObject({ created: 3, failures: [] });
         expect([...writer.records.values()].filter((r) => r.values.firstname === "Anna-Maria")).toHaveLength(1);
     });
+
+    it("takes a record that exists back to the status of its card when its own one failed, and changes nothing else about it", async () => {
+        const store = createPlanStore(createTableDetails(createFakeDataverseClient()), memoryFiles().files, en.defaults);
+        await store.getState().addTable("contact");
+        store.getState().setCount("n1", 2);
+        store.getState().setRecordStatus("n1", 2, { state: 1, reason: 2 });
+        const writer = createFakeDataverseWriter();
+        const runs = createRunStore(writer, store, () => now);
+        writer.failNext("contact", "A plug-in refused.", "update");
+        await runs.getState().start({ environmentUrl: "https://contoso-dev.crm4.dynamics.com" });
+        const names = () => [...writer.records.values()].map((r) => [r.values.firstname, r.values.lastname]);
+        const before = names();
+
+        store.getState().setRecordValue("n1", 1, "firstname", "Anna-Maria");
+        expect(runs.getState().continuation()).toEqual({ corrected: [], issues: [] });
+        store.getState().setRecordStatus("n1", 2, null);
+        expect(runs.getState().continuation()).toEqual({ corrected: ["n1"], issues: [] });
+        await runs.getState().resume();
+        expect(runs.getState()).toMatchObject({ created: 2, failures: [] });
+        expect(names()).toEqual(before);
+        expect([...writer.records.values()].map((r) => r.values.statecode ?? 0)).toEqual([0, 0]);
+    });
 });

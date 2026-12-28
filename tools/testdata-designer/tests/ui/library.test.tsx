@@ -95,6 +95,21 @@ describe("collections tab", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 
+    it("saves what is still being typed into a cell of the data preview", async () => {
+        const { user, add, openTab, entry } = await setup();
+        await add("Kontakt");
+        await user.keyboard("{Control>}s{/Control}");
+        await user.type(screen.getByRole("textbox", { name: "Wie soll die Sammlung heißen?" }), "Vertrieb{Enter}");
+        await user.click(screen.getByRole("tab", { name: /^Datenvorschau/ }));
+        await user.click(within(await screen.findByRole("grid")).getAllByRole("gridcell")[0] as HTMLElement);
+        await user.keyboard("Obermaier{Control>}s{/Control}");
+        expect(screen.getByRole("gridcell", { name: "Obermaier" })).toBeTruthy();
+        // Leaving the cell afterwards changes nothing that would have to be saved again.
+        await openTab();
+        expect(entry("Vertrieb")).toBeTruthy();
+        expect(screen.queryByText("Ungespeicherte Änderungen")).toBeNull();
+    });
+
     it("takes a second Ctrl+S as the answer to the question for the name, and does not ask over another dialog", async () => {
         const { user, add, openTab, entry } = await setup();
         await add("Kontakt");

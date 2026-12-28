@@ -537,7 +537,9 @@ export const en = {
         pickCard: "Pick a card to see its records.",
         runId: (id: string) => `Run ID ${id}`,
         reroll: "New values",
-        showing: (shown: number, total: number) => `Showing ${shown} of ${total} records.`,
+        /** `changed` are the records with values of their own among those not shown. */
+        showing: (shown: number, total: number, changed: number) =>
+            `Showing ${shown} of ${total} records.${changed > 0 ? ` ${changed} of the others ${plural(changed, "has a value", "have values")} of ${plural(changed, "its", "their")} own.` : ""}`,
         tableLabel: (card: string) => `Preview of ${card}`,
         hint: "Type into a cell to change one record.",
         ownTitle: "For this record only. Delete goes back to the value of the card.",
@@ -546,6 +548,7 @@ export const en = {
         prefixTitle: (prefix: string) => `Every record gets “${prefix}” in front, so that it can be found and deleted again.`,
         refused: (text: string, column: string, hint: string) => `“${text}” does not fit ${column}. ${hint}`,
         numberLike: "Write a number like 1500 or 99.5.",
+        twoNumbers: (thousands: string, fraction: string) => `That can be two numbers. Write ${thousands} or ${fraction}.`,
         dateLike: "Write a date like 2026-12-31, or today+14d.",
         timeLike: "Write a date like 2026-12-31 14:30, or today+14d.",
         atMost: (characters: number) => `It takes ${characters} characters at most.`,
@@ -559,6 +562,9 @@ export const en = {
                 `Fills ${recordNoun(records.length)} ${recordRanges(records)}: ${listOf(columns)}.`,
             filled: (records: readonly number[], columns: readonly string[]) =>
                 `Filled ${recordNoun(records.length)} ${recordRanges(records)}: ${listOf(columns)}.`,
+            replaced: (records: readonly number[]) => `Overwrote what you had set for ${recordNoun(records.length)} ${recordRanges(records)}.`,
+            notNames: (names: readonly string[]) =>
+                `The first row counts as a record, because this table only knows ${listOf(names.map((n) => `“${n}”`))} of its names.`,
             replaces: (records: readonly number[]) => `Overwrites what you set for ${recordNoun(records.length)} ${recordRanges(records)}.`,
             count: (records: number) => `The card creates ${records.toLocaleString("en-US")} records with that.`,
             noColumn: (texts: readonly string[]) => `Left out, because there is no column for it: ${listOf(texts)}.`,

@@ -15,6 +15,8 @@ interface SelectProps {
     value: string;
     options: SelectOption[];
     onChange: (value: string) => void;
+    /** The letter a press of the button searches for, for a list that is opened by typing. */
+    firstLetter?: string;
     /** Called when the list closes, whether or not something was chosen. */
     onClose?: () => void;
     /** Classes of the closed dropdown; the callers size and frame it. */
@@ -32,7 +34,7 @@ const PAGE = 10;
  * at the active option; the list is drawn in the themed app (not the bare page; in the dialog under an open modal one, see
  * `useFloatingList` for its place).
  */
-export function Select({ label, value, options, onChange, onClose, className = "" }: SelectProps) {
+export function Select({ label, value, options, onChange, firstLetter = "", onClose, className = "" }: SelectProps) {
     const id = useId();
     const search = useRef({ text: "", at: 0 });
     const [open, setOpen] = useState(false);
@@ -80,6 +82,14 @@ export function Select({ label, value, options, onChange, onClose, className = "
         if (hit !== undefined) show(hit);
     };
 
+    const onPress = () => {
+        if (open) {
+            close();
+            return;
+        }
+        show(selectedIndex);
+        if (firstLetter !== "") typeAhead(firstLetter);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
         if (event.ctrlKey || event.metaKey || (event.altKey && !event.key.startsWith("Arrow"))) return;
         const last = options.length - 1;
@@ -142,7 +152,7 @@ export function Select({ label, value, options, onChange, onClose, className = "
                 aria-expanded={open}
                 aria-controls={open ? `${id}-list` : undefined}
                 aria-activedescendant={open ? optionId(current) : undefined}
-                onClick={() => (open ? close() : show(selectedIndex))}
+                onClick={onPress}
                 onKeyDown={onKeyDown}
                 onBlur={close}
             >

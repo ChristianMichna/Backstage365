@@ -4,7 +4,7 @@
  * dropped in silence: what has no column or record and what cannot be read is part of the result.
  */
 import type { ColumnInfo, TableDetail } from "../metadata";
-import { readCell, readStatusCell } from "./cellText";
+import { readCell, readStatusCell, same } from "./cellText";
 import { setCount } from "./commands";
 import { editableKind, statusChoices } from "./fields";
 import type { PlanNode, RecordChange, Scenario } from "./model";
@@ -32,6 +32,8 @@ export interface PasteResult {
     columns: string[];
     /** The headings (or, without names, the first values) of columns that take no value here. */
     unknown: string[];
+    /** What names a column in a first row that is taken for a record all the same, because most of it does not. */
+    notNames: string[];
     /** Cells whose text the column does not take. */
     unread: Array<{ record: number; column: string; text: string }>;
     /** Rows beyond the records the card creates. */
@@ -52,8 +54,6 @@ function readRows(text: string): string[][] {
     return rows;
 }
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
 const namesColumn = (column: ColumnInfo, heading: string) => same(column.displayName, heading) || same(column.logicalName, heading);
 
 /** The column a heading names, by its display name or logical name; one that is on the card wins where two have the same name. */
@@ -70,12 +70,17 @@ function columnNamed(heading: string, node: PlanNode, detail: TableDetail): stri
 }
 
 /**
- * The columns the first row names, or null when it is a record like the others. Most of its cells have to name one, and not all of these may
+ * The columns the first row names; `columns` is null when it is a record like the others. Most of its cells have to name one, and not all of these may
  * be choices of the columns they would go to: "E-Mail" is a column of a contact and a channel of its request.
  */
-function headingsOf(rows: readonly string[][], node: PlanNode, detail: TableDetail, placed: PastePlace["columns"]): Array<string | null> | null {
+function headingsOf(
+    rows: readonly string[][],
+    node: PlanNode,
+    detail: TableDetail,
+    placed: PastePlace["columns"],
+): { columns: Array<string | null> | null; notNames: string[] } {
     const first = rows[0] ?? [];
-    if (rows.length < 2) return null;
+    if (rows.length < 2) return { columns: null, notNames: [] };
     const columns = first.map((heading) => columnNamed(heading, node, detail));
     const names = columns.flatMap((column, index) => (column === null ? [] : [index]));
     const isChoice = (index: number) => {
@@ -84,7 +89,8 @@ function headingsOf(rows: readonly string[][], node: PlanNode, detail: TableDeta
         return placed[index] === STATUS_COLUMN ? readStatusCell(detail.columns, text) !== null : column?.type === "choice" && readCell(column, text) !== null;
     };
     const most = names.length * 2 > first.filter((heading) => heading.trim() !== "").length;
-    return most && !names.every(isChoice) ? columns : null;
+    if (names.every(isChoice)) return { columns: null, notNames: [] };
+    return most ? { columns, notNames: [] } : { columns: null, notNames: names.map((index) => (first[index] ?? "").trim()) };
 }
 
 /** True for a card whose records are as many as its count says; elsewhere the number has another reason. */
@@ -103,7 +109,7 @@ export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDe
     const node = scenario.nodes.find((n) => n.id === nodeId);
     if (!node || node.existing) return null;
     const rows = readRows(text);
-    const headings = headingsOf(rows, node, detail, place.columns);
+    const { columns: headings, notNames } = headingsOf(rows, node, detail, place.columns);
     const named = headings !== null;
     const columnAt = (index: number): string | null => (headings ?? place.columns)[index] ?? null;
     // A view has the status and its reason side by side. The reason says more, so it is read last.
@@ -137,7 +143,7 @@ export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDe
     const unknown = first.filter((heading, index) => heading.trim() !== "" && columnAt(index) === null);
     const records = [...filled].sort((a, b) => a - b);
     const replaced = records.filter((record) => losesValue(node.records?.[record], next.nodes.find((n) => n.id === nodeId)?.records?.[record]));
-    return { scenario: next, records, replaced, columns: [...columns], unknown, unread, left: Math.max(0, last - total) };
+    return { scenario: next, records, replaced, columns: [...columns], unknown, notNames, unread, left: Math.max(0, last - total) };
 }
 
 /** True when a record had a value or a status of its own that is another one now. */

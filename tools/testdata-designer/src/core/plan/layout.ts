@@ -20,6 +20,8 @@
  * target of the links) and cannot move, so a top-to-bottom layout would route every link against its ports.
  */
 import type { PlanNode, Position, Scenario } from "./model";
+import { recordTotals } from "./planner";
+import { changedRecords } from "./records";
 
 export interface CardSize {
     width: number;
@@ -48,14 +50,22 @@ const RELAXATIONS = 6;
 const CARD_HEAD = 54;
 const CARD_ROWS_PADDING = 10;
 const CARD_ROW = 28;
+/** The line "3 differ" below the value of a field. */
+const CARD_DIFFER = 25;
 const CARD_STATUS = 32;
 
-/** What a card measures before it was drawn: header, one row per bound lookup, list of participants and chosen field, the status line. */
+/** What a card measures before it was drawn: header, one row per bound lookup, list of participants and chosen field, with a line where records differ, the status line. */
 export function estimateCardSize(scenario: Scenario, node: PlanNode): CardSize {
     const lookups = scenario.edges.filter((e) => e.from === node.id).length;
     const lists = new Set((scenario.parties ?? []).filter((p) => p.from === node.id).map((p) => p.column)).size;
     const rows = lookups + lists + Object.keys(node.fields).length + (node.existing ? 1 : 0);
-    return { width: CARD_WIDTH, height: CARD_HEAD + (rows > 0 ? CARD_ROWS_PADDING + rows * CARD_ROW : 0) + (node.status ? CARD_STATUS : 0) };
+    const changes = node.records ? changedRecords(node, recordTotals(scenario).get(node.id) ?? 0).map((r) => r.change) : [];
+    const differ = new Set(changes.flatMap((change) => Object.keys(change.fields ?? {}))).size;
+    const hasStatus = node.status !== null || changes.some((change) => change.status);
+    return {
+        width: CARD_WIDTH,
+        height: CARD_HEAD + (rows > 0 ? CARD_ROWS_PADDING + rows * CARD_ROW + differ * CARD_DIFFER : 0) + (hasStatus ? CARD_STATUS : 0),
+    };
 }
 
 function sizeOf(scenario: Scenario, node: PlanNode, sizes: CardSizes | undefined): CardSize {

@@ -141,6 +141,23 @@ describe("a cell of the data preview", () => {
         expect(screen.queryByText(/passt nicht zu/)).toBeNull();
     });
 
+    it("does not lose a text it refuses when the user clicks somewhere else", async () => {
+        const { user, texts, cell } = await setup();
+        await user.click(cell("Volumen", 1));
+        await user.keyboard("1.500");
+        await user.click(cell("Volumen", 3));
+        expect(screen.getByText("„1.500“ passt nicht zu Volumen. Das können zwei Zahlen sein. Schreib 1500 oder 1,5.")).toBeTruthy();
+        const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Volumen, Datensatz 1" });
+        expect(document.activeElement).toBe(box());
+        await user.click(document.body);
+        expect(box().value).toBe("1.500");
+        await user.clear(box());
+        await user.type(box(), "1500");
+        await user.click(cell("Volumen", 3));
+        expect(texts("Volumen")[0]).toBe("1500");
+        expect(screen.getByRole("textbox", { name: "Volumen, Datensatz 3" })).toBeTruthy();
+    });
+
     it("offers the choices of its column, and the value of the card to go back", async () => {
         const { user, texts, cell } = await setup();
         await user.click(cell("Kanal", 2));
@@ -213,6 +230,13 @@ describe("rows from Excel", () => {
         expect(texts("Volumen")).toEqual(["1", "100", "3", "4"]);
     });
 
+    it("say when their first row names too few columns to be the header", async () => {
+        const { user, cell } = await setup();
+        await user.click(cell("Volumen", 1));
+        await user.paste("Nr\tDatum\tVolumen\r\n7\tmorgen\t20\r\n");
+        expect(screen.getByText("Die erste Zeile zählt als Datensatz, weil diese Tabelle von ihren Namen nur „Volumen“ kennt.")).toBeTruthy();
+    });
+
     it("go behind the records with values of their own, unless the user says otherwise", async () => {
         const { user, texts } = await setup({ "1": { fields: { new_volumen: 1500 } } });
         await user.click(screen.getByRole("button", { name: "Aus Excel einfügen" }));
@@ -232,6 +256,14 @@ describe("rows from Excel", () => {
 });
 
 describe("the card of records that differ", () => {
+    it("says how many of the records that are not shown do", async () => {
+        const { user } = await setup({ "2": { fields: { new_volumen: 1 } }, "150": { fields: { new_volumen: 2 } } });
+        const count = screen.getByRole("spinbutton", { name: "Anzahl" });
+        await user.clear(count);
+        await user.type(count, "200{Enter}");
+        expect(screen.getByText("Zeigt 100 von 200 Datensätzen. 1 der übrigen hat eigene Werte.")).toBeTruthy();
+    });
+
     it("says how many do, column by column, and leads to them", async () => {
         const { user, cell, card, inspector } = await setup();
         await user.click(cell("Volumen", 1));

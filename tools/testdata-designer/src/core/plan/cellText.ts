@@ -8,15 +8,27 @@ import { editableKind, statusChoices } from "./fields";
 import type { FixedValue, TargetStatus } from "./model";
 import { isRelativeDate } from "./relativeDate";
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** True for two texts that differ only in their case and the space around them. */
+export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** One separator and exactly three digits after it: thousands in one language, a fraction in the other. */
 const TWO_NUMBERS = /^[+-]?[1-9]\d{0,2}[.,]\d{3}$/;
 
-/** A number as people and spreadsheets write it: 1500, 1500.00, 1500,00, 1,500.00, 1.500,00 €. */
-function readNumber(text: string): number | null {
-    const bare = text.replace(/[\s\u00a0\u202f'’]/g, "").replace(/^([+-]?)\p{Sc}|\p{Sc}$/gu, "$1");
-    if (TWO_NUMBERS.test(bare)) return null;
+/** A text without the space, marks and currency people put into numbers. */
+const bareNumber = (text: string) => text.replace(/[\s\u00a0\u202f'’]/g, "").replace(/^([+-]?)\p{Sc}|\p{Sc}$/gu, "$1");
+
+/** How to write either number a text such as 1.500 can mean, so that it means only that one; null for any other text. */
+export function numbersOf(text: string): [thousands: string, fraction: string] | null {
+    const bare = bareNumber(text);
+    if (!TWO_NUMBERS.test(bare)) return null;
+    const fraction = String(Number(bare.replace(",", ".")));
+    return [bare.replace(/[.,]/, ""), TWO_NUMBERS.test(fraction) ? `${fraction}0` : fraction];
+}
+
+/** A number as people and spreadsheets write it: 1500, 1500.00, 1500,00, 1,500.00, 1.500,00 €. In a column of whole numbers 1.500 can only be 1500. */
+function readNumber(text: string, whole: boolean): number | null {
+    const bare = bareNumber(text);
+    if (TWO_NUMBERS.test(bare)) return whole ? Number(bare.replace(/[.,]/, "")) : null;
     const plain = /^[+-]?\d+([.,]\d+)?$/;
     const grouped = /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$|^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/;
     if (plain.test(bare)) return Number(bare.replace(",", "."));
@@ -64,7 +76,7 @@ export function readCell(column: ColumnInfo, text: string): FixedValue | null {
         case "text":
             return text;
         case "number":
-            return readNumber(text);
+            return readNumber(text, column.type === "integer" || column.type === "bigint");
         case "date":
             return column.type === "datetime" ? readDate(text, column.dateOnly) : null;
         case "boolean":

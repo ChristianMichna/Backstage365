@@ -60,7 +60,7 @@ export {
     type PatternReference,
 } from "./fields";
 export { hasLinkModes, linkMode, matchPath } from "./matching";
-export { readCell } from "./cellText";
+export { numbersOf, readCell } from "./cellText";
 export { firstFreeRecord, pasteRecords, STATUS_COLUMN, type PasteResult, type PastePlace } from "./pasteRecords";
 export { changedRecords, fitsRecord, hasOwnStatuses, setRecordStatus, setRecordValue, someStatus, statusCounts, statusOf } from "./records";
 export { ownLookups } from "./ownLookups";

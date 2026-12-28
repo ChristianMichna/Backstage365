@@ -38,7 +38,7 @@ async function setup() {
         await user.click(menu);
         await user.click(await screen.findByRole("menuitem", { name }));
     };
-    return { choose, saved };
+    return { choose, saved, user };
 }
 
 describe("export of a diagram", () => {
@@ -48,6 +48,20 @@ describe("export of a diagram", () => {
         expect(saved).toHaveLength(1);
         expect(saved[0]?.name).toMatch(/\.mmd$/);
         expect(saved[0]?.content).toBe('flowchart LR\n    c1["Firma<br/>3 Datensätze"]\n');
+    });
+
+    it("names no status for a card whose records end in different ones", async () => {
+        const { choose, saved, user } = await setup();
+        await user.click(screen.getByRole("combobox", { name: "Status" }));
+        await user.click(screen.getByRole("option", { name: /^Inaktiv/ }));
+        await choose("Als Mermaid-Text speichern");
+        expect(saved[0]?.content).toContain("Inaktiv");
+        await user.click(screen.getByRole("tab", { name: /^Datenvorschau/ }));
+        const cells = within(await screen.findByRole("grid")).getAllByRole("gridcell", { name: /^Inaktiv/ });
+        await user.click(cells[0] as HTMLElement);
+        await user.click(screen.getByRole("option", { name: /^Aktiv/ }));
+        await choose("Als Mermaid-Text speichern");
+        expect(saved[1]?.content).not.toMatch(/ktiv/);
     });
 
     it("saves a picture as SVG that a browser can read", async () => {

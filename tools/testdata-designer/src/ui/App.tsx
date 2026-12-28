@@ -272,8 +272,8 @@ export function App({
                 event.preventDefault();
                 // Behind an open dialog there is nothing to save, and the question for the name has taken the press as its answer.
                 if (event.repeat || answered || dialogOpen()) return;
-                // A name still being typed is committed when its field loses focus; save after that, not before.
-                if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+                // What is still being typed is taken when its field loses the focus; save after that, not before.
+                if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
                 void savePlan();
             }
         };

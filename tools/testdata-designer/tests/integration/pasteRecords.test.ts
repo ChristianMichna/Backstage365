@@ -8,7 +8,7 @@ const tables: Record<string, TableDetail> = {};
 
 beforeAll(async () => {
     const client = createFakeDataverseClient();
-    for (const table of ["contact", "new_anfrage", "salesorder", "task"]) tables[table] = await loadTableDetail(client, table);
+    for (const table of ["account", "contact", "new_anfrage", "salesorder", "task"]) tables[table] = await loadTableDetail(client, table);
 });
 
 const detailOf = (table: string) => tables[table] as TableDetail;
@@ -56,6 +56,12 @@ describe("pasting rows", () => {
         } as TableDetail;
         const result = pasteRecords(plan("new_anfrage", 2), "n1", mail, "E-Mail\nMesse", { record: 1, columns: ["new_kanal"] });
         expect(result?.scenario.nodes[0]?.records).toEqual({ 1: { fields: { new_kanal: 100000002 } }, 2: { fields: { new_kanal: 100000003 } } });
+    });
+
+    it("says so when the first row names a column and is a record all the same", () => {
+        const text = "Nr\tDatum\tVolumen\n7\tmorgen\t20";
+        expect(paste(plan("new_anfrage", 2), text)).toMatchObject({ notNames: ["Volumen"], unknown: [] });
+        expect(paste(plan("new_anfrage", 2), "Name\tVolumen\tNr\nA\t20\t7")).toMatchObject({ notNames: [], unknown: ["Nr"] });
     });
 
     it("leaves a record as the card has it where a cell is empty", () => {
@@ -143,6 +149,10 @@ describe("the text of a cell", () => {
         ["12a", "unread"],
     ])("is the number: %s", (text, value) => {
         expect(cell("new_anfrage", "new_volumen", text)).toBe(value);
+    });
+
+    it("is a number with thousands where only whole ones are allowed", () => {
+        expect(cell("account", "numberofemployees", "1.500")).toBe(1500);
     });
 
     it.each([

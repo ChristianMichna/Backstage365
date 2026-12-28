@@ -1,30 +1,10 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
 import type { PlanStore } from "../../app/planStore";
-import type { ColumnInfo, TableDetail } from "../../core/metadata";
-import { fitsRecord, maxLengthOf, readCell, splitOptionValues, type FixedValue, type PastePlace, type TargetStatus } from "../../core/plan";
-import { detailsLabel, valueText } from "../fieldFormat";
+import type { TableDetail } from "../../core/metadata";
+import type { PastePlace, TargetStatus } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
-import { ChoicesValue } from "./ChoicesValue";
-import { useCalendar } from "./DateValue";
-import { Select } from "./Select";
-
-/** A cell of the grid: what it shows, and what the record has of its own there. */
-interface GridCell {
-    text: string;
-    own: FixedValue | TargetStatus | undefined;
-}
-
-export interface GridColumn {
-    key: string;
-    title: string;
-    width: number;
-    /** What stands in front of every value of the column and is not part of the cell: the prefix of the run. */
-    prefix?: string;
-    /** What a cell takes: the values of a column, a status, or nothing (what a lookup points to). */
-    takes: ColumnInfo | "status" | null;
-    /** The cells by record, beginning with record 1. */
-    cells: GridCell[];
-}
+import { isTyped, movedBy, placeWithin, readTyped, type CellPlace, type GridColumn } from "../recordCells";
+import { OpenCell, type Editing } from "./OpenCell";
 
 interface RecordGridProps {
     plan: PlanStore;
@@ -41,13 +21,7 @@ interface RecordGridProps {
     onPaste: (text: string, place: PastePlace) => void;
 }
 
-/** Records Page Up and Page Down move by. */
-const PAGE = 10;
 const NUMBER_WIDTH = 44;
-
-type Editing = { draft: string; initial: string; refused: boolean };
-
-const statusKey = (status: TargetStatus) => `${String(status.state)}|${String(status.reason)}`;
 
 /** The parts of an open cell that are drawn elsewhere: its calendar, its list. */
 const drawnElsewhere = (target: EventTarget | null) => target instanceof Element && target.closest("[data-floating-panel], [role=listbox]") !== null;
@@ -60,10 +34,11 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
     const messages = useMessages();
     const m = messages.preview;
     const grid = useRef<HTMLTableElement>(null);
-    const [place, setPlace] = useState({ record: 1, column: 0 });
+    const [place, setPlace] = useState<CellPlace>({ record: 1, column: 0 });
     const [editing, setEditing] = useState<Editing | null>(null);
+    const size = { records, columns: columns.length };
     // Fewer records or columns than before (an undo, another count): the cell is the nearest one that is left.
-    const active = { record: Math.min(place.record, records), column: Math.min(place.column, columns.length - 1) };
+    const active = placeWithin(place, size);
     const column = columns[active.column];
     const cell = column?.cells[active.record - 1];
 
@@ -73,24 +48,23 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
         if (!follow.current) return;
         follow.current = false;
         const target = grid.current?.querySelector<HTMLElement>("[data-active]");
-        target?.focus({ preventScroll: true });
+        if (!target?.contains(document.activeElement)) target?.focus({ preventScroll: true });
         target?.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
 
-    const isTyped = column !== undefined && column.takes !== null && column.takes !== "status" && !["choice", "choices", "boolean"].includes(column.takes.type);
-
-    /** Opens the active cell, or the one that was clicked; `draft` is what was typed already. */
-    const open = (at: typeof place, draft?: string) => {
-        const target = columns[at.column]?.cells[at.record - 1];
-        if (!target || !columns[at.column]?.takes) return;
+    /** Opens a cell; `key` is the letter that was typed at it. */
+    const open = (at: CellPlace, key = "") => {
+        const to = columns[at.column];
+        const target = to?.cells[at.record - 1];
+        if (!to?.takes || !target) return;
         // A date counted from the run is shown as the day it gives, and edited as it was written.
         const initial = typeof target.own === "string" && target.own !== "" ? target.own : target.text;
         onRefused(null);
-        setEditing({ draft: draft ?? initial, initial, refused: false });
+        setEditing({ draft: key !== "" && isTyped(to) ? key : initial, initial, refused: false, key });
     };
-    const goTo = (record: number, index: number) => {
+    const goTo = (to: CellPlace) => {
         follow.current = true;
-        setPlace({ record: Math.max(1, Math.min(records, record)), column: Math.max(0, Math.min(columns.length - 1, index)) });
+        setPlace(to);
     };
     /** Closes the open cell; the focus stays with the grid if it was there. */
     const close = () => {
@@ -98,51 +72,35 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
         setEditing(null);
     };
 
-    const setValue = (value: FixedValue | null) => {
-        if (column) plan.getState().setRecordValue(nodeId, active.record, column.key, value);
-    };
-    const setStatus = (key: string) => {
-        plan.getState().setRecordStatus(nodeId, active.record, statuses.find((s) => s.value === key)?.status ?? null);
-    };
+    /** Gives the record back to its card. */
     const clear = () => {
-        if (cell?.own === undefined) return;
+        if (cell?.own === undefined || !column) return;
         onRefused(null);
-        if (column?.takes === "status") setStatus("");
-        else setValue(null);
+        if (column.takes === "status") plan.getState().setRecordStatus(nodeId, active.record, null);
+        else plan.getState().setRecordValue(nodeId, active.record, column.key, null);
     };
-
-    /** Takes a text for the open cell. False, with the reason on screen, when the column does not. */
+    /** Takes a text for the open cell. False when the column does not: the reason is on screen, and the cell stays open to correct it. */
     const take = (text: string): boolean => {
-        const info = column?.takes;
-        if (!isTyped || !info || info === "status" || !editing || text === editing.initial) return true;
+        if (!column || !isTyped(column) || !editing || text === editing.initial) return true;
         if (text.trim() === "") {
             clear();
             return true;
         }
-        const value = readCell(info, text);
-        if (value !== null && fitsRecord(detail, info, value)) {
-            onRefused(null);
-            setValue(value);
-            return true;
+        const read = readTyped(column, text, detail, messages);
+        if ("reason" in read) {
+            onRefused(read.reason);
+            setEditing({ ...editing, draft: text, refused: true });
+            return false;
         }
-        onRefused(m.refused(text.length > 40 ? `${text.slice(0, 40)}…` : text, column.title, hintFor(info, value !== null)));
-        return false;
+        onRefused(null);
+        plan.getState().setRecordValue(nodeId, active.record, column.key, read.value);
+        return true;
     };
-    const hintFor = (info: ColumnInfo, read: boolean): string => {
-        const most = maxLengthOf(info);
-        if (most !== null) return m.atMost(most - (column?.prefix?.length ?? 0));
-        if (read) return m.allowed(detailsLabel(info, detail, messages));
-        if (info.type !== "datetime") return m.numberLike;
-        return info.dateOnly ? m.dateLike : m.timeLike;
-    };
-    /** Takes what was typed and goes on to another cell; a refused text stays open to be corrected. */
-    const finish = (record: number, index: number) => {
-        if (editing && !take(editing.draft)) {
-            setEditing({ ...editing, refused: true });
-            return;
-        }
+    /** Takes what was typed and closes the cell, unless the text is refused. */
+    const leave = (): boolean => {
+        if (editing && !take(editing.draft)) return false;
         setEditing(null);
-        goTo(record, index);
+        return true;
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
@@ -158,76 +116,45 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
                 event.stopPropagation();
                 onRefused(null);
                 close();
-            } else if (key === "Enter" && !shiftKey && !chord && target.matches("textarea")) finish(record + 1, index);
-            else if (key === "Tab") {
+            } else if (key === "Enter" && !shiftKey && !chord && target.matches("textarea")) {
+                if (leave()) goTo(placeWithin({ record: record + 1, column: index }, size));
+            } else if (key === "Tab") {
                 const cells = (record - 1) * columns.length + index + (shiftKey ? -1 : 1);
                 if (cells < 0 || cells >= records * columns.length) return;
-                finish(Math.floor(cells / columns.length) + 1, cells % columns.length);
+                if (leave()) goTo({ record: Math.floor(cells / columns.length) + 1, column: cells % columns.length });
             } else return;
             event.preventDefault();
             return;
         }
-        const last = columns.length - 1;
-        const moves: Record<string, [number, number]> = {
-            ArrowUp: [record - 1, index],
-            ArrowDown: [record + 1, index],
-            ArrowLeft: [record, index - 1],
-            ArrowRight: [record, index + 1],
-            PageUp: [record - PAGE, index],
-            PageDown: [record + PAGE, index],
-            Home: [chord ? 1 : record, 0],
-            End: [chord ? records : record, last],
-        };
-        const move = moves[key];
-        if (move) goTo(...move);
+        const move = movedBy(key, chord, active, size);
+        if (move) goTo(move);
         else if (chord) return;
         else if (key === "Enter" || key === "F2" || key === " ") open(active);
         else if (key === "Delete" || key === "Backspace") clear();
-        else if (key.length === 1) {
-            open(active, isTyped ? key : undefined);
-            // The first letter of a choice looks for it in the list, once that is there.
-            if (!isTyped) firstKey.current = key;
-        } else return;
+        else if (key.length === 1) open(active, key);
+        else return;
         event.preventDefault();
     };
-
-    /** What was typed at a cell with a list to choose from. */
-    const firstKey = useRef<string | null>(null);
-    const isOpen = editing !== null;
-    useEffect(() => {
-        const key = firstKey.current;
-        firstKey.current = null;
-        if (!isOpen) return;
-        const field = grid.current?.querySelector<HTMLElement>("[data-active] textarea, [data-active] button");
-        field?.focus({ preventScroll: true });
-        if (field instanceof HTMLTextAreaElement) {
-            if (field.value === field.defaultValue && field.dataset.typed === undefined) field.select();
-            else field.setSelectionRange(field.value.length, field.value.length);
-        } else if (key !== null && field?.role === "combobox") field.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true }));
-        else field?.click();
-    }, [isOpen, active.record, active.column]);
 
     const onBlur = (event: FocusEvent<HTMLTableElement>) => {
         const next = event.relatedTarget;
         // Another window has the focus now, and the cell stays as it is until the user comes back.
         if (!editing || document.activeElement === event.target) return;
-        const open = grid.current?.querySelector("[data-active]");
-        if ((next instanceof Node && open?.contains(next)) || drawnElsewhere(next)) return;
-        take(editing.draft);
-        setEditing(null);
+        const opened = grid.current?.querySelector("[data-active]");
+        if ((next instanceof Node && opened?.contains(next)) || drawnElsewhere(next)) return;
+        leave();
     };
 
     /** The cell something happened in; null for what is drawn elsewhere, such as the list of an open cell. */
-    const cellAt = ({ target, currentTarget }: { target: EventTarget; currentTarget: Element }) => {
+    const cellAt = ({ target, currentTarget }: { target: EventTarget; currentTarget: Element }): CellPlace | null => {
         const found = target instanceof Element ? target.closest<HTMLElement>("td[data-column]") : null;
         return found && currentTarget.contains(found) ? { record: Number(found.dataset.record), column: Number(found.dataset.column) } : null;
     };
+    const isOpen = (at: CellPlace) => editing !== null && at.record === active.record && at.column === active.column;
     const onClick = (event: MouseEvent<HTMLTableElement>) => {
         const at = cellAt(event);
-        if (!at) return;
-        if (editing && at.record === active.record && at.column === active.column) return;
-        follow.current = true;
-        setPlace(at);
+        if (!at || isOpen(at) || !leave()) return;
+        goTo(at);
         open(at);
     };
 
@@ -241,61 +168,6 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
         follow.current = true;
         const from = columns.slice(active.column).map((c) => (c.takes === null ? null : c.key));
         onPaste(text, { record: active.record, columns: from });
-    };
-
-    const field = () => {
-        if (!column?.takes || !cell || !editing) return null;
-        const name = m.cellLabel(column.title, active.record);
-        const { takes } = column;
-        if (takes === "status" || takes.type === "choice" || takes.type === "boolean") {
-            const options = takes === "status" ? statuses : optionsOf(takes);
-            const own = cell.own === undefined ? "" : typeof cell.own === "object" ? statusKey(cell.own) : String(cell.own);
-            const choose = (next: string) => {
-                if (takes === "status") setStatus(next);
-                else setValue(next === "" ? null : takes.type === "boolean" ? next === "true" : Number(next));
-            };
-            return (
-                <Select
-                    className="field-input"
-                    label={name}
-                    value={own}
-                    options={[{ value: "", label: m.fromCard }, ...options]}
-                    onChange={choose}
-                    onClose={close}
-                />
-            );
-        }
-        if (takes.type === "choices") {
-            const chosen = typeof cell.own === "string" ? splitOptionValues(cell.own).map(Number) : [];
-            return (
-                <ChoicesValue
-                    className="field-input"
-                    label={name}
-                    options={takes.options}
-                    chosen={chosen}
-                    text={chosen.length > 0 ? cell.text : m.fromCard}
-                    empty={chosen.length === 0}
-                    onChange={(values) => setValue(values.length === 0 ? null : values.join(","))}
-                />
-            );
-        }
-        const box = {
-            name,
-            draft: editing.draft,
-            typed: editing.draft !== editing.initial,
-            refused: editing.refused,
-            onDraft: (draft: string) => setEditing({ ...editing, draft, refused: false }),
-        };
-        if (takes.type !== "datetime") return <TextCell {...box} />;
-        const pick = (text: string, done: boolean) => {
-            // A day is all there is to say; with a time the calendar stays open for it.
-            if (!done) setEditing({ ...editing, draft: text, refused: false });
-            else if (take(text)) {
-                follow.current = true;
-                setEditing(null);
-            }
-        };
-        return <DateCell {...box} column={column.title} dateOnly={takes.dateOnly} onPick={pick} />;
     };
 
     const style = {
@@ -318,6 +190,11 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
                 onFocus={(e) => {
                     const at = cellAt(e);
                     if (at && !editing) setPlace(at);
+                }}
+                // The open cell keeps the focus until the click says whether its text is taken: a reason that appears earlier moves the table.
+                onMouseDown={(e) => {
+                    const at = cellAt(e);
+                    if (editing && at && !isOpen(at)) e.preventDefault();
                 }}
                 onClick={onClick}
                 onPaste={onPasteHere}
@@ -371,7 +248,26 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
                                             .join(" ")}
                                         title={isEdited ? undefined : own === undefined ? text : `${text}\n${m.ownTitle}`}
                                     >
-                                        {isEdited ? field() : <span className="cell-text">{text}</span>}
+                                        {isEdited && cell ? (
+                                            <OpenCell
+                                                name={m.cellLabel(c.title, record)}
+                                                column={c}
+                                                cell={cell}
+                                                statuses={statuses}
+                                                editing={editing}
+                                                onDraft={(draft) => setEditing({ ...editing, draft, refused: false })}
+                                                onValue={(value) => plan.getState().setRecordValue(nodeId, record, c.key, value)}
+                                                onStatus={(status) => plan.getState().setRecordStatus(nodeId, record, status)}
+                                                onPicked={(draft) => {
+                                                    if (!take(draft)) return;
+                                                    follow.current = true;
+                                                    setEditing(null);
+                                                }}
+                                                onClose={close}
+                                            />
+                                        ) : (
+                                            <span className="cell-text">{text}</span>
+                                        )}
                                     </td>
                                 );
                             })}
@@ -380,55 +276,5 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
                 </tbody>
             </table>
         </div>
-    );
-}
-
-/** The values of a choice or yes/no column. */
-function optionsOf(column: ColumnInfo): Array<{ value: string; label: string }> {
-    if (column.type === "choice") return column.options.map((o) => ({ value: String(o.value), label: o.label }));
-    return [true, false].map((value) => ({ value: String(value), label: valueText(column, value) }));
-}
-
-interface TextCellProps {
-    name: string;
-    draft: string;
-    /** True once the user changed the text; before that it is selected, so that typing replaces it. */
-    typed: boolean;
-    refused: boolean;
-    onDraft: (draft: string) => void;
-}
-
-/** The box of an open cell. It lies over the cells beside and below it when the text needs more room, so that all of it can be read. */
-function TextCell({ name, draft, typed, refused, onDraft }: TextCellProps) {
-    const { fromCard } = useMessages().preview;
-    return (
-        <textarea
-            rows={1}
-            aria-label={name}
-            aria-invalid={refused || undefined}
-            placeholder={fromCard}
-            data-typed={typed ? "" : undefined}
-            value={draft}
-            onChange={(e) => onDraft(e.target.value)}
-        />
-    );
-}
-
-/** The box of an open cell with a date, with the calendar beside it. */
-function DateCell({ column, dateOnly, onPick, ...box }: TextCellProps & { column: string; dateOnly: boolean; onPick: (text: string, done: boolean) => void }) {
-    const { control, calendar } = useCalendar({ column, value: box.draft, dateOnly, onPick });
-    return (
-        <span
-            ref={control}
-            className="cell-date"
-            onKeyDown={(e) => {
-                if (!e.altKey || e.key !== "ArrowDown" || !(e.target instanceof HTMLTextAreaElement)) return;
-                e.preventDefault();
-                e.currentTarget.querySelector("button")?.click();
-            }}
-        >
-            <TextCell {...box} />
-            {calendar}
-        </span>
     );
 }

@@ -4,6 +4,7 @@ import type { PlanStore } from "../../app/planStore";
 import { previewRun } from "../../core/generate";
 import type { ColumnInfo, TableDetail } from "../../core/metadata";
 import {
+    changedRecords,
     editableKind,
     firstFreeRecord,
     initialStatus,
@@ -22,9 +23,10 @@ import {
 import { valueText } from "../fieldFormat";
 import type { Messages } from "../i18n";
 import { useMessages } from "../i18n/useMessages";
+import type { GridColumn } from "../recordCells";
 import { Icon } from "./Icon";
 import { PasteDialog, PasteLineText, type PasteLine } from "./PasteDialog";
-import { RecordGrid, type GridColumn } from "./RecordGrid";
+import { RecordGrid } from "./RecordGrid";
 
 /** Large cards show only their first records; the run creates all of them. */
 const SHOWN_RECORDS = 100;
@@ -150,7 +152,11 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                     }}
                     onApply={(text, record) => apply(text, startingAt(record))}
                 />
-                {total > records.length && <span className="preview-hint">{m.showing(records.length, total)}</span>}
+                {total > records.length && (
+                    <span className="preview-hint">
+                        {m.showing(records.length, total, changedRecords(node, total).filter((r) => r.number > records.length).length)}
+                    </span>
+                )}
                 <span
                     role="status"
                     className={`preview-status${shown ? "" : " resting"}${shown?.refused ? " refused" : ""}`}
@@ -198,7 +204,8 @@ function pasteLines(result: PasteResult, card: { nodeId: string; before: number;
         ...(count !== card.before ? [m.count(total)] : []),
     ];
     const lost = [
-        ...(result.replaced.length > 0 && !card.done ? [m.replaces(result.replaced)] : []),
+        ...(result.replaced.length > 0 ? [(card.done ? m.replaced : m.replaces)(result.replaced)] : []),
+        ...(result.notNames.length > 0 ? [m.notNames(result.notNames)] : []),
         ...(result.unread.length > 0 ? [m.unread(unread, result.unread.length - unread.length)] : []),
         ...(result.unknown.length > 0 ? [m.noColumn(result.unknown)] : []),
         ...(result.left > 0 ? [m.rowsLeft(result.left, total)] : []),
