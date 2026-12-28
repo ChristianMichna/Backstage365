@@ -70,10 +70,23 @@ function existingIssues(node: PlanNode, detail: TableDetail, existing: ExistingR
     return fitsSearchValue(column, existing.value) ? [] : issue("invalid-value", existing.column);
 }
 
+/** True when the plan writes the column of a card's records: the card sets it, it is required, or it is the name that carries the run prefix. */
+function isWritten(node: PlanNode, detail: TableDetail, name: string): boolean {
+    const column = detail.columns.find((c) => c.logicalName === name);
+    return !!column && editableKind(column) !== null && (name in node.fields || isRequired(column) || name === prefixColumn(detail));
+}
+
+/** True when the patterns of a card lead from `column` back to `target`: neither of them can be made first. */
+function leadsTo(node: PlanNode, column: string, target: string, seen: ReadonlySet<string> = new Set()): boolean {
+    if (column === target) return true;
+    const setting = node.fields[column];
+    if (seen.has(column) || setting?.kind !== "pattern") return false;
+    return patternReferences(setting.pattern).some((r) => r.lookup === null && leadsTo(node, r.column, target, new Set([...seen, column])));
+}
+
 /**
  * True when the parent record has a value for the column a pattern refers to: the card the lookup points to
- * creates records, the table has the column, and the column is written (the card sets it, it is required, or
- * it is the name that carries the run prefix). While the parent's metadata is still loading nothing is said.
+ * creates records, the table has the column, and the column is written. While the parent's metadata is still loading nothing is said.
  */
 function resolvable(scenario: Scenario, node: PlanNode, reference: PatternReference, tables: Readonly<Record<string, TableDetail>>): boolean {
     const edge = scenario.edges.find((e) => e.from === node.id && e.column === reference.lookup);
@@ -81,8 +94,7 @@ function resolvable(scenario: Scenario, node: PlanNode, reference: PatternRefere
     if (!parent || parent.existing) return false;
     const detail = tables[parent.table];
     if (!detail) return true;
-    const column = detail.columns.find((c) => c.logicalName === reference.column);
-    return !!column && editableKind(column) !== null && (reference.column in parent.fields || isRequired(column) || reference.column === prefixColumn(detail));
+    return isWritten(parent, detail, reference.column);
 }
 
 function nodeIssues(scenario: Scenario, node: PlanNode, detail: TableDetail, total: number, tables: Readonly<Record<string, TableDetail>>): Issue[] {
@@ -109,7 +121,12 @@ function nodeIssues(scenario: Scenario, node: PlanNode, detail: TableDetail, tot
             continue;
         }
         if (setting.kind === "pattern") {
-            for (const reference of patternReferences(setting.pattern)) if (!resolvable(scenario, node, reference, tables)) issue("bad-reference", name);
+            const missing = patternReferences(setting.pattern).some((reference) =>
+                reference.lookup === null
+                    ? !isWritten(node, detail, reference.column) || leadsTo(node, reference.column, name)
+                    : !resolvable(scenario, node, reference, tables),
+            );
+            if (missing) issue("bad-reference", name);
         }
         // A sequence must still fit the column at the last record.
         if (setting.kind === "sequence" && !fitsColumn(column, { kind: "fixed", value: setting.start + setting.step * (total - 1) })) {

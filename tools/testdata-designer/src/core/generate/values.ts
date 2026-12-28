@@ -10,6 +10,22 @@ import { integerIn, type Random } from "./random";
 
 export type GeneratedValue = string | number | boolean;
 
+/** The record a value is made for. */
+export interface RecordContext {
+    faker: Faker;
+    locale: DataLocale;
+    /** 1-based number of the record within its card. */
+    number: number;
+    /** The name of a record nothing better is known about: the label of the card, or the name of its table, and a number. */
+    called: { label: string; number: number };
+    /** Characters of a text column that are already taken (the run prefix). */
+    room: number;
+    /** The first and last name the record has, if it is about a person. */
+    person: () => { first: string; last: string };
+    /** The names the addresses of the card's records were made of so far. */
+    addresses: Set<string>;
+}
+
 /** Numbers stay in a readable window when the column allows a huge range. */
 const NUMBER_WINDOW = 1000;
 const DATE_WINDOW_DAYS = 30;
@@ -62,22 +78,41 @@ const slug = (text: string, fallback: string) =>
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "") || fallback;
 
-const safeEmail = (faker: Faker) => `${slug(faker.person.firstName(), "user")}.${slug(faker.person.lastName(), "test")}@example.invalid`;
+/** An address of the person the record is about, as far as it names one; a repeated one gets the number of the record. */
+function safeEmail({ faker, person, number, addresses }: RecordContext): string {
+    const { first, last } = person();
+    const name = `${slug(first || faker.person.firstName(), "user")}.${slug(last || faker.person.lastName(), "test")}`;
+    const address = `${name}${addresses.has(name) ? String(number) : ""}@example.invalid`;
+    addresses.add(name);
+    return address;
+}
 const safeUrl = (faker: Faker) => `https://${slug(faker.word.noun(), "site")}.example.invalid`;
+
+const FIRST_NAME = /first.?name|vorname/;
+const LAST_NAME = /last.?name|nachname|surname/;
+/** What the name of a column says, in lower case. */
+const nameOf = (column: ColumnInfo) => `${column.logicalName} ${column.displayName}`.toLowerCase();
+
+/** The columns that hold the first and the last name of a person, if a table has them. */
+export const personColumns = (columns: readonly ColumnInfo[]) => ({
+    first: columns.find((c) => editableKind(c) === "text" && FIRST_NAME.test(nameOf(c)))?.logicalName,
+    last: columns.find((c) => editableKind(c) === "text" && LAST_NAME.test(nameOf(c)))?.logicalName,
+});
 
 /** Text that fits the column's name and format; the first matching rule wins. */
 const TEXT_RULES: Array<{ match: RegExp; make: (faker: Faker) => string }> = [
-    { match: /first.?name|vorname/, make: (f) => f.person.firstName() },
-    { match: /last.?name|nachname|surname/, make: (f) => f.person.lastName() },
+    { match: FIRST_NAME, make: (f) => f.person.firstName() },
+    { match: LAST_NAME, make: (f) => f.person.lastName() },
     { match: /full.?name/, make: (f) => f.person.fullName() },
     { match: /city|stadt|\bort\b/, make: (f) => f.location.city() },
     { match: /street|straße|strasse|line1/, make: (f) => f.location.streetAddress() },
     { match: /postal|zip|\bplz\b/, make: (f) => f.location.zipCode() },
     { match: /country|\bland\b/, make: (f) => f.location.country() },
+    { match: /company|account.?name|(?<!con)firm|unternehmen|société|entreprise|compte/, make: (f) => f.company.name() },
 ];
 
 /** The kinds of fake text a "faker" setting can ask for. E-mail, phone and web addresses stay in the reserved ranges. */
-const FAKER_TEXT: Record<FakerCategory, (faker: Faker, locale: DataLocale) => string> = {
+const FAKER_TEXT: Record<FakerCategory, (faker: Faker, ctx: RecordContext) => string> = {
     firstName: (f) => f.person.firstName(),
     lastName: (f) => f.person.lastName(),
     fullName: (f) => f.person.fullName(),
@@ -87,8 +122,8 @@ const FAKER_TEXT: Record<FakerCategory, (faker: Faker, locale: DataLocale) => st
     street: (f) => f.location.streetAddress(),
     zipCode: (f) => f.location.zipCode(),
     country: (f) => f.location.country(),
-    email: (f) => safeEmail(f),
-    phone: (f, locale) => FICTIONAL_PHONE[locale](f),
+    email: (_f, ctx) => safeEmail(ctx),
+    phone: (f, { locale }) => FICTIONAL_PHONE[locale](f),
     url: (f) => safeUrl(f),
     word: (f) => f.lorem.word(),
     sentence: (f) => f.lorem.sentence(),
@@ -96,9 +131,9 @@ const FAKER_TEXT: Record<FakerCategory, (faker: Faker, locale: DataLocale) => st
 
 const SAFE_CATEGORIES: readonly FakerCategory[] = ["email", "phone", "url"];
 
-/** A value of the chosen category for a text column, shortened to fit it (leaving `room`). */
-export function fakerValue(column: ColumnInfo, category: FakerCategory, faker: Faker, locale: DataLocale, room = 0): string | undefined {
-    return fitText(column, FAKER_TEXT[category](faker, locale), room, SAFE_CATEGORIES.includes(category));
+/** A value of the chosen category for a text column, shortened to fit it (leaving room for the prefix). */
+export function fakerValue(column: ColumnInfo, category: FakerCategory, ctx: RecordContext): string | undefined {
+    return fitText(column, FAKER_TEXT[category](ctx.faker, ctx), ctx.room, SAFE_CATEGORIES.includes(category));
 }
 
 /** The text cut to the column's length less `room`; an address that is cut would be a different address, so it is left out. */
@@ -109,16 +144,22 @@ function fitText(column: ColumnInfo, text: string, room: number, safeAddress = f
     return safeAddress ? fitSafe(text, limit) : text.slice(0, limit).trimEnd();
 }
 
-function textValue(column: ColumnInfo, faker: Faker, locale: DataLocale): string {
+/** "Anfrage 4". A long label is cut, never the number. */
+function numbered({ called, room }: RecordContext, max: number | null): string {
+    const end = ` ${String(called.number)}`;
+    return called.label.slice(0, Math.max(0, (max ?? Infinity) - room - end.length)).trimEnd() + end;
+}
+
+function textValue(column: ColumnInfo, ctx: RecordContext): string {
+    const { faker, locale } = ctx;
     const format = column.type === "text" ? column.format : null;
-    if (format === "Email") return safeEmail(faker);
+    if (format === "Email") return safeEmail(ctx);
     if (format === "Phone") return FICTIONAL_PHONE[locale](faker);
     if (format === "Url") return safeUrl(faker);
     if (column.type === "memo") return faker.lorem.sentences(2);
-    const name = `${column.logicalName} ${column.displayName}`.toLowerCase();
-    const rule = TEXT_RULES.find((r) => r.match.test(name));
+    const rule = TEXT_RULES.find((r) => r.match.test(nameOf(column)));
     if (rule) return rule.make(faker);
-    return column.isPrimaryName ? faker.company.name() : faker.lorem.words(3);
+    return column.isPrimaryName ? numbered(ctx, maxLengthOf(column)) : faker.lorem.words(3);
 }
 
 function numberValue(column: ColumnInfo, random: Random): number | undefined {
@@ -155,24 +196,12 @@ function dateValue(column: ColumnInfo, random: Random, now: Date): string | unde
 
 /**
  * A value for one record, or undefined for columns that take no value (lookups, status,
- * read-only and system columns). `room` shortens text, e.g. to leave space for the run prefix.
+ * read-only and system columns).
  */
-export function generateValue(
-    column: ColumnInfo,
-    random: Random,
-    faker: Faker,
-    now: Date,
-    room = 0,
-    locale: DataLocale = DEFAULT_LOCALE,
-): GeneratedValue | undefined {
+export function generateValue(column: ColumnInfo, random: Random, now: Date, ctx: RecordContext): GeneratedValue | undefined {
     switch (editableKind(column)) {
         case "text":
-            return fitText(
-                column,
-                textValue(column, faker, locale),
-                room,
-                column.type === "text" && column.format !== null && SAFE_FORMATS.includes(column.format),
-            );
+            return fitText(column, textValue(column, ctx), ctx.room, column.type === "text" && column.format !== null && SAFE_FORMATS.includes(column.format));
         case "number":
             return numberValue(column, random);
         case "boolean":

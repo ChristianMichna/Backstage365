@@ -1,0 +1,93 @@
+/** Values of a record that belong together: a pattern with another column of the record, an address made of its name, a default name that says what it is. */
+import { beforeAll, describe, expect, it } from "vitest";
+import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import { previewRun } from "../../src/core/generate";
+import { loadTableDetail, type TableDetail } from "../../src/core/metadata";
+import { addNode, emptyScenario, parseSetting, setAlias, setCount, setField, validateScenario, type Scenario } from "../../src/core/plan";
+
+const tables: Record<string, TableDetail> = {};
+
+beforeAll(async () => {
+    const client = createFakeDataverseClient();
+    for (const table of ["account", "contact", "new_anfrage"]) tables[table] = await loadTableDetail(client, table);
+});
+
+/** One card with what a user types into its value boxes. */
+function plan(table: string, count: number, typed: Record<string, string>): Scenario {
+    let s = setCount(addNode(emptyScenario(), table, { x: 0, y: 0 }).scenario, "n1", count);
+    for (const [name, text] of Object.entries(typed)) s = withValue(s, table, name, text);
+    return s;
+}
+
+function withValue(s: Scenario, table: string, name: string, text: string): Scenario {
+    const column = tables[table]?.columns.find((c) => c.logicalName === name);
+    if (!column) throw new Error(`${table}.${name} missing`);
+    const result = setField(s, "n1", column, parseSetting(column, text) ?? { kind: "generated" });
+    if (!result.ok) throw new Error(result.error);
+    return result.scenario;
+}
+
+const values = (s: Scenario, column: string, seed = 7) =>
+    previewRun(s, tables, { seed, now: new Date("2026-12-28T09:00:00Z") }).records.map((r) => String(r.values[column]).replace(/^TDG-[A-Z0-9]+-/, ""));
+const issues = (s: Scenario) => validateScenario(s, tables, []).map((i) => `${i.code}:${i.column ?? ""}`);
+
+describe("a value of the same record in a pattern", () => {
+    it("is filled in, without the run prefix and whatever order the columns have", () => {
+        const s = plan("contact", 2, { description: "{firstname} {lastname} is number {n}", firstname: "Anna | Anna", lastname: "Meyer {n}" });
+        expect(issues(s)).toEqual([]);
+        expect(values(s, "description")).toEqual(["Anna Meyer 1 is number 1", "Anna Meyer 2 is number 2"]);
+    });
+
+    it("can use a column that uses another one", () => {
+        const s = plan("contact", 1, { firstname: "{lastname}!", lastname: "Meyer", description: "Hello {firstname}" });
+        expect(values(s, "description")).toEqual(["Hello Meyer!"]);
+    });
+
+    it("is a problem when the column does not exist, stays empty or leads back to itself", () => {
+        expect(issues(plan("contact", 1, { description: "{vorname}" }))).toEqual(["bad-reference:description"]);
+        expect(issues(plan("contact", 1, { description: "{firstname}" }))).toEqual(["bad-reference:description"]);
+        expect(issues(plan("contact", 1, { firstname: "{description}", description: "{firstname}" })).sort()).toEqual([
+            "bad-reference:description",
+            "bad-reference:firstname",
+        ]);
+    });
+
+    it("leaves other braces alone", () => {
+        const s = plan("contact", 1, { description: '{{firstname}} {0} { "a": 1 }' });
+        expect(issues(s)).toEqual([]);
+        expect(values(s, "description")).toEqual(['{{firstname}} {0} { "a": 1 }']);
+    });
+});
+
+describe("a generated e-mail address", () => {
+    it("is made of the name of the record, and tells records with the same name apart", () => {
+        const s = plan("contact", 3, { firstname: "Änne", lastname: "Groß | Groß", emailaddress1: "" });
+        expect(values(s, "emailaddress1")).toEqual(["anne.gross@example.invalid", "anne.gross2@example.invalid", "anne.gross3@example.invalid"]);
+    });
+
+    it("takes the last name even when the first name is not filled", () => {
+        const [address] = values(plan("contact", 1, { lastname: "Meyer", emailaddress1: "faker(email)" }), "emailaddress1");
+        expect(address).toMatch(/^[a-z-]+\.meyer@example\.invalid$/);
+    });
+});
+
+describe("a generated name", () => {
+    it("says what the record is, a company only for a column that asks for one", () => {
+        expect(values(plan("new_anfrage", 2, {}), "new_name")).toEqual(["Anfrage 1", "Anfrage 2"]);
+        expect(values(setAlias(plan("new_anfrage", 1, {}), "n1", "Messeanfrage"), "new_name")).toEqual(["Messeanfrage 1"]);
+        expect(values(plan("account", 1, {}), "name")[0]).not.toMatch(/ 1$/);
+    });
+
+    it("is not used twice when several cards create records of a table", () => {
+        const s = setCount(addNode(plan("new_anfrage", 2, {}), "new_anfrage", { x: 400, y: 0 }).scenario, "n2", 2);
+        expect(values(s, "new_name")).toEqual(["Anfrage 1", "Anfrage 2", "Anfrage 3", "Anfrage 4"]);
+    });
+});
+
+describe("the preview while a plan is changed", () => {
+    it("keeps the values of the other columns when a column is added or set", () => {
+        const before = plan("contact", 3, { emailaddress1: "", birthdate: "" });
+        const after = withValue(withValue(before, "contact", "gendercode", ""), "contact", "description", "faker(sentence)");
+        for (const column of ["lastname", "emailaddress1", "birthdate"]) expect(values(after, column)).toEqual(values(before, column));
+    });
+});

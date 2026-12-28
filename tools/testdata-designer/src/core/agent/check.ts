@@ -74,7 +74,7 @@ const PROBLEM_TEXT: Record<IssueCode, (table: string, column: string) => string>
     "lookup-not-settable": (t, c) => `Lookup "${c}" on "${t}" is filled by Dataverse itself and cannot be set when a record is created: remove the edge.`,
     "required-lookup": (t, c) => `Lookup "${c}" on "${t}" is required: add an edge for it.`,
     "bad-reference": (t, c) =>
-        `The pattern for "${c}" on "${t}" uses {lookup.column}, but that lookup is not bound on this card, or the parent card does not fill that column. Name a lookup that has an edge and a column the parent card sets or requires.`,
+        `The pattern for "${c}" on "${t}" uses a value in braces that does not exist. {column} needs a column this card sets or requires, {lookup.column} a lookup that has an edge and a column the parent card sets or requires. Columns must not use each other in a circle. Write {{text}} for braces that are text.`,
     "unknown-relationship": (t, c) =>
         `"${t}" has no many-to-many relationship "${c}" to the table of the other card. Describe the table to see its relationships.`,
     "too-many-associations": (t, c) =>

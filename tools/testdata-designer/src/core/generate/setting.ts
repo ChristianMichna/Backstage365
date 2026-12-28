@@ -3,7 +3,6 @@
  * pick from a list, a step of a sequence, a draw from a range or a kind of fake text. Everything that
  * needs chance draws from the card's seeded Random, so the preview and the run agree.
  */
-import type { Faker } from "@faker-js/faker";
 import type { ColumnInfo } from "../metadata";
 import {
     fillReferences,
@@ -11,29 +10,22 @@ import {
     PATTERN_NUMBER,
     resolveRelativeDate,
     sampleFile,
-    type DataLocale,
     type FieldSetting,
     type FixedValue,
     type PatternReference,
 } from "../plan";
 import { integerIn, type Random } from "./random";
-import { fakerValue, type GeneratedValue } from "./values";
+import { fakerValue, type GeneratedValue, type RecordContext } from "./values";
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 
-export interface SettingContext {
+export interface SettingContext extends RecordContext {
     random: Random;
-    faker: Faker;
     now: Date;
-    locale: DataLocale;
-    /** 1-based number of the record within its card. */
-    number: number;
     /** How many records the card creates. */
     total: number;
-    /** Characters of a text column that are already taken (the run prefix). */
-    room: number;
-    /** The text of a parent value that a pattern refers to; empty when the parent has none. */
+    /** The text of a value that a pattern refers to; empty when there is none. */
     reference: (reference: PatternReference) => string;
 }
 
@@ -139,7 +131,7 @@ export function settingValue(column: ColumnInfo, setting: Exclude<FieldSetting, 
                 return dateIn(column, { ...setting, min: setting.min, max: setting.max }, ctx.now, ctx.random, ctx);
             return undefined;
         case "faker":
-            return fakerValue(column, setting.category, ctx.faker, ctx.locale, ctx.room);
+            return fakerValue(column, setting.category, ctx);
         case "file":
             return sampleFile(setting.format, ctx.number).content;
     }

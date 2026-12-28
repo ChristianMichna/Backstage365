@@ -2,7 +2,8 @@
  * The text a user types into the value box of a column and the setting it stands for. One box, no extra
  * controls: plain text is a fixed value, and a few forms say more.
  *
- *   Müller {n}                   a pattern: {n} is the record number, {lookup.column} a value of the parent
+ *   Müller {n}                   a pattern: {n} is the record number, {column} another value of the record,
+ *                                {lookup.column} a value of the parent
  *   Open | Won*3 | Lost*2        one of several values, "*3" makes a value three times as likely
  *   seq(100, 5)                  100, 105, 110, … (number columns; the step defaults to 1)
  *   range(10, 99)                a random number from 10 to 99 (number columns)

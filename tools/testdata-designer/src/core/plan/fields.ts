@@ -74,25 +74,28 @@ export const createsInvoice = (table: string, status: TargetStatus | null) => ta
 /** Marks where a pattern puts the record's number, e.g. "Müller {n}". */
 export const PATTERN_NUMBER = "{n}";
 
-/** A value of the parent record in a pattern: {lookup column.column of the parent}, e.g. "{new_kundeid.lastname}". */
-const PATTERN_REFERENCE = /\{([a-z0-9_]+)\.([a-z0-9_]+)\}/g;
+/**
+ * A value of another column in a pattern: {column} is one of the same record, e.g. "{firstname}", {lookup column.column} one of the parent,
+ * e.g. "{new_kundeid.lastname}". {n} is the record's number; double braces are text, because templates use them.
+ */
+const PATTERN_REFERENCE = /(?<![{$])\{(?!n\})(?:([a-z0-9_]+)\.)?([a-z_][a-z0-9_]*)\}(?!\})/g;
 
 export interface PatternReference {
     token: string;
-    /** The lookup column of the card that points to the parent. */
-    lookup: string;
-    /** The column of the parent whose value is used. */
+    /** The lookup column of the card that points to the parent; null for a value of the record itself. */
+    lookup: string | null;
+    /** The column whose value is used. */
     column: string;
 }
 
-/** The parent values a pattern asks for. */
+/** The values of other columns a pattern asks for. */
 export function patternReferences(pattern: string): PatternReference[] {
-    return [...pattern.matchAll(PATTERN_REFERENCE)].map(([token, lookup = "", column = ""]) => ({ token, lookup, column }));
+    return [...pattern.matchAll(PATTERN_REFERENCE)].map(([token, lookup, column = ""]) => ({ token, lookup: lookup ?? null, column }));
 }
 
-/** Replaces each parent reference of a pattern with what `valueOf` says; the record number is not touched. */
+/** Replaces each reference of a pattern with what `valueOf` says; the record number is not touched. */
 export function fillReferences(pattern: string, valueOf: (reference: PatternReference) => string): string {
-    return pattern.replace(PATTERN_REFERENCE, (token, lookup: string, column: string) => valueOf({ token, lookup, column }));
+    return pattern.replace(PATTERN_REFERENCE, (token, lookup: string | undefined, column: string) => valueOf({ token, lookup: lookup ?? null, column }));
 }
 
 /** The most items a list setting holds; a list longer than that is a data file, not a setting. */

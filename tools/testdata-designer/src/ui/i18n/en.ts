@@ -432,7 +432,7 @@ export const en = {
         dateHint:
             "Date as YYYY-MM-DD, or relative to the run in UTC: today, today+14d, today-3m, today+1y, now+2h. range(today-30d, today) picks a random date between two dates; add spread to hand the dates out evenly over the records, weekdays to keep to working days: range(today-12m, today, spread, weekdays). a | b picks one of several. A date picker appears once the value is a calendar date.",
         textHint:
-            "{n} is the record number, {lookup.column} a value of the parent record (e.g. {customerid.name}). a | b*3 | c picks one of several, a value with *3 three times as often. faker(city) picks a kind of fake text: firstName, lastName, fullName, company, jobTitle, city, street, zipCode, country, email, phone, url, word, sentence. file(pdf) fills a column that holds a file (a note's document) with a small sample file: png, txt, csv or pdf.",
+            "{n} is the record number, {firstname} the value of another column of the same record, {customerid.name} a value of the parent record. a | b*3 | c picks one of several, a value with *3 three times as often. faker(city) picks a kind of fake text: firstName, lastName, fullName, company, jobTitle, city, street, zipCode, country, email, phone, url, word, sentence. file(pdf) fills a column that holds a file (a note's document) with a small sample file: png, txt, csv or pdf.",
         imageHint: "file(png) puts a small sample picture in the column.",
         numberHint:
             "A number with a decimal point. seq(100, 5) counts 100, 105, 110 …, range(10, 99) picks a random number, 5 | 10*4 picks one of several, a value with *4 four times as often.",
@@ -506,7 +506,7 @@ export const en = {
             "party-single": (c) =>
                 `The list “${c}” holds one participant, but a record would get several. Use one record, or let the records take turns with a single card.`,
             "bad-reference": (c) =>
-                `“${c}” uses a value of a parent record that does not exist: the lookup must be bound on this card, and the parent must fill that column.`,
+                `“${c}” uses a value in braces that does not exist. {column} needs that column on this card, {lookup.column} needs the linked card and the column on it. A column cannot use itself, not even through another one. Write {{…}} for braces that are text.`,
             "too-many-records": () =>
                 `This card would create more than ${MAX_RECORDS_PER_CARD.toLocaleString("en")} records. Lower a count or “Records ×” in the plan bar: counts multiply along lookups.`,
         } satisfies Record<IssueCode, (column: string) => string>,
