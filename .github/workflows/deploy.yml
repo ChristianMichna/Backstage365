@@ -25,17 +25,17 @@ jobs:
             IS_TOOL: ${{ inputs.what != 'pptb-marketplace' }}
             FOLDER: ${{ inputs.what == 'pptb-marketplace' && 'scripts/pptb-marketplace' || format('tools/{0}', inputs.what) }}
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   # Also when an older run is started again.
                   ref: main
                   # The version counts the commits.
                   fetch-depth: 0
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@v7
               with:
                   node-version: 22
                   cache: npm
-            - uses: actions/setup-dotnet@v4
+            - uses: actions/setup-dotnet@v6
               if: inputs.what == 'plugin-toolkit'
               with:
                   dotnet-version: 8.0.x
