@@ -91,13 +91,11 @@ function DemandField({ demand, sources, onChange }: { demand: SingleDemand; sour
     }
 }
 
-/** Lets the user ask for the opposite. */
+/** Lets the user ask for the opposite. A value has a comparison for that. */
 function OppositeField({ demand, onChange }: { demand: SingleDemand; onChange: (demand: SingleDemand) => void }) {
     const { conditionEditor: m } = useMessages();
-    if (isAboutNew(demand)) return null;
-    const choose = (inverted: boolean) => () =>
-        // A missing value is another value too, while a function without an answer says neither yes nor no.
-        onChange(demand.kind === "value" ? { ...demand, inverted, orUnknown: !demand.orUnknown } : { ...demand, inverted });
+    if (isAboutNew(demand) || demand.kind === "value") return null;
+    const choose = (inverted: boolean) => () => onChange({ ...demand, inverted });
     return (
         <Choices
             name={m.opposite}
@@ -110,8 +108,11 @@ function OppositeField({ demand, onChange }: { demand: SingleDemand; onChange: (
     );
 }
 
-/** Whether it takes the settings for experts to change it. "Saved" is the opposite of new, but nobody has to know that. */
-export const isCombined = (demand: Demand) => demand.kind === "anyOf" || (demand.inverted && !isAboutNew(demand));
+/** "Saved" is the opposite of new, but nobody has to know that. */
+export const isOpposite = (demand: SingleDemand) => demand.inverted && !isAboutNew(demand);
+
+/** Whether it takes the settings for experts to change it. */
+export const isCombined = (demand: Demand) => demand.kind === "anyOf" || (isOpposite(demand) && demand.kind !== "value");
 
 interface AlternativesProps {
     of: SingleDemand[];
@@ -212,6 +213,7 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
                     ]}
                 />
             )}
+            {others > 0 && !forAll && <p className="hint">{m.othersKeep}</p>}
             {alternatives.length > 1 && (
                 <Alternatives
                     of={alternatives}
@@ -244,7 +246,7 @@ export function ConditionEditor({ demand, sources, others, onChange }: Props) {
                     }}
                 />
             ) : (
-                <FeatureHint feature="combining" text={m.combineHint} />
+                <FeatureHint feature="combining" text={current?.kind === "value" ? m.orHint : m.combineHint} />
             )}
         </>
     );

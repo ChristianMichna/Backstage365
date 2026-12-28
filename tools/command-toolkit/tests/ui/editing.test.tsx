@@ -111,17 +111,29 @@ describe("editing a button", () => {
         expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
     });
 
+    it("begins at the top of the details with every other button", async () => {
+        const { user } = await openWindow(/^Formular/);
+        const panel = screen.getByRole("complementary", { name: "Details" });
+        const open = (name: RegExp) => user.click(within(screen.getByRole("region", { name: "Eigene Buttons" })).getByRole("button", { name }));
+        panel.scrollTop = 200;
+        await open(/^Zwei/);
+        expect(panel.scrollTop).toBe(0);
+        panel.scrollTop = 200;
+        await type(user, "Beschriftung", "Two{Enter}");
+        expect(panel.scrollTop).toBe(200);
+    });
+
     it("moves it over the buttons the user sees", async () => {
         const { user } = await openWindow(/^Formular/);
         const before = bar();
         const at = before.indexOf("Eins & <Zwei>");
-        expect(details().getByText(`Platz ${at + 1}, nach „${before[at - 1]}“`)).toBeVisible();
+        expect(details().getByText(`Nach „${before[at - 1]}“`)).toBeVisible();
         await user.click(details().getByRole("button", { name: "Nach links" }));
         expect(bar().indexOf("Eins & <Zwei>")).toBe(at - 1);
         await user.click(details().getByRole("button", { name: "Nach rechts" }));
         expect(bar()).toEqual(before);
         for (let step = 0; step < at; step++) await user.click(details().getByRole("button", { name: "Nach links" }));
-        expect(details().getByText("Platz 1, ganz vorn")).toBeVisible();
+        expect(details().getByText("Ganz vorn")).toBeVisible();
         // It stays where it is, so that the keyboard can go on from here.
         expect(details().getByRole("button", { name: "Nach links" })).toHaveFocus();
         expect(details().getByRole("button", { name: "Nach links" })).toHaveAttribute("aria-disabled", "true");

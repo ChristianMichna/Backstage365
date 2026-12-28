@@ -21,7 +21,7 @@ const rowIn = ({ tables }: FakeWorld, key: string) => tables.appactions!.find(({
 async function publishes(user: User) {
     await click(user, screen, /^Prüfen und veröffentlichen/);
     await click(user, screen, "In Contoso veröffentlichen");
-    expect(await screen.findByRole("heading", { level: 1, name: /^Angekommen/ })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: /^Veröffentlicht, nach/ })).toBeVisible();
 }
 
 describe("an own modern button", () => {

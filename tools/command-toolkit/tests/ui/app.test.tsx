@@ -104,7 +104,7 @@ describe("the own buttons as chains", () => {
         expect(await screen.findByRole("article", { name: "Eins & <Zwei>" })).toBeVisible();
         const first = chain("Eins & <Zwei>");
         expect(within(first.getByRole("group", { name: "Gehört hierher" })).getByRole("button")).toHaveTextContent("Benutzer darf ändern");
-        expect(within(first.getByRole("group", { name: "Gerade möglich" })).getByRole("button")).toHaveTextContent("canRunJavaScript, angenommen");
+        expect(within(first.getByRole("group", { name: "Gerade möglich" })).getByRole("button")).toHaveTextContent("canRunAngenommen: ja, JavaScript");
         expect(first.getByText("hello")).toBeVisible();
         expect(chain("Zwei").queryByRole("group")).toBeNull();
     });
@@ -224,7 +224,7 @@ describe("the preview", () => {
         expect(within(others).queryByRole("button", { name: "Zwei" })).toBeNull();
         await user.click(within(others).getByText(/nicht zu sehen$/));
         await user.click(within(others).getByRole("button", { name: "Activate" }));
-        expect(details().getByText("Nicht zu sehen, weil: trifft nicht zu: Datensatz ist inaktiv")).toBeVisible();
+        expect(details().getByText("Nicht zu sehen, weil diese Bedingung nicht zutrifft: Datensatz ist inaktiv")).toBeVisible();
     });
 });
 
@@ -319,7 +319,9 @@ describe("rules and commands only the bar explains", () => {
         await findBar();
         for (const name of ["V1", "V2"]) expect(chain(name).getByText("gerade nicht zu sehen")).toBeVisible();
         await user.click(preview().getByRole("button", { name: "1 Zeile" }));
-        for (const name of ["V1", "V2"]) expect(chain(name).getByText("gerade zu sehen")).toBeVisible();
+        expect(chain("V2").getByText("gerade zu sehen")).toBeVisible();
+        // The user may not have the privilege this one asks for.
+        expect(chain("V1").getByText("wahrscheinlich zu sehen")).toBeVisible();
     });
 });
 

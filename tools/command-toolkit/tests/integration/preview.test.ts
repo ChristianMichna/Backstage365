@@ -112,13 +112,13 @@ describe("the preview with a real record", () => {
 });
 
 describe("a condition about a column the app does not have at hand", () => {
-    const answers = async (attributes: string) => {
-        const { table, chain } = await open(EXISTING, ({ tables }) => {
+    const answers = async (attributes: string, situation: Situation = EXISTING) => {
+        const { table, chain } = await open(situation, ({ tables }) => {
             tables.ribbonrules!.find((row) => row.ruleid === "cmdkit.lab.F4.Enable")!.ruledefinition =
                 `<EnableRule Id="cmdkit.lab.F4.Enable"><ValueRule ${attributes} /></EnableRule>`;
         });
         const { form } = await loadScreens(createFakeDataverseClient(demoWorld()), "cmdkit_lab");
-        return answerTo(chain("F4").conditions[0]!, table, { ...EXISTING, screens: form }, new Set());
+        return answerTo(chain("F4").conditions[0]!, table, { ...situation, screens: form }, new Set());
     };
 
     it("counts the way the rule says for a missing answer", async () => {
@@ -127,10 +127,23 @@ describe("a condition about a column the app does not have at hand", () => {
         expect(await answers('Field="createdon" Value="x" Default="false" InvertResult="true"')).toBe("yes");
     });
 
-    it("stays open for a column that is on a form, and for the status, which the app always knows", async () => {
+    it("stays open for a column that is on a form", async () => {
         expect(await answers('Field="cmdkit_kind" Value="2" Default="false"')).toBe("assumed");
-        expect(await answers('Field="statecode" Value="0" Default="false"')).toBe("assumed");
         expect(await answers('Field="statuscode" Value="1" Default="false"')).toBe("no");
+    });
+
+    it.each([
+        ["an existing record is active", EXISTING, 'Value="0"', "yes"],
+        ["and nothing else", EXISTING, 'Value="1"', "no"],
+        ["and nothing else, in the opposite", EXISTING, 'Value="1" InvertResult="true"', "yes"],
+        ["an inactive record is not active", INACTIVE, 'Value="0"', "no"],
+        ["an inactive record is not active, in the opposite", INACTIVE, 'Value="0" InvertResult="true"', "yes"],
+        // A table may have several of them, such as "Won" and "Lost".
+        ["nobody knows which inactive status it is", INACTIVE, 'Value="1"', "assumed"],
+        ["nobody knows what a new record has", NEW, 'Value="0"', "assumed"],
+        ["nor the selected one", rows(1), 'Value="0"', "assumed"],
+    ] as const)("knows the status from the situation: %s", async (_, situation, value, expected) => {
+        expect(await answers(`Field="statecode" ${value} Default="false"`, situation)).toBe(expected);
     });
 });
 

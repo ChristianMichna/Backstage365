@@ -4,7 +4,7 @@
  */
 import type { RecordValues } from "../records";
 import { privilegeKey, type Rights } from "../rights";
-import { isNowhere, type Screen } from "../screens";
+import { ALWAYS_KNOWN, isNowhere, type Screen } from "../screens";
 import type { Table, TableTrait } from "../solutions";
 import { shownIn, type AppBar, type BarControl } from "./appBar";
 import { conditionKey, DEPTHS, type Check, type Condition } from "./conditions";
@@ -106,10 +106,24 @@ const EMAIL_A_LINK = "Mscrm.SendShortcutSelected.AlwaysEnabled";
 const allOf = (answers: Answer[]): Answer => (answers.includes("no") ? "no" : answers.includes("assumed") ? "assumed" : "yes");
 const anyOf = (answers: Answer[]): Answer => (answers.includes("yes") ? "yes" : answers.includes("assumed") ? "assumed" : "no");
 
-function valueAnswer({ column, value, orUnknown, inverted }: Extract<Check, { kind: "value" }>, { values, screens = [] }: Situation): Answer {
+type ValueCheck = Extract<Check, { kind: "value" }>;
+
+/** Dataverse gives every table this number for its active records. The ones for the others differ. */
+const ACTIVE = "0";
+
+/** The situation tells the status of the record, too, as far as there is only one it can be. */
+function statusAnswer({ value, inverted }: ValueCheck, situation: Situation): Answer {
+    if (situation.location !== "form" || situation.record === "new") return "assumed";
+    if (situation.record === "existing") return known((value === ACTIVE) !== inverted);
+    return value === ACTIVE ? known(inverted) : "assumed";
+}
+
+function valueAnswer(check: ValueCheck, situation: Situation): Answer {
+    const { column, value, orUnknown, inverted } = check;
+    const { values, screens = [] } = situation;
     if (isNowhere(column, screens)) return known(orUnknown);
     const found = values?.get(column);
-    if (!found) return "assumed";
+    if (!found) return column === ALWAYS_KNOWN ? statusAnswer(check, situation) : "assumed";
     // The app takes an empty column for one without an answer, unless the rule asks for that.
     if (found.value === null && value !== "") return known(orUnknown);
     // Nobody has seen yet how the app reads another way to write a choice, such as "true".

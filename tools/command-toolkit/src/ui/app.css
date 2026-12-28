@@ -605,6 +605,18 @@ button[aria-disabled="true"] {
     padding: 0 10px;
 }
 
+.list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 10px;
+}
+
+.list-head > .secondary {
+    flex: none;
+    font-size: 12px;
+}
+
 .list-title {
     padding: 6px 10px;
     color: var(--text-secondary);
@@ -1168,6 +1180,11 @@ summary {
     color: var(--app-text);
 }
 
+/* As high as the bar with the line below it, so that nothing moves once they are there. */
+.bar-place {
+    min-height: 86px;
+}
+
 .bar-buttons {
     display: flex;
     flex: 1;
@@ -1557,8 +1574,9 @@ button.chip:hover {
     padding: 0;
 }
 
+/* Ends in the middle of a row, so that everybody sees that it goes on. */
 .details .pick-list {
-    max-height: 320px;
+    max-height: 308px;
 }
 
 .button.two-lines {
@@ -2114,7 +2132,19 @@ button.version:hover {
 .publish-panel > footer {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     gap: 10px;
+}
+
+.publish-panel > .where {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.where > .button {
+    flex: none;
 }
 
 .publish-panel .diff {

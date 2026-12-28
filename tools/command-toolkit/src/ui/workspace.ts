@@ -127,6 +127,9 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
     });
 }
 
+/** Whether a button only counts as visible because of something the tool cannot know. */
+export const isAssumedVisible = (conditions: ConditionState[]) => conditions.some(({ assumed }) => assumed);
+
 /** The menu a selected button is or stands in, with the menus around it. The outermost comes first. */
 export function openMenus(bar: AppBar, id: string | undefined): BarControl[] {
     const place = everyPlace(bar).find(({ control }) => control.id === id);

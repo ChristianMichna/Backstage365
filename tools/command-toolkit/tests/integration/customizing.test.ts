@@ -76,7 +76,7 @@ describe("a button of Microsoft", () => {
         state().setAction(button, 1, { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [] });
 
         expect(find(DEACTIVATE)).toMatchObject({ label: "Stilllegen", command: "cmdkit.Mscrm.Form.cmdkit_lab.Deactivate.Command" });
-        const own = [...ids.filter((id) => id !== ACTIVE.id && id !== "Mscrm.OutlookRenderTypeWeb"), added.id];
+        const own = [...ids.filter((id) => id !== ACTIVE.id), added.id];
         expect(conditionsOf(DEACTIVATE).sort()).toEqual(own.sort());
         expect(chainOf(DEACTIVATE).actions).toMatchObject([
             {

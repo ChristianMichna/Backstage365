@@ -32,7 +32,7 @@ they hide the button. The difference only decides which kinds of rules are allow
 ## And, or, not
 
 All conditions of a button must hold. For "one of them is enough" the ribbon has the `OrRule`, and "not" is the attribute `InvertResult`. Both are among the
-features for experts.
+features for experts, with one exception: that a column must not have a value is a usual question, so everybody can choose between "equals" and "does not equal".
 
 ```mermaid
 flowchart TB

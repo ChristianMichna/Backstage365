@@ -183,16 +183,8 @@ export function App({ host, language, isDark }: Props) {
                 <PublishView
                     publishing={publishing}
                     openApp={openApp}
-                    onLook={
-                        environment
-                            ? () =>
-                                  void openApp.look(publishing.table, environment, {
-                                      kind: "app",
-                                      // The app the user has been working on.
-                                      workedOn: publishing.table.name === table?.name ? state.app : null,
-                                  })
-                            : null
-                    }
+                    app={publishing.table.name === table?.name ? state.app : null}
+                    onLook={environment ? (workedOn) => void openApp.look(publishing.table, environment, { kind: "app", workedOn }) : null}
                     environment={environment?.name ?? ""}
                     onRetry={() => void publisher.retry()}
                     adding={tables.adding}
@@ -214,7 +206,10 @@ export function App({ host, language, isDark }: Props) {
                     onStartFrom={(own) => {
                         if (publishing.result?.kind !== "conflict") return false;
                         const isDone = state.startFrom(publishing.table, publishing.result, own);
-                        if (isDone) work();
+                        const isLeft = publishing.table.name === table?.name && store.getState().edits !== null;
+                        // The user wanted to publish, and sees first what goes out now.
+                        if (isDone && isLeft) publisher.dismiss();
+                        else if (isDone) work();
                         return isDone;
                     }}
                 />

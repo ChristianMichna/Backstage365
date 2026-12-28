@@ -88,7 +88,7 @@ describe("the history of a table", () => {
         expect(await heading("1 Änderung")).toBeVisible();
         expect(labelRow(window).rdx).toContain("Uno");
         await click(window, "In Contoso veröffentlichen");
-        expect(await heading(/^Angekommen/)).toBeVisible();
+        expect(await heading(/^Veröffentlicht, nach/)).toBeVisible();
         expect(labelRow(window).rdx).toContain("Eins");
         await click(window, "Weiterarbeiten");
         await click(window, "Verlauf");
@@ -297,7 +297,7 @@ describe("the history of a table", () => {
         expect(screen.getByText(APP_BEHIND)).toBeVisible();
         window.world.appRefreshes = true;
         await click(window, "Nochmal veröffentlichen");
-        expect(await heading(/^Angekommen|^Veröffentlicht, aber nicht alles/)).toBeVisible();
+        expect(await heading(/^Veröffentlicht, nach|^Veröffentlicht, aber nicht alles/)).toBeVisible();
         await click(window, "Weiterarbeiten");
         expect(bar()).toContain("Uno");
         await click(window, "Verlauf");
@@ -349,7 +349,7 @@ describe("the history of a table", () => {
         expect(await heading("Stand 1")).toBeVisible();
         await click(window, "Vergleichen und zurückkehren");
         await click(window, "In Contoso veröffentlichen");
-        expect(await heading(/^Angekommen|^Veröffentlicht, aber nicht alles/)).toBeVisible();
+        expect(await heading(/^Veröffentlicht, nach|^Veröffentlicht, aber nicht alles/)).toBeVisible();
         expect(labelRow(window).rdx).toContain("Eins");
     });
 

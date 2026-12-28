@@ -21,7 +21,7 @@ const pickRow = async (user: User, list: string, name: RegExp) => {
 const asked = (button: string) =>
     conditions(button)
         .getAllByRole("button", { name: /Spaltenwert/ })
-        .map((each) => each.textContent.replace(/Spaltenwert.*/, ""));
+        .map((each) => each.textContent.replace(/(Angenommen.*)?Spaltenwert.*/, ""));
 /** What the function gets, in its order. */
 const passed = () =>
     within(details().getByRole("region", { name: "Parameter" }))
@@ -90,26 +90,26 @@ describe("a new condition", () => {
         // Nothing is there before the user has chosen both.
         await pickRow(user, "Spalte", /^Kind/);
         expect(conditions("Eins & <Zwei>").queryByRole("button", { name: /^Kind/ })).toBeNull();
-        await pickRow(user, "ist gleich", /^Big/);
+        await pickRow(user, "Wert", /^Big/);
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         expect(details().getByRole("heading", { name: "Kind ist „Big“" })).toBeVisible();
-        expect(conditions("Eins & <Zwei>").getByRole("button", { name: /^Kind ist „Big“\s*Spaltenwert/ })).toBeVisible();
-        await pickRow(user, "ist gleich", /^Small/);
+        expect(conditions("Eins & <Zwei>").getByRole("button", { name: /^Kind ist „Big“.*Spaltenwert/ })).toBeVisible();
+        await pickRow(user, "Wert", /^Small/);
         expect(details().getByRole("heading", { name: "Kind ist „Small“" })).toBeVisible();
 
         // Another value of the same column would contradict it, another column adds up.
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
         await pickRow(user, "Spalte", /^Kind/);
-        await pickRow(user, "ist gleich", /^Big/);
+        await pickRow(user, "Wert", /^Big/);
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
         await pickRow(user, "Spalte", /^Name/);
-        await type(user, "ist gleich", "Conto");
+        await type(user, "Wert", "Conto");
         // Nothing is there before the text is complete.
         expect(asked("Eins & <Zwei>")).toEqual(["Kind ist „Big“"]);
         await user.keyboard("so{Enter}");
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         expect(asked("Eins & <Zwei>")).toEqual(["Kind ist „Big“", "Name ist „Contoso“"]);
-        await type(user, "ist gleich", "Fabrikam{Enter}");
+        await type(user, "Wert", "Fabrikam{Enter}");
         expect(asked("Eins & <Zwei>")).toEqual(["Kind ist „Big“", "Name ist „Fabrikam“"]);
     });
 
@@ -117,23 +117,23 @@ describe("a new condition", () => {
         const { user } = await openWindow(/^Formular/);
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
         await pickRow(user, "Spalte", /^Kind/);
-        await pickRow(user, "ist gleich", /^Big/);
+        await pickRow(user, "Wert", /^Big/);
         await click(user, "Andere Spalte");
         await pickRow(user, "Spalte", /^Status\s*statecode/);
-        await pickRow(user, "ist gleich", /^Active/);
+        await pickRow(user, "Wert", /^Active/);
         expect(details().getByRole("heading", { name: "Status ist „Active“" })).toBeVisible();
         await user.click(undo());
         expect(details().getByRole("heading", { name: "Kind ist „Big“" })).toBeVisible();
-        expect(choice("ist gleich", "Big")).toHaveAttribute("aria-pressed", "true");
+        expect(choice("Wert", "Big")).toHaveAttribute("aria-pressed", "true");
         // Also when the list of columns is open, and only the value goes back.
-        await pickRow(user, "ist gleich", /^Small/);
+        await pickRow(user, "Wert", /^Small/);
         await click(user, "Andere Spalte");
         await user.click(undo());
-        expect(choice("ist gleich", "Big")).toHaveAttribute("aria-pressed", "true");
+        expect(choice("Wert", "Big")).toHaveAttribute("aria-pressed", "true");
         // What has been typed goes away, the keyboard stays.
         await click(user, "Andere Spalte");
         await pickRow(user, "Spalte", /^Name/);
-        await user.type(details().getByRole("textbox", { name: "ist gleich" }), "Contoso{Enter}");
+        await user.type(details().getByRole("textbox", { name: "Wert" }), "Contoso{Enter}");
         expect(details().getByRole("heading", { name: "Name ist „Contoso“" })).toBeVisible();
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
     });
@@ -147,7 +147,7 @@ describe("a new condition", () => {
         await addCondition(user, "F4", /^Spaltenwert/);
         await pickRow(user, "Spalte", /^Name/);
         expect(details().getByText(/Sonst trifft die Bedingung nie zu/)).toBeVisible();
-        await type(user, "ist gleich", "Contoso{Enter}");
+        await type(user, "Wert", "Contoso{Enter}");
         expect(asked("F4")).toEqual(["Name ist „Contoso“"]);
         expect(details().getByText(/Sonst trifft die Bedingung nie zu/)).toBeVisible();
     });
@@ -203,7 +203,7 @@ describe("a new condition", () => {
         world.tables[PATH] = rows;
         await user.click(retry);
         await pickRow(user, "Spalte", /^Kind/);
-        expect(choice("ist gleich", "Big")).toBeVisible();
+        expect(choice("Wert", "Big")).toBeVisible();
     });
 
     it("can ask a function of the user, which gets the form", async () => {
@@ -372,7 +372,7 @@ describe("for experts", () => {
         expect(details().getByRole("heading", { name: "Datensatz ist neu oder canRun" })).toBeVisible();
         expect(alternatives()).toEqual(["Datensatz ist neu", "canRun"]);
         // A script may say yes.
-        expect(reasons("F1")).toBeVisible();
+        expect(within(screen.getByRole("article", { name: "F1" })).getByText("wahrscheinlich zu sehen")).toBeVisible();
         // The new one is open, and the other one a click away.
         expect(details().getByRole("region", { name: "Parameter" })).toBeVisible();
         await click(user, "Datensatz ist neu");
@@ -419,35 +419,34 @@ describe("for experts", () => {
         await user.click(choice("Benutzer darf", "löschen"));
         expect(alternatives()).toEqual([mayWrite, "Benutzer darf löschen (Recht auf cmdkit_lab)"]);
     });
+});
 
-    it("the opposite of a condition counts, also for a value the app does not know", async () => {
+describe("a value that must not be there", () => {
+    const add = async (user: User, comparison: string, value: RegExp) => {
+        await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
+        await pickRow(user, "Spalte", /^Kind/);
+        if (comparison === "ist nicht gleich") await user.click(choice("Vergleich", comparison));
+        await pickRow(user, "Wert", value);
+    };
+
+    it("takes no settings for experts, and an empty column is another value too", async () => {
         const { user } = await openWindow(/^Formular/);
-        await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
-        await pickRow(user, "Spalte", /^Kind/);
-        await pickRow(user, "ist gleich", /^Big/);
-        await click(user, "„Oder“ und „Nicht“ einblenden");
-        await user.click(choice("Diese Bedingung", "darf nicht zutreffen"));
-        expect(details().getByRole("heading", { name: "Nicht: Kind ist „Big“" })).toBeVisible();
+        await add(user, "ist nicht gleich", /^Big/);
+        expect(details().getByRole("heading", { name: "Kind ist nicht „Big“" })).toBeVisible();
+        expect(choice("Vergleich", "ist nicht gleich")).toHaveAttribute("aria-pressed", "true");
         expect(details().getByText(/^Ist die Spalte leer/)).toBeVisible();
-        await user.click(choice("Diese Bedingung", "muss zutreffen"));
+        await user.click(choice("Vergleich", "ist gleich"));
+        expect(details().getByRole("heading", { name: "Kind ist „Big“" })).toBeVisible();
         expect(details().getByText(/Sonst trifft die Bedingung nie zu/)).toBeVisible();
-        await user.click(undo());
+        await user.click(choice("Vergleich", "ist nicht gleich"));
+        expect(details().getByText(/^Ist die Spalte leer/)).toBeVisible();
+    });
 
-        // Two values that must not be there add up.
-        await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
-        await pickRow(user, "Spalte", /^Kind/);
-        await pickRow(user, "ist gleich", /^Small/);
-        expect(asked("Eins & <Zwei>")).toEqual(["Nicht: Kind ist „Big“", "Kind ist „Small“"]);
-
-        // Without the switch they stay, and the window says how to change them.
-        await user.click(screen.getByRole("button", { name: "Einstellungen" }));
-        await user.click(screen.getByRole("button", { name: /^Einfach/ }));
-        await user.click(screen.getByRole("button", { name: "Fertig" }));
-        await user.click(conditions("Eins & <Zwei>").getByRole("button", { name: /^Nicht: Kind/ }));
-        expect(details().queryByRole("group", { name: "ist gleich" })).toBeNull();
-        expect(details().getByText(/kannst du ändern, sobald du „Oder“ und „Nicht“ einblendest/)).toBeVisible();
-        await click(user, "„Oder“ und „Nicht“ einblenden");
-        expect(choice("Diese Bedingung", "darf nicht zutreffen")).toHaveAttribute("aria-pressed", "true");
+    it("adds up with others", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await add(user, "ist nicht gleich", /^Big/);
+        await add(user, "ist nicht gleich", /^Small/);
+        expect(asked("Eins & <Zwei>")).toEqual(["Kind ist nicht „Big“", "Kind ist nicht „Small“"]);
     });
 });
 

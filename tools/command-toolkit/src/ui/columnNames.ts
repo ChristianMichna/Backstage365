@@ -5,6 +5,8 @@ import type { Messages } from "./i18n";
 export function withColumnNames(m: Messages, columns: Column[]): Messages {
     const known = (name: string) => columns.find((each) => each.name === name);
     const column = (name: string) => m.checks.column(known(name)?.displayName ?? name);
-    const value = (name: string, text: string) => m.checks.value(column(name), known(name)?.values?.find((each) => each.value === text)?.displayName ?? text);
-    return { ...m, checks: { ...m.checks, column, value } };
+    const choice = (name: string, text: string) => known(name)?.values?.find((each) => each.value === text)?.displayName ?? text;
+    const value = (name: string, text: string) => m.checks.value(column(name), choice(name, text));
+    const notValue = (name: string, text: string) => m.checks.notValue(column(name), choice(name, text));
+    return { ...m, checks: { ...m.checks, column, value, notValue } };
 }

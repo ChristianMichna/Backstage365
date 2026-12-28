@@ -52,6 +52,8 @@ flowchart LR
     theirs --> conflict["Conflict before publishing"]
 ```
 
+- Whoever puts their own changes on top of what others have published comes back to the review, because what goes out now is new. Only when nothing is left to
+  publish does the window go back to the buttons.
 - Two states are the same when they mean the same. The order of attributes, spaces and comments do not count, because they mean nothing.
 - The changes are shown by button. Every changed part is in exactly one group, so nothing goes out without being named.
 - The draft is on the computer of the user, for each environment and table. An AI reads it too, so that its proposals build on what the user has begun.
