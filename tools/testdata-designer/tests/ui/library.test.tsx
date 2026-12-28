@@ -74,6 +74,40 @@ describe("collections tab", () => {
         expect(screen.queryByText("Ungespeicherte Änderungen")).toBeNull();
     });
 
+    it("asks for a name before it saves a plan that has none yet", async () => {
+        const { user, add, openTab, entry } = await setup();
+        await add("Kontakt");
+        await user.keyboard("{Control>}s{/Control}");
+        const asked = within(screen.getByRole("dialog", { name: "Wie soll die Sammlung heißen?" }));
+        await user.click(asked.getByRole("button", { name: "Abbrechen" }));
+        await user.click(screen.getByRole("button", { name: "Speichern" }));
+        const name = asked.getByRole("textbox");
+        await user.type(name, "   ");
+        await user.click(asked.getByRole("button", { name: "Speichern" }));
+        expect(asked.getByRole("alert").textContent).toBe("Gib der Sammlung einen Namen.");
+        await user.type(name, "Vertrieb{Enter}");
+        await openTab();
+        expect(within(entry("Vertrieb")).getByText(/1 Karte/)).toBeTruthy();
+        // From now on it has a name, so nothing is asked.
+        await add("Firma");
+        await user.click(screen.getByRole("button", { name: "Speichern" }));
+        expect(screen.queryByText("Ungespeicherte Änderungen")).toBeNull();
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("takes a second Ctrl+S as the answer to the question for the name, and does not ask over another dialog", async () => {
+        const { user, add, openTab, entry } = await setup();
+        await add("Kontakt");
+        await user.keyboard("{Control>}k{/Control}{Control>}s{/Control}");
+        expect(screen.queryByRole("dialog", { name: "Wie soll die Sammlung heißen?" })).toBeNull();
+        await user.keyboard("{Escape}{Control>}s{/Control}");
+        await user.type(screen.getByRole("textbox", { name: "Wie soll die Sammlung heißen?" }), "Vertrieb");
+        await user.keyboard("{Control>}s{/Control}");
+        expect(screen.queryByRole("dialog")).toBeNull();
+        await openTab();
+        expect(within(entry("Vertrieb")).getByText(/1 Karte/)).toBeTruthy();
+    });
+
     it("saves with Ctrl+S", async () => {
         const { user, add, rename, openTab, entries } = await setup();
         await add("Kontakt");
@@ -151,6 +185,23 @@ describe("collections tab", () => {
 
         expect(within(canvas()).queryByRole("group", { name: /^Karte/ })).toBeNull();
         expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name der Sammlung" }).value).toBe("Neue Sammlung");
+        expect(entry("Vertrieb")).toBeTruthy();
+    });
+
+    it("asks for the name there too, and keeps the plan when the user cancels", async () => {
+        const { user, add, openTab, canvas, entry } = await setup();
+        await add("Kontakt");
+        await openTab();
+        const saveAndStartNew = async () => {
+            await user.click(screen.getByRole("button", { name: "Neue Sammlung" }));
+            await user.click(screen.getByRole("button", { name: "Speichern und neu beginnen" }));
+            return within(screen.getByRole("dialog", { name: "Wie soll die Sammlung heißen?" }));
+        };
+        await user.click((await saveAndStartNew()).getByRole("button", { name: "Abbrechen" }));
+        expect(within(canvas()).getByRole("group", { name: /^Karte Kontakt/ })).toBeTruthy();
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Neue Sammlung" }));
+        await user.type((await saveAndStartNew()).getByRole("textbox"), "Vertrieb{Enter}");
+        expect(within(canvas()).queryByRole("group", { name: /^Karte/ })).toBeNull();
         expect(entry("Vertrieb")).toBeTruthy();
     });
 

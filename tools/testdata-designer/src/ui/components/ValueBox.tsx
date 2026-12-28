@@ -42,6 +42,8 @@ export function ValueBox({ ref, className, label, hint, placeholder, typing, val
             <DraftInput
                 commitOnUnmount={commitOnUnmount}
                 multiline={multiline}
+                // A long text scrolls instead of zooming the canvas.
+                className={multiline ? "nowheel" : undefined}
                 type="text"
                 inputMode={numeric ? "decimal" : undefined}
                 aria-label={label}

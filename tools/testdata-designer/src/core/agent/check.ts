@@ -91,7 +91,7 @@ const PROBLEM_TEXT: Record<IssueCode, (table: string, column: string) => string>
     "only-existing": (t) =>
         `The user does not let plans create records of "${t}". Use one that exists, with existing: { column: "name", value: … }, or leave out the node: a required lookup to a business unit then gets the user's own. Only the user can allow new ones, in the settings of the tool.`,
     "too-many-records": (t) =>
-        `The card of "${t}" would create more than ${String(MAX_RECORDS_PER_CARD)} records in one run: lower a count or the scale of the plan ("Records ×" in the plan bar); per-parent counts multiply.`,
+        `The card of "${t}" would create more than ${String(MAX_RECORDS_PER_CARD)} records in one run: lower a count or the scale of the plan ("All counts ×" in the plan bar); per-parent counts multiply.`,
 };
 
 function toProblem(issue: Issue, scenario: Scenario): PlanProblem {

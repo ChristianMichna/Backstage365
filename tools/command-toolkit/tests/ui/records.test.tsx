@@ -1,7 +1,7 @@
 /** The preview with a real record: what depends on its values is no longer an assumption. */
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { bar, details, openWindow, type } from "../support/openWindow";
+import { bar, details, openWindow, situation, type } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 const preview = () => within(screen.getByRole("region", { name: "Vorschau" }));
@@ -31,7 +31,7 @@ describe("the preview with a real record", () => {
         expect(preview().queryByRole("searchbox")).toBeNull();
 
         // The record is inactive, and nobody has to say so.
-        expect(preview().getByRole("button", { name: "Inaktiver Datensatz" })).toHaveAttribute("aria-pressed", "true");
+        expect(situation("Inaktiv")).toHaveAttribute("aria-pressed", "true");
         expect(bar()).not.toContain("F4");
         expect(screen.getByRole("button", { name: /Im Datensatz: Name ist „Vorschau 3“/ })).toBeVisible();
         expect(details().queryByRole("group", { name: "In der Vorschau annehmen" })).toBeNull();
@@ -45,13 +45,13 @@ describe("the preview with a real record", () => {
     it("is one selected row in a view, until the user wants another situation", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
         await pick(user, "Vorschau 2");
-        expect(preview().getByRole("button", { name: "1 Zeile" })).toHaveAttribute("aria-pressed", "true");
+        expect(situation("1")).toHaveAttribute("aria-pressed", "true");
         expect(bar()).not.toContain("V7");
         await user.click(preview().getByRole("button", { name: "Datensatz: Vorschau 2" }));
         await user.click(await preview().findByRole("button", { name: "Vorschau 1" }));
         await preview().findByRole("button", { name: "Datensatz: Vorschau 1" });
         expect(bar()).toContain("V7");
-        await user.click(preview().getByRole("button", { name: "3 Zeilen" }));
+        await user.click(situation("3+"));
         expect(preview().getByRole("button", { name: "Echter Datensatz" })).toBeVisible();
     });
 

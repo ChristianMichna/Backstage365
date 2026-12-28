@@ -26,7 +26,7 @@ function keysElsewhere(target: EventTarget | null): boolean {
 /**
  * Ctrl/Cmd+C, V, D and A on the cards, like on a whiteboard. The keys work wherever the focus is except in
  * fields, menus and dialogs. Paste lands at the mouse when it is over the canvas (`mousePosition` gives it in
- * flow coordinates, null outside), else beside the original.
+ * flow coordinates, null outside), else below the original.
  */
 export function useCardShortcuts(store: PlanStore, mousePosition: () => Position | null) {
     useEffect(() => {

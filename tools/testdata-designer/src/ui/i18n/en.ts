@@ -105,6 +105,9 @@ export const en = {
     card: {
         label: (name: string) => `Card ${name}`,
         remove: "Remove card",
+        /** Acts on every selected card. */
+        duplicate: (cards: number) => (cards > 1 ? `Duplicate ${String(cards)} cards` : "Duplicate card"),
+        duplicateTitle: (cards: number) => (cards > 1 ? `Duplicate ${String(cards)} cards (Ctrl+D)` : "Duplicate card (Ctrl+D)"),
         nameRow: "Label",
         nameLabel: "Card name",
         nameTitle: "Only the name of this card on the canvas. It is not written to Dataverse.",
@@ -114,7 +117,7 @@ export const en = {
         countTitle: "How many records this card creates.",
         /** Why a card creates more records than its count says. */
         countScaled: (count: number, scale: number, total: number) =>
-            `${count.toLocaleString("en-US")} × ${scale.toLocaleString("en-US")} = ${total.toLocaleString("en-US")} records, because of “Records ×” above the canvas.`,
+            `${count.toLocaleString("en-US")} × ${scale.toLocaleString("en-US")} = ${total.toLocaleString("en-US")} records, because of “All counts ×” above the canvas.`,
         countLimit: (min: number, max: number) => `${min} to ${max.toLocaleString("en-US")}`,
         countClamped: (entered: string, used: number) => `“${entered}” is outside the limit, ${used.toLocaleString("en-US")} was used.`,
         countPer: (parents: readonly string[]) => `per ${parents.join(" × ")}`,
@@ -210,6 +213,10 @@ export const en = {
     planBar: {
         dismiss: "Close message",
         nameLabel: "Collection name",
+        /** Asked by "Save" while the plan still has the name every new one starts with. */
+        nameTitle: "What should the collection be called?",
+        nameMissing: "Enter a name for the collection.",
+        nameBody: "You find it under this name in the Collections tab, with all cards and values.",
         cardCount: (n: number) => `${n} ${plural(n, "card", "cards")}`,
         linkCount: (n: number) => `${n} ${plural(n, "link", "links")}`,
         recordCount: (n: number) => `${n.toLocaleString("en-US")} ${recordNoun(n)}`,
@@ -221,9 +228,9 @@ export const en = {
         /** The menu that holds import and export in a narrow plan bar. */
         file: "File",
         label: "Collection",
-        scaleWord: "Records",
+        scaleWord: "All counts",
         scaleLabel: "Multiply the number of records of the whole plan",
-        edgeCases: "Extreme values",
+        edgeCases: "Test limits",
         edgeCasesTitle:
             "Tests how your environment copes with unusual data. Fills every column that takes a value with its limits: longest text, special characters, smallest and largest number, empty. A value you set stays as it is.",
         save: "Save",
@@ -550,7 +557,7 @@ export const en = {
             "bad-reference": (c) =>
                 `“${c}” uses a value in braces that does not exist. {firstname} needs the column with this logical name on this card, {customerid.name} the linked card and the column on it. A column cannot use itself, not even through another one. Text in double braces stays as it is: {{firstname}}.`,
             "too-many-records": () =>
-                `This card would create more than ${MAX_RECORDS_PER_CARD.toLocaleString("en")} records. Lower a count or “Records ×” in the plan bar: counts multiply along lookups.`,
+                `This card would create more than ${MAX_RECORDS_PER_CARD.toLocaleString("en")} records. Lower a count or “All counts ×” in the plan bar: counts multiply along lookups.`,
         } satisfies Record<IssueCode, (column: string) => string>,
     },
     planProblems: {
@@ -719,7 +726,7 @@ export const en = {
                 "A record this one points to does not exist. Check the card for the existing record, and that nothing deleted a parent record during the run.",
             required: "A column that must have a value is empty. Fill it on the card, then run again.",
             plugin: "Custom logic on this table (a plug-in or business rule) refused the record. Read its message, adjust the values, or skip custom plug-ins in the confirmation.",
-            value: "A value does not fit its column (length, range, option or format). Check the columns of this card; “Extreme values” in the plan bar may be on.",
+            value: "A value does not fit its column (length, range, option or format). Check the columns of this card; “Test limits” in the plan bar may be on.",
             status: "The target status cannot be reached from the first status. Pick another status on the card, or check the state transitions of the table.",
             throttle:
                 "Dataverse slowed the run down because it sent too many requests. The tool tries again by itself; if records still failed, run again later.",

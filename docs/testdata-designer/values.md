@@ -12,7 +12,7 @@ one box, which takes plain texts and a few short forms.
 flowchart TB
     c["Column of a card"] --> s{"Has the user set it?"}
     s -- yes --> set["This setting"]
-    s -- no --> e{"Extreme values on, and<br/>the column has limits to try?"}
+    s -- no --> e{"Test limits on, and<br/>the column has limits to try?"}
     e -- yes --> edge["Next value from the<br/>limits of the column"]
     e -- no --> r{"Required, put on the card,<br/>or the column for the run prefix?"}
     r -- yes --> g["Sensible value<br/>from the metadata"]
@@ -86,7 +86,7 @@ shorter than 13 characters.
 
 ## Extreme values
 
-With this switch the records go through the limits of every column that has no setting:
+With the switch "Test limits" the records go through the limits of every column that has no setting:
 
 | Type              | Values                                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |

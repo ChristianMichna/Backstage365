@@ -100,7 +100,7 @@ describe("language and factor of a plan", () => {
         const factor = screen.getByRole("spinbutton", { name: "Anzahl der Datensätze des ganzen Plans vervielfachen" });
         await user.clear(factor);
         await user.type(factor, "3{Enter}");
-        const why = "2 × 3 = 6 Datensätze, wegen „Menge ×“ über der Fläche.";
+        const why = "2 × 3 = 6 Datensätze, wegen „Anzahlen ×“ über der Fläche.";
         expect(card.getByTitle(why).textContent).toBe("×6Datensätze");
         expect(inspector.getByText(why)).toBeTruthy();
         const hints = count.getAttribute("aria-describedby")?.split(" ") ?? [];
@@ -123,7 +123,7 @@ describe("language and factor of a plan", () => {
 describe("edge cases of a plan", () => {
     it("is a toggle that is off at first, saved with the collection", async () => {
         const { user, exported } = await setup();
-        const toggle = screen.getByRole("button", { name: "Extremwerte" });
+        const toggle = screen.getByRole("button", { name: "Grenzwerte" });
         expect(toggle.getAttribute("aria-pressed")).toBe("false");
         expect(await exported()).not.toHaveProperty("edgeCases");
         await user.click(toggle);

@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useStore } from "zustand";
-import type { LibraryStore } from "../../app/libraryStore";
 import { rankMatches } from "../../app/paletteSearch";
 import type { PlanStore } from "../../app/planStore";
 import type { TableSummary } from "../../core/metadata";
@@ -16,12 +15,13 @@ export interface PaletteAreas {
     toggleDock(): void;
     /** Arranges the cards by their links and fits the view. */
     tidy(): void;
+    /** Saves the plan to the library, after asking for a name if it has none yet. */
+    save(): void;
     openTab(tab: DockTab): void;
 }
 
 interface CommandPaletteProps {
     plan: PlanStore;
-    library: LibraryStore;
     catalog: readonly TableSummary[];
     /** Card names by card id (the alias, or the table's name, numbered when a table appears more than once). */
     labels: Record<string, string>;
@@ -79,7 +79,7 @@ function visibleEntries(entries: readonly Entry[], query: string): Entry[] {
  * can be linked to it come first and are added already linked (Shift+Enter adds without the link): the way a chain of
  * records is built without dragging. The metadata of the selected card decides which tables those are.
  */
-export function CommandPalette({ plan, library, catalog, labels, areas, open, onClose }: CommandPaletteProps) {
+export function CommandPalette({ plan, catalog, labels, areas, open, onClose }: CommandPaletteProps) {
     const m = useMessages();
     const p = m.palette;
     const dialog = useRef<HTMLDialogElement>(null);
@@ -120,7 +120,7 @@ export function CommandPalette({ plan, library, catalog, labels, areas, open, on
         const commandEntries: Entry[] = [
             ...(canUndo ? [command("undo", p.commands.undo, () => now().undo(), chord(k.ctrl, "Z"))] : []),
             ...(canRedo ? [command("redo", p.commands.redo, () => now().redo(), chord(k.ctrl, k.shift, "Z"))] : []),
-            command("save", p.commands.save, () => void library.getState().saveCurrent(), chord(k.ctrl, "S")),
+            command("save", p.commands.save, () => areas.save(), chord(k.ctrl, "S")),
             command("export", p.commands.exportFile, () => void now().exportCollection()),
             command("import", p.commands.importFile, () => void now().importCollection()),
             command("values", p.commands.newValues, () => now().reseed()),
@@ -199,7 +199,7 @@ export function CommandPalette({ plan, library, catalog, labels, areas, open, on
             run: () => plan.getState().select(n.id),
         }));
         return [...linkedEntries, ...commandEntries, ...tableEntries, ...cardEntries];
-    }, [open, plan, library, catalog, labels, areas, scenario, selected, selectionSize, tables, canUndo, canRedo, p, k, m.dock.tabs]);
+    }, [open, plan, catalog, labels, areas, scenario, selected, selectionSize, tables, canUndo, canRedo, p, k, m.dock.tabs]);
 
     const shown = useMemo(() => visibleEntries(entries, query), [entries, query]);
     const activeIndex = Math.min(active, Math.max(shown.length - 1, 0));

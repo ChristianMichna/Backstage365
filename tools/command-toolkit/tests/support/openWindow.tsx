@@ -14,6 +14,8 @@ export const bar = () =>
     within(screen.getByRole("group", { name: "Leiste" }))
         .getAllByRole("button")
         .map((button) => button.textContent);
+/** What the preview takes the user to have open or selected. */
+export const situation = (name: string) => within(screen.getByRole("group", { name: /^(Datensatz|Ausgewählte Datensätze)$/ })).getByRole("button", { name });
 export const undo = () => screen.getByRole("button", { name: "Rückgängig" });
 export const field = (name: string) => details().getByRole("textbox", { name });
 
