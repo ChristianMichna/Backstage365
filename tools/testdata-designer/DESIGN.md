@@ -350,7 +350,7 @@ geometry below is enough to redraw it.
 - Placeholder text uses the `placeholder` role (AA on `bg`, `surface` and `surface-2`, checked by the theme test); the browser's own grey is switched off.
 - Do use role variables only; new colours go into every theme file and `THEME_ROLES`.
 - Do keep UI copy short and concrete in both languages ("Lauf starten" / "Start run", "Erneut laden" / "Reload").
-- Don't add hard offset shadows, gradients, glass or decorative illustrations, and keep the radii to the three steps (10, 16, pill). The only exception is the app icon file,
-  whose corner is proportional (16 of 64).
+- Don't add hard offset shadows, gradients, glass or decorative illustrations, and keep the radii to the three steps (10, 16, pill). The only exception is the icon in PPTB,
+  which is an illustration of its own.
 - Don't use the accent for decoration; it marks action, selection and links. Warnings use `warn`, problems `danger`, always with an icon.
 - Don't crowd the header with status information, and don't put inputs back on the cards: they are the overview, the inspector edits.

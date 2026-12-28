@@ -99,12 +99,21 @@ describe("Building the files of the private marketplace", () => {
         expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8"))).toMatchObject({ name: "demo-tool", version: tool!.version });
     });
 
-    it("lists the picture next to the README, so the ToolBox shows it before the tool is installed", () => {
+    it("lists the picture of the packed commit, so a later one reaches the team only with a new deployment", () => {
         const root = builtTool();
+        const packed = run("git", ["rev-parse", "HEAD"], root).trim();
 
         publish(root);
 
-        expect(readRegistry(root).tools[0]!.icon).toBe("https://raw.githubusercontent.com/ada/tools/refs/heads/main/tools/demo/icon.png");
+        expect(readRegistry(root).tools[0]!.icon).toBe(`https://raw.githubusercontent.com/ada/tools/${packed}/tools/demo/icon.png`);
+    });
+
+    it("refuses an address of the README it cannot find the packed commit with", () => {
+        const root = builtTool();
+        const manifest = readFileSync(join(root, "package.json"), "utf8");
+        writeFileSync(join(root, "package.json"), manifest.replace("refs/heads/main", "main"));
+
+        expect(() => publish(root)).toThrow(/readmeUrl/);
     });
 
     it("refuses a tool without that picture, because the ToolBox would show a wrong one, also after the installation", () => {

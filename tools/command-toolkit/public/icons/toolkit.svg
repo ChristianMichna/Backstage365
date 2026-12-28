@@ -8,9 +8,8 @@
     <path d="M10 45.5V38c0-11 9-17 22-17s22 6 22 17v7.5Z" fill="#ff5a4d" stroke="#23222b" stroke-width="3.5" stroke-linejoin="round"/>
     <circle cx="24.5" cy="33" r="5.8" fill="#fff" stroke="#23222b" stroke-width="3"/>
     <circle cx="39.5" cy="33" r="5.8" fill="#fff" stroke="#23222b" stroke-width="3"/>
-    <circle cx="25.5" cy="30.6" r="2.5" fill="#23222b"/>
-    <circle cx="38.5" cy="30.6" r="2.5" fill="#23222b"/>
+    <circle cx="25.5" cy="31.4" r="2.3" fill="#23222b"/>
+    <circle cx="38.5" cy="31.4" r="2.3" fill="#23222b"/>
     <path d="M29.5 41.5q2.5-1.8 5 0" fill="none" stroke="#23222b" stroke-width="2.8" stroke-linecap="round"/>
     <path d="M26.5 1.5v7.5a5.5 5.5 0 0 0 11 0V1.5Z" stroke-linejoin="round" fill="#ffd9bf" stroke="#23222b" stroke-width="3.5"/>
-    <path d="M29.5 9.5q2.5 3 5 0" fill="none" stroke="#23222b" stroke-width="2"/>
 </svg>
