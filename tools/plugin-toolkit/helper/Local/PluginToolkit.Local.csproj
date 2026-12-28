@@ -49,7 +49,7 @@
         <PackageReference Include="System.Security.Permissions" Version="8.0.0" />
         <PackageReference Include="System.ServiceModel.Primitives" Version="8.1.2" GeneratePathProperty="true" />
         <!-- System.ServiceModel.Primitives alone brings versions with known holes. -->
-        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
+        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
         <PackageReference Include="System.Security.Cryptography.Xml" Version="8.0.5" />
     </ItemGroup>
 </Project>
