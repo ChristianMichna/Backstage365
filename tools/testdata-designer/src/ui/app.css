@@ -1998,6 +1998,7 @@
         display: flex;
         flex-wrap: wrap;
         grid-column: 2;
+        align-items: center;
         gap: 6px;
 
         & .chip {

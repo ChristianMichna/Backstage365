@@ -65,6 +65,18 @@ describe("data preview tab", () => {
         for (const row of contacts) expect(row[1]).toMatch(new RegExp(`^TDG-${runId}-`));
     });
 
+    it("shows the business unit and the user the run fills in for a required lookup that is left empty", async () => {
+        const { user, add, card, openPreview, rows } = await setup();
+        await add("Team");
+        const team = (await card("Team")).textContent;
+        expect(team).toContain("deine Unternehmenseinheit");
+        expect(team).not.toContain("nicht verknüpft");
+        expect(within(await editCard(user, "Team")).getByText("deine Unternehmenseinheit")).toBeTruthy();
+        expect(screen.getByRole("tab", { name: /^Probleme/ }).textContent).toBe("Probleme0");
+        await openPreview();
+        expect((await rows("Team"))[0]?.slice(-2)).toEqual(["du", "deine Unternehmenseinheit"]);
+    });
+
     it("names the parent record a lookup points to", async () => {
         const { user, add, openPreview, rows } = await setup();
         await add("Kontakt");

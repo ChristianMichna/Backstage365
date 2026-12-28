@@ -162,6 +162,8 @@ export const de: Messages = {
         removeColumn: (column) => `Spalte ${column} entfernen`,
         removeColumnTitle: "Von der Karte nehmen",
         lookupOpen: "nicht verknüpft",
+        lookupOwn: { businessunit: "deine Unternehmenseinheit", systemuser: "du" },
+        lookupOwnTitle: "Das trägt der Lauf ein. Für einen anderen Datensatz verknüpfe eine Karte.",
         existingToggle: "Vorhandenen Datensatz verwenden",
         existingTitle:
             "Die Karte steht für einen Datensatz, den es in der Umgebung schon gibt, zum Beispiel eine Preisliste oder eine Währung. Dafür wird nichts angelegt, und das Aufräumen lässt ihn in Ruhe.",

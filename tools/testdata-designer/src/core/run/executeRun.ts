@@ -27,6 +27,8 @@ import type { DataverseClient, DataverseWriter, RequestHeaders } from "../ports"
 import { BATCH_SIZE, batchOrSingles, inGroups, inParallel, PARALLEL_REQUESTS, type GivenUp, type Outcome } from "./batching";
 import { moveToStatus } from "./moveToStatus";
 import { resolveExistingRecords } from "./existing";
+import { callerOf } from "./impersonation";
+import { ownBindings, resolveOwnRecords } from "./ownRecords";
 import { lookupBinding, partyBinding, statusOnCreate, webApiValues } from "./requestBody";
 
 interface RecordRef {
@@ -75,7 +77,7 @@ export interface ResumeState {
 }
 
 export interface RunOptions {
-    /** Looks up the records that cards for existing records stand for; without it such a plan cannot run. */
+    /** Looks up the records that cards for existing records stand for, and the user for lookups left to them; without it such a plan cannot run. */
     client?: DataverseClient;
     /** Sent with every create, update and action request of the run. */
     headers?: RequestHeaders;
@@ -111,14 +113,16 @@ export async function executeRun(
     const ids = new Map<string, string>();
     const result: RunResult = { runId, created: 0, associated: 0, failed: 0, skipped: 0, aborted: false };
 
-    // Existing records first: when one is missing nothing is created, so a typo costs no cleanup.
+    // Existing records and the user first: when one is missing nothing is created, so a typo costs no cleanup.
     if (options.signal?.aborted) return { ...result, aborted: true };
     const existing = await resolveExistingRecords(scenario, tables, options.client);
-    for (const { nodeId, message } of existing.unresolved) {
+    const own = await resolveOwnRecords(scenario, tables, options.client, callerOf(options.headers));
+    const unresolved = [...existing.unresolved, ...own.unresolved];
+    for (const { nodeId, message } of unresolved) {
         result.failed++;
         options.onEvent?.({ nodeId, number: 1, name: null, outcome: "failed", message });
     }
-    if (existing.unresolved.length > 0) return result;
+    if (unresolved.length > 0) return result;
     // A pool of N records is N numbered records; with fewer found than asked for, the found ones are used again in turn.
     for (const [nodeId, found] of existing.ids) {
         const size = scenario.nodes.find((n) => n.id === nodeId)?.existing?.pool?.size ?? 1;
@@ -183,7 +187,8 @@ export async function executeRun(
             const links = bindings(node, record);
             const participating = parties(record);
             if (!links || !participating) return { event: { ...ref, outcome: "skipped" } };
-            const body = { ...webApiValues(record.values, detail), ...links, ...participating, ...statusOnCreate(node) };
+            const ownLinks = ownBindings(scenario, node, detail, (record) => own.ids.get(record) as string);
+            const body = { ...webApiValues(record.values, detail), ...links, ...ownLinks, ...participating, ...statusOnCreate(node) };
             return { item: { record, node, detail, ref, body, withParties: Object.keys(participating).length > 0 } };
         } catch (error) {
             return { event: { ...ref, outcome: "failed", message: messageOf(error) } };

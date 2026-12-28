@@ -5,12 +5,13 @@
  * record created earlier) are tokens inside strings, see tokens.ts.
  */
 import { previewRun } from "../generate";
-import type { TableDetail } from "../metadata";
+import type { OwnRecord, TableDetail } from "../metadata";
 import {
     buildPlan,
     createsInvoice,
     INITIAL_STATE,
     maxLengthOf,
+    ownLookups,
     participantsByRecord,
     prefixColumn,
     runPrefix,
@@ -20,6 +21,7 @@ import {
     type Scenario,
 } from "../plan";
 import { existingCardsInUse, recordsUrl } from "../run/existing";
+import { OWN_RECORDS, ownBindings, ownRecordsUrl } from "../run/ownRecords";
 import { lookupBinding, partyBinding, statusOnCreate, webApiValues } from "../run/requestBody";
 import { statusSteps } from "../run/statusSteps";
 import { variableNames } from "./names";
@@ -39,7 +41,7 @@ export interface ExportCard {
     steps: Step[];
 }
 
-/** A card for records that exist already: found before anything is created. */
+/** Records that exist already, found before anything is created: those of a card, or the user who runs the code and the business unit. */
 interface ExportExisting {
     variable: string;
     url: string;
@@ -63,6 +65,12 @@ export interface ExportModel {
     createsInvoices: boolean;
 }
 
+/** What the user and the business unit go by in the code, unless a card has the name. They are no cards, so their ids are none of a plan. */
+const OWN_NAMES: Readonly<Record<OwnRecord, { id: string; table: string; alias: string }>> = {
+    businessunit: { id: "own businessunit", table: "businessunit", alias: "my business unit" },
+    systemuser: { id: "own systemuser", table: "systemuser", alias: "my user" },
+};
+
 /** The longest a close activity's subject can be. */
 const SUBJECT_LENGTH = 200;
 
@@ -75,7 +83,8 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
     if (validateScenario(scenario, tables, []).length > 0)
         throw new NotRunnableError("The plan has problems that stop a run, so it cannot be written as code either.");
     const { runId, records } = previewRun(scenario, tables, options);
-    const names = variableNames(scenario.nodes);
+    const names = variableNames([...scenario.nodes, OWN_NAMES.businessunit, OWN_NAMES.systemuser]);
+    const nameOfOwn = (own: OwnRecord) => names.get(OWN_NAMES[own].id) as string;
     const nodes = new Map(scenario.nodes.map((n) => [n.id, n]));
     const detailOf = (node: PlanNode) => tables[node.table] as TableDetail;
     const prefix = runPrefix(runId);
@@ -98,6 +107,10 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
                         const { property, entitySet } = lookupBinding(scenario, tables, node, column);
                         row[property] = `/${entitySet}(${token.ref(names.get(link.nodeId) as string, link.number - 1)})`;
                     }
+                    Object.assign(
+                        row,
+                        ownBindings(scenario, node, detail, (own) => token.ref(nameOfOwn(own), 0)),
+                    );
                     // The participants go in the create request of the activity, as the run writes them.
                     for (const { party, number } of participants.get(node.id)?.get(record.number) ?? []) {
                         const { property, row: partyRow } = partyBinding(scenario, tables, party);
@@ -109,6 +122,13 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
             return { variable: names.get(node.id) as string, entitySet: detail.table.entitySetName, rows, steps: stepsOf(node, detail, nameColumn) };
         });
 
+    const ownUsed = new Set(scenario.nodes.flatMap((node) => ownLookups(scenario, node, detailOf(node)).map(({ own }) => own)));
+    const own = [...ownUsed].map((record): ExportExisting => ({
+        variable: nameOfOwn(record),
+        url: ownRecordsUrl(),
+        idColumn: OWN_RECORDS[record].column,
+        size: 1,
+    }));
     const existing = existingCardsInUse(scenario).map((node): ExportExisting => {
         const detail = detailOf(node);
         const size = node.existing?.pool?.size ?? 1;
@@ -128,7 +148,7 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
     const links = (scenario.associations ?? []).map((a): ExportLink => ({ relationship: a.relationship, from: end(a.from), to: end(a.to), mode: a.mode }));
 
     return {
-        existing,
+        existing: [...existing, ...own],
         cards,
         links,
         totalRecords: records.length,

@@ -175,6 +175,9 @@ export const en = {
         removeColumn: (column: string) => `Remove column ${column}`,
         removeColumnTitle: "Remove from the card",
         lookupOpen: "not bound",
+        /** What an empty required lookup gets: the business unit of the user, or the user. */
+        lookupOwn: { businessunit: "your business unit", systemuser: "you" },
+        lookupOwnTitle: "The run fills this in. Link a card to use another record.",
         existingToggle: "Use an existing record",
         existingTitle:
             "The card stands for a record that is already in the environment, for example a price list or a currency. Nothing is created for it, and a cleanup leaves it alone.",
