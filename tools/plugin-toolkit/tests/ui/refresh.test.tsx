@@ -1,12 +1,18 @@
 /** After a build in Visual Studio the window shows the new code, also before anything has run with it. */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { correct, ROOT } from "../../src/adapters/fake/demoWorld";
+import { correct, ROOT, type FakeWorld } from "../../src/adapters/fake/demoWorld";
 import { currentLine, openProject, result, runs } from "../support/openWindow";
 
 const CORRECTED = /\(value\?\.Value \?\? 0\) > limit/;
 const code = () => within(screen.getByRole("group", { name: "Code von ApproveOpportunity.cs" }));
 const header = () => within(screen.getByRole("banner"));
+
+const addProject = (world: FakeWorld) => {
+    world.files.set("C:\\Source\\Contoso\\Service\\Contoso.Service.csproj", { text: "Microsoft.CrmSdk.CoreAssemblies", changedAt: 1 });
+    world.files.set("C:\\Source\\Contoso\\Service\\bin\\Debug\\net462\\Contoso.Service.dll", { text: "Contoso.Service", changedAt: 1 });
+    world.classes["Contoso.Service"] = ["Contoso.Service.CloseCase"];
+};
 
 test("one click loads the new build and shows its code, with the breakpoints and without a run", async () => {
     const { start, click, run, user, world } = await openProject();
@@ -87,11 +93,7 @@ test("a look that finds nothing new leaves a comparison open", async () => {
 });
 
 test("what came of a look stays with its project", async () => {
-    const { click, world } = await openProject((world) => {
-        world.files.set("C:\\Source\\Contoso\\Service\\Contoso.Service.csproj", { text: "Microsoft.CrmSdk.CoreAssemblies", changedAt: 1 });
-        world.files.set("C:\\Source\\Contoso\\Service\\bin\\Debug\\net462\\Contoso.Service.dll", { text: "Contoso.Service", changedAt: 1 });
-        world.classes["Contoso.Service"] = ["Contoso.Service.CloseCase"];
-    }, "Contoso.Sales");
+    const { click, world } = await openProject(addProject, "Contoso.Sales");
     for (const path of [...world.files.keys()]) if (path.endsWith("Contoso.Sales.dll")) world.files.delete(path);
     await click("Aktualisieren");
     expect(await screen.findByText("Der Build ließ sich nicht laden")).toBeVisible();
@@ -100,6 +102,82 @@ test("what came of a look stays with its project", async () => {
     await click("Weiter");
     expect(await screen.findByRole("heading", { name: "CloseCase" })).toBeVisible();
     expect(screen.queryByText("Der Build ließ sich nicht laden")).toBeNull();
+});
+
+test("a look that ends after the user has gone to another project leaves nothing behind", async () => {
+    const { click, host, world } = await openProject(addProject, "Contoso.Sales");
+    correct(world);
+    const { execute } = host.actions;
+    let goOn = () => {};
+    const held = new Promise<void>((resolve) => (goOn = resolve));
+    host.actions.execute = (...order) => held.then(() => execute(...order));
+    await click("Aktualisieren");
+    expect(await header().findByText("Lädt …")).toBeVisible();
+    const goTo = async (project: string) => {
+        await click(/^Contoso\.\w+\.dll/);
+        await click(new RegExp(`^${project}`));
+        await click("Weiter");
+    };
+    await click(/^Contoso\.Sales\.dll/);
+    await click(/^Contoso\.Service/);
+    goOn();
+    await click("Weiter");
+    expect(await screen.findByRole("heading", { name: "CloseCase" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Aktualisieren" })).toBeEnabled();
+    await goTo("Contoso.Sales");
+    expect(await screen.findByRole("heading", { name: "ApproveOpportunity" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Aktualisieren" })).toBeEnabled();
+    expect(header().queryByText("Lädt …")).toBeNull();
+});
+
+test("calls a build new until the user has seen its code", async () => {
+    const { start, run, click, user, world } = await openProject();
+    await start("Framework 2027");
+    correct(world);
+    fireEvent.focus(window);
+    await screen.findByText(/^Es gibt einen neuen Build/);
+    await click("Aktualisieren");
+    expect(await header().findByText("Neuer Build geladen")).toBeVisible();
+
+    await run();
+    await click("Frühere Läufe");
+    await user.click(runs()[1]!);
+    expect(result().getByRole("heading", { name: /^Absturz in Zeile 16/ })).toBeVisible();
+    await click("Aktualisieren");
+    expect(await header().findByText("Das ist der neueste Build")).toBeVisible();
+    expect(result().getByRole("heading", { name: "Ohne Fehler durchgelaufen" })).toBeVisible();
+});
+
+test("still warns that data may have been written", async () => {
+    const { pickRecord, click, user, host, world } = await openProject();
+    await pickRecord("Target", "Framework 2027");
+    await user.click(screen.getByRole("checkbox", { name: "Daten behalten" }));
+    await user.click(screen.getByRole("checkbox", { name: /dauerhaft/ }));
+    const { execute } = host.actions;
+    host.actions.execute = () => Promise.reject(new Error("The connection was lost"));
+    await click("Ausführen und Daten behalten");
+    expect(await screen.findByText(/können seine Daten in der Umgebung sein/)).toBeVisible();
+    host.actions.execute = execute;
+    correct(world);
+    await click("Aktualisieren");
+    expect(await header().findByText("Neuer Build geladen")).toBeVisible();
+    expect(screen.getByText(/können seine Daten in der Umgebung sein/)).toBeVisible();
+});
+
+test("a look in one class does not hide why another one did not run", async () => {
+    const { pickRecord, choose, click, host, world } = await openProject();
+    await pickRecord("Target", "Framework 2027");
+    const { execute } = host.actions;
+    host.actions.execute = () => Promise.reject(new Error("The sandbox is busy"));
+    await click("Starten");
+    expect(await screen.findByText("The sandbox is busy")).toBeVisible();
+    host.actions.execute = execute;
+    await choose(/^PlanVisit/);
+    correct(world);
+    await click("Aktualisieren");
+    expect(await header().findByText("Neuer Build geladen")).toBeVisible();
+    await choose(/^ApproveOpportunity/);
+    expect(screen.getByText("The sandbox is busy")).toBeVisible();
 });
 
 test("also looks for what has been registered since", async () => {

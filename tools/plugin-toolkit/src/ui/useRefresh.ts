@@ -28,22 +28,22 @@ export function useRefresh(workspace: StoreApi<WorkspaceState>, onBuild: () => b
     }, []);
     const refresh = async () => {
         const { build: before, refresh, checkSources, findCallers } = workspace.getState();
-        const tell = (found: Loadable<Found>) => setLast({ of: project, found });
-        tell({ status: "loading" });
+        /** Null when there is nothing to tell. The user may have looked for a build of another project since. */
+        const tell = (found: Loadable<Found> | null) => setLast((now) => (now && now.of !== project ? now : found && { of: project, found }));
+        setLast({ of: project, found: { status: "loading" } });
         const build = await loaded(RUN_LIMIT_MS, refresh());
-        // The user has gone on to another project.
-        if (workspace.getState().project !== project) return;
-        if (build.status === "failed") return tell(build);
-        if (build.status !== "ready") return;
-        const { builtAt } = build.value;
-        const isOther = before.status !== "ready" || before.value.builtAt !== builtAt;
-        if (!isOther) {
+        const isOther = build.status === "ready" && (before.status !== "ready" || before.value.builtAt !== build.value.builtAt);
+        if (build.status === "ready" && !isOther) {
             // With another build the store does both by itself.
             void findCallers(true);
             await checkSources();
         }
+        // After the last wait, because the user can go on to another project during each.
+        if (workspace.getState().project !== project) return tell(null);
+        if (build.status === "failed") return tell(build);
+        if (build.status !== "ready") return;
         const isUnseen = onBuild();
-        tell({ status: "ready", value: { builtAt, isNew: isUnseen || isOther } });
+        tell({ status: "ready", value: { builtAt: build.value.builtAt, isNew: isUnseen || isOther } });
     };
     const found: Loadable<Found> = last?.of === project ? last.found : { status: "idle" };
     return { found, refresh, forget };

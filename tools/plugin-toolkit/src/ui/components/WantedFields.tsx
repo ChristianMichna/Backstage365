@@ -48,7 +48,9 @@ export function answerFrom(outcome: Outcome | null, before?: Expected | null): A
 
 /** Takes the result of a run that has ended since the user began. */
 export const withResult = (answer: Answer, outcome: Outcome | null): Answer =>
-    answer.result || !outcome ? answer : { ...answer, result: outcome, rows: filled(answer.rows).length ? answer.rows : rowsOf(outcome) };
+    answer.result || !outcome
+        ? answer
+        : { ...answer, result: outcome, rows: filled(answer.rows).length ? answer.rows : rowsOf(outcome), message: answer.message || (outcome.error ?? "") };
 
 const isRowComplete = ({ kind, name, text }: Row): boolean => name.trim() !== "" && (kind === "value" || /^\d+$/.test(text));
 /** A line for a value that nobody has filled in asks for nothing. */
