@@ -3,7 +3,7 @@ import { iconName, iconOf, type ButtonIcon as IconReference } from "../../core/r
 import type { Place } from "../../core/ribbon/placing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
-import type { ButtonPlace, Selection } from "../workspace";
+import type { ButtonPlace } from "../workspace";
 import { AppField, type AppChoice } from "./AppField";
 import { ButtonIcon } from "./ButtonIcon";
 import { Icon, type IconName } from "./Icon";
@@ -22,12 +22,12 @@ interface Props extends TextsProps {
     /** Null for a button without a menu, and while nothing can be added. */
     onAddEntry: (() => void) | null;
     onChangeIcon: () => void;
-    /** The arrow the user has just used, while the button was not an own one yet. */
-    movedTo: Selection["movedTo"];
     onMove: (place: Place) => void;
     /** The button stands where another one was. */
     replaces: boolean;
-    /** Brings the original back, for a button of Microsoft this ribbon has moved. Null for others. */
+    /** The button is still the one of Microsoft. */
+    isOriginal: boolean;
+    /** Brings the original back, for a button of Microsoft this ribbon has changed. Null for others. */
     onRestore: (() => void) | null;
     /** What the user has changed stays then, because the button only goes back into its menu. */
     keepsChanges: boolean;
@@ -50,8 +50,8 @@ export function ButtonEditor({
     image,
     onAddEntry,
     onChangeIcon,
-    movedTo,
     onMove,
+    isOriginal,
     onRestore,
     keepsChanges,
     isTaken,
@@ -63,6 +63,7 @@ export function ButtonEditor({
     const { details: m, chain, apps } = useMessages();
     return (
         <>
+            {isOriginal && <p className="hint">{m.original}</p>}
             {onAddEntry && (
                 <button type="button" className="button dashed" onClick={onAddEntry}>
                     <Icon name="plus" />
@@ -71,7 +72,7 @@ export function ButtonEditor({
             )}
             {onRestore && (
                 <>
-                    <p className="hint">{m.ownVersion}</p>
+                    {!isOriginal && <p className="hint">{m.ownVersion}</p>}
                     <button
                         type="button"
                         className="button"
@@ -89,7 +90,7 @@ export function ButtonEditor({
             <div className="editor">
                 <TextsField {...texts} />
                 <IconField icon={iconOf(image ?? "", { isModern: texts.isModern, isAtTop })} name={image} onChange={onChangeIcon} />
-                {place && <PlaceField place={place} first={isAtTop ? m.firstAtTop : undefined} movedTo={movedTo} onMove={onMove} />}
+                {place && <PlaceField place={place} first={isAtTop ? m.firstAtTop : undefined} onMove={onMove} />}
                 {appChoice && <AppField {...appChoice} />}
             </div>
             {replaces && <p className="hint">{m.replacesHint}</p>}
@@ -132,7 +133,7 @@ export function ButtonEditor({
 }
 
 /** @param name What the ribbon calls the icon. Null for none. */
-export function IconField({ icon, name, onChange }: { icon: IconReference; name: string | null; onChange: () => void }) {
+function IconField({ icon, name, onChange }: { icon: IconReference; name: string | null; onChange: () => void }) {
     const { iconPicker: m } = useMessages();
     return (
         <div className="icon-field">
@@ -157,30 +158,19 @@ export function IconField({ icon, name, onChange }: { icon: IconReference; name:
 }
 
 /** Where a button stands, with an arrow for each side. */
-export function PlaceField({
+function PlaceField({
     place: { position, before, toBefore, toAfter, inMenu },
     first,
-    movedTo,
     onMove,
 }: {
     place: ButtonPlace;
     first?: string;
-    /** The arrow that has the focus from the start. */
-    movedTo?: Selection["movedTo"];
     onMove: Props["onMove"];
 }) {
     const { details: m } = useMessages();
     // An arrow that has nowhere to go keeps the focus, unlike a disabled button.
-    const arrow = (name: string, icon: IconName, side: Selection["movedTo"], place: Place | undefined) => (
-        <button
-            type="button"
-            className="button"
-            aria-label={name}
-            title={name}
-            aria-disabled={!place}
-            autoFocus={side === movedTo}
-            onClick={() => place && onMove(place)}
-        >
+    const arrow = (name: string, icon: IconName, place: Place | undefined) => (
+        <button type="button" className="button" aria-label={name} title={name} aria-disabled={!place} onClick={() => place && onMove(place)}>
             <Icon name={icon} />
         </button>
     );
@@ -192,9 +182,9 @@ export function PlaceField({
         <div role="group" aria-label={title}>
             <span className="label">{title}</span>
             <div className="mover">
-                {inMenu ? arrow(m.up, "up", "before", back) : arrow(m.toTheLeft, "left", "before", back)}
+                {inMenu ? arrow(m.up, "up", back) : arrow(m.toTheLeft, "left", back)}
                 <span>{inMenu ? m.placeOf(position, inMenu.count) : inBar}</span>
-                {inMenu ? arrow(m.down, "down", "after", forth) : arrow(m.toTheRight, "right", "after", forth)}
+                {inMenu ? arrow(m.down, "down", forth) : arrow(m.toTheRight, "right", forth)}
             </div>
         </div>
     );

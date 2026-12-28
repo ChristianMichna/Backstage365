@@ -178,12 +178,15 @@ describe("the preview", () => {
         const user = await open(/^Formular/);
         const seen = vi.spyOn(Element.prototype, "scrollIntoView");
         await user.click(await preview().findByRole("button", { name: /^Drei/ }));
-        expect(seen.mock.contexts.at(-1)).toBe(screen.getByRole("article", { name: "Drei" }));
+        const drei = screen.getByRole("article", { name: "Drei" });
+        // Its button as well, because a chain may be taller than the board, and its row in the list.
+        for (const each of [drei, within(drei).getAllByRole("button")[0], within(screen.getByRole("navigation")).getByRole("button", { name: "Drei" })])
+            expect(seen.mock.contexts).toContain(each);
         // It grows with every condition.
         seen.mockClear();
         await user.click(screen.getByRole("button", { name: "Bedingung hinzufügen" }));
         await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: /^Recht auf die Tabelle/ }));
-        expect(seen.mock.contexts.at(-1)).toBe(screen.getByRole("article", { name: "Drei" }));
+        expect(seen.mock.contexts).toContain(drei);
         seen.mockRestore();
     });
 

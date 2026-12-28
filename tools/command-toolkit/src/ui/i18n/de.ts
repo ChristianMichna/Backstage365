@@ -200,6 +200,7 @@ export const de: Messages = {
         entries: (count) => (count === 0 ? "noch ohne Einträge" : count === 1 ? "1 Eintrag" : `${count} Einträge`),
         filledByApp: "Die Einträge holt die App selbst",
         otherMenu: "Menü der App",
+        original: "Original von Microsoft",
         otherMenuHint: "Das Menü selbst bleibt, wie es ist. Du kannst Einträge ausblenden und eigene dazustellen.",
         otherEntries: "Einträge der App",
         hiddenForAll: "ausgeblendet",
@@ -387,7 +388,6 @@ export const de: Messages = {
         none: "Ohne Symbol",
         noneHint: "Die App zeigt dann ein Puzzleteil.",
         noneHintModern: "Die App zeigt dann nur die Beschriftung.",
-        original: "Original von Microsoft",
         upload: "SVG hochladen",
         uploading: "Wird angelegt …",
         uploadFailed: (file, button) => `${file} ist nicht das Symbol von „${button}“ geworden.`,
@@ -453,9 +453,8 @@ export const de: Messages = {
         later: "Er lässt sich erst wieder ändern, wenn der Button nach dem Veröffentlichen wieder da ist.",
         elsewhere: (place) => `Dieser Button gehört zu „${place}“ und lässt sich hier weder ändern noch ausblenden.`,
         cannotMove: "Dieser Button lässt sich weder bearbeiten noch verschieben, weil die App nicht alles über ihn verrät.",
-        customize: "Bearbeiten",
-        customizeHint:
-            "Bearbeitest oder verschiebst du diesen Button, entsteht deine eigene Version. Änderungen, die Microsoft später an ihm macht, kommen dann nicht mehr an. Zum Original kannst du jederzeit zurück.",
+        original:
+            "Das ist das Original von Microsoft. Mit deiner ersten Änderung entsteht deine eigene Version. Änderungen, die Microsoft später an ihm macht, kommen dann nicht mehr an. Zum Original kannst du jederzeit zurück.",
         bound: (place) => `Dieser Eintrag gehört zu „${place}“. Er lässt sich hier weder verschieben noch ausblenden.`,
         waits: "Kommt erst zurück, wenn sein Menü wieder das Original ist.",
         ownVersion: "Deine eigene Version eines Buttons von Microsoft. Änderungen, die Microsoft später an ihm macht, kommen hier nicht an.",

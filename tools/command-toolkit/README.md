@@ -33,8 +33,8 @@ and takes proposals of an AI.
   shows the bar the way the app will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons
   (`barOrder.ts`). Where two of Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button
   that comes back because the own one in its place is deleted, unless every table has it,
-- editing buttons, menus and menu entries of Microsoft and of installed solutions where they stand: their texts, conditions, click and icon. "Edit" makes an own
-  version (`src/core/ribbon/movingOriginals.ts`) that takes the place of the original. A command of Microsoft becomes an own one with the first change of a
+- editing buttons, menus and menu entries of Microsoft and of installed solutions where they stand: their texts, conditions, click and icon. A click
+  opens one as a chain, and the first change makes an own version (`src/core/ribbon/movingOriginals.ts`) that takes the place of the original. A command of Microsoft becomes an own one with the first change of a
   condition or a click (`withCommandChanged`), for this button only. It is written from what the app tells, so a command the app does not tell everything about
   cannot change,
 - moving them. The ribbon hides the original and
@@ -120,8 +120,9 @@ Buttons and menu entries of Microsoft can be hidden for everybody and shown agai
 the bar of `contact` (for `contact` itself, of `account`), which has the same standard buttons. Two kinds of hidden buttons are listed by name only: those the
 other table does not have, and those somebody has changed there. So are other changes without an own button, such as replaced commands of Microsoft.
 
-They can also get another icon, and their own one back (`src/core/ribbon/restyling.ts`). For that the ribbon writes the button once more in its place, with
-everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
+In the window another icon makes an own version, like any other change. The AI and earlier versions of the tool only write the button once more with another icon
+(`src/core/ribbon/restyling.ts`), not for a menu, because the app would no longer fill a copy of it. Such a button still counts as one of Microsoft, and
+"Back to the original" brings its icon back. Some entries for Excel have the same id in the view and
 in the subgrid. A ribbon only reaches the one of the view, so the one of the subgrid can neither change nor move nor be hidden by itself.
 
 A new button or menu is a modern one. One of the ribbon is there for users who switch it on in the settings, and in the extension for VS Code, which cannot

@@ -145,6 +145,8 @@ describe("the icon of a button", () => {
 });
 
 describe("the icon of a button of Microsoft", () => {
+    const own = () => within(screen.getByRole("region", { name: "Eigene Buttons" }));
+    const publish = () => screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ });
     const others = () => within(screen.getByRole("region", { name: "Andere Buttons" }));
     const pictureOfDelete = () =>
         within(screen.getByRole("group", { name: "Leiste" }))
@@ -156,30 +158,31 @@ describe("the icon of a button of Microsoft", () => {
         await user.click(others().getByRole("button", { name: "Delete" }));
         const before = pictureOfDelete();
         await user.click(details().getByRole("button", { name: "Symbol ändern" }));
-        // Its own icon is marked, and so is that it is the original.
+        // Its own icon is marked.
         expect(await details().findByRole("button", { name: "Delete" })).toHaveAttribute("aria-pressed", "true");
-        const original = details().getByRole("button", { name: "Original von Microsoft" });
-        expect(original).toHaveAttribute("aria-pressed", "true");
         await user.click(details().getByRole("button", { name: "Appointment" }));
-        expect(original).toHaveAttribute("aria-pressed", "false");
         expect(pictureOfDelete()).toContain("/uclient/resources/images/Calendar.svg");
         await user.click(details().getByRole("button", { name: "Fertig" }));
         expect(details().getByText("Appointment")).toBeVisible();
-        // It is still one of Microsoft's.
-        expect(others().getByRole("button", { name: "Delete" })).toHaveAttribute("aria-pressed", "true");
-        expect(screen.queryByRole("article", { name: "Delete" })).toBeNull();
-        expect(screen.queryByRole("region", { name: "Weitere Änderungen" })).toBeNull();
-
-        await user.click(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ }));
-        const [change] = within(screen.getByRole("navigation")).getAllByRole("button");
-        expect(change).toHaveTextContent(/^DeleteAnderes Symbol$/);
-        await user.click(screen.getByRole("button", { name: "Zurück zum Entwurf" }));
-
-        await user.click(others().getByRole("button", { name: "Delete" }));
-        await user.click(details().getByRole("button", { name: "Symbol ändern" }));
-        await user.click(details().getByRole("button", { name: "Original von Microsoft" }));
+        expect(own().getByRole("button", { name: /^Delete\s*Microsoft/ })).toHaveAttribute("aria-pressed", "true");
+        await user.click(details().getByRole("button", { name: "Zurück zum Original" }));
         expect(pictureOfDelete()).toBe(before);
-        expect(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ })).toBeDisabled();
+        expect(publish()).toBeDisabled();
+    });
+
+    it("comes back when the ribbon has only given it another icon, while the rest is still theirs", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            const ID = "Mscrm.Form.cmdkit_lab.Delete";
+            const rdx = `<CustomAction Id="cmdkit.${ID}.Icon" Location="${ID}" Sequence="40"><CommandUIDefinition><Button Id="${ID}" LabelText="Delete" Command="Mscrm.DeletePrimaryRecord" ModernImage="Appointment" /></CommandUIDefinition></CustomAction>`;
+            tables.ribbondiffs!.push({ ismanaged: false, entity: "cmdkit_lab", diffid: `cmdkit.${ID}.Icon`, rdx });
+        });
+        await user.click(others().getByRole("button", { name: "Delete" }));
+        expect(details().getByText("Appointment")).toBeVisible();
+        expect(publish()).toBeDisabled();
+        await user.click(details().getByRole("button", { name: "Zurück zum Original" }));
+        await user.click(publish());
+        const [change] = within(screen.getByRole("navigation")).getAllByRole("button");
+        expect(change).toHaveTextContent(/^DeleteWieder das Original-Symbol$/);
     });
 
     it("can be a picture of the user", async () => {
