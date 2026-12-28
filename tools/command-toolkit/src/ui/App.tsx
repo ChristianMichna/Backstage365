@@ -105,7 +105,7 @@ export function App({ host, language, isDark }: Props) {
     const isPublishing = isRunning({ publishing });
 
     useEffect(() => void (document.documentElement.lang = locale), [locale]);
-    // Before anything is drawn, so that a dark window never flashes.
+    // Before the first drawing. Until then the page has no background (`app.css`), so that a dark window does not begin with a light one.
     useLayoutEffect(() => void (document.documentElement.dataset.theme = settings.isDark ? "graphit" : "studio"), [settings.isDark]);
     useEffect(() => void store.getState().loadSolutions(), [store]);
     useEffect(() => void settingsStore.getState().load(), [settingsStore]);

@@ -31,7 +31,9 @@ const TEXTS: Array<[text: string, surfaces: string[]]> = [
 const MARKS: Array<[mark: string, surfaces: string[]]> = [
     ["accent", ["background", "surface", "surface-raised"]],
     ["line-off", ["background", "surface"]],
+    ["app-own", ["app-surface"]],
     ["app-gone", ["app-surface"]],
+    ["app-header-own", ["app-header"]],
     ["app-header-gone", ["app-header"]],
 ];
 

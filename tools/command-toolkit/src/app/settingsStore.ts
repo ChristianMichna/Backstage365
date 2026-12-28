@@ -13,7 +13,13 @@ const KEYS = { features: "settings", language: "language", appearance: "appearan
 const START_LIMIT_MS = 1_000;
 
 /** Null when there is none in time. */
-const answerOf = (ask: () => Promise<unknown>, timeLimitMs: number) => within(timeLimitMs, ask()).catch(() => null);
+async function answerOf(ask: () => Promise<unknown>, timeLimitMs: number): Promise<unknown> {
+    try {
+        return await within(timeLimitMs, ask());
+    } catch {
+        return null;
+    }
+}
 
 /** The language the window starts in, as the user has left it. Null when they never picked one, or the computer does not tell: the window waits for this. */
 export async function startLanguage(localStore: LocalStore, timeLimitMs = START_LIMIT_MS): Promise<string | null> {

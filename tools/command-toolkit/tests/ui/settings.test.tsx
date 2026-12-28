@@ -122,7 +122,11 @@ it("opens in light when neither the computer nor the ToolBox tells", async () =>
     const never = new Promise<never>(() => {});
     const refused = () => Promise.reject(new Error("Disk full"));
     const store = (get: () => Promise<unknown>) => ({ get, set: () => Promise.resolve() });
+    const lacking = () => {
+        throw new TypeError("getCurrentTheme is not a function");
+    };
     expect(await startDark(store(refused), refused, 10)).toBe(false);
+    expect(await startDark(store(lacking), lacking, 10)).toBe(false);
     expect(
         await startDark(
             store(() => never),

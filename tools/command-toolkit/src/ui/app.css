@@ -7,10 +7,14 @@
 
 body {
     margin: 0;
-    background: var(--background);
     color: var(--text);
     font: 13px/1.45 var(--font);
     scrollbar-color: var(--line-off) transparent;
+}
+
+/* Not before it is known which look the user wants. */
+[data-theme] body {
+    background: var(--background);
 }
 
 h1,
@@ -1213,6 +1217,10 @@ summary {
 .bar.at-top .button-icon {
     margin: 0;
     color: inherit;
+}
+
+:is(.bar, .open-menu) :focus-visible {
+    outline-color: var(--app-own);
 }
 
 /* An own button on its way to another place */
