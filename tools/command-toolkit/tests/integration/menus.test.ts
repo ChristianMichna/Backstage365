@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, type BarControl } from "../../src/core/ribbon/appBar";
 import type { NewAction } from "../../src/core/ribbon/commandEditing";
-import { deleteButton, type Place } from "../../src/core/ribbon/placing";
+import type { Place } from "../../src/core/ribbon/placing";
 import { withAttribute } from "../../src/core/ribbon/ribbonEdits";
 import type { BarLocation } from "../../src/core/ribbon/location";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
@@ -173,17 +173,15 @@ describe("a new modern menu", () => {
 });
 
 describe("a modern menu that takes a classic button in", () => {
-    const D1 = { id: "cmdkit_mod.D1!cmdkit_lab!0", action: "cmdkit_mod.D1!cmdkit_lab!0" };
-
-    it.each<[string, (ribbon: OwnRibbon) => OwnRibbon]>([
-        ["is switched off", (ribbon) => withAttribute(ribbon, D1, "isdisabled", "true")],
-        ["has no label", (ribbon) => withAttribute(ribbon, D1, "LabelText", null)],
-    ])("stays as it is when it comes from the history and %s", async (_, change) => {
-        const { own } = await openMenus();
-        const old = change(own());
-        const { state, find, draft } = await openMenus((ribbon) => deleteButton(ribbon, D1, null));
-        state().replaceDraft(old);
-        const into = ownButtons(draft()).find(({ id }) => id === D1.id)!.menu![0]!;
+    it.each<[string, Record<string, string | null>]>([
+        ["has an entry that is switched off", { isdisabled: "true" }],
+        ["has an entry without a label", { LabelText: null }],
+    ])("stays as it is when it comes from the history and %s", async (_, says) => {
+        const { state, find, draft, nameOf } = await openMenus();
+        const into = listOf(find(state().addButton("Dokumente", null, "menu", true)!));
+        const entry = nameOf(state().addButton("Vertrag", { into })!);
+        expect(state().fitsInto(into)(R2)).toBe("turnsClassic");
+        state().replaceDraft(Object.entries(says).reduce((ribbon, [name, value]) => withAttribute(ribbon, entry, name, value), draft()));
         expect(state().fitsInto(into)(R2)).toBe("holdsModern");
         const before = draft();
         state().moveButton(R2, { into });

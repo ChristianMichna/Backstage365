@@ -13,7 +13,7 @@ import { moveAny, type Base, type Movable } from "./movingOriginals";
 import { ownCommands } from "./ownChains";
 import { entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
-import { deleteButton, isMenuOfModern, menuWith, moveButton, type Place } from "./placing";
+import { deleteButton, fitsApp, isMenuOfModern, menuWith, moveButton, type Place } from "./placing";
 import { isActionOf, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
@@ -61,7 +61,7 @@ function canBeClassic(ribbon: OwnRibbon, menu: OwnButton, published: OwnRibbon):
         const written = ribbon.parts.filter(isActionOf(button)).flatMap(({ xml }) => elementsOf(xml).flatMap(elementsOf).flatMap(withDescendants));
         return (
             !old.has(button.id) &&
-            textsOf(ribbon, button, "LabelText").length > 0 &&
+            textsOf(ribbon, button, "LabelText").some(({ text }) => text) &&
             written.every(({ name, attributes }) => Object.keys(attributes).every((attribute) => KNOWN[name]?.includes(attribute))) &&
             (button.menu === null || button.menu.length === 1) &&
             actions.every((action) => action.kind === "javascript" && action.unread === undefined) &&
@@ -167,8 +167,9 @@ export function fitsInto(ribbon: OwnRibbon, list: string, base: Base): (button: 
             if (button?.modern) return "classicMenu";
             return typeof forClassic === "string" ? forClassic : "turnsClassic";
         }
-        const apps = [menu?.modern?.app, button?.modern?.app].flatMap((app) => app?.id ?? []);
-        return new Set(apps).size > 1 ? "otherApp" : "fits";
+        const [app, ofButton] = [menu?.modern?.app, button?.modern?.app];
+        if (!app || !button) return "fits";
+        return (ofButton && ofButton.id !== app.id) || !fitsApp(ribbon, button, app) ? "otherApp" : "fits";
     };
 }
 

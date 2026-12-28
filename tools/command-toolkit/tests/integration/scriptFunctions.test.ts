@@ -144,6 +144,11 @@ describe("the functions a button can call", () => {
             "form.go(note?.[0]);",
             "note?.();",
             "if (Array.isArray(note)) form.go(note);",
+            "if (form.go(), note) throw note;",
+            "if (form.a() && (form.b(), note)) throw note;",
+            "if (note === '') return;",
+            "note !== `` && form.go();",
+            "switch (note) { case undefined: return; }",
             "if (isEmpty(note)) return;",
             "form.wait(function () { form.go(note || 'x'); });",
         ].map((body): [string, string, Partial<ScriptFunction>] => [
@@ -177,6 +182,7 @@ describe("the functions a button can call", () => {
         ["a wrapper gives back another function", "var C = {}; C.approve = withContext(core); function core(context, form, id) {}"],
         ["two functions get the same name", "var C = {}; C.approve = function (a) {}; var impl = function (a, b) {}; C.approve = impl;"],
         ["a function gets a value of its own later", "var C = {}; C.approve = function (a, b) {}; C.approve = C.approve.bind(C, 1);"],
+        ["it is one of two", "var C = {}; C.approve = window.x ? function (a) {} : function (a, b) {};"],
         ["a function gets another one later", "var C = {}; C.approve = function (a) {}; C.approve = function (a, b) {};"],
         ["it depends on the page", "var C = {}; C.approve = window.old || function (a, b) {}; window.old = function (a) {};"],
     ])("do not tell what they take when %s", (_, script) => {

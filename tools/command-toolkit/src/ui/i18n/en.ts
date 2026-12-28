@@ -168,8 +168,7 @@ export interface Messages {
         undoWithKey: string;
         /** After the user has deleted something, beside the button that undoes it. */
         deleted: (label: string) => string;
-        /** At the same place, after a new modern menu has taken a classic button in. */
-        /** `isElsewhere`: the menu could not keep its place. */
+        /** At the same place, after a new modern menu has taken a classic button in. `isElsewhere`: it could not keep its place. */
         turnedClassic: (menu: string, button: string, isElsewhere: boolean) => string;
         removeAction: string;
         /** Names the key that does the same. */

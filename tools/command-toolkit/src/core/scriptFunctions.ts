@@ -127,9 +127,12 @@ const parameterName = (pattern: Pattern): string => {
     return pattern.type === "Identifier" ? pattern.name : (PATTERNS[pattern.type] ?? "");
 };
 
-const isEmptyValue = (node: Node) => {
-    const { type, operator, value } = node as { type: string; operator?: string; value?: unknown };
-    return (type === "Literal" && value === null) || (type === "UnaryExpression" && operator === "void") || nameOf(node) === "undefined";
+/** `null`, `undefined`, `void 0` and an empty text. */
+const isEmptyValue = (node: Node): boolean => {
+    const each = node as Expression;
+    if (each.type === "Literal") return each.value === null || each.value === "";
+    if (each.type === "TemplateLiteral") return !each.expressions.length && !each.quasis[0]?.value.raw;
+    return (each.type === "UnaryExpression" && each.operator === "void") || nameOf(each) === "undefined";
 };
 
 const childrenOf = (node: Node): Node[] =>
@@ -152,6 +155,8 @@ function conditionsIn(node: Node): Node[] {
             return [each.test];
         case "ForStatement":
             return each.test ? [each.test] : [];
+        case "SwitchStatement":
+            return [each.discriminant];
         case "MemberExpression":
             return each.optional ? [each.object] : [];
         case "CallExpression":
@@ -160,7 +165,7 @@ function conditionsIn(node: Node): Node[] {
         case "UnaryExpression":
             return each.operator === "!" || each.operator === "typeof" ? [each.argument] : [];
         case "BinaryExpression":
-            return [each.left, each.right].some(isEmptyValue) ? [each.left, each.right] : [];
+            return each.operator === "instanceof" || [each.left, each.right].some(isEmptyValue) ? [each.left, each.right] : [];
         default:
             return [];
     }
@@ -173,10 +178,13 @@ function everythingIn(node: Node, partsOf: (node: Node) => Node[]): Node[] {
     return all;
 }
 
-/** `a && !b` asks about both. */
+/** `a && !b` asks about both, and `(log(), a)`, as minifiers write it, about its last part. */
 const partsOfCondition = (node: Node): Node[] => {
     const each = node as Expression;
     if (each.type === "LogicalExpression") return [each.left, each.right];
+    if (each.type === "SequenceExpression") return each.expressions.slice(-1);
+    if (each.type === "ConditionalExpression") return [each.consequent, each.alternate];
+    if (each.type === "AssignmentExpression") return [each.right];
     return each.type === "UnaryExpression" && each.operator === "!" ? [each.argument] : [];
 };
 
@@ -245,6 +253,9 @@ export function functionsIn(script: string): ScriptFunction[] {
                 return visit(expression, scope);
             case "LogicalExpression":
                 return fill(value, expression.right, scope);
+            case "ConditionalExpression":
+                fill(value, expression.consequent, scope);
+                return fill(value, expression.alternate, scope);
             case "CallExpression": {
                 const [first, ...others] = expression.arguments;
                 if (isFunction(expression.callee)) run(expression, scope, value);
