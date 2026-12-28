@@ -145,6 +145,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         setIsOpen(false);
     }
     const togglePanel = useLayout((layout) => layout.toggle);
+    const showsHidden = useLayout((layout) => layout.showsHidden);
     const main = useRef<HTMLElement>(null);
     const center = useRef<HTMLDivElement>(null);
     /** It stays while the user goes from button to button. */
@@ -318,7 +319,6 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         }));
         return { menu, entries, isOpen: outer.every(({ visibility }) => visibility.visible) };
     });
-    const openedMenus = looks.filter((each) => each.isOpen);
 
     // An undo may take the button away.
     const isDrawerOpen = isDrawer && isOpen && Boolean(isThere);
@@ -887,7 +887,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     app={app?.name ?? null}
                     loading={bar}
                     buttons={preview}
-                    menus={openedMenus}
+                    menus={showsHidden ? looks : looks.filter(({ isOpen }) => isOpen)}
                     chains={buttons && chains}
                     situation={situation}
                     selection={selection}

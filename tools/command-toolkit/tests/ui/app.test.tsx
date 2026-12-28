@@ -6,6 +6,7 @@ import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/
 import type { DataverseClient, Environment } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
 import { createGatedClient } from "../support/gatedClient";
+import { situation } from "../support/openWindow";
 
 const region = (name: string) => within(screen.getByRole("region", { name }));
 const preview = () => region("Vorschau");
@@ -149,7 +150,7 @@ describe("the preview", () => {
         await findBar();
         expect(barLabels()).toContain("Deactivate");
         expect(barLabels()).not.toContain("F1");
-        await user.click(preview().getByRole("button", { name: "Neuer Datensatz" }));
+        await user.click(situation("Neu"));
         expect(barLabels()).toContain("F1");
         expect(barLabels()).not.toContain("Deactivate");
         expect(chain("F1").getByText("gerade zu sehen")).toBeVisible();
@@ -160,7 +161,7 @@ describe("the preview", () => {
         await findBar();
         expect(barLabels()).toContain("V1");
         expect(chain("V1").getByText("Nur ohne markierte Zeile")).toBeVisible();
-        await user.click(preview().getByRole("button", { name: "1 Zeile" }));
+        await user.click(situation("1"));
         expect(barLabels()).not.toContain("V1");
         expect(preview().getByRole("button", { name: "V1 keine Regel zur Auswahl" })).toBeVisible();
     });
@@ -267,8 +268,8 @@ describe("rules and commands only the bar explains", () => {
         if (status === "Leiste lädt") hold("GetClientMetadata");
         const user = await open(/^Hauptansicht/, client);
         await screen.findByRole("article", { name: "V1" });
-        for (const situation of ["Nichts ausgewählt", "1 Zeile"]) {
-            await user.click(preview().getByRole("button", { name: situation }));
+        for (const selected of ["Keine", "1"]) {
+            await user.click(situation(selected));
             for (const name of ["V1", "V2"]) {
                 expect(await chain(name).findByText(status)).toBeVisible();
                 expect(chain(name).queryByText(/Immer zu sehen|Alle treffen zu|keine Regel/)).toBeNull();
@@ -318,7 +319,7 @@ describe("rules and commands only the bar explains", () => {
         const user = await open(/^Hauptansicht/, foreign);
         await findBar();
         for (const name of ["V1", "V2"]) expect(chain(name).getByText("gerade nicht zu sehen")).toBeVisible();
-        await user.click(preview().getByRole("button", { name: "1 Zeile" }));
+        await user.click(situation("1"));
         expect(chain("V2").getByText("gerade zu sehen")).toBeVisible();
         // The user may not have the privilege this one asks for.
         expect(chain("V1").getByText("wahrscheinlich zu sehen")).toBeVisible();
@@ -472,7 +473,7 @@ describe("an own button in a menu of Microsoft", () => {
         expect(chain("V3").getByText("wahrscheinlich zu sehen")).toBeVisible();
         expect(chain("Export to Excel").getByText("Menü der App")).toBeVisible();
         expect(region("Eigene Buttons").getByRole("button", { name: /^V3\s*im Menü „Export to Excel“/ })).toBeVisible();
-        await user.click(preview().getByRole("button", { name: "1 Zeile" }));
+        await user.click(situation("1"));
         expect(chain("V3").getByText("gerade nicht zu sehen")).toBeVisible();
         expect(preview().getByRole("button", { name: "V3 das Menü „Export to Excel“ ist nicht zu sehen" })).toBeVisible();
         await user.click(chain("V3").getByRole("button", { name: /^V3/ }));

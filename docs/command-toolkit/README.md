@@ -7,13 +7,13 @@ seconds, explains why a button is hidden, and says "published" only after it has
 
 ## The window
 
-| Area              | What it is for                                                                                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Left, "Location"  | The bars of the table: form, view, subgrid. Below them the own buttons of the open bar. The global command bar at the very top belongs to no table and stands apart on the start page |
-| Middle, chains    | One row per own button: the button, the conditions under which it appears, and what a click does. Selecting a card opens its details                                                  |
-| Bottom, "Preview" | The bar as the app draws it, for a situation the user picks. The buttons in it can be dragged, too. Those that do not show are listed with the reason                                 |
-| Right, details    | What can change about the selected card: texts, icon, place, one condition, one action                                                                                                |
-| Top               | The table, the app whose buttons the window shows, the history, "Use with AI", the settings, the connected environment, and "Review and publish" with the number of open changes      |
+| Area              | What it is for                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Left, "Location"  | The bars of the table: form, view, subgrid. Below them the own buttons of the open bar. The global command bar at the very top belongs to no table and stands apart on the start page                         |
+| Middle, chains    | One row per own button: the button, the conditions under which it appears, and what a click does. Selecting a card opens its details                                                                          |
+| Bottom, "Preview" | The bar as the app draws it, for a situation the user picks. The buttons in it can be dragged, too. Those that do not show are listed with the reason, or stand crossed out in their place with "Show hidden" |
+| Right, details    | What can change about the selected card: texts, icon, place, one condition, one action                                                                                                                        |
+| Top               | The table, the app whose buttons the window shows, the history, "Use with AI", the settings, the connected environment, and "Review and publish" with the number of open changes                              |
 
 What only experts need is off at the start and switched on in the settings, one by one or all of it: several languages, "or" and "not" in conditions (only "does
 not equal" for the value of a column is there for everybody), several actions per click, the trial run, technical names, new classic buttons, and what counts
