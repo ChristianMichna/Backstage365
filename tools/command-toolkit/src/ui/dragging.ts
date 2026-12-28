@@ -1,7 +1,6 @@
 /** What the user drags through the window: a button of the list or of the preview, or a new one that is not there yet. */
 import type { DragEvent } from "react";
 import type { RibbonState } from "../app/ribbonStore";
-import { entriesIn, everyPlace, type AppBar } from "../core/ribbon/appBar";
 import type { NewButton } from "../core/ribbon/commandEditing";
 import { isMisfit } from "../core/ribbon/menuKinds";
 import type { Movable } from "../core/ribbon/movingOriginals";
@@ -23,27 +22,19 @@ export interface MenuAround {
 /** Whether something can go to a place. It stays where it is there already, and where no button can stand. */
 export type Landing = "goes" | "stays" | { refused: string };
 
-/** Whether a button would vanish in a menu, because the app does not have it or it is hidden. Those that are in there may change places. */
-function isLostIn(list: string, button: Movable, bar: AppBar): boolean {
-    const found = everyPlace(bar).find(({ control }) => control.menu?.some(({ id }) => id === list));
-    if (!found) return true;
-    const { control, menus } = found;
-    return [...menus, control].some(({ isHidden }) => isHidden) && !entriesIn(control).some(({ id }) => id === button.id);
-}
-
 export function landingOf(
     dragged: Dragged,
     place: Place,
     menu: MenuAround | undefined,
     { withMoved, fitsInto }: Pick<RibbonState, "withMoved" | "fitsInto">,
-    { ribbon, bar }: { ribbon: OwnRibbon | null; bar: AppBar | null },
+    { ribbon, takesIn }: { ribbon: OwnRibbon | null; takesIn: (list: string, button: string) => boolean },
     m: Messages,
 ): Landing {
     // A new one is of the kind of its menu.
     if (!("button" in dragged)) return "goes";
     const { button, label } = dragged;
     if ("beside" in place && place.beside === button.id) return "stays";
-    if (menu && bar && isLostIn(menu.list, button, bar)) return { refused: m.drop.notSeen(label, menu.label) };
+    if (menu && !takesIn(menu.list, button.id)) return { refused: m.drop.notSeen(label, menu.label) };
     if (withMoved(button, place) !== ribbon) return "goes";
     const fit = menu ? fitsInto(menu.list)(button) : "fits";
     return isMisfit(fit) ? { refused: m.chain.misfits[fit]([label], menu?.label) } : "stays";

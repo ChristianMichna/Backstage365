@@ -29,7 +29,7 @@ const lastRoot = (rows: BoardRow[], before = rows.length) => rows.reduce((last, 
 type Zone = "edge" | "upper" | "lower" | "below";
 const zoneAt = (depth: number): Zone => (depth < 0.25 ? "edge" : depth < 0.5 ? "upper" : "lower");
 
-/** A menu on the board, and the row with the place for its next entry. */
+/** A menu on the board, and the row with the place for its next entry, or its last one while there is none. */
 interface MenuRow extends MenuAround {
     row: number;
 }
@@ -39,11 +39,15 @@ interface MenuRow extends MenuAround {
  * @param index One of these entries, or the menu itself.
  */
 function menuOfEntries(rows: BoardRow[], index: number, depth: number): MenuRow | undefined {
-    if (!depth) return undefined;
-    const end = rows.findIndex((each, at) => at > index && each.rails.length < depth);
-    const row = rows.findIndex((each, at) => at >= index && (end < 0 || at < end) && each.kind === "add" && each.rails.length === depth);
-    const add = rows[row];
-    return add?.kind === "add" ? { row, label: add.label, list: add.list } : undefined;
+    const at = rows
+        .slice(0, index + 1)
+        .map(({ rails }) => rails.length < depth)
+        .lastIndexOf(true);
+    const row = rows[at];
+    if (row?.kind !== "chain" && row?.kind !== "menu") return undefined;
+    const { label, menu } = row.kind === "chain" ? row.chain.chain.button : { ...row.menu, menu: row.menu.menu?.map(({ id }) => id) };
+    const list = menu?.at(-1);
+    return list === undefined ? undefined : { row: endOf(rows, at), label, list };
 }
 
 /** The menu the mouse is on: the place for its next entry, the entries of the app, or the menu itself without its upper edge. */

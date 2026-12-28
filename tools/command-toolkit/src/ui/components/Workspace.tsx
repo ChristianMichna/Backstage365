@@ -51,6 +51,7 @@ import {
     openMenus,
     placeIn,
     screensAt,
+    takesIn,
     withAnswer,
     type Selection,
     barWithDraft,
@@ -432,10 +433,11 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         setPicked({ ...(selection?.button === button.id && selection), button: button.id });
     };
     const [dragged, setDragged] = useState<Dragged | null>(null);
+    const takesInHere = (list: string, button: string) => takesIn(bar, list, button);
     const dropping: Dropping = {
         dragged,
         isOriginal: (what) => "button" in what && !ownIds?.has(what.button.id),
-        landing: (what, place, menu) => landingOf(what, place, menu, state, { ribbon, bar: appBar }, m),
+        landing: (what, place, menu) => landingOf(what, place, menu, state, { ribbon, takesIn: takesInHere }, m),
         onDrop: (what, place) => {
             setDragged(null);
             if ("wanted" in what) add(what.wanted, place ?? undefined);
@@ -884,6 +886,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                             // The user goes on with the menu, which has another id now.
                             if (turned) setPicked({ button: turned.id });
                         }}
+                        takesIn={takesInHere}
                         fitsInto={state.fitsInto}
                         onAddMenu={(beside) => add({ kind: "menu", isModern: false }, beside === null ? undefined : { beside, side: "after" })}
                         dropping={dropping}

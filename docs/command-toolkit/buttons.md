@@ -38,7 +38,7 @@ Buttons can also be dragged from the list on the left, onto the chains or into t
 | An own button or menu    | It moves there                | It becomes an entry, if it fits            | Nothing                                                         |
 | A button of Microsoft    | It opens, and nothing changes | It becomes an entry, if it fits            | It opens, see [Drafts](drafts.md#editing-a-button-of-microsoft) |
 
-Between the entries of a menu, own and new buttons find their place as in the bar. While the user drags over the chains, the window says in words what would happen; the preview shows it with a line or a frame. Both say why a menu does not take a button. A menu that is hidden for everybody takes none, because the button would vanish with it. In the preview a button of Microsoft moves as well.
+Between the entries of a menu, own and new buttons find their place as in the bar. While the user drags over the chains, the window says in words what would happen; the preview shows it with a line or a frame. Both say why a menu does not take a button. A menu that nobody sees in the app takes none in from outside, because the button would vanish with it. New entries can still be added to it, and those it has can change places. In the preview a button of Microsoft moves as well.
 
 ```mermaid
 flowchart TB

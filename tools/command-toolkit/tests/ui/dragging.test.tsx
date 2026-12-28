@@ -371,6 +371,39 @@ describe("dragging from the list", () => {
         // One that is in there already still changes its place.
         expect(drag(inMenu("Export to Excel", "V2"), inMenu("Export to Excel", first!), "after")).toBe(true);
         expect(entries("Export to Excel").slice(0, 2)).toEqual([first, "V2"]);
+        // The user may add an entry all the same, as by a click.
+        const newButton = screen.getByRole("button", { name: "Neuer Button" });
+        expect(drag(newButton, chain("V2"), "before", says("Vor „V2“"))).toBe(true);
+    });
+
+    it("knows the menus before it knows what else needs their commands", async () => {
+        const { user, hold, openAgain } = await openWithMenu();
+        expect(drag(own(/^Zwei/), chain("Dokumente"))).toBe(true);
+        const release = hold("ribbontabtocommandmaps");
+        await openAgain();
+        await screen.findByRole("group", { name: "Leiste" });
+        expect(screen.queryByRole("group", { name: "Ins Menü aufnehmen" })).toBeNull();
+        expect(drag(own(/^Drei/), chain("Dokumente"), "after", says("Ins Menü „Dokumente“"))).toBe(true);
+        await user.click(inBar("Dokumente"));
+        expect(entries("Dokumente")).toEqual(["Zwei", "Drei"]);
+        const reason = "„Eins & <Zwei>“ geht nicht in „Modern D1“: Das ist ein klassischer Button, und dieses Menü ist als modernes veröffentlicht.";
+        expect(drag(own(/^Eins/), chain("Modern K1"), "after", says(reason))).toBe(false);
+        release();
+    });
+
+    it("takes no button into a menu nobody sees before it knows that either", async () => {
+        const { user, hold, openAgain } = await openWindow(/^Hauptansicht/);
+        await user.click(inBar("Export to Excel"));
+        const [first] = entries("Export to Excel");
+        drag(inBar("V2"), inMenu("Export to Excel", first!), "before");
+        await user.click(others(/^Export to Excel\s*Menü/));
+        await user.click(details().getByRole("button", { name: "Für alle ausblenden" }));
+        const release = hold("ribbontabtocommandmaps");
+        await openAgain();
+        await screen.findByRole("group", { name: "Leiste" });
+        const reason = says("„V3“ geht nicht in „Export to Excel“: Dieses Menü sieht in der App niemand.");
+        expect(drag(own(/^V3/), chain("V2"), "before", reason)).toBe(false);
+        release();
     });
 
     it("adds new ones by a click only while the bar is missing, because nobody knows the places", async () => {

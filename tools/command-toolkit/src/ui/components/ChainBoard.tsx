@@ -308,7 +308,9 @@ interface Props {
     onAddEntry: (list: string) => void;
     /** Takes a button into a menu. */
     onTakeIn: (button: OwnButton, list: string) => void;
-    /** Tells whether a button can go into a menu, or why not. */
+    /** Whether a menu takes a button in at all, because somebody would see it there. Both by their ids. */
+    takesIn: (list: string, button: string) => boolean;
+    /** Tells whether a button is of a kind that can go into a menu, or why not. */
     fitsInto: (list: string) => (button: OwnButton) => Fit;
     /** Adds a classic menu for buttons that do not fit into another one, beside a button of the bar. Null for the open menu. */
     onAddMenu: (beside: string | null) => void;
@@ -359,14 +361,15 @@ const MANY = 5;
 function AddEntry({
     row,
     inBar,
+    takesIn,
     fitsInto,
     ...props
-}: { row: Extract<BoardRow, { kind: "add" }>; inBar: OwnButton[] } & Pick<Props, "onAddEntry" | "onTakeIn" | "onAddMenu" | "fitsInto">) {
+}: { row: Extract<BoardRow, { kind: "add" }>; inBar: OwnButton[] } & Pick<Props, "onAddEntry" | "onTakeIn" | "onAddMenu" | "takesIn" | "fitsInto">) {
     const { chain: m, pickList } = useMessages();
     const [wanted, setWanted] = useState(false);
     const [search, setSearch] = useState("");
     const isFound = ({ label }: OwnButton) => label.toLowerCase().includes(search.trim().toLowerCase());
-    const others = row.takesIn ? inBar.filter(({ id }) => id !== row.root) : [];
+    const others = inBar.filter(({ id }) => id !== row.root && takesIn(row.list, id));
     const canTakeIn = others.length > 0;
     const isOpen = canTakeIn && (row.isEmpty || wanted);
     // Only then, because a menu that can become a classic one is tried out for the answer.
@@ -475,6 +478,7 @@ export function ChainBoard({
     onTake,
     onAddEntry,
     onTakeIn,
+    takesIn,
     fitsInto,
     onAddMenu,
     hidden,
@@ -532,7 +536,7 @@ export function ChainBoard({
             return (
                 <div role="group" aria-label={m.chain.addTo} tabIndex={-1} className={className} style={style}>
                     <Branch rails={rails} />
-                    <AddEntry row={row} inBar={inBar} fitsInto={fitsInto} onAddEntry={onAddEntry} onTakeIn={onTakeIn} onAddMenu={onAddMenu} />
+                    <AddEntry row={row} inBar={inBar} takesIn={takesIn} fitsInto={fitsInto} onAddEntry={onAddEntry} onTakeIn={onTakeIn} onAddMenu={onAddMenu} />
                 </div>
             );
         if (row.kind === "appEntries")
