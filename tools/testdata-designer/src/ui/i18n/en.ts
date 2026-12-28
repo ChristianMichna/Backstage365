@@ -215,6 +215,7 @@ export const en = {
         nameLabel: "Collection name",
         /** Asked by "Save" while the plan still has the name every new one starts with. */
         nameTitle: "What should the collection be called?",
+        nameMissing: "Enter a name for the collection.",
         nameBody: "You find it under this name in the Collections tab, with all cards and values.",
         cardCount: (n: number) => `${n} ${plural(n, "card", "cards")}`,
         linkCount: (n: number) => `${n} ${plural(n, "link", "links")}`,

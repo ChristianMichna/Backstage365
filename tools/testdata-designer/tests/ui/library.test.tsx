@@ -84,7 +84,7 @@ describe("collections tab", () => {
         const name = asked.getByRole("textbox");
         await user.type(name, "   ");
         await user.click(asked.getByRole("button", { name: "Speichern" }));
-        expect(screen.getByText("Ungespeicherte Änderungen")).toBeTruthy();
+        expect(asked.getByRole("alert").textContent).toBe("Gib der Sammlung einen Namen.");
         await user.type(name, "Vertrieb{Enter}");
         await openTab();
         expect(within(entry("Vertrieb")).getByText(/1 Karte/)).toBeTruthy();

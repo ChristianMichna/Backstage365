@@ -105,6 +105,8 @@ export function PlanBar({
 
     const nameDialog = useRef<HTMLDialogElement>(null);
     const newName = useRef<HTMLInputElement>(null);
+    /** Said after "Save" in the dialog without a name, until something is typed. */
+    const [nameMissing, setNameMissing] = useState(false);
     const save = () => {
         const { name: current, source } = store.getState();
         if (source !== null || current !== m.defaults.collection) {
@@ -112,6 +114,7 @@ export function PlanBar({
             return;
         }
         if (newName.current) newName.current.value = "";
+        setNameMissing(false);
         nameDialog.current?.showModal();
     };
     useImperativeHandle(saveRef, () => save);
@@ -267,6 +270,11 @@ export function PlanBar({
                     onSubmit={(e) => {
                         e.preventDefault();
                         const typed = newName.current?.value.trim() ?? "";
+                        if (typed === "") {
+                            setNameMissing(true);
+                            newName.current?.focus();
+                            return;
+                        }
                         nameDialog.current?.close();
                         actions.rename(typed);
                         void library.getState().saveCurrent();
@@ -274,7 +282,21 @@ export function PlanBar({
                 >
                     <h1 id="save-name-title">{m.planBar.nameTitle}</h1>
                     <p>{m.planBar.nameBody}</p>
-                    <input ref={newName} className="field-input confirm-name" aria-labelledby="save-name-title" required pattern=".*\S.*" autoComplete="off" />
+                    <input
+                        ref={newName}
+                        className="field-input confirm-name"
+                        aria-labelledby="save-name-title"
+                        aria-invalid={nameMissing}
+                        aria-describedby={nameMissing ? "save-name-missing" : undefined}
+                        autoComplete="off"
+                        onChange={() => setNameMissing(false)}
+                    />
+                    {nameMissing && (
+                        <p id="save-name-missing" role="alert" className="confirm-name-missing">
+                            <Icon name="alert" size={14} />
+                            {m.planBar.nameMissing}
+                        </p>
+                    )}
                     <div className="confirm-actions">
                         <button type="button" className="btn" onClick={() => nameDialog.current?.close()}>
                             {m.library.cancel}

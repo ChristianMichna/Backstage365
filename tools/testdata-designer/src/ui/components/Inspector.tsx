@@ -172,7 +172,12 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                 className="icon-btn"
                                 aria-label={m.duplicate(selection.length)}
                                 title={m.duplicateTitle(selection.length)}
-                                onClick={() => void state.duplicateSelection()}
+                                data-focus="duplicate"
+                                onClick={() => {
+                                    // The inspector shows the copy now; the focus stays on the button, so it can be pressed again.
+                                    focusNext.current = '[data-focus="duplicate"]';
+                                    void state.duplicateSelection();
+                                }}
                             >
                                 <Icon name="copy" size={14} />
                             </button>

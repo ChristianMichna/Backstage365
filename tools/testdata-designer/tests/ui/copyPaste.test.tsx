@@ -61,10 +61,11 @@ describe("copy and paste with the keyboard", () => {
         await add("Kontakt");
         const inspector = within(await screen.findByRole("complementary", { name: "Inspector" }));
         await user.click(inspector.getByRole("button", { name: "Karte duplizieren" }));
-        expect(cards()).toHaveLength(2);
+        await press("{Enter}");
+        expect(cards()).toHaveLength(3);
         await press("{Control>}a{/Control}");
-        await user.click(inspector.getByRole("button", { name: "2 Karten duplizieren" }));
-        expect(cards()).toHaveLength(4);
+        await user.click(inspector.getByRole("button", { name: "3 Karten duplizieren" }));
+        expect(cards()).toHaveLength(6);
     });
 
     it("does not copy or paste while the user types in a field", async () => {
