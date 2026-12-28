@@ -13,6 +13,7 @@ import {
     RUN_ID_LENGTH,
     runPrefix,
     validateScenario,
+    type PlanRules,
     type Issue,
     type IssueCode,
     type Scenario,
@@ -22,6 +23,8 @@ import type { DataverseClient } from "../ports";
 interface CheckOptions {
     seed: number;
     now: Date;
+    /** What the user lets plans do. */
+    rules?: PlanRules;
     /** First records of each card in the preview. */
     previewPerCard?: number;
 }
@@ -85,6 +88,8 @@ const PROBLEM_TEXT: Record<IssueCode, (table: string, column: string) => string>
     "no-prefix-column": (t) => `"${t}" has no writable text column for the run prefix.`,
     "prefix-too-long": (_t, c) => `The value for "${c}" is too long to leave room for the run prefix ${runPrefix("X".repeat(RUN_ID_LENGTH))}.`,
     "existing-incomplete": (t) => `The card of "${t}" stands for an existing record but names no column and value to find it.`,
+    "only-existing": (t) =>
+        `The user does not let plans create records of "${t}". Use one that exists, with existing: { column: "name", value: … }, or leave out the node: a required lookup to a business unit then gets the user's own. Only the user can allow new ones, in the settings of the tool.`,
     "too-many-records": (t) =>
         `The card of "${t}" would create more than ${String(MAX_RECORDS_PER_CARD)} records in one run: lower a count or the scale of the plan ("Records ×" in the plan bar); per-parent counts multiply.`,
 };
@@ -105,7 +110,7 @@ export async function checkPlan(client: DataverseClient, scenario: Scenario, opt
         else failed.push(name);
     });
 
-    const problems = validateScenario(scenario, tables, failed).map((issue) => toProblem(issue, scenario));
+    const problems = validateScenario(scenario, tables, failed, options.rules).map((issue) => toProblem(issue, scenario));
     // Only a plan that is otherwise sound looks its existing records up: a lookup needs a complete card.
     if (problems.length === 0) {
         const { unresolved } = await resolveExistingRecords(scenario, tables, client);

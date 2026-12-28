@@ -19,6 +19,10 @@ export const de: Messages = {
         title: "Einstellungen",
         language: "Sprache",
         darkMode: "Dunkelmodus",
+        advanced: "Erweitert",
+        createBusinessUnits: "Neue Unternehmenseinheiten erlauben",
+        createBusinessUnitsNote:
+            "Aus: Eine Karte Unternehmenseinheit nutzt eine, die es in deiner Umgebung schon gibt. An: Pläne können auch neue anlegen, und das Aufräumen deaktiviert und löscht sie wieder.",
         dataLanguage: "Sprache der erzeugten Werte",
         dataLanguageNote: "Gilt für diese Sammlung und wird mit ihr gespeichert.",
         dataLocales: { de: "Deutsch", en: "English", fr: "Français" },
@@ -173,6 +177,12 @@ export const de: Messages = {
         existingValue: "Wert",
         existingNotChosen: "noch nicht gewählt",
         existingFirst: "Es wird der erste passende Datensatz verwendet.",
+        existingOnly: "Neue Unternehmenseinheiten erlaubst du unter Einstellungen > Erweitert.",
+        valuesPlaceholder: "Auswählen oder tippen …",
+        valuesLoading: "Suche …",
+        valuesFailed: (reason) => `Die Datensätze konnten nicht gelesen werden: ${reason}`,
+        valuesNone: (text) => (text === "" ? "Kein Datensatz gefunden." : `Kein Datensatz enthält „${text}“.`),
+        valuesMore: (shown) => `Nur die ersten ${shown}. Tippe, um andere zu finden.`,
         poolSize: "Datensätze",
         poolTitle:
             "Die ersten N passenden Datensätze bilden einen Pool: jeder Datensatz, der auf diese Karte zeigt, bekommt einen davon, der Reihe nach oder zufällig. 1 heißt nur der erste Treffer.",
@@ -259,6 +269,8 @@ export const de: Messages = {
         linkToCard: (lookup, card) => `${lookup} mit ${card} verknüpfen`,
         newCard: (table) => `Neue Karte ${table}`,
         linkToNewCard: (lookup, table) => `${lookup} mit einer neuen Karte ${table} verknüpfen`,
+        chooseExisting: (table) => `${table} wählen`,
+        linkToExisting: (lookup, table) => `${lookup} mit einem vorhandenen Datensatz aus ${table} verknüpfen`,
     },
     inspector: {
         label: "Inspector",
@@ -452,6 +464,8 @@ export const de: Messages = {
             "no-prefix-column": () => "Die Tabelle hat keine beschreibbare Textspalte für das Lauf-Präfix.",
             "prefix-too-long": (c) => `„${c}“ ist zu lang, um noch das Lauf-Präfix ${RUN_PREFIX_START}…- aufzunehmen.`,
             "existing-incomplete": () => "Wähle Spalte und Wert, mit denen der vorhandene Datensatz gefunden wird.",
+            "only-existing": () =>
+                "Diese Karte würde neue Unternehmenseinheiten anlegen. Setz den Haken bei „Vorhandenen Datensatz verwenden“ und wähle eine, oder erlaube neue unter Einstellungen > Erweitert.",
             "unknown-relationship": (c) => `Die N:N-Beziehung „${c}“ gibt es für diese beiden Tabellen in dieser Umgebung nicht.`,
             "too-many-associations": (c) =>
                 `Die Verknüpfung „${c}“ würde mehr als ${MAX_ASSOCIATIONS.toLocaleString("de")} Paare von Datensätzen verbinden. Senke eine Anzahl oder lass die Datensätze abwechselnd verknüpfen.`,
@@ -770,6 +784,8 @@ export const de: Messages = {
         deleteAborted: (left) => `Angehalten, ${left} ${plural(left, "Datensatz ist", "Datensätze sind")} noch da.`,
         deleteFailedItem: (label, reason) => `${label}: ${reason}`,
         abortDelete: "Anhalten",
+        businessUnits: "Unternehmenseinheiten werden zuerst deaktiviert, weil Dataverse nur deaktivierte löscht.",
+        businessUnitsByHand: "Deaktiviere die Unternehmenseinheiten, bevor du ihren Auftrag startest: Dataverse löscht nur deaktivierte.",
     },
     aiGuide: {
         open: "Mit KI nutzen",

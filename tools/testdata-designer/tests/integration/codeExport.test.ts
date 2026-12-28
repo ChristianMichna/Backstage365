@@ -167,7 +167,7 @@ function load(text: string, language: "javascript" | "typescript", fetch: unknow
 }
 
 function generated(scenario: Scenario, language: CodeLanguage, name = "Plan") {
-    return exportCode({ name, scenario, tables }, { language, seed, now });
+    return exportCode({ name, scenario, tables }, { language, seed, now, rules: { createBusinessUnits: true } });
 }
 
 async function runOfCode(scenario: Scenario, language: "javascript" | "typescript", runId = createRunId(seed)) {
@@ -209,6 +209,21 @@ describe.each(["javascript", "typescript"] as const)("the %s code of a plan", (l
         await data.cleanup();
         expect(writer.records.size).toBe(0);
         expect(writer.associations).toEqual([]);
+    });
+
+    it("deletes business units too, which Dataverse allows only once they are disabled", async () => {
+        const { writer, data } = await runOfCode(teams(), language);
+        expect([...writer.records.values()].map((r) => r.table)).toContain("businessunit");
+        await data.cleanup();
+        expect(writer.records.size).toBe(0);
+    });
+
+    it("does not take a disabled business unit for an existing one, as a run does not either", async () => {
+        const disabled = ok(setExistingFilter(ok(markExisting(teams(), "n1", true)), "n1", column("businessunit", "name"), "Contoso Alt"));
+        const writer = createFakeDataverseWriter();
+        const api = fakeWebApi(createFakeDataverseClient(), writer, tables);
+        await expect(load(generated(disabled, language), language, api.fetch)(api.environmentUrl, "token")).rejects.toThrow(/Contoso/);
+        expect(writer.requests).toEqual([]);
     });
 
     it("removes what it created when something fails, and reports why", async () => {
@@ -332,6 +347,9 @@ describe("what a developer reads", () => {
     });
     it("in C#", async () => {
         await expect(generated(inquiries(), "csharp", "Kundenszenario")).toMatchFileSnapshot(golden("Kundenszenario.cs"));
+    });
+    it("in C# for a plan that creates business units", async () => {
+        await expect(generated(teams(), "csharp", "Teams")).toMatchFileSnapshot(golden("Teams.cs"));
     });
     it("with an existing record, a message that needs the name, and special characters", async () => {
         await expect(generated(wonQuotes(), "typescript", "Angebote")).toMatchFileSnapshot(golden("Angebote.ts.txt"));

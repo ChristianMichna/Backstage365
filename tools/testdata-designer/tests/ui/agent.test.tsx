@@ -107,6 +107,12 @@ describe("a plan from an AI", () => {
             expect(answers).toEqual([]);
         });
 
+        it("says that business units are disabled first", async () => {
+            setup({ ...cleanup, plan: { nodes: [{ table: "businessunit" }] } });
+            const banner = await screen.findByRole("status", { name: "Hinweis der KI" });
+            expect(banner.textContent).toContain("Unternehmenseinheiten werden zuerst deaktiviert");
+        });
+
         it("creates the bulk-delete job for the run after the user's confirmation and tells the AI", async () => {
             const { user, writer, answers } = setup(cleanup);
             await screen.findByRole("status", { name: "Hinweis der KI" });

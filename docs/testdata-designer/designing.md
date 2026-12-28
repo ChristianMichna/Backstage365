@@ -70,6 +70,31 @@ flowchart LR
 - A card moved by hand stays where it is until the user tidies up.
 - There is only left to right. Lookups are on the left edge of a card and what points to it arrives on the right one.
 
+## Choosing a record that exists
+
+A card for an existing record offers the values its column has in the environment, the name first. Typing searches. The plan keeps the value and not the id, so it
+also runs in another environment, and a value nobody has there yet can be typed.
+
+Disabled users, disabled business units and access teams are not offered, and a run does not find them either, because Dataverse gives them no records. Other
+lookups could point to them, but one rule for all is easier to understand.
+
+## Business units
+
+Most people want their test data in a business unit that is there already. A new one changes the hierarchy, and with it the security, of everybody. So a card
+for a business unit always stands for an existing one, unless the user has switched on "Allow new business units" under Settings > Advanced.
+
+```mermaid
+flowchart TB
+    c["Lookup to a business unit"] --> q{"Card linked?"}
+    q -- no --> own["The unit of the user<br/>of the run"]
+    q -- yes --> n{"New ones allowed<br/>in the settings?"}
+    n -- no --> ex["An existing unit,<br/>chosen by its name"]
+    n -- yes --> both["An existing or a new one"]
+```
+
+The setting belongs to the user and is not part of a plan. A plan from a file, from somebody else or from an AI that would create one has a problem and does not
+run, and the AI is told that only the user can change that.
+
 ## From a record that exists
 
 "From a record" turns one record into a plan: its values become fixed ones, its lookups become cards for existing records, found by their name, or copies on
@@ -84,12 +109,14 @@ request. Dates are left out, because dates from last year seldom make a good tes
 
 ## In the code
 
-| What                | Where                                                                                                                                                                                                 |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Changing a plan     | [commands.ts](../../tools/testdata-designer/src/core/plan/commands.ts), [planStore.ts](../../tools/testdata-designer/src/app/planStore.ts)                                                            |
-| Checks before a run | [validation.ts](../../tools/testdata-designer/src/core/plan/validation.ts), [warnings.ts](../../tools/testdata-designer/src/core/plan/warnings.ts)                                                    |
-| Participants        | [parties.ts](../../tools/testdata-designer/src/core/plan/parties.ts)                                                                                                                                  |
-| Layout              | [layout.ts](../../tools/testdata-designer/src/core/plan/layout.ts)                                                                                                                                    |
-| Lines on the canvas | [linkRoute.ts](../../tools/testdata-designer/src/ui/canvas/linkRoute.ts)                                                                                                                              |
-| Plan from a record  | [deriveFromRecord.ts](../../tools/testdata-designer/src/core/derive/deriveFromRecord.ts)                                                                                                              |
-| Tests               | [linkOptions.test.ts](../../tools/testdata-designer/tests/integration/linkOptions.test.ts), [tidyLayout.property.test.ts](../../tools/testdata-designer/tests/properties/tidyLayout.property.test.ts) |
+| What                     | Where                                                                                                                                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Changing a plan          | [commands.ts](../../tools/testdata-designer/src/core/plan/commands.ts), [planStore.ts](../../tools/testdata-designer/src/app/planStore.ts)                                                            |
+| What a user allows plans | [rules.ts](../../tools/testdata-designer/src/core/plan/rules.ts)                                                                                                                                      |
+| Records to choose from   | [existing.ts](../../tools/testdata-designer/src/core/run/existing.ts), [ExistingValue.tsx](../../tools/testdata-designer/src/ui/components/ExistingValue.tsx)                                         |
+| Checks before a run      | [validation.ts](../../tools/testdata-designer/src/core/plan/validation.ts), [warnings.ts](../../tools/testdata-designer/src/core/plan/warnings.ts)                                                    |
+| Participants             | [parties.ts](../../tools/testdata-designer/src/core/plan/parties.ts)                                                                                                                                  |
+| Layout                   | [layout.ts](../../tools/testdata-designer/src/core/plan/layout.ts)                                                                                                                                    |
+| Lines on the canvas      | [linkRoute.ts](../../tools/testdata-designer/src/ui/canvas/linkRoute.ts)                                                                                                                              |
+| Plan from a record       | [deriveFromRecord.ts](../../tools/testdata-designer/src/core/derive/deriveFromRecord.ts)                                                                                                              |
+| Tests                    | [linkOptions.test.ts](../../tools/testdata-designer/tests/integration/linkOptions.test.ts), [tidyLayout.property.test.ts](../../tools/testdata-designer/tests/properties/tidyLayout.property.test.ts) |

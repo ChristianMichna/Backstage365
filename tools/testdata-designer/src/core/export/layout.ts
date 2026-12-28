@@ -34,5 +34,6 @@ export function headerLines(name: string, model: ExportModel, date: string, usag
         ...(model.createsInvoices
             ? [`Invoices that Dataverse creates for invoiced orders are not known to ${cleanup}; the bulk-delete job finds them by their prefix.`]
             : []),
+        ...(model.createsBusinessUnits ? ["Business units that are left have to be disabled before such a job can delete them."] : []),
     ];
 }

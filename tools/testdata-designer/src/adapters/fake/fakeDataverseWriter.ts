@@ -48,6 +48,8 @@ export interface FakeDataverseWriter extends DataverseWriter {
      * once for the first record of it when that is sent alone. "createMany" and "updateMany" reject only the batch.
      */
     failNext(table: string, message: string, method?: FakeRequest["method"]): void;
+    /** The records created in a table, each with its id. */
+    rows(table: string): Json[];
     /** The columns of a created record as a read would answer them (written values, state and reason, and what `compute` planted); null when there is none. */
     row(table: string, id: string): Json | null;
     /** Plants what Dataverse would work out itself (a calculated or rollup column) on a created record; the fake computes nothing. */
@@ -325,15 +327,24 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
 
     const computed = new Map<string, Json>();
 
+    const row: FakeDataverseWriter["row"] = (table, id) => {
+        const record = records.get(id);
+        if (record?.table !== table) return null;
+        return { ...record.values, statecode: record.state, statuscode: record.reason, ...computed.get(id) };
+    };
+
     return {
         records,
         parties,
         requests,
         associations,
-        row(table, id) {
-            const record = records.get(id);
-            if (record?.table !== table) return null;
-            return { ...record.values, statecode: record.state, statuscode: record.reason, ...computed.get(id) };
+        row,
+        rows(table) {
+            const idColumn = String(env.entityDefinitions.find((t) => t.LogicalName === table)?.PrimaryIdAttribute);
+            return [...records.keys()].flatMap((id) => {
+                const values = row(table, id);
+                return values ? [{ [idColumn]: id, ...values }] : [];
+            });
         },
         compute(id, values) {
             computed.set(id, { ...computed.get(id), ...values });
@@ -402,6 +413,7 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
             checkCaller(headers);
             takeFailure("delete", table);
             if (records.get(id)?.table !== table) throw new Error(`${table} With Id = ${id} Does Not Exist`);
+            if (table === "businessunit" && records.get(id)?.values.isdisabled !== true) throw new Error("Not disabled business unit cannot be deleted.");
             const pointing = [...records.entries()].find(
                 ([other, r]) => other !== id && Object.entries(r.values).some(([key, value]) => key.endsWith(BIND) && String(value).endsWith(`(${id})`)),
             );

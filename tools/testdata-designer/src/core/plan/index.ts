@@ -59,6 +59,7 @@ export {
     type PatternReference,
 } from "./fields";
 export { ownLookups } from "./ownLookups";
+export { CREATE_BUSINESS_UNITS_KEY, DEFAULT_RULES, onlyExisting, rulesFrom, type PlanRules } from "./rules";
 export { fileType, sampleFile, sampleFileLength } from "./sampleFile";
 export { formatSetting, optionLabels, parseSetting } from "./fieldSyntax";
 export { DATA_LOCALES, DEFAULT_LOCALE, FILE_FORMATS, MAX_POOL } from "./model";
@@ -67,7 +68,7 @@ export { isRelativeDate, resolveRelativeDate } from "./relativeDate";
 export { prefixColumn, PREFIX_LENGTH, RUN_ID_LENGTH, RUN_PREFIX_START, runPrefix, runPrefixPattern } from "./identifier";
 export { buildPlan, recordTotals, totalRecords } from "./planner";
 export { cardCount, fixedTotal, MAX_RECORDS_PER_CARD, multiplierOptions, multipliersOf, planStructure, sharedAncestors, type PlanStructure } from "./structure";
-export { bulkDeleteAction, cleanupQueries } from "./cleanup";
+export { bulkDeleteAction, cleanupQueries, type CleanupQuery } from "./cleanup";
 export { validateScenario, type Issue, type IssueCode } from "./validation";
 export { MANY_RECORDS_WARNING_THRESHOLD, planWarnings, type PlanWarning } from "./warnings";
 export { buildDiagram, toDescription, toMermaid, toSvg, type DiagramNames, type DiagramPalette, type DiagramWords } from "./diagram";

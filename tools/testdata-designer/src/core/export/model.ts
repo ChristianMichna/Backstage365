@@ -16,11 +16,12 @@ import {
     prefixColumn,
     runPrefix,
     validateScenario,
+    type PlanRules,
     type PlanAssociation,
     type PlanNode,
     type Scenario,
 } from "../plan";
-import { existingCardsInUse, recordsUrl } from "../run/existing";
+import { existingCardsInUse, existingRecordUrl } from "../run/existing";
 import { OWN_RECORDS, ownBindings, ownRecordsUrl } from "../run/ownRecords";
 import { lookupBinding, partyBinding, statusOnCreate, webApiValues } from "../run/requestBody";
 import { statusSteps } from "../run/statusSteps";
@@ -63,6 +64,8 @@ export interface ExportModel {
     totalRecords: number;
     /** An order that is invoiced creates an invoice the code does not know, so its cleanup cannot delete it. */
     createsInvoices: boolean;
+    /** Business units have to be disabled before they can be deleted. */
+    createsBusinessUnits: boolean;
 }
 
 /** What the user and the business unit go by in the code, unless a card has the name. They are no cards, so their ids are none of a plan. */
@@ -77,10 +80,14 @@ const SUBJECT_LENGTH = 200;
 /** The plan cannot be written as code because a run would refuse it, or because the metadata of a table is missing. */
 export class NotRunnableError extends Error {}
 
-export function buildModel(scenario: Scenario, tables: Readonly<Record<string, TableDetail>>, options: { seed: number; now: Date }): ExportModel {
+export function buildModel(
+    scenario: Scenario,
+    tables: Readonly<Record<string, TableDetail>>,
+    options: { seed: number; now: Date; rules?: PlanRules },
+): ExportModel {
     const missing = scenario.nodes.find((n) => !(n.table in tables));
     if (missing) throw new NotRunnableError(`The metadata of ${missing.table} is not loaded.`);
-    if (validateScenario(scenario, tables, []).length > 0)
+    if (validateScenario(scenario, tables, [], options.rules).length > 0)
         throw new NotRunnableError("The plan has problems that stop a run, so it cannot be written as code either.");
     const { runId, records } = previewRun(scenario, tables, options);
     const names = variableNames([...scenario.nodes, OWN_NAMES.businessunit, OWN_NAMES.systemuser]);
@@ -135,7 +142,7 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
         const { column, value } = node.existing as { column: string; value: string | number | boolean };
         return {
             variable: names.get(node.id) as string,
-            url: recordsUrl(detail.table.entitySetName, [detail.table.primaryIdColumn], column, value, size),
+            url: existingRecordUrl(detail.table, column, value, size),
             idColumn: detail.table.primaryIdColumn,
             size,
         };
@@ -153,6 +160,7 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
         links,
         totalRecords: records.length,
         createsInvoices: scenario.nodes.some((n) => createsInvoice(n.table, n.status)),
+        createsBusinessUnits: scenario.nodes.some((n) => n.table === "businessunit" && !n.existing),
     };
 }
 

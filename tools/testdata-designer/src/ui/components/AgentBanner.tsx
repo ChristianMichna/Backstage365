@@ -24,7 +24,10 @@ export function AgentBanner({ session }: { session: AgentSession }) {
     return (
         <div className="agent-banner" data-state={isError ? "error" : status} aria-label={m.agent.label} role={isError ? "alert" : "status"}>
             {isError && <Icon name="alert" size={14} />}
-            <p>{text}</p>
+            <p>
+                {text}
+                {status === "cleanup" && ask?.tables.includes("businessunit") && ` ${m.cleanup.businessUnits}`}
+            </p>
             {status === "cleanup" && (
                 <button type="button" className="btn primary" onClick={() => void session.getState().confirmCleanup()}>
                     {m.agent.createJob}

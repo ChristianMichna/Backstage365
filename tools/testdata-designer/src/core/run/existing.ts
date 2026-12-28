@@ -18,9 +18,19 @@ function literal(value: string | number | boolean): string {
     return typeof value === "string" ? `'${encodeURIComponent(value.replaceAll("'", "''"))}'` : String(value);
 }
 
-/** The query for the first `limit` records of a table whose `column` equals `value`; answers { value: [{ <idColumn>: id }] }. */
-export function existingRecordUrl(entitySet: string, idColumn: string, column: string, value: string | number | boolean, limit = 1): string {
-    return recordsUrl(entitySet, [idColumn], column, value, limit);
+/** Which records of a table test data can use, for tables where Dataverse assigns nothing to some. An access team (type 1) belongs to one record and owns none. */
+const USABLE: Readonly<Record<string, { condition: string; leftOut: string }>> = {
+    businessunit: { condition: "isdisabled eq false", leftOut: "Disabled business units" },
+    systemuser: { condition: "isdisabled eq false", leftOut: "Disabled users" },
+    team: { condition: "teamtype ne 1", leftOut: "Access teams" },
+};
+
+/** A condition, narrowed to the records of the table that test data can use. */
+const usable = (table: string, condition: string): string => [condition, USABLE[table]?.condition ?? []].flat().join(" and ");
+
+/** The query for the first `limit` records a card for an existing record can stand for; answers { value: [{ <id column>: id }] }. */
+export function existingRecordUrl(table: TableDetail["table"], column: string, value: string | number | boolean, limit = 1): string {
+    return `${table.entitySetName}?$select=${table.primaryIdColumn}&$filter=${usable(table.logicalName, `${column} eq ${literal(value)}`)}&$top=${String(limit)}`;
 }
 
 /** The query for the first `limit` records of a table whose `column` equals `value`, with the columns named in `select`. */
@@ -32,7 +42,7 @@ export function recordsUrl(entitySet: string, select: readonly string[], column:
 async function find(client: DataverseClient, detail: TableDetail, existing: ExistingRecord): Promise<string[]> {
     if (existing.column === null || existing.value === null) throw new Error(`The card for ${detail.table.logicalName} does not say which record it means.`);
     const idColumn = detail.table.primaryIdColumn;
-    const url = existingRecordUrl(detail.table.entitySetName, idColumn, existing.column, existing.value, existing.pool?.size ?? 1);
+    const url = existingRecordUrl(detail.table, existing.column, existing.value, existing.pool?.size ?? 1);
     const answer = (await client.getJson(url)) as { value?: Array<Record<string, unknown>> };
     return (answer.value ?? []).flatMap((row) => (typeof row[idColumn] === "string" ? [row[idColumn]] : []));
 }
@@ -65,14 +75,40 @@ export async function resolveExistingRecords(
             if (!client) throw new Error("There is no connection to look the record up.");
             const found = await find(client, detail, node.existing);
             if (found.length > 0) ids.set(node.id, found);
-            else
-                unresolved.push({
-                    nodeId: node.id,
-                    message: `No ${node.table} record with ${String(node.existing.column)} = ${String(node.existing.value)} found.`,
-                });
+            else {
+                const missing = `No ${node.table} record with ${String(node.existing.column)} = ${String(node.existing.value)} found.`;
+                const leftOut = USABLE[node.table]?.leftOut;
+                unresolved.push({ nodeId: node.id, message: leftOut ? `${missing} ${leftOut} are left out.` : missing });
+            }
         } catch (error) {
             unresolved.push({ nodeId: node.id, message: error instanceof Error ? error.message : String(error) });
         }
     }
     return { ids, unresolved };
+}
+
+/** The most records asked for at once; the user types to see others. */
+export const MAX_FOUND_VALUES = 50;
+
+/** Values to choose an existing record from. */
+export interface FoundValues {
+    values: string[];
+    /** True when there can be records that were not asked for. */
+    more: boolean;
+}
+
+/** The query for the values the records of a table have in a text column, in order; with `text` only the ones that contain it. */
+function foundValuesUrl({ logicalName, entitySetName }: TableDetail["table"], column: string, text: string): string {
+    const filter = usable(logicalName, text === "" ? `${column} ne null` : `contains(${column},${literal(text)})`);
+    return `${entitySetName}?$select=${column}&$filter=${filter}&$orderby=${column}&$top=${String(MAX_FOUND_VALUES)}`;
+}
+
+/** The different values the usable records of a table have in a text column. */
+export async function findValues(client: DataverseClient, table: TableDetail["table"], column: string, text: string): Promise<FoundValues> {
+    const answer = (await client.getJson(foundValuesUrl(table, column, text))) as { value?: Array<Record<string, unknown>> };
+    const rows = answer.value ?? [];
+    return {
+        values: [...new Set(rows.flatMap((row) => (typeof row[column] === "string" ? [row[column]] : [])))],
+        more: rows.length === MAX_FOUND_VALUES,
+    };
 }

@@ -9,7 +9,7 @@ import { messageOf } from "../core/errors";
 import type { TableDetail } from "../core/metadata";
 import { bulkDeleteAction, cleanupQueries, type Scenario } from "../core/plan";
 import type { DataverseClient, DataverseWriter } from "../core/ports";
-import { createdRecordsOf, deleteCreatedRecords, type DeleteResult } from "../core/run";
+import { createdRecordsOf, deleteCreatedRecords, disableBusinessUnits, type DeleteResult } from "../core/run";
 import type { RunStore } from "./runStore";
 
 type DeletingState =
@@ -45,7 +45,7 @@ export type CleanupStore = ReturnType<typeof createCleanupStore>;
 /** The ids deleted so far for this run; a new run starts with none. */
 const goneOf = (deleting: DeletingState, runId: string): readonly string[] => (deleting.status !== "idle" && deleting.runId === runId ? deleting.gone : []);
 
-/** `client` tells whether the window still has its connection before anything is deleted. */
+/** `client` tells whether the window still has its connection before anything is deleted, and finds the business units a job needs disabled. */
 export function createCleanupStore(writer: DataverseWriter, client: DataverseClient, run: RunStore, now: () => Date = () => new Date()) {
     let controller: AbortController | null = null;
 
@@ -92,7 +92,9 @@ export function createCleanupStore(writer: DataverseWriter, client: DataverseCli
             const name = runId ? `Testdata cleanup ${runId}` : "Testdata cleanup (all runs)";
             set({ job: { status: "creating", name } });
             try {
-                await writer.execute(bulkDeleteAction(cleanupQueries(scenario, tables, runId), name, now()));
+                const queries = cleanupQueries(scenario, tables, runId);
+                await disableBusinessUnits(queries, client, writer);
+                await writer.execute(bulkDeleteAction(queries, name, now()));
                 set({ job: { status: "created", name } });
             } catch (error) {
                 set({ job: { status: "failed", name, error: messageOf(error) } });

@@ -76,6 +76,8 @@ ask again on your own. There is no way to delete every run through this tool.
 - **Existing records:** a node with `existing: { "column": "name", "value": "Standard" }` stands for a record that is
   already there (a price list, an owner). Nothing is created for it; point edges at it. `pool: { "size": 5, "order": "turn" }`
   takes several matching records.
+- **Business units:** leave the lookup to a business unit empty for the one of the user, or point it at a node for an existing one. New ones are a
+  problem (`only-existing`) unless the user has allowed them in the settings of the tool. You cannot change that; do not ask for it unless the user wants new ones.
 - `status: { "state": 1, "reason": 2 }` moves the records to a state after creation.
 - `locale` (`de`, `en`, `fr`) is the language of names and places, `scale` multiplies the counts, `edgeCases: true`
   fills unset columns with limits (longest text, empty, largest number).

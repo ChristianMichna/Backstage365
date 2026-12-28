@@ -39,6 +39,11 @@ flowchart TB
 Both go through the levels of the plan backwards, so that no record is deleted while another one still points to it. The job needs the tables of the plan. For
 other tools the window shows the queries as FetchXML.
 
+A plan can create [business units](designing.md#business-units) when the user allows it. Dataverse [deletes only disabled ones](../dataverse.md#records). So the
+tool disables each of them just before it deletes it, and before a job it disables all that carry the prefix, whether the user still allows new ones or not.
+When one cannot be disabled, no job is made and the window says why. Whoever uses the queries in another tool has to disable them by hand, and the window says
+that too.
+
 An order that is invoiced makes Dataverse create an invoice the run never hears of. It takes over the name of the order and with it the prefix, so the job looks
 for invoices too.
 
@@ -51,14 +56,14 @@ for invoices too.
 ## Limits
 
 - What plug-ins and flows create because of the test data does not carry the prefix.
-- Dataverse [deletes a business unit only when it is disabled](../dataverse.md#records), and the tool does not disable it. Until somebody does, it stays.
+- Every business unit has a team of its own with the same name. A job finds these teams too and counts them as failed, because they only go with their unit.
 - A user who renames a test record takes it out of the reach of the cleanup.
 
 ## In the code
 
-| What                | Where                                                                                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prefix and column   | [identifier.ts](../../tools/testdata-designer/src/core/plan/identifier.ts)                                                                                                         |
-| Queries and the job | [cleanup.ts](../../tools/testdata-designer/src/core/plan/cleanup.ts)                                                                                                               |
-| Deleting by id      | [deleteRun.ts](../../tools/testdata-designer/src/core/run/deleteRun.ts), [cleanupStore.ts](../../tools/testdata-designer/src/app/cleanupStore.ts)                                  |
-| Tests               | [cleanup.test.ts](../../tools/testdata-designer/tests/integration/cleanup.test.ts), [cleanupDelete.test.ts](../../tools/testdata-designer/tests/integration/cleanupDelete.test.ts) |
+| What                | Where                                                                                                                                                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prefix and column   | [identifier.ts](../../tools/testdata-designer/src/core/plan/identifier.ts)                                                                                                                                                                                                         |
+| Queries and the job | [cleanup.ts](../../tools/testdata-designer/src/core/plan/cleanup.ts)                                                                                                                                                                                                               |
+| Deleting by id      | [deleteRun.ts](../../tools/testdata-designer/src/core/run/deleteRun.ts), [cleanupStore.ts](../../tools/testdata-designer/src/app/cleanupStore.ts)                                                                                                                                  |
+| Tests               | [cleanup.test.ts](../../tools/testdata-designer/tests/integration/cleanup.test.ts), [cleanupDelete.test.ts](../../tools/testdata-designer/tests/integration/cleanupDelete.test.ts), [businessUnits.test.ts](../../tools/testdata-designer/tests/integration/businessUnits.test.ts) |

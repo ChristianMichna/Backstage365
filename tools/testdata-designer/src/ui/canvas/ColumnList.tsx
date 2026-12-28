@@ -4,9 +4,10 @@ import { createPortal } from "react-dom";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import { searchByName, type TableDetail } from "../../core/metadata";
-import type { PlanNode } from "../../core/plan";
+import { onlyExisting, type PlanNode } from "../../core/plan";
 import { addColumn, cardModel, columnChoices, MAX_NEW_CARDS, removeColumn, type ColumnChoice } from "../cardModel";
 import { Icon } from "../components/Icon";
+import { NewCardButton } from "../components/NewCardButton";
 import { RequiredMark } from "../components/RequiredMark";
 import { typeLabel } from "../fieldFormat";
 import { useMessages } from "../i18n/useMessages";
@@ -117,7 +118,7 @@ export function ColumnList({ store, nodeId, labels, displayName, stage, opener, 
                 </button>
             </header>
             {table ? (
-                <Columns store={store} node={node} table={table} labels={labels} displayName={displayName} />
+                <Columns store={store} node={node} table={table} labels={labels} displayName={displayName} onClose={close} />
             ) : (
                 <p className="column-list-note">{failed ? m.card.columnsFailed : m.columnList.loading}</p>
             )}
@@ -132,13 +133,14 @@ interface ColumnsProps {
     table: TableDetail;
     labels: Record<string, string>;
     displayName: (table: string) => string;
+    onClose: () => void;
 }
 
 /**
  * The search box and the columns. The arrow keys move between them; Enter in the search box ticks the first match.
  * Kept as it is while the view moves, because a table can have a thousand columns.
  */
-const Columns = memo(function Columns({ store, node, table, labels, displayName }: ColumnsProps) {
+const Columns = memo(function Columns({ store, node, table, labels, displayName, onClose }: ColumnsProps) {
     const messages = useMessages();
     const m = messages.columnList;
     const scenario = useStore(store, (s) => s.scenario);
@@ -149,6 +151,7 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
     const search = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState("");
     const tables = useStore(store, (s) => s.tables);
+    const rules = useStore(store, (s) => s.rules);
     const choices = columnChoices(node, table, cardModel(scenario, node, tables, shown));
     // What was on the card when the list opened stands on top. It is not sorted again while the user ticks, so no row jumps away.
     const [first] = useState(() => new Set(choices.filter((c) => c.onCard).map((c) => c.name)));
@@ -253,19 +256,18 @@ const Columns = memo(function Columns({ store, node, table, labels, displayName 
                             );
                         })}
                         {newTables.map((target) => (
-                            <button
+                            <NewCardButton
                                 key={target}
-                                type="button"
-                                className="chip new"
-                                aria-label={m.linkToNewCard(c.displayName, displayName(target))}
+                                lookup={c.displayName}
+                                table={displayName(target)}
+                                onlyExisting={onlyExisting(target, rules)}
                                 onClick={() => {
                                     void store.getState().connectNew(node.id, c.name, target);
-                                    focusBox(c.name);
+                                    // The inspector asks next which record it is, and the list would lie over it.
+                                    if (onlyExisting(target, rules)) onClose();
+                                    else focusBox(c.name);
                                 }}
-                            >
-                                <Icon name="plus" size={12} />
-                                {m.newCard(displayName(target))}
-                            </button>
+                            />
                         ))}
                     </div>
                 )}

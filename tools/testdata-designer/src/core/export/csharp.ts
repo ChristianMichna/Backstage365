@@ -106,7 +106,8 @@ function header(name: string, className: string, model: ExportModel, date: strin
         .join("\n");
 }
 
-const PLUMBING = `public sealed record Row(string Id, IReadOnlyDictionary<string, object?> Values);
+/** The helpers at the bottom of the file; `disablesFirst` for a plan that creates business units. */
+const plumbing = (disablesFirst: boolean) => `public sealed record Row(string Id, IReadOnlyDictionary<string, object?> Values);
 
 public sealed record TestData(string RunId, string Prefix, IReadOnlyDictionary<string, IReadOnlyList<Row>> Cards, Func<Task> CleanupAsync) : IAsyncDisposable
 {
@@ -176,7 +177,15 @@ private sealed class Dataverse(HttpClient http)
         var failures = new List<string>();
         foreach (var (entitySet, id) in Enumerable.Reverse(created.ToList()))
         {
-            try { await SendAsync(HttpMethod.Delete, $"{entitySet}({id})"); }
+            ${
+                disablesFirst
+                    ? `// Dataverse deletes a business unit only when it is disabled.
+            if (entitySet == "businessunits")
+                try { await UpdateAsync(entitySet, id, new ${DICTIONARY} { ["isdisabled"] = true }); }
+                catch (Exception error) { failures.Add(error.Message); }
+            `
+                    : ""
+            }try { await SendAsync(HttpMethod.Delete, $"{entitySet}({id})"); }
             catch (Exception error) { failures.Add(error.Message); }
         }
         created.Clear();
@@ -230,7 +239,7 @@ ${indented(cards, INDENT.repeat(4)).trimEnd()}
         }
     }
 
-${indented(PLUMBING, INDENT).trimEnd()}
+${indented(plumbing(model.createsBusinessUnits), INDENT).trimEnd()}
 }
 `;
 }

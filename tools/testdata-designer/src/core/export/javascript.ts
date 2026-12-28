@@ -99,8 +99,8 @@ function header(name: string, model: ExportModel, date: string): string {
     return `/**\n${lines.map((l) => ` *${l === "" ? "" : ` ${l}`}`).join("\n")}\n */\n`;
 }
 
-/** The helper at the bottom of the file; `ts` adds a type annotation in TypeScript and nothing in JavaScript. */
-function plumbing(typed: boolean): string {
+/** The helper at the bottom of the file; `ts` adds a type annotation in TypeScript and nothing in JavaScript. `disablesFirst` for a plan that creates business units. */
+function plumbing(typed: boolean, disablesFirst: boolean): string {
     const ts = (annotation: string) => (typed ? annotation : "");
     return `${typed ? "type Row = { id: string; [column: string]: unknown };\ntype Body = Record<string, unknown>;\n\n" : ""}function newRunId()${ts(": string")} {
     const letters = ${JSON.stringify(RUN_ID_ALPHABET)};
@@ -152,7 +152,13 @@ function dataverse(environmentUrl${ts(": string")}, token${ts(": string")}) {
 
     async function cleanup()${ts(": Promise<void>")} {
         const failures${ts(": string[]")} = [];
-        for (const [entitySet, id] of created.splice(0).reverse()) {
+        for (const [entitySet, id] of created.splice(0).reverse()) {${
+            disablesFirst
+                ? `
+            // Dataverse deletes a business unit only when it is disabled.
+            if (entitySet === "businessunits") await send("PATCH", \`\${entitySet}(\${id})\`, { isdisabled: true }).catch((error${ts(": unknown")}) => failures.push(String(error)));`
+                : ""
+        }
             await send("DELETE", \`\${entitySet}(\${id})\`).catch((error${ts(": unknown")}) => failures.push(String(error)));
         }
         if (failures.length > 0) throw new Error(\`Cleanup left records behind:\\n\${failures.join("\\n")}\`);
@@ -211,5 +217,5 @@ ${indented(body, INDENT.repeat(2))}
     }
 }
 
-${plumbing(options.typed)}`;
+${plumbing(options.typed, model.createsBusinessUnits)}`;
 }

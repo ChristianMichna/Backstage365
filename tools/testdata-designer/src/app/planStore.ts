@@ -9,6 +9,7 @@ import {
     clearField,
     addParty,
     associate,
+    canFindBy,
     connect,
     disassociate,
     setAssociationMode,
@@ -17,6 +18,7 @@ import {
     collectionFileName,
     copyCards,
     createCollection,
+    DEFAULT_RULES,
     disconnect,
     emptyScenario,
     freeSlot,
@@ -26,6 +28,7 @@ import {
     moveBeforeChild,
     moveBesidePartner,
     moveNode,
+    onlyExisting,
     parseCollection,
     partyColumnsOf,
     pasteCards,
@@ -48,6 +51,7 @@ import {
     type FieldSetting,
     type PlanAssociation,
     type PlanParty,
+    type PlanRules,
     type ImportError,
     type LinkOption,
     type PlanError,
@@ -111,6 +115,8 @@ export interface PlanState {
     cardSizes: CardSizes;
     /** Metadata per table on the canvas, loaded when the table is added. */
     tables: Record<string, TableDetail>;
+    /** What the user lets plans do: a setting of the tool that every plan has to keep to. */
+    rules: PlanRules;
     /** Tables whose metadata could not be loaded; their cards cannot be connected. */
     failedTables: string[];
     problem: PlanProblem | null;
@@ -134,7 +140,11 @@ export interface PlanState {
      * saved collection) takes the new one, so the default name is a text of the language, not a stored English one.
      */
     setDefaults(next: PlanDefaults): void;
-    /** Puts a card of the table on the plan, selects it and loads the table's metadata; resolves to the new card's id. */
+    setRules(rules: PlanRules): void;
+    /**
+     * Puts a card of the table on the plan, selects it and loads the table's metadata; resolves to the new card's id. The card stands
+     * for an existing record when the rules allow nothing else.
+     */
     addTable(table: string, position?: Position): Promise<string>;
     select(nodeId: string | null): void;
     /** Selects several cards; the last one becomes `selected`. */
@@ -184,7 +194,10 @@ export interface PlanState {
     canConnect(from: string, column: string, to: string): boolean;
     /** Points a column of the card `from` to the card `to`: a lookup, or a list of participants of an activity (to, cc, from …), which can hold several cards. */
     connect(from: string, column: string, to: string): boolean;
-    /** Adds a card of `table` left of the card and binds the lookup to it, as one step of the history; the selection stays. */
+    /**
+     * Adds a card of `table` left of the card and binds the lookup to it, as one step of the history. The selection stays, unless the
+     * new card stands for an existing record: the user has to say which one, so it is selected.
+     */
     connectNew(from: string, column: string, table: string): Promise<void>;
     /** Every way to link the two cards when no column is named (see linkOptions in core); none until both tables are read. */
     linkOptions(first: string, second: string): LinkOption[];
@@ -196,7 +209,7 @@ export interface PlanState {
     /** Sets or clears (null) the value of one column of a card's records. */
     setField(nodeId: string, column: string, setting: FieldSetting | null): void;
     setStatus(nodeId: string, status: TargetStatus | null): void;
-    /** Makes a card stand for one record that already exists (or a normal card again). */
+    /** Makes a card stand for one record that already exists, found by its name until the user picks another column (or a normal card again, if the rules allow one). */
     useExisting(nodeId: string, on: boolean): void;
     /** Names the column and value that find the existing record; a column alone clears the value. */
     setExisting(nodeId: string, column: string, value: string | number | boolean | null): void;
@@ -269,7 +282,7 @@ export interface PlanDefaults {
     scenario: string;
 }
 
-export function createPlanStore(details: TableDetails, files: FileStore, initialDefaults: PlanDefaults) {
+export function createPlanStore(details: TableDetails, files: FileStore, initialDefaults: PlanDefaults, initialRules: PlanRules = DEFAULT_RULES) {
     return createStore<PlanState>()((set, get) => {
         let defaults = initialDefaults;
         /** Counts the removals of this store and is never reset, so a removal id is never used twice (edit() clears `removed`). */
@@ -358,6 +371,14 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             return true;
         }
 
+        /** A new card of the table; where the rules allow no new records it stands for an existing one, found by its name. */
+        function newCard(scenario: Scenario, table: string, position: Position, byHand = false): ReturnType<typeof addNode> {
+            const added = addNode(scenario, table, position, byHand);
+            if (!onlyExisting(table, get().rules)) return added;
+            const marked = markExisting(added.scenario, added.node.id, true, "name");
+            return marked.ok ? { scenario: marked.scenario, node: added.node } : added;
+        }
+
         /** After a lookup was bound the card follows its partner, unless the user placed it by hand; the move is part of the same step. */
         const followPartner = (from: string, to: string) => (scenario: Scenario) => moveBesidePartner(scenario, from, to, get().cardSizes);
 
@@ -401,6 +422,7 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             shownLookups: {},
             cardSizes: {},
             tables: {},
+            rules: initialRules,
             failedTables: [],
             problem: null,
             past: [],
@@ -417,8 +439,11 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 // A collection that was saved keeps the name it was saved under.
                 set((s) => (s.source === null && s.name === previous.collection ? { name: next.collection } : {}));
             },
+            setRules(rules) {
+                set({ rules });
+            },
             async addTable(table, position) {
-                const { scenario, node } = addNode(get().scenario, table, position ?? freeSlot(get().scenario, get().cardSizes), position !== undefined);
+                const { scenario, node } = newCard(get().scenario, table, position ?? freeSlot(get().scenario, get().cardSizes), position !== undefined);
                 edit(() => ({ scenario, ...selectionOf([node.id]), problem: null }));
                 await loadTables([table]);
                 return node.id;
@@ -534,12 +559,16 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 return applyWithTable(from, (scenario, table) => bind(scenario, { from, column, to }, table), followPartner(from, to));
             },
             async connectNew(from, column, table) {
+                let card = "";
                 const added = applyWithTable(from, (scenario, detail) => {
-                    const { scenario: withCard, node } = addNode(scenario, table, { x: 0, y: 0 });
+                    const { scenario: withCard, node } = newCard(scenario, table, { x: 0, y: 0 });
+                    card = node.id;
                     const linked = connect(withCard, { from, column, to: node.id }, detail.lookups);
                     return linked.ok ? { ok: true, scenario: moveBeforeChild(linked.scenario, node.id, from, get().cardSizes) } : linked;
                 });
-                if (added) await loadTables([table]);
+                if (!added) return;
+                if (onlyExisting(table, get().rules)) get().select(card);
+                await loadTables([table]);
             },
             linkOptions(first, second) {
                 return linkOptions(get().scenario, first, second, get().tables);
@@ -597,7 +626,11 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 }));
             },
             useExisting(nodeId, on) {
-                const result = markExisting(get().scenario, nodeId, on);
+                const { scenario, tables, rules } = get();
+                const node = scenario.nodes.find((n) => n.id === nodeId);
+                if (!on && node && onlyExisting(node.table, rules)) return;
+                const name = tables[node?.table ?? ""]?.columns.find((c) => c.isPrimaryName && canFindBy(c));
+                const result = markExisting(scenario, nodeId, on, name?.logicalName);
                 if (result.ok) change(result.scenario);
                 else fail(result.error);
             },
@@ -631,10 +664,10 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 }
             },
             async exportCode(language, clipboard) {
-                const { name, scenario, tables, seed } = get();
+                const { name, scenario, tables, seed, rules } = get();
                 let code: string;
                 try {
-                    code = exportCode({ name, scenario, tables }, { language, seed, now: new Date() });
+                    code = exportCode({ name, scenario, tables }, { language, seed, now: new Date(), rules });
                 } catch (error) {
                     fail(error instanceof NotRunnableError ? "code-blocked" : "code-failed", errorText(error));
                     return false;

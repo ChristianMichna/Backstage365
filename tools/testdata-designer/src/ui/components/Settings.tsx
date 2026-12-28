@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { CATALOGS, type Locale } from "../i18n";
 import { useMessages } from "../i18n/useMessages";
-import { DATA_LOCALES } from "../../core/plan";
+import { DATA_LOCALES, type PlanRules } from "../../core/plan";
 import { Icon } from "./Icon";
 import { Select } from "./Select";
 
@@ -15,10 +15,12 @@ interface SettingsProps {
     /** The language of the generated values: a setting of the open collection, so it lives with the plan, not in the saved preferences. */
     dataLocale: string;
     onDataLocale: (locale: string) => void;
+    rules: PlanRules;
+    onRules: (rules: PlanRules) => void;
 }
 
-/** The settings: language and a light/dark switch. A choice applies at once; the owner of the state saves it. */
-export function Settings({ locale, onLocale, dark, onDark, dataLocale, onDataLocale }: SettingsProps) {
+/** The settings: language, a light/dark switch and what only experienced users should allow. A choice applies at once; the owner of the state saves it. */
+export function Settings({ locale, onLocale, dark, onDark, dataLocale, onDataLocale, rules, onRules }: SettingsProps) {
     const m = useMessages().settings;
     const dialog = useRef<HTMLDialogElement>(null);
     // The content exists only while the dialog is open, so the closed dialog adds no hidden text to the page.
@@ -66,6 +68,25 @@ export function Settings({ locale, onLocale, dark, onDark, dataLocale, onDataLoc
                                 <input type="checkbox" role="switch" className="switch" checked={dark} onChange={(event) => onDark(event.target.checked)} />
                                 {m.darkMode}
                             </label>
+                        </div>
+                        <div className="settings-group" role="group" aria-labelledby="settings-advanced">
+                            <span id="settings-advanced" className="settings-legend">
+                                {m.advanced}
+                            </span>
+                            <label className="switch-row">
+                                <input
+                                    type="checkbox"
+                                    role="switch"
+                                    className="switch"
+                                    checked={rules.createBusinessUnits}
+                                    aria-describedby="settings-business-units"
+                                    onChange={(event) => onRules({ createBusinessUnits: event.target.checked })}
+                                />
+                                {m.createBusinessUnits}
+                            </label>
+                            <p id="settings-business-units" className="settings-note">
+                                {m.createBusinessUnitsNote}
+                            </p>
                         </div>
                         <div className="confirm-actions">
                             <button type="button" className="btn primary" onClick={() => dialog.current?.close()}>
