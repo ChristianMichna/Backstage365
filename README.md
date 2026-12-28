@@ -63,4 +63,4 @@ under this key.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Proprietary, all rights reserved. Only people the owner gives the tools to may use them, see [LICENSE](LICENSE).

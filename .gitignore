@@ -14,7 +14,7 @@ reports
 !.env.example
 
 # Third-party agent skills are restored from skills-lock.json (npm run skills:install).
-# They are not committed because their licenses differ from this repo's MIT license.
+# They are not committed because they belong to others and have licenses of their own.
 .agents/
 .claude/skills/impeccable
 .claude/skills/intake-policy-review

@@ -5,7 +5,7 @@
     "description": "Design test data for any Dataverse table by drag and drop, generate it in one click and clean it up via a run prefix.",
     "main": "index.html",
     "icon": "icons/tdg.svg",
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "contributors": [
         {
             "name": "Christian Michna",
