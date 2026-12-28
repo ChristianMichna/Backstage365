@@ -99,7 +99,7 @@ export function CleanupPanel({ plan, run, cleanup, log, details, environment, cl
                                 <span className="runlog-id">{entry.runId}</span>
                                 <span>{messages.runLog.when(new Date(entry.at), new Date())}</span>
                                 <strong>{left.count > 0 ? m.records(left.count) : m.perhapsSome}</strong>
-                                <Cards text={runCards(entry, left.records, tableName)} />
+                                <Cards text={runCards(entry, left.count > 0 ? left.records : [], tableName)} />
                             </label>
                         ))}
                         {scenario.nodes.length > 0 && (
