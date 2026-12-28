@@ -10,6 +10,7 @@ import type { DataverseClient, DataverseWriter } from "../ports";
 import type { FailureEvent } from "./executeRun";
 
 export interface CreatedRecord {
+    nodeId: string;
     table: string;
     id: string;
 }
@@ -47,7 +48,7 @@ export function createdRecordsOf(scenario: Scenario, created: readonly { nodeId:
     const left = [...created, ...failures.flatMap((f) => (f.outcome === "failed" && f.id ? [{ nodeId: f.nodeId, id: f.id }] : []))];
     return buildPlan(scenario)
         .reverse()
-        .map((level) => level.flatMap(({ nodeId, table }) => left.filter((r) => r.nodeId === nodeId).map(({ id }) => ({ table, id }))));
+        .map((level) => level.flatMap(({ nodeId, table }) => left.filter((r) => r.nodeId === nodeId).map(({ id }) => ({ nodeId, table, id }))));
 }
 
 /** Dataverse names the record it did not find, so the error of a plug-in about something else is not taken for it. */

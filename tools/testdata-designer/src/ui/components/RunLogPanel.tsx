@@ -153,7 +153,6 @@ function RunLogBody({ entry, clipboard, links, tableName }: Pick<RunLogPanelProp
     );
     return (
         <div className="runlog-body">
-            {entry.deleted && <p className="runlog-note">{m.deletedNote[entry.deleted]}</p>}
             {entry.error && (
                 <p role="status" className="runlog-note">
                     <Icon name="alert" size={14} />

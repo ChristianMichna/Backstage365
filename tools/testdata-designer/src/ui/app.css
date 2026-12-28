@@ -2530,13 +2530,14 @@
         overflow: auto;
     }
 
-    /* The runs of the log to choose from, and apart from them the choice that reaches beyond them. */
+    /* A long list scrolls by itself, so that the buttons and what became of them stay in sight. The runs of the log to choose from, and apart from them the choice that reaches beyond them. */
     .cleanup-runs {
         display: grid;
         grid-template-columns: auto auto auto auto 1fr;
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        overflow: hidden;
+        overflow: auto;
+        min-height: 64px;
 
         & label {
             display: grid;
@@ -2556,7 +2557,7 @@
             }
 
             &:has(:focus-visible) {
-                outline: 2px solid var(--accent);
+                outline: 2px solid var(--accent-line);
                 outline-offset: -2px;
             }
         }
@@ -2573,6 +2574,13 @@
         color: var(--muted);
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .cleanup-none {
+        grid-column: 1 / -1;
+        margin: 0;
+        padding: 6px 12px;
+        color: var(--muted);
     }
 
     .cleanup-runs .cleanup-all {
@@ -2767,8 +2775,10 @@
     }
 
     .cleanup-tool {
-        display: grid;
+        display: flex;
+        flex-direction: column;
         gap: 8px;
+        max-height: 100%;
         padding: 12px 14px;
         border-bottom: 1px solid var(--line-2);
 
@@ -2779,24 +2789,44 @@
         }
     }
 
-    /* In sight however many runs stand above it. */
     .cleanup-direct {
-        position: sticky;
-        bottom: 0;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
-        padding: 4px 0;
-        background: var(--surface);
 
         &:empty {
             display: none;
         }
     }
 
-    .cleanup-status p {
-        margin: 4px 0;
+    .cleanup-status {
+        & p {
+            margin: 4px 0;
+        }
+
+        & ul {
+            max-height: 90px;
+            margin: 0;
+            padding-left: 34px;
+            overflow: auto;
+        }
+
+        & code {
+            font-family: var(--font-mono);
+        }
+    }
+
+    .cleanup-refusal {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+
+        & svg {
+            flex: none;
+            align-self: center;
+            color: var(--danger);
+        }
     }
 
     .runlog-delete {

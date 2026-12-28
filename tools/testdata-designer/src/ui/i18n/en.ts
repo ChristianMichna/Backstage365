@@ -822,6 +822,7 @@ export const en = {
         /** Together with `fromColleagues` and the prefix one sentence: the choice that reaches beyond the user's own runs. */
         allOfTables: "All test data of these tables",
         fromColleagues: ", from colleagues too: every name that starts with",
+        noRuns: "No run to delete in this environment. After a run its records can be deleted here.",
         orderLabel: "Delete order",
         copy: "Copy",
         copied: "Copied",
@@ -853,7 +854,6 @@ export const en = {
         deleteConfirmed: "Dataverse confirmed it.",
         /** `left` are the records of the run that are still there. */
         deleteAborted: (left: number) => `Stopped, ${left} ${plural(left, "record is", "records are")} still there.`,
-        deleteFailedItem: (label: string, reason: string) => `${label}: ${reason}`,
         abortDelete: "Stop",
         businessUnits: "Business units are disabled first, because Dataverse only deletes disabled ones.",
         businessUnitsByHand: "Disable the business units before you start their job: Dataverse only deletes disabled ones.",

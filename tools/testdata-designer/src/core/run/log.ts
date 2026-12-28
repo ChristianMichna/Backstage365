@@ -189,8 +189,8 @@ const childrenFirst = (entry: RunLogEntry): RunLogCard[] => [...entry.cards].rev
 export function loggedRecords(entry: RunLogEntry): DeleteSteps | null {
     const listed = (count: (card: RunLogCard) => number) => entry.cards.reduce((sum, card) => sum + count(card), 0);
     if (listed((c) => c.created.length) < entry.created || listed((c) => c.failed.length) < entry.failed) return null;
-    return childrenFirst(entry).map(({ table, created, failed }) =>
-        [...created, ...failed].flatMap(({ id }) => (id && !entry.gone?.includes(id) ? [{ table, id }] : [])),
+    return childrenFirst(entry).map(({ nodeId, table, created, failed }) =>
+        [...created, ...failed].flatMap(({ id }) => (id && !entry.gone?.includes(id) ? [{ nodeId, table, id }] : [])),
     );
 }
 

@@ -13,7 +13,7 @@ import { useMessages } from "../i18n/useMessages";
 import { deletionQuestion, useRunDeletion } from "../useRunDeletion";
 import { useRunTables } from "../useRunTables";
 import { ConfirmCleanup, type AskCleanup } from "./ConfirmCleanup";
-import { DeletionStatus } from "./DeletionStatus";
+import { DeletionStatus, Refusal } from "./DeletionStatus";
 
 interface CleanupPanelProps {
     plan: PlanStore;
@@ -85,13 +85,14 @@ export function CleanupPanel({ plan, run, cleanup, log, details, environment, cl
                 <section className="cleanup-tool" aria-label={m.directTitle}>
                     <h3 id={title}>{m.which}</h3>
                     <div className="cleanup-runs" role="radiogroup" aria-labelledby={title}>
+                        {runs.length === 0 && <p className="cleanup-none">{m.noRuns}</p>}
                         {runs.map(({ entry, left }) => (
                             <label key={entry.runId}>
                                 <input type="radio" name="cleanup-run" checked={chosen?.entry === entry} onChange={() => setPicked(entry.runId)} />
                                 <span className="runlog-id">{entry.runId}</span>
                                 <span>{messages.runLog.when(new Date(entry.at), new Date())}</span>
                                 <strong>{m.records(left.count)}</strong>
-                                <span className="cleanup-cards">{runCards(entry, tableName)}</span>
+                                <Cards text={runCards(entry, left.records, tableName)} />
                             </label>
                         ))}
                         {scenario.nodes.length > 0 && (
@@ -123,7 +124,7 @@ export function CleanupPanel({ plan, run, cleanup, log, details, environment, cl
                     </div>
                     <div role="status" className="cleanup-status">
                         {job.status === "created" && <p>{m.jobCreated(job.name)}</p>}
-                        {job.status === "failed" && <p role="alert">{m.jobFailed(job.error)}</p>}
+                        {job.status === "failed" && <Refusal role="alert">{m.jobFailed(job.error)}</Refusal>}
                         <DeletionStatus cleanup={cleanup} tableName={tableName} />
                     </div>
                 </section>
@@ -133,6 +134,12 @@ export function CleanupPanel({ plan, run, cleanup, log, details, environment, cl
         </>
     );
 }
+
+const Cards = ({ text }: { text: string }) => (
+    <span className="cleanup-cards" title={text}>
+        {text}
+    </span>
+);
 
 /** The way without the tool: the steps in D365 and one query per table to copy. */
 function ByHand({ queries, clipboard, tableName }: { queries: readonly CleanupQuery[]; clipboard: Clipboard; tableName: (table: string) => string }) {
