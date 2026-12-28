@@ -12,6 +12,8 @@ import { aroundWriter } from "../../src/core/aroundWriter";
 import { createGovernor } from "../../src/core/governor";
 import type { DataverseWriter } from "../../src/core/ports";
 import { en } from "../../src/ui/i18n/en";
+import { cleanupQueries } from "../../src/core/plan";
+import { deleteLastRun } from "../support/deleteLastRun";
 import { memoryFiles } from "../support/memoryFiles";
 import { singlesOnly } from "../support/singlesOnly";
 import { DEV, PROD, switchableHost } from "../support/switchableHost";
@@ -72,7 +74,7 @@ describe("a run after the ToolBox has switched the connection", () => {
         connect(DEV);
         await run.getState().resume();
         expect(run.getState()).toMatchObject({ runId, refusal: null, created: 3 });
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         expect(written.records.size).toBe(0);
     });
 
@@ -89,9 +91,10 @@ describe("a run after the ToolBox has switched the connection", () => {
         const run = createRunStore(writer, plan, () => now, { ...client, getEnvironment: () => slow.then(() => client.getEnvironment()) });
         written.failNext("contact", "Ein Plug-in hat abgelehnt.");
         await run.getState().start();
-        slow = createCleanupStore(writer, client, run, () => now)
-            .getState()
-            .deleteLastRun();
+        slow = deleteLastRun(
+            createCleanupStore(writer, client, run, () => now),
+            run,
+        );
         await run.getState().resume();
         expect(written.records.size).toBe(0);
         expect(run.getState()).toMatchObject({ status: "finished", recordsGone: true });
@@ -180,22 +183,22 @@ describe("a cleanup after the ToolBox has switched the connection", () => {
         written.failNext("contact", "Ein Plug-in hat abgelehnt.");
         await start();
         connect(PROD);
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         expect(written.records.size).toBe(2);
         expect(cleanup.getState().deleting).toMatchObject({ status: "failed", error: REFUSAL });
         // Nothing is gone, so the run can still go on.
         expect(run.getState()).toMatchObject({ resumable: true, recordsGone: false });
 
         connect(DEV);
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         expect(written.records.size).toBe(0);
     });
 
     it("stops in the middle, and deletes the rest later", async () => {
-        const { connect, after, start, cleanup, written } = await setup(30);
+        const { connect, after, start, run, cleanup, written } = await setup(30);
         await start();
         after(5, () => connect(PROD));
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         const left = written.records.size;
         expect(left).toBeGreaterThan(20);
         const { deleting } = cleanup.getState();
@@ -204,7 +207,7 @@ describe("a cleanup after the ToolBox has switched the connection", () => {
         expect(deleting.refusal).toBe(REFUSAL);
 
         connect(DEV);
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         expect(written.records.size).toBe(0);
     });
 
@@ -213,7 +216,7 @@ describe("a cleanup after the ToolBox has switched the connection", () => {
         await start();
         const slowCheck = { ...client, getEnvironment: () => start().then(() => client.getEnvironment()) };
         const cleanup = createCleanupStore(writer, slowCheck, run, () => now);
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         expect(cleanup.getState().deleting).toEqual({ status: "idle" });
         expect(run.getState()).toMatchObject({ created: 3, recordsGone: false });
         expect(written.records.size).toBe(6);
@@ -225,7 +228,7 @@ describe("a cleanup after the ToolBox has switched the connection", () => {
         const { ran, runId } = run.getState();
         if (!ran) throw new Error("nothing ran");
         connect(PROD);
-        await cleanup.getState().createBulkDeleteJob(ran.scenario, ran.tables, runId);
+        await cleanup.getState().createBulkDeleteJob(cleanupQueries(ran.scenario, ran.tables, runId), runId);
         expect(written.bulkDeleteJobs).toEqual([]);
         expect(cleanup.getState().job).toMatchObject({ status: "failed", error: REFUSAL });
     });

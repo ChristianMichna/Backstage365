@@ -2763,19 +2763,70 @@
         overflow: auto;
     }
 
-    .cleanup-scope {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 14px;
+    /* A long list scrolls by itself, so that the buttons and what became of them stay in sight. The runs of the log to choose from, and apart from them the choice that reaches beyond them. */
+    .cleanup-runs {
+        display: grid;
+        grid-template-columns: auto auto auto auto 1fr;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: auto;
+        min-height: 64px;
 
         & label {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+            align-items: baseline;
+            column-gap: 14px;
+            padding: 6px 12px;
+            cursor: pointer;
+
+            &:hover {
+                background: var(--surface-2);
+            }
+
+            &:has(:checked) {
+                background: var(--accent-tint);
+            }
+
+            &:has(:focus-visible) {
+                outline: 2px solid var(--accent-line);
+                outline-offset: -2px;
+            }
         }
 
         & input {
+            align-self: center;
+            outline: none;
             accent-color: var(--accent);
+        }
+    }
+
+    .cleanup-cards {
+        overflow: hidden;
+        color: var(--muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .cleanup-none {
+        grid-column: 1 / -1;
+        margin: 0;
+        padding: 6px 12px;
+        color: var(--muted);
+    }
+
+    .cleanup-runs .cleanup-all {
+        &:not(:only-child) {
+            border-top: 1px solid var(--line);
+        }
+
+        & > span {
+            grid-column: 2 / -1;
+        }
+
+        & code {
+            font-family: var(--font-mono);
         }
     }
 
@@ -2957,10 +3008,18 @@
     }
 
     .cleanup-tool {
-        display: grid;
+        display: flex;
+        flex-direction: column;
         gap: 8px;
+        max-height: 100%;
         padding: 12px 14px;
         border-bottom: 1px solid var(--line-2);
+
+        & h3 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
     }
 
     .cleanup-direct {
@@ -2968,16 +3027,43 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
+
+        &:empty {
+            display: none;
+        }
     }
 
-    .cleanup-status p {
-        margin: 4px 0;
+    .cleanup-status {
+        & p {
+            margin: 4px 0;
+        }
+
+        & ul {
+            max-height: 90px;
+            margin: 0;
+            padding-left: 34px;
+            overflow: auto;
+        }
+
+        & code {
+            font-family: var(--font-mono);
+        }
     }
 
-    .cleanup-scope-note {
-        margin: 0;
-        font-size: 12px;
-        color: var(--muted);
+    .cleanup-refusal {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+
+        & svg {
+            flex: none;
+            align-self: center;
+            color: var(--danger);
+        }
+    }
+
+    .runlog-delete {
+        padding: 4px 14px;
     }
 
     .cleanup-manual > summary {
@@ -3000,6 +3086,12 @@
 
     .cleanup-first {
         margin: 6px 14px 0;
+    }
+
+    .cleanup-hint {
+        max-width: 80ch;
+        margin: 0;
+        color: var(--muted);
     }
 
     .cleanup-help {
