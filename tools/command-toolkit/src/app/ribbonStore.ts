@@ -161,7 +161,7 @@ export interface RibbonState extends Slots {
      * To another place of the open bar or of a menu in it. One of Microsoft has no action. A new modern menu becomes a classic one when it has to.
      * @returns The menu that has become one, by its new id and its old one, and the draft with it. Mostly there is none.
      */
-    moveButton(button: Pick<Movable, "id" | "action">, place: Place): { id: string; was: string; draft: OwnRibbon | null } | null;
+    moveButton(button: Pick<Movable, "id" | "action">, place: Place): { id: string; was: string; isElsewhere: boolean; draft: OwnRibbon | null } | null;
     /** Tells whether a button can go into a menu, by one of its lists, or why not. */
     fitsInto: (list: string) => (button: Pick<Movable, "id" | "action">) => Fit;
     /** The ribbon with a button at another place, or as it is when it cannot stand there. Null while the ribbon is not there. */
@@ -561,6 +561,9 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         /** What the tool has called the new buttons, by their ids. */
         const givenNames = new Map<string, string>();
 
+        /** The new ids of menus that have become classic ones, and of what is in them, by the old ones. */
+        const becameClassic = new Map<string, string>();
+
         /** Every letter starts again from the state before the first one, so that nothing is left of the ones between. A publish that ends meanwhile makes a new start. */
         function typeText(button: ButtonName, field: TextField, value: string, isTyping: boolean, languages: string[]) {
             const { own, bar, edits, surroundings } = get();
@@ -757,12 +760,16 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const { edits, findings } = get();
                 const { image, isInDraft, location } = replaces;
                 const now = draftOf(get());
+                const named = (id: string | undefined) => now && ownButtons(now).find((each) => each.id === id && sameBar(each.location, location));
+                // Its menu may have become a classic one, which gives it another name.
+                const classic = isInDraft && now && !isIn(now, button) ? named(becameClassic.get(button.id)) : null;
                 // Whoever has gone back to the original meanwhile wants that.
-                const isGone = isInDraft && now !== null && !isIn(now, button);
+                const isGone = isInDraft && now !== null && !isIn(now, classic ?? button);
                 // One of Microsoft may have become an own version meanwhile, which has another name after a move.
                 const isVersion = now && ownVersions(now);
-                const version = now && ownButtons(now).find((each) => each.id === button.id && sameBar(each.location, location) && isVersion?.(each));
-                const target = isInDraft ? button : (version ?? button);
+                const own = named(button.id);
+                const version = own && isVersion?.(own) ? own : null;
+                const target = classic ?? (isInDraft ? null : version) ?? button;
                 const takes = (draft: OwnRibbon) => !isGone && givenImage(draft, target) === image;
                 edit((draft) => (takes(draft) ? withImage(draft, target, webResourceImage(name)) : draft), target, location);
                 // A check that is on its way may have asked for the picture too early. Otherwise an edit has started a new one.
@@ -776,6 +783,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 for (const [old, now] of ids) {
                     const name = givenNames.get(old);
                     if (name !== undefined) givenNames.set(now, name);
+                    becameClassic.set(old, now);
                 }
                 return { ...menu, draft: draftOf(get()) };
             },

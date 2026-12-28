@@ -413,7 +413,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         // The bar also knows the ones of Microsoft.
         const known = [...allButtons, ...(appBar ? everyControl(appBar) : []), ...ownButtons(turned.draft, appBar?.language)];
         const labelOf = (id: string) => known.find((each) => each.id === id)?.label ?? "";
-        setDone({ text: m.chain.turnedClassic(labelOf(turned.id), labelOf(button.id)), next: null, draft: turned.draft, turned });
+        setDone({ text: m.chain.turnedClassic(labelOf(turned.id), labelOf(button.id), turned.isElsewhere), next: null, draft: turned.draft, turned });
         return turned;
     };
     const lastDone = state.edits && state.edits.draft === done?.draft ? done : null;

@@ -169,7 +169,8 @@ export interface Messages {
         /** After the user has deleted something, beside the button that undoes it. */
         deleted: (label: string) => string;
         /** At the same place, after a new modern menu has taken a classic button in. */
-        turnedClassic: (menu: string, button: string) => string;
+        /** `isElsewhere`: the menu could not keep its place. */
+        turnedClassic: (menu: string, button: string, isElsewhere: boolean) => string;
         removeAction: string;
         /** Names the key that does the same. */
         withKey: (text: string) => string;
@@ -1004,7 +1005,8 @@ export const en: Messages = {
         undo: "Undo",
         undoWithKey: "Undo (Ctrl+Z)",
         deleted: (label) => `“${label}” is deleted in your draft.`,
-        turnedClassic: (menu, button) => `“${menu}” is a classic menu now, because “${button}” is a classic button.`,
+        turnedClassic: (menu, button, isElsewhere) =>
+            `“${menu}” is a classic menu now, because “${button}” is a classic button.${isElsewhere ? " It moved to the nearest place where a classic one can stand." : ""}`,
         removeAction: "Remove action",
         withKey: (text) => `${text} (Del)`,
         visible: "visible now",
@@ -1040,8 +1042,10 @@ export const en: Messages = {
             forOneApp: (buttons, menu) =>
                 `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu is for one app only. Classic menus show in every app.`,
             holdsModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu or something in it can only be modern.`,
-            noBar: (buttons, menu) =>
-                `${cannotGo(buttons, menu)} this menu would have to become a classic one, and without the bar of the app the tool does not know its place.`,
+            hasVersion: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and an app has its own version of this menu, which only modern menus can have.`,
+            notLoaded: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} this menu would have to become a classic one, and the tool still lacks data from the environment for that.`,
             otherApp: (buttons, menu) => `${cannotGo(buttons, menu)} ${buttons.length === 1 ? "it is" : "they are"} for another app than this menu.`,
             classicMenu: (buttons, menu) => `${cannotGo(buttons, menu)} this menu is classic, and modern buttons do not fit.`,
         },

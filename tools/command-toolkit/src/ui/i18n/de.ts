@@ -192,7 +192,8 @@ export const de: Messages = {
         undo: "Rückgängig",
         undoWithKey: "Rückgängig (Strg+Z)",
         deleted: (label) => `„${label}“ ist in deinem Entwurf gelöscht.`,
-        turnedClassic: (menu, button) => `„${menu}“ ist jetzt ein klassisches Menü, weil „${button}“ ein klassischer Button ist.`,
+        turnedClassic: (menu, button, isElsewhere) =>
+            `„${menu}“ ist jetzt ein klassisches Menü, weil „${button}“ ein klassischer Button ist.${isElsewhere ? " Es ist an die nächste Stelle gerückt, an der ein klassisches stehen kann." : ""}`,
         removeAction: "Aktion entfernen",
         withKey: (text) => `${text} (Entf)`,
         visible: "gerade zu sehen",
@@ -228,8 +229,10 @@ export const de: Messages = {
             forOneApp: (buttons, menu) =>
                 `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü ist nur für eine App. Klassische Menüs stehen in jeder App.`,
             holdsModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü oder etwas darin gibt es nur als modernes.`,
-            noBar: (buttons, menu) =>
-                `${cannotGo(buttons, menu)} Dieses Menü müsste klassisch werden, und ohne die Leiste der App kennt das Tool seinen Platz nicht.`,
+            hasVersion: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und eine App hat eine eigene Version dieses Menüs. Die gibt es nur bei modernen Menüs.`,
+            notLoaded: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} Dieses Menü müsste klassisch werden, und dafür fehlen dem Tool noch Daten aus der Umgebung.`,
             otherApp: (buttons, menu) =>
                 `${cannotGo(buttons, menu)} ${buttons.length === 1 ? "Der Button ist" : "Sie sind"} für eine andere App als dieses Menü.`,
             classicMenu: (buttons, menu) => `${cannotGo(buttons, menu)} Dieses Menü ist klassisch, und moderne Buttons passen nicht hinein.`,

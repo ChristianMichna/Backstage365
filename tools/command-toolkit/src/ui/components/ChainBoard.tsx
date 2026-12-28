@@ -339,7 +339,7 @@ const Branch = ({ rails }: Pick<BoardRow, "rails">) => (
 const Trunk = () => <span className="trunk" aria-hidden="true" />;
 
 /** Why classic buttons need another menu. */
-const NEED_CLASSIC: ReadonlySet<Misfit> = new Set(["publishedModern", "forOneApp", "holdsModern"]);
+const NEED_CLASSIC: ReadonlySet<Misfit> = new Set(["publishedModern", "forOneApp", "holdsModern", "hasVersion"]);
 
 /** More buttons than the user sees at once. */
 const MANY = 5;

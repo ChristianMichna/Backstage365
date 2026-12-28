@@ -134,6 +134,17 @@ describe("the functions a button can call", () => {
             "if (typeof note === 'undefined') note = 'x';",
             "note = typeof note !== 'undefined' ? note : 'x';",
             "note = note ? note : 'x';",
+            "if (form.ok && note) form.go(note);",
+            "form.ok && note && form.go(note);",
+            "form.ok && note ? form.go(note) : 0;",
+            "if (!(form.ok && note)) return;",
+            "if (form.ok || note) form.go(note);",
+            "while (note) note = note.next;",
+            "form.go(note?.trim());",
+            "form.go(note?.[0]);",
+            "note?.();",
+            "if (Array.isArray(note)) form.go(note);",
+            "if (isEmpty(note)) return;",
             "form.wait(function () { form.go(note || 'x'); });",
         ].map((body): [string, string, Partial<ScriptFunction>] => [
             `one that may be empty: ${body}`,
@@ -142,8 +153,10 @@ describe("the functions a button can call", () => {
         ]),
         ["one that is compared with a value", "function f(form, note) { if (note === 'x') form.go(!form.busy || form.note); }", { required: 2 }],
         ["one that is taken apart", "function f({ data }, [first] = []) {}", { takes: ["{…}", "[…]"], required: 1 }],
-        ["as many as there are", "function f(form, ...ids) {}", { takes: ["form"], required: 1, takesMore: true }],
-        ["what it looks up itself", "function f(form) { return arguments[1]; }", { takes: ["form"], required: 1, takesMore: true }],
+        ["as many as there are", "function f(form, ...ids) {}", { takes: ["form"], required: 0, takesMore: true }],
+        ["what it looks up itself", "function f(form) { return arguments[1]; }", { takes: ["form"], required: 0, takesMore: true }],
+        ["all it hands on", "function f(_x, _x2) { return _f.apply(this, arguments); }", { takes: ["_x", "_x2"], required: 0, takesMore: true }],
+        ["them, however long the script is", `function f(form, note) { form${".go(note)".repeat(3000)}; }`, { takes: ["form", "note"], required: 2 }],
     ])("tell what they take: %s", (_, script, takes) => {
         expect(functionsIn(script)).toEqual([expect.objectContaining({ name: "f", ...takes })]);
     });
@@ -163,6 +176,7 @@ describe("the functions a button can call", () => {
     it.each([
         ["a wrapper gives back another function", "var C = {}; C.approve = withContext(core); function core(context, form, id) {}"],
         ["two functions get the same name", "var C = {}; C.approve = function (a) {}; var impl = function (a, b) {}; C.approve = impl;"],
+        ["a function gets a value of its own later", "var C = {}; C.approve = function (a, b) {}; C.approve = C.approve.bind(C, 1);"],
         ["a function gets another one later", "var C = {}; C.approve = function (a) {}; C.approve = function (a, b) {};"],
         ["it depends on the page", "var C = {}; C.approve = window.old || function (a, b) {}; window.old = function (a) {};"],
     ])("do not tell what they take when %s", (_, script) => {

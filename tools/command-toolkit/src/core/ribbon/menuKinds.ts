@@ -4,6 +4,7 @@
  */
 import { elementsOf, withDescendants } from "../xml/xml";
 import type { AppBar } from "./appBar";
+import { versionsOf } from "./appVersions";
 import { addButton, setAction } from "./commandEditing";
 import { addCondition, canHaveCopy } from "./conditionEditing";
 import { imageOf, setImage, setText, textsOf, type TextAttribute } from "./editing";
@@ -33,8 +34,10 @@ export type Misfit =
     | "forOneApp"
     /** The button is classic, and the menu or something in it can only be modern. */
     | "holdsModern"
-    /** The button is classic, and without the bar nobody knows where the menu would have to stand as such a one. */
-    | "noBar";
+    /** The button is classic, and an app has its own version of the menu, which goes with modern ones only. */
+    | "hasVersion"
+    /** The button is classic, and too little is known yet to make the menu one, for example its place. */
+    | "notLoaded";
 
 export const isMisfit = (fit: Fit): fit is Misfit => fit !== "fits" && fit !== "turnsClassic";
 
@@ -72,7 +75,7 @@ interface Turned {
     /** The new ids of the menu, of its entries and of their lists, by the old ones. */
     ids: Map<string, string>;
     /** The menu, by its new id and by its old one. */
-    menu: { id: string; was: string };
+    menu: { id: string; was: string; isElsewhere: boolean };
 }
 
 /** Writes a new modern menu as one of the ribbon, in the same place and with the same entries. Null when there is no place for one. */
@@ -123,8 +126,9 @@ function asClassic(ribbon: OwnRibbon, menu: OwnButton, base: Base & { surroundin
     const bar = barOf(without);
     const possible = places.map((place) => moveButton(without, bar, button, place, surroundings, published)).filter((each) => each !== without);
     const wanted = order.map((id) => (id === menu.id ? button.id : id)).join();
-    const placed = possible.find((each) => orderOf(barOf(each)).join() === wanted) ?? possible[0];
-    return placed ? { ribbon: placed, ids, menu: { id: button.id, was: menu.id } } : null;
+    const same = possible.find((each) => orderOf(barOf(each)).join() === wanted);
+    const placed = same ?? possible[0];
+    return placed ? { ribbon: placed, ids, menu: { id: button.id, was: menu.id, isElsewhere: !same } } : null;
 }
 
 /** What the user sees in a bar, from left to right. */
@@ -143,10 +147,10 @@ function turned(ribbon: OwnRibbon, list: string, base: Base): Turned | Misfit {
     const inner = own.find(({ menu }) => menu?.includes(list));
     if (!inner || ownButtons(published).some(({ id }) => id === inner.id)) return "publishedModern";
     if (inner.modern?.app) return "forOneApp";
-    // Without the bar, nobody knows where the menu stands.
     const bar = barOf(ribbon);
-    if (!bar || !surroundings) return "noBar";
+    if (!bar || !surroundings) return "notLoaded";
     const menu = outermost(inner, own);
+    if (versionsOf(menu, own).length) return "hasVersion";
     const isInOther = menu.list !== null && isMenuOfModern(ribbon, bar, menu.list) !== null;
     const classic = !isInOther && canBeClassic(ribbon, menu, published) ? asClassic(ribbon, menu, { ...base, surroundings }) : null;
     return classic ?? "holdsModern";

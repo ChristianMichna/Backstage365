@@ -137,8 +137,8 @@ const childrenOf = (node: Node): Node[] =>
         .flat()
         .filter((each): each is Node => typeof (each as Node | null)?.type === "string");
 
-/** The expressions a node asks whether they are empty, or has another value for: `!note`, `note || ""`, `void 0 === note`, `note ? … : …`. */
-function testedBy(node: Node): Node[] {
+/** The conditions in a node: `if (note)`, `!note`, `note || ""`, `note?.trim()`, `void 0 === note`, `isEmpty(note)`. */
+function conditionsIn(node: Node): Node[] {
     const each = node as Statement | Expression;
     switch (each.type) {
         case "LogicalExpression":
@@ -147,7 +147,16 @@ function testedBy(node: Node): Node[] {
             return /^(\|\||\?\?|&&)=$/.test(each.operator) ? [each.left] : [];
         case "IfStatement":
         case "ConditionalExpression":
+        case "WhileStatement":
+        case "DoWhileStatement":
             return [each.test];
+        case "ForStatement":
+            return each.test ? [each.test] : [];
+        case "MemberExpression":
+            return each.optional ? [each.object] : [];
+        case "CallExpression":
+            if (/^(Boolean|is([A-Z_]\w*)?)$/.test(nameOf(each.callee) ?? "")) return each.arguments;
+            return each.optional ? [each.callee] : [];
         case "UnaryExpression":
             return each.operator === "!" || each.operator === "typeof" ? [each.argument] : [];
         case "BinaryExpression":
@@ -157,11 +166,26 @@ function testedBy(node: Node): Node[] {
     }
 }
 
+/** A node with all that is in it. It keeps a list, because generated scripts can be nested deeper than functions can call each other. */
+function everythingIn(node: Node, partsOf: (node: Node) => Node[]): Node[] {
+    const all = [node];
+    for (const each of all) for (const part of partsOf(each)) all.push(part);
+    return all;
+}
+
+/** `a && !b` asks about both. */
+const partsOfCondition = (node: Node): Node[] => {
+    const each = node as Expression;
+    if (each.type === "LogicalExpression") return [each.left, each.right];
+    return each.type === "UnaryExpression" && each.operator === "!" ? [each.argument] : [];
+};
+
 /** The names a function can do without. Rather one too many, because a wrong "missing" sends the user looking for nothing. */
-const testedIn = (node: Node): string[] => [
-    ...testedBy(node).flatMap((each) => (each.type === "Identifier" ? (nameOf(each) ?? []) : [])),
-    ...childrenOf(node).flatMap(testedIn),
-];
+const testedIn = (body: Node): string[] =>
+    everythingIn(body, childrenOf)
+        .flatMap(conditionsIn)
+        .flatMap((condition) => everythingIn(condition, partsOfCondition))
+        .flatMap((each) => (each.type === "Identifier" ? (nameOf(each) ?? []) : []));
 
 export function functionsIn(script: string): ScriptFunction[] {
     const page = newValue();
@@ -171,11 +195,8 @@ export function functionsIn(script: string): ScriptFunction[] {
         const own = params.filter(({ type }) => type !== "RestElement");
         const mayBeEmpty = new Set(testedIn(node.body));
         const needsValue = own.map((each) => each.type !== "AssignmentPattern" && !mayBeEmpty.has(parameterName(each)));
-        return {
-            takes: own.map(parameterName),
-            required: needsValue.lastIndexOf(true) + 1,
-            takesMore: own.length < params.length || /\barguments\b/.test(script.slice(start, end)),
-        };
+        const takesMore = own.length < params.length || /\barguments\b/.test(script.slice(start, end));
+        return { takes: own.map(parameterName), required: takesMore ? 0 : needsValue.lastIndexOf(true) + 1, takesMore };
     }
 
     /** The value an expression names, or null when it is none that has a name. */
@@ -227,9 +248,9 @@ export function functionsIn(script: string): ScriptFunction[] {
             case "CallExpression": {
                 const [first, ...others] = expression.arguments;
                 if (isFunction(expression.callee)) run(expression, scope, value);
-                else if (first && !others.length && !isFunction(first)) {
+                else {
                     // `return __toCommonJS(exports)` hands over the members. A function that comes back may be another one, as in `debounce(save)`.
-                    fill(value, first, scope);
+                    if (first && !others.length && !isFunction(first)) fill(value, first, scope);
                     currentOf(value).isUnsure = true;
                 }
                 return;

@@ -240,7 +240,8 @@ describe("a modern menu that takes a classic button in", () => {
         expect(isLast(menuId)).toBe(true);
         const { groups } = shown();
         const nearest = groups.filter(({ list }) => !list.modern || /^Mscrm\./.test(list.id)).at(-1);
-        const { id } = state().moveButton(R2, { into: listOf(find(menuId)) })!;
+        const { id, isElsewhere } = state().moveButton(R2, { into: listOf(find(menuId)) })!;
+        expect(isElsewhere).toBe(true);
         expect(shown().groups.find(({ list }) => list.controls.some((control) => control.id === id))?.id).toBe(nearest?.id);
     });
 
@@ -251,13 +252,26 @@ describe("a modern menu that takes a classic button in", () => {
         await Promise.resolve();
         const menuId = state().addButton("Dokumente", null, "menu", true)!;
         const into = ownButtons(draft()).find(({ id }) => id === menuId)!.menu![0]!;
-        expect(state().fitsInto(into)(V1)).toBe("noBar");
+        expect(state().fitsInto(into)(V1)).toBe("notLoaded");
         const before = draft();
         state().moveButton(V1, { into });
         expect(draft()).toBe(before);
         release();
         await opening;
         expect(state().fitsInto(into)(V1)).toBe("turnsClassic");
+    });
+
+    it("stays as it is while an app has its own version of it, or that app would show both", async () => {
+        const { state, find, draft } = await openMenus();
+        const id = state().addButton("Dokumente", null, "menu", true)!;
+        const into = listOf(find(id));
+        state().selectApp({ id: "a1a1a1a1-0000-4000-8000-000000000002", name: "Sales" });
+        expect(state().addVersion({ id, action: id })).not.toBeNull();
+        state().selectApp(null);
+        expect(state().fitsInto(into)(R2)).toBe("hasVersion");
+        const before = draft();
+        state().moveButton(R2, { into });
+        expect(draft()).toBe(before);
     });
 
     it("takes the new menu around it along", async () => {
