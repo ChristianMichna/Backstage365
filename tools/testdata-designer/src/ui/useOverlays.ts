@@ -67,7 +67,7 @@ export function useOverlays(layout: ReturnType<typeof createLayoutStore>, overla
 
     // An overlay must not hide what has the keyboard focus (WCAG 2.2 focus not obscured): when Tab or Shift+Tab moves the focus out
     // of it and out of its rail, it closes. A click is left alone (the user sees what they click, and the card that is clicked
-    // with the drawer open opens it for that card), and so are menus and lists drawn outside the overlay and dialogs.
+    // with the drawer open opens it for that card), and so are menus, lists and panels such as a calendar, which are drawn outside the overlay, and dialogs.
     useEffect(() => {
         if (overlay === null) return;
         let byKeyboard = false;
@@ -80,7 +80,7 @@ export function useOverlays(layout: ReturnType<typeof createLayoutStore>, overla
         const pointed = () => (byKeyboard = false);
         const moved = (event: FocusEvent) => {
             if (!byKeyboard || !(event.target instanceof Element) || dialogOpen()) return;
-            if (event.target.closest(`[data-overlay="${overlay}"], [data-rail="${overlay}"], [role="menu"], [role="listbox"]`)) return;
+            if (event.target.closest(`[data-overlay="${overlay}"], [data-rail="${overlay}"], [role="menu"], [role="listbox"], [data-floating-panel]`)) return;
             hideOverlay();
         };
         document.addEventListener("keydown", keyed, true);

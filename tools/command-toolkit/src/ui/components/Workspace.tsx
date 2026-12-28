@@ -146,6 +146,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         setIsOpen(false);
     }
     const togglePanel = useLayout((layout) => layout.toggle);
+    const showsHidden = useLayout((layout) => layout.showsHidden);
     const main = useRef<HTMLElement>(null);
     const center = useRef<HTMLDivElement>(null);
     /** It stays while the user goes from button to button. */
@@ -208,21 +209,14 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const elsewhere = picked && !isThere ? allButtons.find(({ id }) => id === picked.button) : undefined;
     const counterpart = elsewhere && counterpartOf(elsewhere, buttons ?? []);
     const chosen = (isThere && picked) || (counterpart ? { button: counterpart.id } : first === undefined ? null : { button: first });
-    // An undo may take the condition away, and the button stays.
-    const isConditionGone =
-        chosen?.condition !== undefined &&
-        everyChain.some(({ button, conditions }) => button.id === chosen.button && !conditions.some((each) => conditionKey(each) === chosen.condition));
     /** A button of the table, while the user works on one app. A change would go to all of them, so they first say what they want. */
     const isOfTable = (button: OwnButton) => roleOf(button, app, allButtons) === "ofTable";
     const isChoosing = chosen?.choosing !== undefined && chosen.choosing !== "trial";
     const cannotChoose = isChoosing && allButtons.some((button) => button.id === chosen.button && isOfTable(button));
-    const selection = isConditionGone || cannotChoose ? { button: chosen.button } : chosen;
 
     const { surroundings } = state;
-    /** Whether a button of Microsoft opens as a chain. Until the surroundings are known, nothing about a command can change. */
-    const canOpen = (id: string) => surroundings !== null && !ownIds?.has(id) && movable.has(id);
-    const toOpen = selection && canOpen(selection.button) ? selection.button : null;
-    const opened = useOpened(state, toOpen, everyChain);
+    // Until the surroundings are known, nothing about a command can change.
+    const opened = useOpened(state, chosen && surroundings ? chosen.button : null, everyChain);
     /** What the board shows: the own ones, and the one of Microsoft the user has open. */
     const chains = opened
         ? chainStates(
@@ -231,6 +225,11 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
               assumptions,
           ).map((each) => (each.chain === opened.chain ? { ...each, isOriginal: true as const } : each))
         : ownStates;
+    // An undo may take the condition away, and the button stays.
+    const isConditionGone =
+        chosen?.condition !== undefined &&
+        chains.some(({ chain: { button, conditions } }) => button.id === chosen.button && !conditions.some((each) => conditionKey(each) === chosen.condition));
+    const selection = isConditionGone || cannotChoose ? { button: chosen.button } : chosen;
     /** What the user sees of the open button is written in here. */
     const drawn = opened?.ribbon ?? ribbon;
     const isTaken = useMemo(() => (ribbon ? takenOriginals(ribbon, surroundings) : () => false), [ribbon, surroundings]);
@@ -333,7 +332,6 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         }));
         return { menu, entries, isOpen: outer.every(({ visibility }) => visibility.visible) };
     });
-    const openedMenus = looks.filter((each) => each.isOpen);
 
     // An undo may take the button away.
     const isDrawerOpen = isDrawer && isOpen && Boolean(isThere);
@@ -343,7 +341,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     };
     /** From outside of the board. The first click shows the chain, as far as the button has one, and the second one the details. */
     const find = (next: Selection) => {
-        const hasChain = ownIds?.has(next.button) || canOpen(next.button);
+        const hasChain = ownIds?.has(next.button) || (surroundings !== null && state.withCustomized(next.button) !== null);
         setPicked(next);
         setIsOpen(isDrawerOpen || !hasChain || next.button === selection?.button);
     };
@@ -612,9 +610,9 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         return home && !belongsTo(id, location) ? m.places[home].name : null;
     };
 
-    /** Why a button of Microsoft does not open. For the others the user already reads why. */
+    /** Why a button of Microsoft does not open. For the others the user already reads why, and one that is about to open needs no reason. */
     const whyClosed = (id: string) => {
-        if (hidden.has(id) || !belongsTo(id, location) || movable.has(id)) return null;
+        if (hidden.has(id) || !belongsTo(id, location) || (movable.has(id) && !surroundings)) return null;
         // How Microsoft writes a button that has just come back only the app will tell.
         const isBack = base !== null && (hiddenPlaces(base, location).has(id) || ownButtons(base).some((button) => button.id === id));
         return <p className="hint">{isBack ? m.details.later : m.details.cannotMove}</p>;
@@ -859,7 +857,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     app={app?.name ?? null}
                     loading={bar}
                     buttons={preview}
-                    menus={openedMenus}
+                    menus={showsHidden ? looks : looks.filter(({ isOpen }) => isOpen)}
                     chains={buttons && ownStates}
                     situation={situation}
                     selection={selection}

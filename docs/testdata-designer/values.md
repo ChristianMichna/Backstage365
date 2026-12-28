@@ -12,7 +12,7 @@ one box, which takes plain texts and a few short forms.
 flowchart TB
     c["Column of a card"] --> s{"Has the user set it?"}
     s -- yes --> set["This setting"]
-    s -- no --> e{"Extreme values on, and<br/>the column has limits to try?"}
+    s -- no --> e{"Test limits on, and<br/>the column has limits to try?"}
     e -- yes --> edge["Next value from the<br/>limits of the column"]
     e -- no --> r{"Required, put on the card,<br/>or the column for the run prefix?"}
     r -- yes --> g["Sensible value<br/>from the metadata"]
@@ -49,14 +49,27 @@ looks the user up when the code runs.
 | `Open \| Won*3 \| Lost`         | text, number, date | One of them, Won three times as often. For a choice only from a file or an AI        |
 | `seq(100, 5)`                   | number             | 100, 105, 110 …                                                                      |
 | `range(10, 99)`                 | number             | By chance in between                                                                 |
+| `12.5`, `12,5`                  | number             | The same number. `1,500` is refused, because it can mean two numbers                 |
 | `today+14d`, `now-2h`           | date               | Relative to the day of the run, with `h`, `d`, `w`, `m` and `y`                      |
 | `range(today-30d, today)`       | date               | By chance in between. `, spread` hands them out evenly, `, weekdays` avoids weekends |
 | `faker(city)`                   | text               | Made up: names, companies, addresses, words                                          |
 | `file(png)`                     | picture, text      | A small file that is really valid. Also `txt`, `csv` and `pdf` for a text column     |
-| `Consulting; Training`          | several choices    | Both                                                                                 |
 
 A text that looks like a form of another type of column, such as `seq(1)` in a text, stays a text. What does not fit is a problem in the tab "Problems" before
 the run, with the card and the column.
+
+Nobody has to know these forms. The box is the same on the selected card, in the inspector and in the tab "Columns", and it helps depending on the column:
+
+| Column          | Help                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Text, number    | A list of the forms with an example of each. Only what the column takes is in it                                               |
+| Date            | A calendar, with the time in UTC when the column has one, and days counted from the run. A day typed without a time gets 12:00 |
+| Several choices | A list to tick                                                                                                                 |
+| Picture         | A list with the sample picture                                                                                                 |
+| Several lines   | The box grows, and Enter starts a new line                                                                                     |
+
+The list and the calendar only write a text into the box, the same one a user could type, and every suggestion is checked with the reader of the box before it is
+shown. Several choices and pictures have no box: what is ticked or picked is the setting itself.
 
 ## A text that uses other columns
 
@@ -73,7 +86,7 @@ shorter than 13 characters.
 
 ## Extreme values
 
-With this switch the records go through the limits of every column that has no setting:
+With the switch "Test limits" the records go through the limits of every column that has no setting:
 
 | Type              | Values                                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -100,6 +113,7 @@ everything that is not in its own list there.
 | What                  | Where                                                                                                                                                                                                                                                                                                 |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Reading the box       | [fieldSyntax.ts](../../tools/testdata-designer/src/core/plan/fieldSyntax.ts), [relativeDate.ts](../../tools/testdata-designer/src/core/plan/relativeDate.ts)                                                                                                                                          |
+| Help for the box      | [FieldValue.tsx](../../tools/testdata-designer/src/ui/components/FieldValue.tsx), [valueSuggestions.ts](../../tools/testdata-designer/src/ui/valueSuggestions.ts)                                                                                                                                     |
 | Order of the sources  | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts)                                                                                                                                                                                                                              |
 | Settings and defaults | [setting.ts](../../tools/testdata-designer/src/core/generate/setting.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts)                                                                                                                                                      |
 | Extreme values        | [edgeValues.ts](../../tools/testdata-designer/src/core/generate/edgeValues.ts)                                                                                                                                                                                                                        |

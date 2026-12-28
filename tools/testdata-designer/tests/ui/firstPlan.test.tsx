@@ -60,6 +60,7 @@ describe("the empty canvas", () => {
     it("offers the saved collections as soon as there is one", async () => {
         expect(canvas().queryByRole("button", { name: "Gespeicherte Sammlung" })).toBeNull();
         await user.click(screen.getByRole("button", { name: "Speichern" }));
+        await user.type(within(screen.getByRole("dialog")).getByRole("textbox"), "Vertrieb{Enter}");
         await user.click(await canvas().findByRole("button", { name: "Gespeicherte Sammlung" }));
         expect(await screen.findByRole("list", { name: "Gespeicherte Sammlungen" })).toBeTruthy();
     });

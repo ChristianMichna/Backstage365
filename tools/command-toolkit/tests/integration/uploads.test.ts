@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
 import { createUploadStore, type UploadHost } from "../../src/app/uploadStore";
 import { everyControl } from "../../src/core/ribbon/appBar";
-import { ownButtons } from "../../src/core/ribbon/ownButtons";
+import { ownButtons, type OwnButton } from "../../src/core/ribbon/ownButtons";
 import { buttonOf, openLab } from "../support/openLab";
 import { LAB } from "../support/publishing";
 
@@ -110,6 +110,40 @@ describe("a picture from the user's computer", () => {
         await expect.poll(() => state().findings.status).toBe("ready");
         const { findings } = state();
         expect(findings.status === "ready" && findings.value.filter(({ blocks }) => blocks)).toEqual([]);
+    });
+
+    /** Brings a picture in for a button of Microsoft, and lets the user do something before it is there. */
+    async function uploadFor(id: string, meanwhile: (lab: Awaited<ReturnType<typeof openUploads>>, button: OwnButton) => Promise<void> | void) {
+        const lab = await openUploads();
+        const button = () => ownButtons(lab.state().withCustomized(id) ?? lab.draft()).find((each) => each.id === id)!;
+        const release = lab.hold(NAME);
+        const uploading = lab.uploads().uploadIcon(button(), file(), CONTOSO);
+        await meanwhile(lab, button());
+        release();
+        await uploading;
+        expect(lab.uploads().upload?.result.status).toBe("ready");
+        return { ...lab, icon: ownButtons(lab.draft()).find((each) => each.id === id)?.icon };
+    }
+    const DEACTIVATE = "Mscrm.Form.cmdkit_lab.Deactivate";
+    const PICTURE = { kind: "webResource", name: NAME };
+
+    it("reaches a button of Microsoft, whatever bar is open by now and whatever else has changed at it", async () => {
+        const inOtherBar = await uploadFor(DEACTIVATE, ({ state }) => state().selectLocation("view"));
+        expect(inOtherBar.icon).toEqual(PICTURE);
+        const renamed = await uploadFor(DEACTIVATE, ({ state }, button) => state().setText(button, { attribute: "LabelText", language: null }, "Mine"));
+        expect(renamed.icon).toEqual(PICTURE);
+    });
+
+    it("does not bring an own version back the user has given up meanwhile", async () => {
+        const lab = await openUploads();
+        const button = ownButtons(lab.state().withCustomized(DEACTIVATE)!).find(({ id }) => id === DEACTIVATE)!;
+        lab.state().setText(button, { attribute: "LabelText", language: null }, "Mine");
+        const release = lab.hold(NAME);
+        const uploading = lab.uploads().uploadIcon(button, file(), CONTOSO);
+        lab.state().leaveOwnVersion(button, true);
+        release();
+        await uploading;
+        expect(lab.changes()).toEqual([]);
     });
 
     it("leaves the buttons of another table alone when the user is there by now", async () => {

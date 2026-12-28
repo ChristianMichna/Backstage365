@@ -19,7 +19,7 @@ and takes proposals of an AI.
   Microsoft's icons (`src/core/ribbon/microsoftIcons.json`) were read from the app (version 1.4.12756),
 - a time limit of 30 seconds for every query,
 - each own button as a chain (button, conditions, click), and a preview of the bar for a situation (new, existing or inactive record; number of selected rows)
-  with the reason for every missing button. The preview is tested against what the real app showed for a table with one button per kind of rule. What depends on
+  with the reason for every missing button. "Show hidden" puts those into the bar as well, crossed out. The preview is tested against what the real app showed for a table with one button per kind of rule. What depends on
   the user, a record's values or a script is assumed to be met and marked as such, except the status, which the situation tells as far as it can. With a real record picked, the values count (`src/core/records.ts`), and so
   do the rights of any user (`src/core/rights.ts`). A column that is on no form or view has no value in the app, and the condition says so (`src/core/screens.ts`). For a subgrid this is not yet compared with the real
   app,
@@ -120,8 +120,9 @@ Buttons and menu entries of Microsoft can be hidden for everybody and shown agai
 the bar of `contact` (for `contact` itself, of `account`), which has the same standard buttons. Two kinds of hidden buttons are listed by name only: those the
 other table does not have, and those somebody has changed there. So are other changes without an own button, such as replaced commands of Microsoft.
 
-They can also get another icon, and their own one back (`src/core/ribbon/restyling.ts`). For that the ribbon writes the button once more in its place, with
-everything else as the app has it. A menu keeps its icon: the app would no longer fill a copy of it. Some entries for Excel have the same id in the view and
+In the window another icon makes an own version, like any other change. The AI and earlier versions of the tool only write the button once more with another icon
+(`src/core/ribbon/restyling.ts`), not for a menu, because the app would no longer fill a copy of it. Such a button still counts as one of Microsoft, and
+"Back to the original" brings its icon back. Some entries for Excel have the same id in the view and
 in the subgrid. A ribbon only reaches the one of the view, so the one of the subgrid can neither change nor move nor be hidden by itself.
 
 A new button or menu is a modern one. One of the ribbon is there for users who switch it on in the settings, and in the extension for VS Code, which cannot

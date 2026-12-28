@@ -253,13 +253,21 @@ describe("how a setting is typed and written", () => {
 
     it("keeps text that is no number as typed in a number column, so it is flagged and survives a file", () => {
         const employees = column("account", "numberofemployees");
-        for (const text of ["abc", "1,5", "0x10", "1e3", "5*3", "seq(1,2,3)"]) {
+        for (const text of ["abc", "1,500", "0x10", "1e3", "5*3", "seq(1,2,3)"]) {
             const setting = parseSetting(employees, text);
             expect(setting).toEqual({ kind: "fixed", value: text });
             expect(formatSetting(setting ?? undefined)).toBe(text);
             expect(fitsColumn(employees, setting ?? { kind: "generated" })).toBe(false);
         }
         expect(parseSetting(employees, "-2.5")).toEqual({ kind: "fixed", value: -2.5 });
+        // A decimal comma is read where it cannot be one that separates thousands.
+        for (const [text, value] of [
+            ["1,5", 1.5],
+            ["-1500,75", -1500.75],
+            ["0,125", 0.125],
+        ] as const) {
+            expect(parseSetting(employees, text)).toEqual({ kind: "fixed", value });
+        }
         // A card with such a value is flagged, and its file can still be opened.
         const card = oneCard("account", "numberofemployees", { kind: "generated" });
         const flagged = { ...card, nodes: card.nodes.map((n) => ({ ...n, fields: { numberofemployees: { kind: "fixed" as const, value: "abc" } } })) };

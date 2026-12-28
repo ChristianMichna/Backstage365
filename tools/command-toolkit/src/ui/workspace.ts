@@ -166,11 +166,15 @@ export const canStandIn = ({ modern }: Pick<BarControl, "modern">, { isModern, a
  * @param open The menu of the app the user is working with, if any. The board shows it even without own entries.
  */
 export function boardRows(chains: ChainState[], canEdit: boolean, open: BarControl | null = null): BoardRow[] {
-    const chainsIn = (lists: string[]) => chains.filter(({ chain: { button } }) => button.list !== null && lists.includes(button.list));
+    /** The chain of the menu an entry stands in. One of Microsoft's is known by the bar only. */
+    const menuOf = ({ chain: { button, menus } }: ChainState) =>
+        chains.find(({ chain, isOriginal }) =>
+            isOriginal ? chain.button.id === menus.at(-1)?.id : button.list !== null && chain.button.menu?.includes(button.list),
+        );
 
     function withEntries(chain: ChainState, rails: boolean[], root: string | null): BoardRow[] {
         const { menu, label, modern } = chain.chain.button;
-        const entries = chainsIn(menu ?? []);
+        const entries = chains.filter((each) => menuOf(each) === chain);
         const list = menu?.at(-1);
         const to = list === undefined ? null : { label, list, isModern: Boolean(modern), app: modern?.app ?? null, takesIn: chain.status !== "missing" };
         const rest = below(entries, to, rails, root);
@@ -189,8 +193,7 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
         return [...entries.flatMap((entry, index) => withEntries(entry, [...rails, goesOn(index)], root)), ...add];
     }
 
-    const isInOwnMenu = ({ chain: { button } }: ChainState) => chains.some(({ chain }) => button.list !== null && chain.button.menu?.includes(button.list));
-    const outside = chains.filter((chain) => !isInOwnMenu(chain));
+    const outside = chains.filter((chain) => !menuOf(chain));
     const ownIds = new Set(chains.flatMap(({ chain, isOriginal }) => (isOriginal ? [] : [chain.button.id])));
 
     function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {

@@ -91,6 +91,16 @@ interface Loaded {
 }
 type Slots = { [Slot in keyof Loaded]: Loadable<Loaded[Slot]> };
 
+/** The icon of a button at one moment. */
+interface IconNow {
+    /** What the ribbon calls it. Null for none. */
+    image: string | null;
+    /** Whether the draft has the button. It does not have one of Microsoft nobody has changed. */
+    isInDraft: boolean;
+    /** The bar the button is in, because only that tells how one of Microsoft is written. */
+    location: BarLocation;
+}
+
 export interface RibbonState extends Slots {
     solution: Solution | null;
     table: Table | null;
@@ -120,6 +130,8 @@ export interface RibbonState extends Slots {
     selectLocation: (location: BarLocation) => Promise<void>;
     selectApp: (app: App | null) => void;
     /**
+     * This and every other edit of a button of Microsoft takes the name the button has in its own version, see `withCustomized`. The first one that
+     * changes something makes that version.
      * @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not, or with a publish.
      * @param languages Those the user can choose from.
      */
@@ -137,16 +149,16 @@ export interface RibbonState extends Slots {
      * A picture is new in the environment. The button gets it, unless the user has chosen another icon meanwhile.
      * @param replaces The icon the button had when they chose the picture.
      */
-    takePicture: (name: string, table: Table, button: IconOwner, replaces: string | null) => Promise<void>;
-    /** What the ribbon calls the icon of a button. Null for none, and for one of Microsoft as long as it has its own. */
-    imageNow: (button: IconOwner) => string | null;
+    takePicture: (name: string, table: Table, button: IconOwner, replaces: IconNow) => Promise<void>;
+    /** What a picture on its way takes the place of. */
+    iconNow: (button: IconOwner) => IconNow;
     /** To another place of the open bar or of a menu in it. One of Microsoft has no action. */
     moveButton(button: Pick<Movable, "id" | "action">, place: Place): void;
     /** The ribbon with a button at another place, or as it is when it cannot stand there. Null while the ribbon is not there. */
     withMoved(button: Pick<Movable, "id" | "action">, place: Place): OwnRibbon | null;
     /**
-     * The ribbon with an own version of a button of Microsoft, which its first change makes of it: every edit here takes the name the button has in
-     * there. Null when the tool cannot write the button, and while the ribbon is not there.
+     * The ribbon with an own version of a button of Microsoft, which its first change makes of it. Null when the tool cannot write the button, and
+     * while the ribbon is not there.
      */
     withCustomized: (id: string) => OwnRibbon | null;
     /** Brings a button of Microsoft back of which this ribbon has an own version, or hides it for everybody. */
@@ -356,16 +368,18 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         }
 
         /** The bar with the changes of a draft and the buttons of all apps, so that a place keeps its order in every one. Null while there is none. */
-        function barWith(draft: OwnRibbon): AppBar | null {
-            const { own, bar, location, originals } = get();
-            return own.status === "ready" && bar.status === "ready" ? draftBar(bar.value, own.value, draft, originals[location]) : null;
+        function barWith(draft: OwnRibbon, location = get().location): AppBar | null {
+            const { own, bar: open, bars, originals } = get();
+            const bar = location !== get().location ? bars[location] : open.status === "ready" ? open.value : null;
+            return own.status === "ready" && bar ? draftBar(bar, own.value, draft, originals[location]) : null;
         }
 
         /** What a change of a button of Microsoft goes by. */
-        function basis() {
-            const { own, solution, surroundings, location, originals } = get();
+        function basis(location = get().location) {
+            const { own, solution, surroundings, originals } = get();
             if (own.status !== "ready") return null;
-            return { barOf: barWith, published: own.value, prefix: solution?.prefix ?? "", surroundings, originals: originals[location] };
+            const barOf = (ribbon: OwnRibbon) => barWith(ribbon, location);
+            return { barOf, published: own.value, prefix: solution?.prefix ?? "", surroundings, originals: originals[location] };
         }
 
         async function loadPicturesNamed(wanted: string[]): Promise<void> {
@@ -499,18 +513,22 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             void showPictures();
         }
 
+        const isIn = (ribbon: OwnRibbon, button: IconOwner) => ownButtons(ribbon).some(({ id, action }) => id === button.id && action === button.action);
+
         /** The draft a change of a button starts from. One of Microsoft is an own version in there. */
-        function startFor(draft: OwnRibbon, button: Omit<IconOwner, "written">): OwnRibbon {
-            const base = basis();
-            const isIn = (ribbon: OwnRibbon) => ownButtons(ribbon).some(({ id, action }) => id === button.id && action === button.action);
-            const version = base && !isIn(draft) ? withOwnVersion(draft, button.id, base) : null;
-            return version && isIn(version) ? version : draft;
+        function startFor(draft: OwnRibbon, button: IconOwner, location?: BarLocation): OwnRibbon {
+            const base = basis(location);
+            const version = base && !isIn(draft, button) ? withOwnVersion(draft, button.id, base) : null;
+            return version && isIn(version, button) ? version : draft;
         }
 
-        /** @param button The one that changes, if it may be one of Microsoft. */
-        function edit(change: (draft: OwnRibbon) => OwnRibbon, button?: IconOwner) {
+        /**
+         * @param button The one that changes, if it may be one of Microsoft.
+         * @param location Its bar, if that may not be the open one.
+         */
+        function edit(change: (draft: OwnRibbon) => OwnRibbon, button?: IconOwner, location?: BarLocation) {
             const before = draftOf(get());
-            const from = before && button ? startFor(before, button) : before;
+            const from = before && button ? startFor(before, button, location) : before;
             const changed = from && change(from);
             // One that changes nothing leaves a state from the history as it is, too, and a button of Microsoft theirs.
             if (changed && changesBetween(from, changed).length) takeDraft(settled(changed));
@@ -708,9 +726,10 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             setImage(button, image) {
                 edit((draft) => withImage(draft, button, image), button);
             },
-            imageNow(button) {
+            iconNow(button) {
+                const { location } = get();
                 const draft = draftOf(get());
-                return draft && givenImage(startFor(draft, button), button);
+                return { image: draft && givenImage(startFor(draft, button), button), isInDraft: draft !== null && isIn(draft, button), location };
             },
             async takePicture(name, table, button, replaces) {
                 // The ribbon may have named it before, when it was missing, and in another case.
@@ -721,7 +740,12 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 if (get().table?.name !== table.name) return;
                 const wasLookedUp = lookedUp.delete(referenceKey({ what: "webResource", id: name }));
                 const { edits, findings } = get();
-                edit((draft) => (givenImage(draft, button) === replaces ? withImage(draft, button, webResourceImage(name)) : draft), button);
+                const { image, isInDraft, location } = replaces;
+                const now = draftOf(get());
+                // Whoever has gone back to the original meanwhile wants that.
+                const isGone = isInDraft && now !== null && !isIn(now, button);
+                const takes = (draft: OwnRibbon) => !isGone && givenImage(draft, button) === image;
+                edit((draft) => (takes(draft) ? withImage(draft, button, webResourceImage(name)) : draft), button, location);
                 // A check that is on its way may have asked for the picture too early. Otherwise an edit has started a new one.
                 if (findings.status === "loading" || (wasLookedUp && get().edits === edits)) void checkOwn();
             },

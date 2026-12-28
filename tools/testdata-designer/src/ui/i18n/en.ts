@@ -105,6 +105,9 @@ export const en = {
     card: {
         label: (name: string) => `Card ${name}`,
         remove: "Remove card",
+        /** Acts on every selected card. */
+        duplicate: (cards: number) => (cards > 1 ? `Duplicate ${String(cards)} cards` : "Duplicate card"),
+        duplicateTitle: (cards: number) => (cards > 1 ? `Duplicate ${String(cards)} cards (Ctrl+D)` : "Duplicate card (Ctrl+D)"),
         nameRow: "Label",
         nameLabel: "Card name",
         nameTitle: "Only the name of this card on the canvas. It is not written to Dataverse.",
@@ -114,7 +117,7 @@ export const en = {
         countTitle: "How many records this card creates.",
         /** Why a card creates more records than its count says. */
         countScaled: (count: number, scale: number, total: number) =>
-            `${count.toLocaleString("en-US")} × ${scale.toLocaleString("en-US")} = ${total.toLocaleString("en-US")} records, because of “Records ×” above the canvas.`,
+            `${count.toLocaleString("en-US")} × ${scale.toLocaleString("en-US")} = ${total.toLocaleString("en-US")} records, because of “All counts ×” above the canvas.`,
         countLimit: (min: number, max: number) => `${min} to ${max.toLocaleString("en-US")}`,
         countClamped: (entered: string, used: number) => `“${entered}” is outside the limit, ${used.toLocaleString("en-US")} was used.`,
         countPer: (parents: readonly string[]) => `per ${parents.join(" × ")}`,
@@ -210,6 +213,10 @@ export const en = {
     planBar: {
         dismiss: "Close message",
         nameLabel: "Collection name",
+        /** Asked by "Save" while the plan still has the name every new one starts with. */
+        nameTitle: "What should the collection be called?",
+        nameMissing: "Enter a name for the collection.",
+        nameBody: "You find it under this name in the Collections tab, with all cards and values.",
         cardCount: (n: number) => `${n} ${plural(n, "card", "cards")}`,
         linkCount: (n: number) => `${n} ${plural(n, "link", "links")}`,
         recordCount: (n: number) => `${n.toLocaleString("en-US")} ${recordNoun(n)}`,
@@ -221,9 +228,9 @@ export const en = {
         /** The menu that holds import and export in a narrow plan bar. */
         file: "File",
         label: "Collection",
-        scaleWord: "Records",
+        scaleWord: "All counts",
         scaleLabel: "Multiply the number of records of the whole plan",
-        edgeCases: "Extreme values",
+        edgeCases: "Test limits",
         edgeCasesTitle:
             "Tests how your environment copes with unusual data. Fills every column that takes a value with its limits: longest text, special characters, smallest and largest number, empty. A value you set stays as it is.",
         save: "Save",
@@ -430,16 +437,58 @@ export const en = {
         onCard: "on the card",
         valueFor: (column: string) => `Value for ${column}`,
         dateHint:
-            "Date as YYYY-MM-DD, or relative to the run in UTC: today, today+14d, today-3m, today+1y, now+2h. range(today-30d, today) picks a random date between two dates; add spread to hand the dates out evenly over the records, weekdays to keep to working days: range(today-12m, today, spread, weekdays). a | b picks one of several. A date picker appears once the value is a calendar date.",
+            "Date as YYYY-MM-DD, or relative to the run in UTC: today, today+14d, today-3m, today+1y, now+2h. range(today-30d, today) picks a random date between two dates; add spread to hand the dates out evenly over the records, weekdays to keep to working days: range(today-12m, today, spread, weekdays). a | b picks one of several.",
         textHint:
             "{n} is the record number, {firstname} the value of another column of the same record, {customerid.name} a value of the parent record. a | b*3 | c picks one of several, a value with *3 three times as often. faker(city) picks a kind of fake text: firstName, lastName, fullName, company, jobTitle, city, street, zipCode, country, email, phone, url, word, sentence. file(pdf) fills a column that holds a file (a note's document) with a small sample file: png, txt, csv or pdf.",
-        imageHint: "file(png) puts a small sample picture in the column.",
+        /** The title of a button inside a value box, which its keys open from the box. */
+        withShortcut: (title: string) => `${title} (Alt+Down)`,
+        samplePicture: "Sample picture",
         numberHint:
-            "A number with a decimal point. seq(100, 5) counts 100, 105, 110 …, range(10, 99) picks a random number, 5 | 10*4 picks one of several, a value with *4 four times as often.",
-        choicesHint: (options: string) => `Options, separated by ;: ${options}. Leave out an option to leave it unselected.`,
+            "A number. seq(100, 5) counts 100, 105, 110 …, range(10, 99) picks a random number, 5 | 10*4 picks one of several, a value with *4 four times as often.",
         several: (list: string) => `One of: ${list}`,
+        typeValue: "Type a value",
         automatic: "automatic",
         empty: "empty",
+        suggestions: {
+            open: (column: string) => `Suggestions for ${column}`,
+            perRecord: "Different for each record",
+            numbered: "Text with a number",
+            oneOf: "One of several",
+            countUp: "Count up",
+            random: "Random number",
+            madeUp: "Made-up values",
+            fake: {
+                firstName: "First name",
+                lastName: "Last name",
+                fullName: "Full name",
+                company: "Company",
+                jobTitle: "Job title",
+                city: "City",
+                street: "Street",
+                zipCode: "Postal code",
+                country: "Country",
+                email: "Email address",
+                phone: "Phone number",
+                url: "Web address",
+                word: "Word",
+                sentence: "Sentence",
+            },
+            sampleFiles: "Content of a sample file",
+        },
+        calendar: {
+            open: (column: string) => `Calendar for ${column}`,
+            format: "YYYY-MM-DD",
+            previousMonth: "Previous month",
+            nextMonth: "Next month",
+            /** 0 is Sunday. */
+            firstWeekday: 0,
+            month: (day: Date) => day.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
+            weekday: (day: Date) => day.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }).slice(0, 2),
+            day: (day: Date) => day.toLocaleDateString("en-US", { dateStyle: "full", timeZone: "UTC" }),
+            time: "Time (UTC)",
+            relative: "Counted from the day of the run",
+            relativeDays: (days: number) => (days === 0 ? "Today" : `${days > 0 ? "+" : "−"}${Math.abs(days)} days`),
+        },
     },
     columnInfo: {
         textFormats: { Email: "Email", Phone: "Phone", Url: "URL", TickerSymbol: "Ticker symbol" } as Record<string, string>,
@@ -508,7 +557,7 @@ export const en = {
             "bad-reference": (c) =>
                 `“${c}” uses a value in braces that does not exist. {firstname} needs the column with this logical name on this card, {customerid.name} the linked card and the column on it. A column cannot use itself, not even through another one. Text in double braces stays as it is: {{firstname}}.`,
             "too-many-records": () =>
-                `This card would create more than ${MAX_RECORDS_PER_CARD.toLocaleString("en")} records. Lower a count or “Records ×” in the plan bar: counts multiply along lookups.`,
+                `This card would create more than ${MAX_RECORDS_PER_CARD.toLocaleString("en")} records. Lower a count or “All counts ×” in the plan bar: counts multiply along lookups.`,
         } satisfies Record<IssueCode, (column: string) => string>,
     },
     planProblems: {
@@ -677,7 +726,7 @@ export const en = {
                 "A record this one points to does not exist. Check the card for the existing record, and that nothing deleted a parent record during the run.",
             required: "A column that must have a value is empty. Fill it on the card, then run again.",
             plugin: "Custom logic on this table (a plug-in or business rule) refused the record. Read its message, adjust the values, or skip custom plug-ins in the confirmation.",
-            value: "A value does not fit its column (length, range, option or format). Check the columns of this card; “Extreme values” in the plan bar may be on.",
+            value: "A value does not fit its column (length, range, option or format). Check the columns of this card; “Test limits” in the plan bar may be on.",
             status: "The target status cannot be reached from the first status. Pick another status on the card, or check the state transitions of the table.",
             throttle:
                 "Dataverse slowed the run down because it sent too many requests. The tool tries again by itself; if records still failed, run again later.",

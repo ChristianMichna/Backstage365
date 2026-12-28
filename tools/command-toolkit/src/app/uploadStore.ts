@@ -41,7 +41,7 @@ export function createUploadStore(host: UploadHost, ribbons: Pick<StoreApi<Ribbo
             if (!solution || !table || state.own.status !== "ready" || get().upload?.result.status === "loading") return;
             const finish = (result: Loadable<string>) => set({ upload: { file: file.name, button, result } });
             finish({ status: "loading" });
-            const replaces = state.imageNow(button);
+            const replaces = state.iconNow(button);
             try {
                 const content = new Uint8Array(await file.arrayBuffer());
                 await checkConnection(host, timeLimitMs, environment);

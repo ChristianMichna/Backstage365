@@ -10,11 +10,9 @@ interface Opened {
     /** The draft with the own version. */
     ribbon: OwnRibbon;
     chain: Chain;
-    /** The own chains with this one among them, in the order of the bar. */
+    /** The chains of the draft with this one among them, at its place in the bar. */
     all: Chain[];
 }
-
-const isSame = ({ button }: Chain, other: Chain) => button.id === other.button.id && button.action === other.button.action;
 
 /**
  * @param id Null while none is open.
@@ -27,9 +25,13 @@ export function useOpened(state: RibbonState, id: string | null, ownOnes: Chain[
         const ribbon = draft && id !== null ? withCustomized(id) : null;
         if (!ribbon) return null;
         const isVersion = ownVersions(ribbon);
-        // A menu brings its entries along, and those are not open.
         const chains = ownChains(ribbon, barWithDraft({ own, bar, originals, location }, ribbon));
         const chain = chains.find(({ button }) => button.id === id && isVersion(button));
-        return chain ? { ribbon, chain, all: chains.flatMap((each) => (each === chain ? [chain] : ownOnes.filter((other) => isSame(each, other)))) } : null;
+        if (!chain) return null;
+        // In the copy of a menu its entries are other parts than in the draft, so only the ids tell which own chain comes next.
+        const following = chains.slice(chains.indexOf(chain) + 1).map(({ button }) => button);
+        const next = following.flatMap(({ id, location }) => ownOnes.filter(({ button }) => button.id === id && button.location === location))[0];
+        const place = next ? ownOnes.indexOf(next) : ownOnes.length;
+        return { ribbon, chain, all: [...ownOnes.slice(0, place), chain, ...ownOnes.slice(place)] };
     }, [draft, id, withCustomized, own, bar, originals, location, ownOnes]);
 }

@@ -126,7 +126,29 @@ it("shows a tooltip of Microsoft without its line breaks, and says that it is st
     expect(description()).toHaveValue("Legt ihn still");
 });
 
+it("keeps its card marked when an undo takes the new condition away", async () => {
+    const user = await openDeactivate();
+    await user.click(card().getByRole("button", { name: "Bedingung hinzufügen" }));
+    await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: /^Recht auf die Tabelle/ }));
+    await user.click(undo());
+    expect(card().getByRole("button", { name: /^Deactivate.*Original von Microsoft/ })).toHaveAttribute("aria-pressed", "true");
+});
+
 describe("a menu of Microsoft", () => {
+    it("opens around an entry the user has changed before", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        const menu = () => others().getAllByRole("button", { name: /^Export to Excel\s*Menü/ })[0]!;
+        await user.click(menu());
+        const entries = () => within(screen.getByRole("group", { name: "Einträge der App" }));
+        await user.click(entries().getByRole("button", { name: "Static Worksheet" }));
+        await user.type(label(), "!{Enter}");
+        await user.click(menu());
+        expect(card("Export to Excel").getByText(/Original von Microsoft/)).toBeVisible();
+        expect(card("Static Worksheet!").queryByText(/Original von Microsoft/)).toBeNull();
+        expect(entries().queryByRole("button", { name: /^Static Worksheet!/ })).toBeNull();
+        expect(screen.getAllByRole("article", { name: "Export to Excel" })).toHaveLength(1);
+    });
+
     it("opens with the entries of the app, and keeps them when it changes", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
         await user.click(others().getAllByRole("button", { name: /^Export to Excel\s*Menü/ })[0]!);

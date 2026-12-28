@@ -63,12 +63,18 @@ flowchart TB
 
 At the very top of the app and in a subgrid some checks are about the page around the bar, which the tool does not know. They are assumed too.
 
-The status of a record needs no record: on the form, "existing record" stands for an active one, and "inactive record" for one that is not. Which
+The status of a record needs no record: on the form, "Existing" stands for an active one, and "Inactive" for one that is not. Which
 number an inactive one has differs from table to table, so a rule that asks for such a number stays assumed. In some tables an open record can have several, such
 as a scheduled appointment. The tool then assumes the answer for an existing record, too.
 
 The answer has three values on purpose. A tool that says "visible" where it only guesses is worse than one that says it guesses. So a button that shows only
 as long as an assumption holds is "probably visible".
+
+With "Show hidden" the bar holds every button in its place, the ones nobody sees with a dashed border and the reason as their tooltip. A menu that is
+hidden itself opens then, too. Below the bar stay only the own buttons that are in none of the lists in sight: entries of a closed menu, and buttons the app
+does not have at all.
+
+"3+" selected records are three for the rules. Two are a situation of their own, because a rule may ask for exactly two.
 
 Much of what the app does is not in any rule and was found by watching the real app:
 

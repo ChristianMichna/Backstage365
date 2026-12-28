@@ -3,6 +3,11 @@ import type { PlanStore } from "../../app/planStore";
 import type { Position } from "../../core/plan";
 import { dialogOpen, menuOpen } from "../dialogOpen";
 
+/** The fields where the browser can undo the typing. */
+const TEXT_FIELD = "input:not([type=checkbox], [type=time]), textarea, [contenteditable=true]";
+/** What has the focus but no text the user is at: a box before and after the typing, and a closed dropdown. */
+const NOT_TYPING = "[data-untouched], button[role=combobox][aria-expanded=false]";
+
 /** True where the keys belong to the user's typing, not to the cards: fields and menus. A checkbox takes no text. */
 function isTyping(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
@@ -21,7 +26,7 @@ function keysElsewhere(target: EventTarget | null): boolean {
 /**
  * Ctrl/Cmd+C, V, D and A on the cards, like on a whiteboard. The keys work wherever the focus is except in
  * fields, menus and dialogs. Paste lands at the mouse when it is over the canvas (`mousePosition` gives it in
- * flow coordinates, null outside), else beside the original.
+ * flow coordinates, null outside), else below the original.
  */
 export function useCardShortcuts(store: PlanStore, mousePosition: () => Position | null) {
     useEffect(() => {
@@ -95,17 +100,21 @@ export function useCanvasMenuKey(open: (at: { x: number; y: number }, returnTo: 
 
 /**
  * Ctrl/Cmd+Z undoes the last change of the plan, Ctrl/Cmd+Shift+Z and Ctrl+Y redo it. In a field the browser's own
- * undo of the text wins, and behind a dialog the plan is not the user's business.
+ * undo wins while the user types (see `DraftInput`), and behind a dialog or an open menu the plan is not the user's business.
  */
 export function useUndoShortcuts(store: PlanStore) {
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            if (!(e.ctrlKey || e.metaKey) || e.altKey || keysElsewhere(e.target)) return;
+            if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
             const key = e.key.toLowerCase();
             const redo = (key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey && !e.metaKey);
             const undo = key === "z" && !e.shiftKey;
             if (!undo && !redo) return;
-            e.preventDefault();
+            const free = e.target instanceof Element && e.target.matches(NOT_TYPING);
+            const elsewhere = free ? dialogOpen() || menuOpen() : keysElsewhere(e.target);
+            // Outside a text the browser would undo the last typing in a box that no longer has the focus.
+            if (!elsewhere || !(e.target instanceof Element && e.target.matches(TEXT_FIELD))) e.preventDefault();
+            if (elsewhere) return;
             if (undo) store.getState().undo();
             else store.getState().redo();
         };

@@ -11,9 +11,9 @@ anything is written, runs the plan with one click and can delete all of it again
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tables, left     | All tables of the environment, with a search and a filter for one solution. A table is added with its "+", a double click or by dragging it |
 | Canvas           | One card for each kind of record. A link goes from a lookup to the card it points to                                                        |
-| Inspector, right | The selected card or link: how many, which columns with which values, status, links                                                         |
+| Inspector, right | The selected card or link: how many, which columns with which values, status, links. Values can also be set on the selected card            |
 | Tabs, bottom     | Columns, problems, preview, run, recent runs, collections and cleanup                                                                       |
-| Bar on top       | Name of the collection, factor for the records, extreme values, export, save and run                                                        |
+| Bar on top       | Name of the collection, factor for the records, "Test limits", export, save and run                                                         |
 
 In a narrow window the areas at the sides open over the canvas. That is worked out from the width and never saved, so the layout for a wide window stays as it
 was.

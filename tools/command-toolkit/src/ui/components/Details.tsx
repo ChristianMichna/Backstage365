@@ -8,7 +8,7 @@ import type { ButtonIcon as IconReference } from "../../core/ribbon/icon";
 import type { Action } from "../../core/ribbon/ownChains";
 import type { PreviewButton, Visibility } from "../../core/ribbon/preview";
 import { screensWithout, type Screen } from "../../core/screens";
-import { conditionText, parametersText, problemText, reasonText, recordText, screenAt } from "../ribbonText";
+import { conditionText, hiddenText, parametersText, problemText, recordText, screenAt } from "../ribbonText";
 import { useFeature } from "../features";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
@@ -206,9 +206,7 @@ function HiddenNotice({ visibility }: { visibility: Visibility }) {
     const { reason } = visibility;
     return (
         <p className="notice">
-            {reason.kind === "condition"
-                ? m.details.hiddenBecauseUnmet(conditionText(reason.condition, m).text)
-                : m.details.hiddenBecause(reasonText(reason, m))}
+            {hiddenText(reason, m)}
             {reason.kind === "ignoresSelection" && <span className="more">{m.details.ignoresSelectionHint}</span>}
         </p>
     );

@@ -45,11 +45,10 @@ describe("relative dates in a date field", () => {
         return within(inspector).getByLabelText<HTMLInputElement>("Wert für Geburtstag");
     };
 
-    it("keeps a relative date as text, turns a calendar date into a date input and refuses other text", async () => {
+    it("takes a relative date and a calendar date and refuses other text", async () => {
         const { user, exported } = await setup();
         const field = await openBirthdate(user);
         await user.type(field, "today+14d{Enter}");
-        expect(field.type).toBe("text");
         expect(field.value).toBe("today+14d");
         await user.clear(field);
         await user.type(field, "tomorrow{Enter}");
@@ -57,7 +56,6 @@ describe("relative dates in a date field", () => {
         expect(field.value).toBe("today+14d");
         await user.clear(field);
         await user.type(field, "1990-05-17{Enter}");
-        expect(field.type).toBe("date");
         expect((await exported())?.nodes[0]?.fields).toEqual({ birthdate: { kind: "fixed", value: "1990-05-17" } });
     });
 });
@@ -102,7 +100,7 @@ describe("language and factor of a plan", () => {
         const factor = screen.getByRole("spinbutton", { name: "Anzahl der Datensätze des ganzen Plans vervielfachen" });
         await user.clear(factor);
         await user.type(factor, "3{Enter}");
-        const why = "2 × 3 = 6 Datensätze, wegen „Menge ×“ über der Fläche.";
+        const why = "2 × 3 = 6 Datensätze, wegen „Anzahlen ×“ über der Fläche.";
         expect(card.getByTitle(why).textContent).toBe("×6Datensätze");
         expect(inspector.getByText(why)).toBeTruthy();
         const hints = count.getAttribute("aria-describedby")?.split(" ") ?? [];
@@ -125,7 +123,7 @@ describe("language and factor of a plan", () => {
 describe("edge cases of a plan", () => {
     it("is a toggle that is off at first, saved with the collection", async () => {
         const { user, exported } = await setup();
-        const toggle = screen.getByRole("button", { name: "Extremwerte" });
+        const toggle = screen.getByRole("button", { name: "Grenzwerte" });
         expect(toggle.getAttribute("aria-pressed")).toBe("false");
         expect(await exported()).not.toHaveProperty("edgeCases");
         await user.click(toggle);
