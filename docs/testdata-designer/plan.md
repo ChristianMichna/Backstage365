@@ -1,10 +1,10 @@
 # From plan to records
 
-**The problem.** A useful test needs a chain: accounts with contacts, orders for both, lines for the orders. Every record needs the ids of others, many numbers multiply, and the user wants to
-see the result before anything is written.
+**The problem.** A useful test needs a chain: accounts with contacts, orders for both, lines for the orders. Every record needs the ids of others, many numbers
+multiply, and the user wants to see the result before anything is written.
 
-**The idea.** The plan is a small graph. One pure function turns it into the complete list of records with all values and links. The preview shows that list, the run sends it, and
-the [export](code-export.md) prints it.
+**The idea.** The plan is a small graph. One pure function turns it into the complete list of records with all values and links. The preview shows that list,
+the run sends it, and the [export](code-export.md) prints it.
 
 ```mermaid
 flowchart LR
@@ -21,8 +21,8 @@ So preview and run cannot differ. There is no second place where values are made
 
 ## Levels
 
-A record can only point to one that exists. Each card gets the level after the highest of its parents, and one level is finished before the next begins. Everything within a level may run at the
-same time.
+A record can only point to one that exists. Each card gets the level after the highest of its parents, and one level is finished before the next begins.
+Everything within a level may run at the same time.
 
 ```mermaid
 flowchart RL
@@ -45,12 +45,13 @@ flowchart RL
     line --> product
 ```
 
-A card for a record that exists already creates nothing, so it has no level. Sender and recipients of an activity count as parents, because Dataverse takes them only together with the
-activity.
+A card for a record that exists already creates nothing, so it has no level. Sender and recipients of an activity count as parents, because Dataverse takes them
+only together with the activity.
 
 ## How many records?
 
-A lookup is either "for each" (this many for every parent record) or "spread" (the parents are handed out in turn). With one "for each" the numbers multiply. With several it gets interesting.
+A lookup is either "for each" (this many for every parent record) or "spread" (the parents are handed out in turn). With one "for each" the numbers multiply.
+With several it gets interesting.
 
 **Parents that have nothing to do with each other** give every combination:
 
@@ -59,8 +60,8 @@ flowchart LR
     c["Card with 1 record for each<br/>of 2 regions and 3 products"] --> n["2 × 3 = 6 records<br/>1·A 1·B 1·C 2·A 2·B 2·C"]
 ```
 
-**Parents with a common ancestor** must not. Take two accounts with two contacts and two orders each, and a visit "for each contact and each order". Every combination would be
-4 × 4 = 16 visits, and half of them would connect the contact of one account with the order of the other. Nobody means that.
+**Parents with a common ancestor** must not. Take two accounts with two contacts and two orders each, and a visit "for each contact and each order". Every
+combination would be 4 × 4 = 16 visits, and half of them would connect the contact of one account with the order of the other. Nobody means that.
 
 ```mermaid
 flowchart TB
@@ -72,12 +73,11 @@ flowchart TB
     c3 & c4 --- v2(("4 visits")) --- o3 & o4
 ```
 
-The planner therefore joins the parents over the ancestors they share, like a database would, and gets 8. The number in the plan, the preview and the run all come from this one
-calculation.
+The planner therefore joins the parents over the ancestors they share, like a database would, and gets 8. The number in the plan, the preview and the run all
+come from this one calculation.
 
-A card may create at most 10,000 records. For parents with a common ancestor the counting stops there, because every
-combination has to be looked at. The window then says "more than" instead of a number. The scale factor of a plan
-multiplies the cards without a "for each" parent, and the rest grows with them.
+A card may create at most 10,000 records. For parents with a common ancestor the counting stops there, because every combination has to be looked at. The window
+then says "more than" instead of a number. The scale factor of a plan multiplies the cards without a "for each" parent, and the rest grows with them.
 
 ## Chance that repeats
 

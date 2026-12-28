@@ -1,7 +1,7 @@
 # Metadata
 
-**The problem.** The tool works with any table, also with ones a customer made yesterday. So it cannot know anything about tables in advance. It has to ask the environment, and that takes time exactly when
-the user wants to begin.
+**The problem.** The tool works with any table, also with ones a customer made yesterday. So it cannot know anything about tables in advance. It has to ask the
+environment, and that takes time exactly when the user wants to begin.
 
 **The idea.** Ask for little, but for all of it at the same time. Keep the answer and show it at once the next time, while the new one is on its way.
 
@@ -21,8 +21,8 @@ sequenceDiagram
 
 ## What is asked
 
-Dataverse gives the length of a text or the options of a choice only when asked for that type of column. One query for each type is still much less than the complete definition of a table, which has hundreds of
-properties per column.
+Dataverse gives the length of a text or the options of a choice only when asked for that type of column. One query for each type is still much less than the
+complete definition of a table, which has hundreds of properties per column.
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,8 @@ All other code sees only `TableDetail`. No other place knows how Dataverse names
 
 ## Late answers
 
-When the user switches the environment or the language, answers of the old one may still arrive. Every start raises a number, and an answer with an old number is thrown away.
+When the user switches the environment or the language, answers of the old one may still arrive. Every start raises a number, and an answer with an old number
+is thrown away.
 
 ```mermaid
 sequenceDiagram

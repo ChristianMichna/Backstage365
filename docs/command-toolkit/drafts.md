@@ -1,10 +1,10 @@
 # Drafts
 
-**The problem.** There are two kinds of buttons. Classic ones are XML in the ribbon of a table. Modern ones are rows in the table `appaction`. A user sees one bar and
-wants to edit one bar. And the most wanted change is one to a button that belongs to neither, because it is Microsoft's.
+**The problem.** There are two kinds of buttons. Classic ones are XML in the ribbon of a table. Modern ones are rows in the table `appaction`. A user sees one
+bar and wants to edit one bar. And the most wanted change is one to a button that belongs to neither, because it is Microsoft's.
 
-**The idea.** One model for everything: a draft is a list of parts, each an XML element with an id. Modern commands are translated into the same elements and carry a mark. Edits are
-functions that take a ribbon and return a new one.
+**The idea.** One model for everything: a draft is a list of parts, each an XML element with an id. Modern commands are translated into the same elements and
+carry a mark. Edits are functions that take a ribbon and return a new one.
 
 ```mermaid
 flowchart LR
@@ -15,15 +15,15 @@ flowchart LR
     edit -- "with the mark" --> tx["Changes of rows<br/>in one transaction"]
 ```
 
-So moving, renaming, deleting, undoing and comparing exist once. Only publishing takes the two kinds apart again. What a row has and the ribbon has no word for stays on the element under
-its own name, so that a deleted button can come back whole.
+So moving, renaming, deleting, undoing and comparing exist once. Only publishing takes the two kinds apart again. What a row has and the ribbon has no word for
+stays on the element under its own name, so that a deleted button can come back whole.
 
 A classic command never gets a rule of a modern one, nor the other way round.
 
 ## Editing a button of Microsoft
 
-Microsoft's buttons cannot be changed. But the ribbon can write a button once more with the same id, and then the new one counts. The tool copies the original as the app has it,
-and from then on it can be edited like an own one.
+Microsoft's buttons cannot be changed. But the ribbon can write a button once more with the same id, and then the new one counts. The tool copies the original
+as the app has it, and from then on it can be edited like an own one.
 
 ```mermaid
 flowchart TB
@@ -35,7 +35,8 @@ flowchart TB
     own -- "back to the original" --> gone["The parts are removed.<br/>Microsoft's button is there again."]
 ```
 
-The price is told to the user: later changes of Microsoft to the original do not arrive in the copy. The same trick, limited to the picture, gives a button another icon.
+The price is told to the user: later changes of Microsoft to the original do not arrive in the copy. The same trick, limited to the picture, gives a button
+another icon.
 
 ## Whose change is it?
 
@@ -53,12 +54,12 @@ flowchart LR
 
 - Two states are the same when they mean the same. The order of attributes, spaces and comments do not count, because Dataverse does not keep them.
 - The changes are shown by button. Every changed part is in exactly one group, so nothing goes out that the user has not seen.
-- The draft is on the computer of the user, for each environment and table. The window and an AI work on the same one.
+- The draft is on the computer of the user, for each environment and table. An AI reads it too, so that its proposals build on what the user has begun.
 
 ## The check
 
-Dataverse accepts most broken ribbons without an error, and only the app shows later that something is wrong. So the tool checks everything itself, while the user edits and again before
-anything is sent.
+Dataverse accepts most broken ribbons without an error, and only the app shows later that something is wrong. So the tool checks everything itself, while the
+user edits and again before anything is sent.
 
 | Check                | What it finds                                                                                            |
 | -------------------- | -------------------------------------------------------------------------------------------------------- |

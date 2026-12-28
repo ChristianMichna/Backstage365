@@ -1,13 +1,13 @@
 # Trial run in the app
 
-**The problem.** Whether a button works shows only in the app: its JavaScript runs there, with the form, the grid and all other scripts. But a click there really wins the opportunity or
-sends the mail.
+**The problem.** Whether a button works shows only in the app: its JavaScript runs there, with the form, the grid and all other scripts. But a click there
+really wins the opportunity or sends the mail.
 
-**The idea.** Run the real app, and cut off everything that writes before the first script of the app has run. The user clicks the button in the app and sees beside it which functions ran,
-what they returned and what they would have saved.
+**The idea.** Run the real app, and cut off everything that writes before the first script of the app has run. The user clicks the button in the app and sees
+beside it which functions ran, what they returned and what they would have saved.
 
-The tool cannot do that from its own window, because a browser keeps pages of different addresses apart. So a small page comes into the environment as a web resource. It has the same address as the app
-and may look into it.
+The tool cannot do that from its own window, because a browser keeps pages of different addresses apart. So a small page comes into the environment as a web
+resource. It has the same address as the app and may look into it.
 
 ```mermaid
 flowchart TB
@@ -28,8 +28,8 @@ flowchart TB
 
 ## Being there first
 
-A guard that comes after the first script is too late: the script could have kept the original `fetch`. A frame that just loads the app gives no moment in between. So the page does not let the
-frame load the app. It writes the app into it.
+A guard that comes after the first script is too late: the script could have kept the original `fetch`. A frame that just loads the app gives no moment in
+between. So the page does not let the frame load the app. It writes the app into it.
 
 ```mermaid
 sequenceDiagram
@@ -47,8 +47,8 @@ sequenceDiagram
     F->>D: reads go through the guard
 ```
 
-The content security policy closes the back doors: no page may load inside the app, except an empty one the app needs, no plug-in objects, no workers, no forms that send. If the app reloaded itself, it would
-come back without the guard, so that is stopped as well.
+The content security policy closes the back doors: no page may load inside the app, except an empty one the app needs, no plug-in objects, no workers, no forms
+that send. If the app reloaded itself, it would come back without the guard, so that is stopped as well.
 
 ## What the guard does with a request
 
@@ -62,16 +62,16 @@ flowchart TB
     fake --> on["The script goes on,<br/>so the user sees the rest of the click"]
 ```
 
-The made-up answer matters. With an error instead, most scripts would stop at the first save, and nobody would see what comes after it. If a script stumbles over such an answer later, the
-panel says that the trial run may be the reason, and does not blame the button.
+The made-up answer matters. With an error instead, most scripts would stop at the first save, and nobody would see what comes after it. If a script stumbles
+over such an answer later, the panel says that the trial run may be the reason, and does not blame the button.
 
-The guard covers `fetch`, `XMLHttpRequest`, beacons, forms, new windows, workers, sockets and every frame inside of the app, however a script makes it. Each frame has its own set of these functions, so
-each gets its own guard as soon as a script asks for its window.
+The guard covers `fetch`, `XMLHttpRequest`, beacons, forms, new windows, workers, sockets and every frame inside of the app, however a script makes it. Each
+frame has its own set of these functions, so each gets its own guard as soon as a script asks for its window.
 
 ## Watching the functions
 
-The functions of the button and of its conditions are replaced by a `Proxy` around the original. It behaves the same for the script and reports the start, the arguments, the
-result and the time. A function that returns a promise ends with the promise.
+The functions of the button and of its conditions are replaced by a `Proxy` around the original. It behaves the same for the script and reports the start, the
+arguments, the result and the time. A function that returns a promise ends with the promise.
 
 ## What must not break
 

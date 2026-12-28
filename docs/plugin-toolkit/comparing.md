@@ -4,8 +4,8 @@ Two features that use the build and the recordings for more than looking at one 
 
 ## Comparing two runs
 
-**The problem.** After a correction the result is different. But where did the runs go different ways, and because of what? The lines have moved, new records have new ids, and
-so nearly every text differs.
+**The problem.** After a correction the result is different. But where did the runs go different ways, and because of what? The lines have moved, new records
+have new ids, and so nearly every text differs.
 
 **The idea.** First find which lines of the two builds are the same line. Then walk through both recordings side by side until they part.
 
@@ -22,10 +22,11 @@ flowchart TB
     q -- "no" --> part["Here they part"]
 ```
 
-- Lines that occur once in both sources are matched like in a diff (longest common subsequence). From there the matching spreads to equal lines above and below. A lonely brace could be the
-  one of any block, so it never starts a match. Above 36 million pairs it only takes the equal beginning and end, so that nobody waits.
-- Ids of records the code has created are different in every run. In both runs the records that belong together get the same name, so that a text with an id in it can be the
-  same.
+- Lines that occur once in both sources are matched like in a diff (longest common subsequence). From there the matching spreads to equal lines above and below.
+  A lonely brace could be the one of any block, so it never starts a match. Above 36 million pairs it only takes the equal beginning and end, so that nobody
+  waits.
+- Ids of records the code has created are different in every run. In both runs the records that belong together get the same name, so that a text with an id in
+  it can be the same.
 - The place where the runs part is usually the line after the cause: a variable had another value shortly before. That is why those are listed up to there.
 
 Saved inputs with a result are checked with the same trick: names stand for the ids and dates that are different in every run.
@@ -47,8 +48,8 @@ flowchart LR
     ask --> wrong["Unknown names,<br/>with the one that is spelled almost the same"]
 ```
 
-Where the code does not tell the table of a column, the tool only reports it when no table at all has such a column. It rather misses a mistake than reports a wrong one. Names that are put together
-while the code runs, and names in late-bound LINQ, cannot be seen.
+Where the code does not tell the table of a column, the tool only reports it when no table at all has such a column. It rather misses a mistake than reports a
+wrong one. Names that are put together while the code runs, and names in late-bound LINQ, cannot be seen.
 
 ## In the code
 

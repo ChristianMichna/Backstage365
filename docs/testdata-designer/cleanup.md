@@ -1,7 +1,7 @@
 # Cleaning up
 
-**The problem.** Test data has to go again, also next week, also from another computer, and also when the tool was closed in the middle. A list of ids on one computer is not enough. A column of our own on every
-table would be a change of the customer's schema.
+**The problem.** Test data has to go again, also next week, also from another computer, and also when the tool was closed in the middle. A list of ids on one
+computer is not enough. A column of our own on every table would be a change of the customer's schema.
 
 **The idea.** The records carry the mark themselves. Every one of a run begins with the same prefix in a text column it has anyway.
 
@@ -12,7 +12,8 @@ flowchart LR
     n --- c["Contoso Ltd<br/>the value"]
 ```
 
-So one condition, `like 'TDG-K7M2P-%'`, finds a run, and `like 'TDG-%'` finds all of them. The run ID has no letters that look like digits, so that a tester can read it out.
+So one condition, `like 'TDG-K7M2P-%'`, finds a run, and `like 'TDG-%'` finds all of them. The run ID has no letters that look like digits, so that a tester can
+read it out.
 
 ## Which column?
 
@@ -35,10 +36,11 @@ flowchart TB
     job --> d2["Dataverse does it on its own,<br/>also when the tool is closed"]
 ```
 
-Both go through the levels of the plan backwards, so that no record is deleted while another one still points to it. The job needs the tables of the plan. For other tools the window
-shows the queries as FetchXML.
+Both go through the levels of the plan backwards, so that no record is deleted while another one still points to it. The job needs the tables of the plan. For
+other tools the window shows the queries as FetchXML.
 
-An order that is invoiced makes Dataverse create an invoice the run never hears of. It takes over the name of the order and with it the prefix, so the job looks for invoices too.
+An order that is invoiced makes Dataverse create an invoice the run never hears of. It takes over the name of the order and with it the prefix, so the job looks
+for invoices too.
 
 ## What must not break
 

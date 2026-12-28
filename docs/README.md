@@ -78,13 +78,14 @@ environments. The local program starts only for a run with breakpoints.
 - **A page changes in the pull request that changes what it describes.** The reviewer of every pull request looks for that.
 - **One place for one fact.** A page explains why something is the way it is and what must not break. Details that only the code can tell stay in the code, and
   the page links to the file.
-- **Every page ends with the files it is about.** A test (`scripts/tests/docs.test.ts`) fails when one of them has moved or when a page is missing in this index.
+- **Every page ends with the files it is about.** A test (`scripts/tests/docs.test.ts`) fails when one of them has moved or when a page is missing in this
+  index.
 - **A page nobody needs any more is deleted.** Its history stays in git.
 - **Diagrams are [Mermaid](https://mermaid.js.org/) in the text**, so that a change of them can be read in the pull request. GitHub draws them.
 - Say "measured" only for what was tried in a real environment. Dataverse does many things its documentation does not say.
 - A new page is worth it for a mechanism somebody would otherwise have to find out from several files. It tells the problem first, then the idea with a diagram,
   then the rules and the limits.
 
-Plans, measurements and decisions from the beginning are in the German concepts:
-[Testdata Designer](https://claude.ai/artifact/BVZWS88ker9SWnMG8QAiMN), [Command Toolkit](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr),
-[Plugin Toolkit](https://claude.ai/artifact/BzkVKxDkrTVksuA5XD16J3). Where they and this wiki differ, the wiki is newer.
+Plans, measurements and decisions from the beginning are in the German concepts: [Testdata Designer](https://claude.ai/artifact/BVZWS88ker9SWnMG8QAiMN),
+[Command Toolkit](https://claude.ai/artifact/KXYPHjnY4P8joNmFxtu4sr), [Plugin Toolkit](https://claude.ai/artifact/BzkVKxDkrTVksuA5XD16J3). Where they and this
+wiki differ, the wiki is newer.

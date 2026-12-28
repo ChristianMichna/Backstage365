@@ -1,10 +1,12 @@
 # Trial run
 
-**The problem.** To try a plug-in, a developer normally registers it, sets off the right change, reads a log and cleans up. Local tests avoid that, but only against a
-made-up Dataverse. This tool runs the build that lies on the disk in the real sandbox, with real data, without registering it, and nothing of it stays.
+**The problem.** To try a plug-in, a developer normally registers it, sets off the right change, reads a log and cleans up. Local tests avoid that, but only
+against a made-up Dataverse. This tool runs the build that lies on the disk in the real sandbox, with real data, without registering it, and nothing of it
+stays.
 
-**The idea.** Dataverse runs every Custom API in a database transaction and rolls that back when the plug-in behind it fails. So the tool brings one plug-in of its own into
-the environment, the helper. The build of the user travels to it as a parameter. The helper loads it, runs it and then fails on purpose. The answer travels in the error.
+**The idea.** Dataverse runs every Custom API in a database transaction and rolls that back when the plug-in behind it fails. So the tool brings one plug-in of
+its own into the environment, the helper. The build of the user travels to it as a parameter. The helper loads it, runs it and then fails on purpose. The answer
+travels in the error.
 
 ```mermaid
 sequenceDiagram
@@ -35,11 +37,12 @@ A failed run and a good one therefore look the same to Dataverse. What came of t
 ## Why the answer has to be an error
 
 Only an exception that leaves the plug-in makes Dataverse roll back everything, including what other plug-ins have done because of a write. Deleting the records
-afterwards would leave their traces, such as audit entries, tasks for others or changed parents. The price is that everything has to fit into the text of an error. Texts of 5 MB went
-through (measured). Above 4 million characters the helper keeps the lines and variables of only the last 1,500 events, and shortens long values until it fits.
+afterwards would leave their traces, such as audit entries, tasks for others or changed parents. The price is that everything has to fit into the text of an
+error. Texts of 5 MB went through (measured). Above 4 million characters the helper keeps the lines and variables of only the last 1,500 events, and shortens
+long values until it fits.
 
-The request and the answer are JSON, zipped, in letters that look like one long word. That is not only for size: recordings hold real data, and whatever logs an error on the way,
-such as PPTB, sees nothing it could read.
+The request and the answer are JSON, zipped, in letters that look like one long word. That is not only for size: recordings hold real data, and whatever logs an
+error on the way, such as PPTB, sees nothing it could read.
 
 ## Keeping the data
 
@@ -72,15 +75,15 @@ flowchart LR
     r2 -.- p
 ```
 
-The same happens to the helper itself. After an update the process still has the old one, so the woven code asks for the helper by a name made of the id of its build. The
-library that rewrites the code (Mono.Cecil) is packed inside the helper, so that one file is all that has to be installed.
+The same happens to the helper itself. After an update the process still has the old one, so the woven code asks for the helper by a name made of the id of its
+build. The library that rewrites the code (Mono.Cecil) is packed inside the helper, so that one file is all that has to be installed.
 
 ## What must not break
 
 - **Dev environments only.** The window and the AI both refuse every other stage.
 - The Custom API asks for the privilege to create plug-in assemblies. Whoever has it could register the same code anyway, so the helper gives nobody more power.
-- Every request names the version of the helper it is meant for, and any other one refuses it. After an update some servers of Dataverse still have the old helper for a
-  while. The window recognises that answer and asks again.
+- Every request names the version of the helper it is meant for, and any other one refuses it. After an update some servers of Dataverse still have the old
+  helper for a while. The window recognises that answer and asks again.
 - The helper is a managed solution of its own. Deleting it removes everything.
 - Raise `HelperVersion` with every change of the helper.
 

@@ -1,7 +1,7 @@
 # The run
 
-**The problem.** A thousand single requests are slow. A batch is fast, but when one record in it is wrong, Dataverse refuses all of them with one message. A timeout leaves open whether anything was
-created. And whoever sends too much gets locked out for a while.
+**The problem.** A thousand single requests are slow. A batch is fast, but when one record in it is wrong, Dataverse refuses all of them with one message. A
+timeout leaves open whether anything was created. And whoever sends too much gets locked out for a while.
 
 **The idea.** Go fast first, and slow down only where something is refused. What may have arrived is not sent again without the user.
 
@@ -15,7 +15,8 @@ flowchart TB
     status --> links["Many-to-many links,<br/>when both ends exist"]
 ```
 
-A record whose parent was not created is skipped, and its children after it. A parent that exists and only missed its status is good enough. Everything else goes on.
+A record whose parent was not created is skipped, and its children after it. A parent that exists and only missed its status is good enough. Everything else
+goes on.
 
 ## Batches that fall back
 
@@ -29,8 +30,8 @@ flowchart TB
     each -- "all worked" --> remember["This table does not like batches:<br/>none for the rest of the run"]
 ```
 
-This is safe because a batch for a standard table is one transaction: refused means that nothing was created. The live contract test checks it. Updates may be repeated, since doing them
-twice changes nothing.
+This is safe because a batch for a standard table is one transaction: refused means that nothing was created. The live contract test checks it. Updates may be
+repeated, since doing them twice changes nothing.
 
 Records with sender or recipients always go alone, because Dataverse does not take those in a batch.
 
@@ -67,13 +68,13 @@ flowchart LR
     how -- "order, quote, opportunity,<br/>case, lead" --> msg["Own message of Dynamics,<br/>such as WinOpportunity"]
 ```
 
-The messages cannot be batched, so there is one request per record. A record that was created but did not reach its status counts as failed and keeps its id, so that the
-cleanup finds it.
+The messages cannot be batched, so there is one request per record. A record that was created but did not reach its status counts as failed and keeps its id, so
+that the cleanup finds it.
 
 ## Going on
 
-After a stop or after errors the user can go on. The seed and the time are still known, so the [same list of records](plan.md#chance-that-repeats) comes out again. The run then sends only what is
-missing:
+After a stop or after errors the user can go on. The seed and the time are still known, so the [same list of records](plan.md#chance-that-repeats) comes out
+again. The run then sends only what is missing:
 
 | State of a record              | What going on does      |
 | ------------------------------ | ----------------------- |
@@ -82,12 +83,14 @@ missing:
 | Failed, skipped or never sent  | Everything              |
 | Linked                         | Nothing                 |
 
-It only goes on in the environment in which it began. A record whose answer was lost counts as failed, so it is created again and may then exist twice. The window says so before.
+It only goes on in the environment in which it began. A record whose answer was lost counts as failed, so it is created again and may then exist twice. The
+window says so before.
 
 ## Limits
 
 - When the answer is uncertain, the record may exist although the tool shows it as failed. The [cleanup](cleanup.md) finds it by its prefix.
-- For activities PPTB answers a create without an id. The adapter looks up the right column. Without an id a record counts as failed, because no child could point to it.
+- For activities PPTB answers a create without an id. The adapter looks up the right column. Without an id a record counts as failed, because no child could
+  point to it.
 - After ten failed links the rest of a many-to-many relationship is not tried.
 
 ## In the code

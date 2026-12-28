@@ -2,8 +2,8 @@
 
 **The problem.** Nobody can attach a debugger to the sandbox of Dataverse. A trace shows only what somebody has thought of writing.
 
-**The idea.** The helper has the build in its hands before it runs. So it rewrites it: before every line that the PDB knows, it puts a call that notes the line and the
-variables. Afterwards the window can go through the run line by line, forwards and backwards, although the code is long over.
+**The idea.** The helper has the build in its hands before it runs. So it rewrites it: before every line that the PDB knows, it puts a call that notes the line
+and the variables. Afterwards the window can go through the run line by line, forwards and backwards, although the code is long over.
 
 ```mermaid
 flowchart TB
@@ -32,16 +32,18 @@ int Rate(Entity account)               int Rate(Entity account)
 }                                      }
 ```
 
-Before each line the probe hands over the local variables. Parameters are handed over only when the method begins, so a parameter the code sets anew still shows its first value.
-Outside a run the calls do nothing.
+Before each line the probe hands over the local variables. Plain parameters are handed over only when the method begins, so one the code sets anew still shows
+its first value. Those of async methods and iterators, and those a lambda uses, are fields of a compiler-made class and are read before each line. Outside a run
+the calls do nothing.
 
 ## What makes it hard
 
 - **Jumps.** A branch or an exception handler that led to a line has to lead to the calls before it now. Otherwise a loop would be recorded only once.
-- **Lambdas, iterators and async methods.** The compiler moves their variables into classes and fields with names like `<rate>5__2`. The weaver finds them there and gives them their
-  names back, so that the user sees plain variables. After an `await` a method goes on as a new call, possibly on another thread.
-- **Variables without a value.** Before a variable is written, its memory holds something old. The weaver knows from the order of the code which ones have been written
-  and leaves the others out. It does not follow branches, so in the second branch of an `if` a variable can still show as 0 or null, like in Visual Studio.
+- **Lambdas, iterators and async methods.** The compiler moves their variables into classes and fields with names like `<rate>5__2`. The weaver finds them there
+  and gives them their names back, so that the user sees plain variables. After an `await` a method goes on as a new call, possibly on another thread.
+- **Variables without a value.** Before a variable is written, its memory holds something old. The weaver knows from the order of the code which ones have been
+  written and leaves the others out. It does not follow branches, so in the second branch of an `if` a variable can still show as 0 or null, like in Visual
+  Studio.
 - **Several runs in one process.** The recorder belongs to the chain of tasks of its run (`AsyncLocal`), so two developers at the same time do not mix.
 
 ## Too much to keep
@@ -58,11 +60,12 @@ A variable is noted only when it has changed. Reading them may take 20 seconds i
 
 ## What must not break
 
-- **Recording never changes what the code does.** Of the user's own types the recorder reads fields and never properties, because a property can run code. It walks through no sequence that is not there
-  yet, because asking a lazy query runs it. Even reading a field avoids reflection, which would run the static fields of the class too early.
+- **Recording never changes what the code does.** Of the user's own types the recorder reads fields and never properties, because a property can run code. It
+  walks through no sequence that is not there yet, because asking a lazy query runs it. Even reading a field avoids reflection, which would run the static
+  fields of the class too early.
 - **The recorder's own exceptions are not those of the code.** While it works, it ignores itself.
-- **The secure configuration is masked**, because an AI may read recordings. Every value goes through a filter. Two things can still show: a part of the secret that the code takes out,
-  and a configuration of fewer than four characters, such as `1` or `yes`.
+- **The secure configuration is masked**, because an AI may read recordings. Every value goes through a filter. Two things can still show: a part of the secret
+  that the code takes out, and a configuration of fewer than four characters, such as `1` or `yes`.
 - A build without a PDB still runs, but without lines and variables, and nothing can end an endless loop.
 
 ## In the code

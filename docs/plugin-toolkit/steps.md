@@ -1,10 +1,10 @@
 # Playing a step
 
-**The problem.** A plug-in step does not stand alone. Before it runs, Dataverse has taken images of the record, filled in columns, and in PostOperation it has already saved the
-change. Called directly, the same code finds none of that and behaves differently.
+**The problem.** A plug-in step does not stand alone. Before it runs, Dataverse has taken images of the record, filled in columns, and in PostOperation it has
+already saved the change. Called directly, the same code finds none of that and behaves differently.
 
-**The idea.** The helper does what Dataverse does around the step, in the same transaction that is [rolled back](trial-run.md) at the end. Where the change has to be saved
-already, it really saves it.
+**The idea.** The helper does what Dataverse does around the step, in the same transaction that is [rolled back](trial-run.md) at the end. Where the change has
+to be saved already, it really saves it.
 
 ```mermaid
 flowchart TB
@@ -12,15 +12,15 @@ flowchart TB
     pre --> stage{"Stage of the step"}
     stage -- "PreValidation" --> run
     stage -- "PreOperation" --> fill["Update: add user and times<br/>Create: add the id"] --> run
-    stage -- "PostOperation" --> save["Really save the change,<br/>without other synchronous plug-ins"] --> post["Add user, times, owner and status to Target,<br/>take the images after the change"] --> run
+    stage -- "PostOperation" --> save["Really save the change,<br/>without other synchronous plug-ins"] --> post["Update: add user and time to Target<br/>Create: also owner and status<br/>Both: take the images after the change"] --> run
     run["Run the code of the user"] --> back["Roll everything back"]
 ```
 
 ## Why other plug-ins stay out of the change
 
-The registered version of the same plug-in is usually among them. It would run first, on the change the helper makes, and the new code would find what the old one has already
-done. So the change carries `BypassBusinessLogicExecution`, for which the user needs the privilege `prvBypassCustomBusinessLogic`. What the code of the user itself writes
-sets off all plug-ins, like in reality.
+The registered version of the same plug-in is usually among them. It would run first, on the change the helper makes, and the new code would find what the old
+one has already done. So the change carries `BypassBusinessLogicExecution`, for which the user needs the privilege `prvBypassCustomBusinessLogic`. What the code
+of the user itself writes sets off all plug-ins, like in reality.
 
 ## Details that would otherwise surprise
 
@@ -32,8 +32,8 @@ sets off all plug-ins, like in reality.
 
 ## Limits
 
-- For a Create, Target does not hold everything Dataverse would have put there. Default values of columns are missing in every stage, and before saving also owner, status, users and
-  times. The window says so.
+- For a Create, Target does not hold everything Dataverse would have put there. Default values of columns are missing in every stage, and in PreOperation also
+  owner, status, users and times. The window says so.
 - For messages other than Create, Update and Delete the operation itself is not made. The code runs with the parameters it is given.
 - Elastic and virtual tables have no transaction, so the helper refuses to make the change of a PostOperation step there.
 - Every run is one transaction, also for an asynchronous step, which Dataverse would run without one.

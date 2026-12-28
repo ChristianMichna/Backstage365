@@ -31,23 +31,23 @@ flowchart LR
 
 **An AI can keep nothing in an environment without the user.** Each tool gets there in its own way:
 
-- **Testdata Designer:** `run` and `cleanup` open the window with everything filled in. The user confirms like for a plan of their own, and only then the AI gets its
-  answer. That can take minutes, so the assistant needs a long timeout.
-- **Command Toolkit:** the AI never gets a way to write. `propose` leaves a plan in the settings on the computer. The window shows it next to the draft, the user takes
-  over what they want, and publishes or not.
-- **Plugin Toolkit:** the AI may run code, because Dataverse rolls a [trial run](plugin-toolkit/trial-run.md) back. It cannot ask for a run that keeps its data, and it works only in Dev
-  environments. What no transaction covers cannot be taken back: calls of other services and writes to elastic or virtual tables, see the
-  [limits](plugin-toolkit/trial-run.md#limits). The description of the tool tells the AI so.
+- **Testdata Designer:** `run` and `cleanup` open the window with everything filled in. The user confirms like for a plan of their own, and only then the AI
+  gets its answer. That can take minutes, so the assistant needs a long timeout.
+- **Command Toolkit:** the AI never gets a way to write. `propose` leaves a plan in the settings on the computer. The window shows it next to the draft, the
+  user takes over what they want, and publishes or not.
+- **Plugin Toolkit:** the AI may run code, because Dataverse rolls a [trial run](plugin-toolkit/trial-run.md) back. It cannot ask for a run that keeps its data,
+  and it works only in Dev environments. What no transaction covers cannot be taken back: calls of other services and writes to elastic or virtual tables, see
+  the [limits](plugin-toolkit/trial-run.md#limits). The description of the tool tells the AI so.
 
 ## Answers an AI can work with
 
-- **Plain data in English, never the formats of Dataverse.** An assistant that writes RibbonDiffXml by itself makes mistakes nobody sees. It names a button and what
-  shall change, and the core makes the XML with the same steps as the window.
-- **A plan of the Command Toolkit names the state it was made for** (`version`, from the published ribbon and the draft). When either has changed since, the proposal is
-  outdated instead of overwriting something.
+- **Plain data in English, never the formats of Dataverse.** An assistant that writes RibbonDiffXml by itself makes mistakes nobody sees. It names a button and
+  what shall change, and the core makes the XML with the same steps as the window.
+- **A plan of the Command Toolkit names the state it was made for** (`version`, from the published ribbon and the draft). When either has changed since, the
+  proposal is outdated instead of overwriting something.
 - **Errors say what to change.** The AI corrects itself with them, so they name the wrong field, table or column.
-- **A recording is read in pieces.** `run` answers with a summary and a number, and `recording` gives a few steps or one call at a time. The last runs are kept in
-  memory, and nowhere else.
+- **A recording is read in pieces.** `run` answers with a summary and a number, and `recording` gives a few steps or one call at a time. The last runs are kept
+  in memory, and nowhere else.
 
 ## In the code
 

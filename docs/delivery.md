@@ -1,12 +1,13 @@
 # Delivery
 
-The team installs the tools from a private marketplace inside PPTB and gets updates there. That needs an address with a list and an archive per tool. All of it is
-served as files by Cloudflare Workers, which cost nothing at this size. How to deploy and what to set up stands in the [README](../README.md#share-the-tools-with-your-team).
+The team installs the tools from a private marketplace inside PPTB and gets updates there. That needs an address with a list and an archive per tool. All of it
+is served as files by Cloudflare Workers, which cost nothing at this size. How to deploy and what to set up stands in the
+[README](../README.md#share-the-tools-with-your-team).
 
 ## One address for tools that know nothing of each other
 
-Each tool is deployed on its own, so a deployment of one can never bring an unfinished state of another. But the team should add one address, once. A small worker in
-front joins the lists while somebody asks:
+Each tool is deployed on its own, so a deployment of one can never bring an unfinished state of another. But the team should add one address, once. A small
+worker in front joins the lists while somebody asks:
 
 ```mermaid
 sequenceDiagram
@@ -35,13 +36,13 @@ sequenceDiagram
 
 - **The front worker does not know the key.** It passes the path on. With a wrong key no tool has a list, and so nobody gets anything.
 - **A broken tool is left out and does not take the others with it.** The log then names the tool, never the address, because the key is in it.
-- PPTB cannot sign in to a marketplace, so the address is all that protects the files. The key has at least 32 letters and digits because PPTB hides only words of that
-  length in its own logs.
+- PPTB cannot sign in to a marketplace, so the address is all that protects the files. The key has at least 32 letters and digits because PPTB hides only words
+  of that length in its own logs.
 
 ## Versions nobody has to think of
 
-The last number of a version is the number of commits on `main`. PPTB offers an update when a version is higher, so every deployment after a merge is one, and nobody
-can forget to raise it.
+The last number of a version is the number of commits on `main`. PPTB offers an update when a version is higher, so every deployment after a merge is one, and
+nobody can forget to raise it.
 
 ```mermaid
 flowchart TB
@@ -61,8 +62,9 @@ What follows from it:
 
 ## The one part that goes another way
 
-PPTB starts programs on the computer only as public packages of nuget.org. The program for [breakpoints](plugin-toolkit/breakpoints.md) is therefore published there, from a
-public repository that holds nothing but its source. A version there can never be changed or deleted, so this too happens only when the owner says so.
+PPTB starts programs on the computer only as public packages of nuget.org. The program for [breakpoints](plugin-toolkit/breakpoints.md) is therefore published
+there, from a public repository that holds nothing but its source. A version there can never be changed or deleted, so this too happens only when the owner says
+so.
 
 ## In the code
 

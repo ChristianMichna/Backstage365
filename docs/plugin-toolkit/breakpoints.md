@@ -1,11 +1,11 @@
 # Breakpoints
 
-**The problem.** A [recording](recording.md) shows a run that is over. Sometimes a developer wants to stop, look around and then go on. The sandbox cannot wait: Dataverse ends
-every call after two minutes, and while it waits it holds locks other users run into. And the data of a trial must not stay.
+**The problem.** A [recording](recording.md) shows a run that is over. Sometimes a developer wants to stop, look around and then go on. The sandbox cannot wait:
+Dataverse ends every call after two minutes, and while it waits it holds locks other users run into. And the data of a trial must not stay.
 
-**The idea.** The code runs on the computer of the developer, and only its calls go to Dataverse. But every call there is a transaction of its own, and to leave nothing
-behind each has to be rolled back. The next call would then find nothing of what the code has saved. So **each call brings all earlier writes along** and the helper makes
-them again first.
+**The idea.** The code runs on the computer of the developer, and only its calls go to Dataverse. But every call there is a transaction of its own, and to leave
+nothing behind each has to be rolled back. The next call would then find nothing of what the code has saved. So **each call brings all earlier writes along**
+and the helper makes them again first.
 
 ```mermaid
 sequenceDiagram
@@ -32,19 +32,19 @@ Between two calls the environment is untouched and holds no lock. The code still
 
 ## What makes the repetition true
 
-- **The same records.** The program chooses the ids of new records itself. A Create that is made again gives the same record, and a lookup to it still fits. For an Upsert it
-  keeps the id Dataverse has given the first time.
-- **The same failures.** A refused write is repeated too. Many of them end the transaction (measured: a missing lookup target, a duplicate key, a delete of a record that is not
-  there), and from then on Dataverse finds nothing of what was saved and refuses to save more, even when the code catches the error. Without the repetition the run would look
-  better than reality.
-- **An honest end.** When a repeated call that worked is refused now, or one that was refused works now, the environment has changed in between. The run ends and says so. Other
-  differences in a repeated answer are not noticed.
+- **The same records.** The program chooses the ids of new records itself. A Create that is made again gives the same record, and a lookup to it still fits. For
+  an Upsert it keeps the id Dataverse has given the first time.
+- **The same failures.** A refused write is repeated too. Many of them end the transaction (measured: a missing lookup target, a duplicate key, a delete of a
+  record that is not there), and from then on Dataverse finds nothing of what was saved and refuses to save more, even when the code catches the error. Without
+  the repetition the run would look better than reality.
+- **An honest end.** When a repeated call that worked is refused now, or one that was refused works now, the environment has changed in between. The run ends
+  and says so. Other differences in a repeated answer are not noticed.
 - Reads change nothing, so they are not repeated.
 
 ## Stopping without a debugger
 
-Microsoft's debugger may only run in Microsoft's products. It is not needed: the build is [woven](recording.md) anyway, and before each line the code calls the recorder. In the
-local program that call simply does not return until the user goes on.
+Microsoft's debugger may only run in Microsoft's products. It is not needed: the build is [woven](recording.md) anyway, and before each line the code calls the
+recorder. In the local program that call simply does not return until the user goes on.
 
 ```mermaid
 stateDiagram-v2
@@ -79,10 +79,9 @@ flowchart LR
 ```
 
 - **The program has no connection and no sign-in.** Its only way out is the window, which passes the calls on through PPTB.
-- **The SDK of Microsoft is not in the package**, because its licence does not allow that. The program takes the one beside the build. Older ones lack some interfaces of the
-  plug-in context, so the program loads a copy of itself in which those are left out.
-- **PPTB starts only public packages of nuget.org, in one exact version.** It carries the same version as the helper it was
-  built with.
+- **The SDK of Microsoft is not in the package**, because its licence does not allow that. The program takes the one beside the build. Older ones lack some
+  interfaces of the plug-in context, so the program loads a copy of itself in which those are left out.
+- **PPTB starts only public packages of nuget.org, in one exact version.** It carries the same version as the helper it was built with.
 
 ## What must not break
 

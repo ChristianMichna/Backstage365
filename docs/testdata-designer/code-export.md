@@ -2,8 +2,8 @@
 
 **The problem.** A plan somebody has clicked together is just what an automated test needs before it starts. But a test runs in a pipeline, without the ToolBox.
 
-**The idea.** Print the run as a program that needs nothing else: JavaScript, TypeScript or C#. It is not a second generator. It takes the same list of records and the same request bodies as the
-[run](run.md) and writes them down.
+**The idea.** Print the run as a program that needs nothing else: JavaScript, TypeScript or C#. It is not a second generator. It takes the same list of records
+and the same request bodies as the [run](run.md) and writes them down.
 
 ```mermaid
 flowchart LR
@@ -20,8 +20,8 @@ Everything that needs thinking happens before the model. A language only decides
 
 ## Values that do not exist yet
 
-The script contains fixed values, but some are known only when it runs: the run ID (new every time, or the cleanup would mix up the runs) and the ids of records created shortly
-before. The model puts a token in their place, inside the text, and each language turns it into an expression.
+The script contains fixed values, but some are known only when it runs: the run ID (new every time, or the cleanup would mix up the runs) and the ids of records
+created shortly before. The model puts a token in their place, inside the text, and each language turns it into an expression.
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,7 @@ The tokens are marked with a control character that no value contains, so nothin
 
 ## What must not break
 
-- The script holds no sign-in. Whoever calls it passes in the address and a token.
+- The script holds no sign-in. Whoever calls it passes in the address and a token, or for C# an `HttpClient` that is signed in.
 - When it fails in the middle, it deletes what it has created.
 - The expected scripts are in the repository as files. A change of the output shows up in the review as a difference.
 

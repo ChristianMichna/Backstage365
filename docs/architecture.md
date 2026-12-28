@@ -4,9 +4,9 @@ The three tools share no code, but one shape. Whoever knows one of them finds th
 
 ## Where a tool runs
 
-A tool is a folder with a built web page (`dist/index.html`) and a manifest. The Power Platform ToolBox (PPTB) shows the page in a window of its own and gives it
-a few objects: calls to Dataverse for the connection the user has chosen, files, and settings on the computer. PPTB signs in and adds the token to each call. The
-tools never see it, and there is no server of ours anywhere.
+A tool is a folder with a built web page (`dist/index.html`) and a manifest. The Power Platform ToolBox (PPTB) shows the page in a window of its own and gives
+it a few objects: calls to Dataverse for the connection the user has chosen, files, and settings on the computer. PPTB signs in and adds the token to each call.
+The tools never see it, and there is no server of ours anywhere.
 
 Every tool has a second entrance, `src/headless.ts`: PPTB loads it without a window when an AI calls the tool. See [AI connection](ai.md).
 
@@ -29,8 +29,8 @@ flowchart TB
     fake -. "implements" .-> ports
 ```
 
-An arrow means "may import". Between the layers ESLint fails on every other one (`eslint-plugin-boundaries`). The adapters may import the types and helpers of the whole core, and the two entry
-files are free to import everything.
+An arrow means "may import". Between the layers ESLint fails on every other one (`eslint-plugin-boundaries`). The adapters may import the types and helpers of
+the whole core, and the two entry files are free to import everything.
 
 - **The core builds every address itself.** A port only takes a finished one, such as `EntityDefinitions?$select=LogicalName`, and gives back what came. All
   knowledge about Dataverse is therefore in one layer, and the adapters stay thin.
@@ -53,12 +53,12 @@ flowchart LR
     fix --> suite
 ```
 
-The addresses are the same because the core builds them. A new query therefore needs an assertion there. The live run can sign in with a code the owner confirms in a
-browser. That is the only place in the repository that keeps a token, for one session, and it is never shipped. The one of the Testdata Designer can also use the sign-in of the Azure
-CLI or an app registration.
+The addresses are the same because the core builds them. A new query therefore needs an assertion there. The live run can sign in with a code the owner confirms
+in a browser. That is the only place in the repository that keeps a token, for one session, and it is never shipped. The one of the Testdata Designer can also
+use the sign-in of the Azure CLI or an app registration.
 
-Some things only the real app can tell, such as which buttons it shows for a certain record. The Command Toolkit keeps what was seen there as a file and tests its
-preview against that, see [Reading the bar](command-toolkit/reading.md).
+Some things only the real app can tell, such as which buttons it shows for a certain record. The Command Toolkit keeps what was seen there as a file and tests
+its preview against that, see [Reading the bar](command-toolkit/reading.md).
 
 ## In the code
 
