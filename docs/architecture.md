@@ -21,7 +21,7 @@ flowchart TB
     ports{{"core/ports.ts<br/>the only doors to the outside"}}
     pptb["adapters/pptb<br/>the host"]
     fake["adapters/fake<br/>Dataverse in memory"]
-    main --> ui & pptb & fake
+    main --> ui & app & core & pptb & fake
     ui --> app --> core
     ui --> core
     core --- ports
@@ -29,7 +29,8 @@ flowchart TB
     fake -. "implements" .-> ports
 ```
 
-An arrow means "may import". ESLint fails on every other one (`eslint-plugin-boundaries`), so the picture cannot quietly become wrong.
+An arrow means "may import". Between the layers ESLint fails on every other one (`eslint-plugin-boundaries`). The adapters may import the types and helpers of the whole core, and the two entry
+files are free to import everything.
 
 - **The core builds every address itself.** A port only takes a finished one, such as `EntityDefinitions?$select=LogicalName`, and gives back what came. All
   knowledge about Dataverse is therefore in one layer, and the adapters stay thin.
@@ -52,8 +53,9 @@ flowchart LR
     fix --> suite
 ```
 
-The addresses are the same because the core builds them. A new query therefore needs an assertion there. The live run signs in with a code the owner confirms in a
-browser. It is the only place in the repository that keeps a token, for one session, and it is never shipped.
+The addresses are the same because the core builds them. A new query therefore needs an assertion there. The live run can sign in with a code the owner confirms in a
+browser. That is the only place in the repository that keeps a token, for one session, and it is never shipped. The one of the Testdata Designer can also use the sign-in of the Azure
+CLI or an app registration.
 
 Some things only the real app can tell, such as which buttons it shows for a certain record. The Command Toolkit keeps what was seen there as a file and tests its
 preview against that, see [Reading the bar](command-toolkit/reading.md).

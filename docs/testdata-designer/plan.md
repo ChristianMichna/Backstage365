@@ -75,7 +75,8 @@ flowchart TB
 The planner therefore joins the parents over the ancestors they share, like a database would, and gets 8. The number in the plan, the preview and the run all come from this one
 calculation.
 
-A card may create at most 10,000 records. The counting stops there, and the window says "more than" instead of a number, because the real one could be in the billions. The scale factor of a plan
+A card may create at most 10,000 records. For parents with a common ancestor the counting stops there, because every
+combination has to be looked at. The window then says "more than" instead of a number. The scale factor of a plan
 multiplies the cards without a "for each" parent, and the rest grows with them.
 
 ## Chance that repeats
@@ -92,7 +93,7 @@ flowchart TB
 - The same seed and time give the same records. That is how an interrupted run can [go on](run.md#going-on).
 - Each card has a seed of its own, so a new card does not change the values of the others in the preview.
 - After every run the tool takes a new seed, or two runs would have the same run ID and the cleanup could not tell them apart.
-- Mail addresses end in `.example.invalid` and phone numbers are fictional ones, so no automation can reach a real person.
+- Mail addresses end in `@example.invalid`, web addresses in `.example.invalid`, and phone numbers are fictional ones, so no automation can reach a real person.
 
 ## In the code
 

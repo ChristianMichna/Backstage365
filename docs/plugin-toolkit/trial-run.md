@@ -36,7 +36,7 @@ A failed run and a good one therefore look the same to Dataverse. What came of t
 
 Only an exception that leaves the plug-in makes Dataverse roll back everything, including what other plug-ins have done because of a write. Deleting the records
 afterwards would leave their traces, such as audit entries, tasks for others or changed parents. The price is that everything has to fit into the text of an error. Texts of 5 MB went
-through (measured). The helper stops at 4 million characters and then shortens long values until it fits.
+through (measured). Above 4 million characters the helper keeps the lines and variables of only the last 1,500 events, and shortens long values until it fits.
 
 The request and the answer are JSON, zipped, in letters that look like one long word. That is not only for size: recordings hold real data, and whatever logs an error on the way,
 such as PPTB, sees nothing it could read.

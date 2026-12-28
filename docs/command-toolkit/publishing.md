@@ -25,7 +25,7 @@ That takes 30 to 60 seconds, and about 10 when only modern commands have changed
 
 ## Nothing is sent before the check is through
 
-The first step sends nothing. It ends with an error when the draft is broken or the table is not in the solution, and with a conflict when the environment is in a state the tool does not know.
+The first step changes nothing that could reach the app. It ends with an error when the draft is broken or the table is not in the solution, and with a conflict when the environment is in a state the tool does not know.
 It also writes the draft into the solution file and reads it back: the file has to mean the same as the draft.
 
 A state counts as known when it is the base, the draft, or a draft that was sent earlier without anybody knowing what became of it. The last one matters after a lost connection: the
@@ -56,7 +56,7 @@ sequenceDiagram
     Note over A: the app takes a new copy
 ```
 
-The last import looks pointless, because it changes nothing. It is what makes Dataverse throw away the copy the app gets. Without it, a publish is done and the app shows the old
+The last import looks pointless, because it changes nothing. (For the ribbon of the whole app it is the full file once more.) It is what makes Dataverse throw away the copy the app gets. Without it, a publish is done and the app shows the old
 bar. Both facts were found by measuring, Microsoft documents neither.
 
 Modern commands go first and in one transaction. If Dataverse refuses one of them, none has arrived and the ribbon stays as it was, too.

@@ -64,8 +64,9 @@ The answer has three values on purpose. A tool that says "visible" where it only
 Much of what the app does is not in any rule and was found by watching the real app:
 
 - With a row selected, it hides commands that have no rule about the selection.
-- A menu without a visible entry is hidden.
-- Only the sequence of the button itself decides about its place. The one of its action does not. With the same number, own buttons stand behind Microsoft's.
+- A menu is hidden when all its entries are hidden for everybody. Entries that only miss a condition do not hide it.
+- Only the sequence of the button itself decides about its place. The one of its action does not. With the same number, own buttons stand
+  behind Microsoft's, among own ones the sequence of the action decides after all, and modern commands stand before all of them.
 - The rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` keep a button out of the data of the app altogether.
 - Some of Microsoft's scripts and features said no in every try. They are in a list in the code, because without it the preview would show buttons nobody has.
 

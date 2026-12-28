@@ -15,7 +15,7 @@ flowchart TB
     status --> links["Many-to-many links,<br/>when both ends exist"]
 ```
 
-A record whose parent has failed is skipped, and its children after it. Everything else goes on.
+A record whose parent was not created is skipped, and its children after it. A parent that exists and only missed its status is good enough. Everything else goes on.
 
 ## Batches that fall back
 

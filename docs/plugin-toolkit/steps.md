@@ -8,10 +8,10 @@ already, it really saves it.
 
 ```mermaid
 flowchart TB
-    start["The user picks a record and what changes"] --> pre["Take the images before the change,<br/>as SYSTEM, with every column"]
+    start["The user picks a record and what changes"] --> pre["Take the images before the change,<br/>as SYSTEM, with the columns they are registered with"]
     pre --> stage{"Stage of the step"}
     stage -- "PreValidation" --> run
-    stage -- "PreOperation" --> fill["Fill in what Dataverse has filled in by then,<br/>such as modifiedby on an Update"] --> run
+    stage -- "PreOperation" --> fill["Update: add user and times<br/>Create: add the id"] --> run
     stage -- "PostOperation" --> save["Really save the change,<br/>without other synchronous plug-ins"] --> post["Add user, times, owner and status to Target,<br/>take the images after the change"] --> run
     run["Run the code of the user"] --> back["Roll everything back"]
 ```
@@ -32,12 +32,13 @@ sets off all plug-ins, like in reality.
 
 ## Limits
 
-- Default values of other columns are missing before a new record is saved.
+- For a Create, Target does not hold everything Dataverse would have put there. Default values of columns are missing in every stage, and before saving also owner, status, users and
+  times. The window says so.
 - For messages other than Create, Update and Delete the operation itself is not made. The code runs with the parameters it is given.
 - Elastic and virtual tables have no transaction, so the helper refuses to make the change of a PostOperation step there.
 - Every run is one transaction, also for an asynchronous step, which Dataverse would run without one.
 
-With a [real click](real-clicks.md) none of this has to be played: the images and parameters are the ones Dataverse gave.
+With a [real click](real-clicks.md) the images and parameters are the ones Dataverse gave. Only the change itself still has to be made again for PostOperation.
 
 ## In the code
 

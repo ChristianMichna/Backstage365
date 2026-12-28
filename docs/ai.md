@@ -23,20 +23,21 @@ flowchart LR
     propose -. "leaves a proposal" .-> accept
     read -- "reads" --> env
     propose -- "reads" --> env
-    trial -- "writes, always rolled back" --> env
+    trial -- "writes, rolled back at the end" --> env
     confirm -- "after a click" --> env
     accept -- "after a click" --> env
     keep -- "after a click" --> env
 ```
 
-**Nothing an AI starts by itself stays in an environment.** Each tool gets there in its own way:
+**An AI can keep nothing in an environment without the user.** Each tool gets there in its own way:
 
 - **Testdata Designer:** `run` and `cleanup` open the window with everything filled in. The user confirms like for a plan of their own, and only then the AI gets its
   answer. That can take minutes, so the assistant needs a long timeout.
 - **Command Toolkit:** the AI never gets a way to write. `propose` leaves a plan in the settings on the computer. The window shows it next to the draft, the user takes
   over what they want, and publishes or not.
-- **Plugin Toolkit:** the AI may run code, because a [trial run](plugin-toolkit/trial-run.md) leaves nothing behind. It cannot ask for a run that keeps its data, and
-  it works only in Dev environments.
+- **Plugin Toolkit:** the AI may run code, because Dataverse rolls a [trial run](plugin-toolkit/trial-run.md) back. It cannot ask for a run that keeps its data, and it works only in Dev
+  environments. What no transaction covers cannot be taken back: calls of other services and writes to elastic or virtual tables, see the
+  [limits](plugin-toolkit/trial-run.md#limits). The description of the tool tells the AI so.
 
 ## Answers an AI can work with
 

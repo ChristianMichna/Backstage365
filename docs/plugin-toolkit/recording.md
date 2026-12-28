@@ -26,12 +26,13 @@ int Rate(Entity account)               int Rate(Entity account)
                                            var frame = Probe.Enter(17);
                                            Probe.Value(frame, "account", account); Probe.Line(frame, 42);
     var rate = 5;                          var rate = 5;
-                                           Probe.Value(frame, "account", account); Probe.Value(frame, "rate", rate); Probe.Line(frame, 43);
+                                           Probe.Value(frame, "rate", rate); Probe.Line(frame, 43);
                                            Probe.Leave(frame);
     return rate;                           return rate;
 }                                      }
 ```
 
+Before each line the probe hands over the local variables. Parameters are handed over only when the method begins, so a parameter the code sets anew still shows its first value.
 Outside a run the calls do nothing.
 
 ## What makes it hard
@@ -53,15 +54,16 @@ flowchart LR
     middle -. "what the last ones need:<br/>open methods and current values" .-> last
 ```
 
-A variable is noted only when it has changed. Reading them may take 20 seconds in total, after that only lines and calls are recorded.
+A variable is noted only when it has changed. Reading them may take 20 seconds in total, after that everything else is still recorded.
 
 ## What must not break
 
-- **Recording never changes what the code does.** The recorder reads fields and never properties, because a property can run code. It walks through no sequence that is not there
+- **Recording never changes what the code does.** Of the user's own types the recorder reads fields and never properties, because a property can run code. It walks through no sequence that is not there
   yet, because asking a lazy query runs it. Even reading a field avoids reflection, which would run the static fields of the class too early.
 - **The recorder's own exceptions are not those of the code.** While it works, it ignores itself.
-- **The secure configuration never appears as a whole**, because an AI may read recordings. Every text goes through a filter. A part of the secret that the code takes out can still show.
-- A build without a PDB still runs, but only its calls are recorded, and nothing can end an endless loop.
+- **The secure configuration is masked**, because an AI may read recordings. Every value goes through a filter. Two things can still show: a part of the secret that the code takes out,
+  and a configuration of fewer than four characters, such as `1` or `yes`.
+- A build without a PDB still runs, but without lines and variables, and nothing can end an endless loop.
 
 ## In the code
 

@@ -37,7 +37,8 @@ Between two calls the environment is untouched and holds no lock. The code still
 - **The same failures.** A refused write is repeated too. Many of them end the transaction (measured: a missing lookup target, a duplicate key, a delete of a record that is not
   there), and from then on Dataverse finds nothing of what was saved and refuses to save more, even when the code catches the error. Without the repetition the run would look
   better than reality.
-- **An honest end.** When a repeated call answers differently than the first time, the environment has changed in between. The run ends and says so.
+- **An honest end.** When a repeated call that worked is refused now, or one that was refused works now, the environment has changed in between. The run ends and says so. Other
+  differences in a repeated answer are not noticed.
 - Reads change nothing, so they are not repeated.
 
 ## Stopping without a debugger
@@ -48,7 +49,7 @@ local program that call simply does not return until the user goes on.
 ```mermaid
 stateDiagram-v2
     [*] --> Running
-    Running --> Waiting: before a line with a breakpoint,<br/>or where a step ends
+    Running --> Waiting: before a line with a breakpoint,<br/>where a step ends, or at the first line<br/>when there is no breakpoint
     Waiting --> Running: continue, into, over, out
     Running --> [*]: the code is done, or the run is ended
     Waiting --> [*]: the run is ended

@@ -55,7 +55,7 @@ come back without the guard, so that is stopped as well.
 ```mermaid
 flowchart TB
     r["Request of a script"] --> get{"Only reads?"}
-    get -- "GET, or a batch of nothing but GET" --> pass["Goes to the server"]
+    get -- "GET, HEAD, OPTIONS,<br/>or a batch of nothing but GET" --> pass["Goes to the server"]
     get -- "anything else, or unclear" --> hold["Held back"]
     hold --> fake["Answer as if it had worked,<br/>for a new record with a made-up id"]
     hold --> log["Line in the panel"]

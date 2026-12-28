@@ -64,7 +64,8 @@ minutes until nothing can arrive any more.
 ## Limits
 
 - In the first half a minute after the log was switched on, Dataverse can miss a call.
-- The run finds the environment as it is now, not as it was at the click. For a step in PostOperation the helper makes the change again.
+- The run finds the environment as it is now, not as it was at the click. For a step in PostOperation the helper makes an Update again, a Create only when the record is gone, and a
+  Delete only when it is still there.
 - The tool knows only of windows on the same computer. Two developers who wait in the same environment can end each other's wait.
 - The recorded calls stay in the plug-in trace log until Dataverse deletes them after a day.
 

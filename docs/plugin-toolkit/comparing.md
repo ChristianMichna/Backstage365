@@ -11,17 +11,19 @@ so nearly every text differs.
 
 ```mermaid
 flowchart TB
-    src["Both sources"] --> match["Match the lines<br/>as many equal ones as possible, in order"]
+    src["Both sources"] --> match["Match the lines<br/>first those that are there only once,<br/>then equal neighbours"]
     match --> walk
-    recs["Both recordings"] --> names["Give new records a name<br/>new record 1, new record 2"] --> walk
+    recs["Both recordings"] --> calls["Pair the calls of the environment<br/>equal ones first, then alike ones"]
+    match --> calls
+    calls --> names["Give the new records of a pair<br/>the same name: new record 1, 2 …"] --> walk
     walk["Walk in step"] --> q{"Same line<br/>in both?"}
     q -- "yes" --> values["Note variables with another value"] --> walk
     q -- "a changed line,<br/>only one side has it" --> pass["Pass it over and count it"] --> walk
     q -- "no" --> part["Here they part"]
-    recs --> calls["Pair the calls of the environment<br/>equal ones first, then alike ones"]
 ```
 
-- The matching is the one of a diff (longest common subsequence). Above 36 million pairs it only takes the equal beginning and end, so that nobody waits.
+- Lines that occur once in both sources are matched like in a diff (longest common subsequence). From there the matching spreads to equal lines above and below. A lonely brace could be the
+  one of any block, so it never starts a match. Above 36 million pairs it only takes the equal beginning and end, so that nobody waits.
 - Ids of records the code has created are different in every run. In both runs the records that belong together get the same name, so that a text with an id in it can be the
   same.
 - The place where the runs part is usually the line after the cause: a variable had another value shortly before. That is why those are listed up to there.
@@ -41,7 +43,7 @@ flowchart LR
     fetch["FetchXML in texts"] --> flow
     early["Early-bound classes"] --> flow
     flow --> found["Tables and columns<br/>with method and line"]
-    found --> ask["Ask the environment<br/>30 names per question,<br/>8 questions at a time"]
+    found --> ask["Ask the environment<br/>all tables, the columns of each used one,<br/>and names without a table"]
     ask --> wrong["Unknown names,<br/>with the one that is spelled almost the same"]
 ```
 
