@@ -44,7 +44,8 @@ export type HiddenReason =
     /** The own ribbon hides it. */
     | { kind: "hiddenForAll" };
 
-export type Visibility = { visible: true } | { visible: false; reason: HiddenReason };
+/** `isAssumed`: only because of something the tool cannot know. */
+export type Visibility = { visible: true; isAssumed: boolean } | { visible: false; reason: HiddenReason };
 
 export interface PreviewButton {
     control: BarControl;
@@ -113,6 +114,8 @@ const ACTIVE = "0";
 
 /** The situation tells the status of the record, too, as far as there is only one it can be. */
 function statusAnswer({ value, inverted }: ValueCheck, situation: Situation): Answer {
+    // Another way to write it, such as by its name.
+    if (!/^\d+$/.test(value)) return "assumed";
     if (situation.location !== "form" || situation.record === "new") return "assumed";
     if (situation.record === "existing") return known((value === ACTIVE) !== inverted);
     return value === ACTIVE ? known(inverted) : "assumed";
@@ -209,12 +212,21 @@ export type Previewed = Pick<BarControl, "command" | "conditions" | "menu" | "is
 
 export function visibilityOf(control: Previewed, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): Visibility {
     if (control.isHidden) return { visible: false, reason: { kind: "hiddenForAll" } };
-    const unmet = control.conditions.find((condition) => answerTo(condition, table, situation, answeredNo) === "no");
+    const answers = control.conditions.map((condition) => answerTo(condition, table, situation, answeredNo));
+    const unmet = control.conditions[answers.indexOf("no")];
     if (unmet) return { visible: false, reason: { kind: "condition", condition: unmet } };
     const hasSelection = selectedIn(situation) > 0;
     if (control.menu?.length && !shownIn(control).length) return { visible: false, reason: { kind: "emptyMenu" } };
     if (hasSelection && !mindsSelection(control)) return { visible: false, reason: { kind: "ignoresSelection" } };
-    return { visible: true };
+    return { visible: true, isAssumed: answers.includes("assumed") };
+}
+
+/** What becomes of an entry in its menus, the outermost first. */
+export function visibilityWithin(menus: Array<{ label: string; visibility: Visibility }>, own: Visibility): Visibility {
+    if (!own.visible) return own;
+    const closed = menus.find(({ visibility }) => !visibility.visible);
+    if (closed) return { visible: false, reason: { kind: "menu", label: closed.label } };
+    return { visible: true, isAssumed: [own, ...menus.map(({ visibility }) => visibility)].some((each) => each.visible && each.isAssumed) };
 }
 
 /** Buttons of a bar, or entries of a menu, as the app would show them. */

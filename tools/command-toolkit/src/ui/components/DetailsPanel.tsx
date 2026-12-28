@@ -3,7 +3,6 @@ import { useMessages } from "../i18n";
 import { Icon } from "./Icon";
 import { PanelToggle } from "./PanelToggle";
 
-/** What the user has selected, beside the chains. As a drawer it lies over them and takes the keyboard with it. */
 interface Props {
     /** What the panel is about. For something else it begins at its top again. */
     about: string;
@@ -12,6 +11,7 @@ interface Props {
     children: ReactNode;
 }
 
+/** What the user has selected, beside the chains. As a drawer it lies over them and takes the keyboard with it. */
 export function DetailsPanel({ about, onClose, children }: Props) {
     const { details: m } = useMessages();
     const panel = useRef<HTMLElement>(null);

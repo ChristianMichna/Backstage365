@@ -62,6 +62,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
         function addressOf({ environment: { url }, table, goal }: Question, app: App): string | Promise<string> {
             switch (goal.kind) {
                 case "app":
+                case "otherApp":
                     return appUrl(url, app, table);
                 case "trial":
                     return trialUrl(url, app, table, goal);
@@ -69,7 +70,12 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                     return designerUrl(client, app, table, goal.place);
             }
         }
-        const onlyApp = ({ apps }: Question) => (apps.status === "ready" && apps.value.apps.length === 1 ? apps.value.apps[0] : undefined);
+        /** Not one that the user has not asked for by its name. */
+        const onlyApp = ({ apps, goal }: Question) => {
+            if (apps.status !== "ready" || apps.value.apps.length !== 1) return undefined;
+            const [app] = apps.value.apps;
+            return goal.kind === "app" && goal.workedOn && goal.workedOn.id !== app?.id ? undefined : app;
+        };
         const openOnly = async () => {
             const { question } = get();
             const app = question && onlyApp(question);
@@ -93,9 +99,9 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                 const load = async () => {
                     await checkConnection(host, timeLimitMs, environment);
                     const [{ apps, isTableInApp }, isThere] = await Promise.all([loadApps(client, table), goal.kind !== "trial" || hasPage(client)]);
+                    if (goal.kind === "otherApp") return { apps: apps.filter(({ id }) => id !== goal.than.id), isTableInApp, isThere };
                     const isWorkedOn = ({ id }: App) => !goal.workedOn || goal.workedOn.id === id;
                     if (goal.kind === "app") {
-                        if (goal.isOther) return { apps: apps.filter((each) => !isWorkedOn(each)), isTableInApp, isThere };
                         const wanted = apps.filter(isWorkedOn);
                         // That app may have lost the table. Any other one shows the bar as well.
                         return { apps: wanted.length ? wanted : apps, isTableInApp, isThere };
@@ -107,7 +113,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                 const apps = await load().then((value) => ({ status: "ready" as const, value }), failureOf);
                 const isReady = apps.status !== "ready" || apps.value.isThere;
                 const page = isReady ? "ready" : mayInstall(environment) ? "missing" : "impossible";
-                const isAsked = page !== "ready" || apps.status !== "ready" || apps.value.apps.length !== 1;
+                const isAsked = page !== "ready" || !onlyApp({ ...question, apps });
                 if (change(question, { apps, page, isAsked }) && !isAsked) await openOnly();
             },
             async install() {

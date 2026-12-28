@@ -200,6 +200,7 @@ export interface Messages {
         takeIn: string;
         addTo: string;
         noConditions: string;
+        likeItsMenu: string;
         menuWithoutConditions: string;
         onlyWithoutSelection: string;
         /** `assumed`: how many of them the tool cannot know. */
@@ -444,9 +445,11 @@ export interface Messages {
         /** The same, where it cannot begin to differ. */
         alwaysEveryLanguage: string;
         languageHint: string;
-        /** Under the label. */
+        /** Under the tooltips, after the label has changed. */
         stillMicrosofts: string;
+        /** Under the label, for the other languages. */
         stillSays: (texts: Array<{ language: string; text: string }>) => string;
+        /** Under the label. */
         sameTooltip: string;
         moreLanguages: (languages: string) => string;
         inLanguage: (field: string, language: string) => string;
@@ -995,6 +998,7 @@ export const en: Messages = {
         takeIn: "Existing button",
         addTo: "Add to the menu",
         noConditions: "Always visible",
+        likeItsMenu: "Visible when the menu is visible",
         onlyWithoutSelection: "Only while no row is selected",
         menuWithoutConditions: "With a selected row, only when an entry has a rule about the selection",
         allMet: (assumed, all) => (assumed === 0 ? "All are met" : assumed === all ? "Assumed: all are met" : `All are met, ${assumed} of them assumed`),

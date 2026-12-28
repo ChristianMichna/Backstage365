@@ -38,8 +38,8 @@ export interface Trial extends ShownIn {
 
 /** What the user wants to open in the browser. */
 export type Goal =
-    /** The app the user works on, or any other one. */
-    | { kind: "app"; workedOn: App | null; isOther?: boolean }
+    | { kind: "app"; workedOn: App | null }
+    | { kind: "otherApp"; than: App }
     | ({ kind: "trial" } & Trial)
     /** Microsoft's command designer, for a bar in one app. */
     | ({ kind: "designer"; place: BarLocation } & ShownIn);

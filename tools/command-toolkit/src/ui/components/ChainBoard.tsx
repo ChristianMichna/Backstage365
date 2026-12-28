@@ -16,7 +16,6 @@ import {
     canAct,
     canHaveConditions,
     findingsOf,
-    isAssumedVisible,
     lackOf,
     type BoardRow,
     type ChainState,
@@ -29,8 +28,8 @@ import { Icon } from "./Icon";
 
 const TYPES = ["display", "enable"] as const;
 
-function statusText({ status, conditions }: ChainState, barLoading: boolean, m: Messages["chain"]): string {
-    const visible = isAssumedVisible(conditions) ? m.probablyVisible : m.visible;
+function statusText({ status, visibility }: ChainState, barLoading: boolean, m: Messages["chain"]): string {
+    const visible = visibility.visible && visibility.isAssumed ? m.probablyVisible : m.visible;
     return { visible, hidden: m.hidden, missing: m.notInBar, unknown: barLoading ? m.barLoading : m.unknown }[status];
 }
 
@@ -79,7 +78,7 @@ function briefText({ chain, status, visibility, conditions }: ChainState, barLoa
     if (!visibility.visible) return asSentence(reasonText(visibility.reason, m));
     if (conditions.length) return m.chain.allMet(conditions.filter(({ assumed }) => assumed).length, conditions.length);
     // The app hides a button without conditions as soon as a row is selected.
-    if (chain.button.location === "form" || chain.button.location === "top") return m.chain.noConditions;
+    if (chain.button.location === "form" || chain.button.location === "top") return visibility.isAssumed ? m.chain.likeItsMenu : m.chain.noConditions;
     return chain.button.menu ? m.chain.menuWithoutConditions : m.chain.onlyWithoutSelection;
 }
 

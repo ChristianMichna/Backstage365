@@ -213,6 +213,7 @@ export const de: Messages = {
         takeIn: "Vorhandener Button",
         addTo: "Ins Menü aufnehmen",
         noConditions: "Immer zu sehen",
+        likeItsMenu: "Zu sehen, wenn das Menü zu sehen ist",
         onlyWithoutSelection: "Nur ohne markierte Zeile",
         menuWithoutConditions: "Mit markierter Zeile nur, wenn ein Eintrag eine Regel zur Auswahl hat",
         allMet: (assumed, all) =>

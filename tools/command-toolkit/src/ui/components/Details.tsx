@@ -12,7 +12,7 @@ import { conditionText, parametersText, problemText, reasonText, recordText, scr
 import { useFeature } from "../features";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
-import { columnsIn, isAssumedVisible, type ChainState, type ConditionState } from "../workspace";
+import { columnsIn, type ChainState, type ConditionState } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { FeatureHint } from "./FeatureHint";
 import { Icon } from "./Icon";
@@ -367,7 +367,7 @@ export function OtherButtonDetails({
             {isHidden ? (
                 <p className="notice">{m.details.hiddenForAll}</p>
             ) : visibility.visible ? (
-                <p className="hint">{isAssumedVisible(conditions) ? m.details.probablyVisibleNow : m.details.visibleNow}</p>
+                <p className="hint">{visibility.isAssumed ? m.details.probablyVisibleNow : m.details.visibleNow}</p>
             ) : (
                 <HiddenNotice visibility={visibility} />
             )}

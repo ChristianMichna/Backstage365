@@ -1,6 +1,7 @@
 /** A running publish step by step, and afterwards what was found where. Nothing here says "done" unless it was looked up. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { App } from "../../core/apps";
+import type { Goal } from "../../core/openApp";
 import type { OpenAppState } from "../../app/openAppStore";
 import type { TableState } from "../../app/tableStore";
 import type { Publishing } from "../../app/publishStore";
@@ -25,8 +26,8 @@ interface Props {
     /** The app the user has been working on. Null for what all apps share. */
     app: App | null;
     hasOtherApp: boolean;
-    /** Opens that app or another one, and lets the user choose when there are several. Null when the environment is not known. */
-    onLook: ((app: App | null, isOther: boolean) => void) | null;
+    /** Opens the app, and lets the user choose when there are several. Null when the environment is not known. */
+    onLook: ((goal: Goal) => void) | null;
     environment: string;
     onRetry: () => void;
     /** What becomes of putting the table into the solution. */
@@ -259,7 +260,12 @@ export function PublishView({ publishing, openApp, app, hasOtherApp, onLook, env
                             </details>
                         </div>
                         {onLook && app && hasOtherApp && (
-                            <button type="button" className="button" disabled={openApp.question !== null} onClick={() => onLook(app, true)}>
+                            <button
+                                type="button"
+                                className="button"
+                                disabled={openApp.question !== null}
+                                onClick={() => onLook({ kind: "otherApp", than: app })}
+                            >
                                 {messages.openApp.otherApp}
                             </button>
                         )}
@@ -292,7 +298,7 @@ export function PublishView({ publishing, openApp, app, hasOtherApp, onLook, env
                                 type="button"
                                 className={`button${isArrived ? " primary" : ""}`}
                                 disabled={openApp.question !== null}
-                                onClick={() => onLook(app, false)}
+                                onClick={() => onLook({ kind: "app", workedOn: app })}
                             >
                                 <Icon name="open" />
                                 {openApp.question && !openApp.question.isAsked

@@ -22,7 +22,7 @@ import { actionsOf, otherChanges, ownChains, ownMenusOf, type Chain } from "../.
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
-import { previewBar, previewOf, situationWith, type PreviewButton, type Situation } from "../../core/ribbon/preview";
+import { previewBar, previewOf, situationWith, visibilityWithin, type Situation } from "../../core/ribbon/preview";
 import { fitsApp, type Place } from "../../core/ribbon/placing";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import { BUILT_IN } from "../../core/ribbon/surroundings";
@@ -307,11 +307,12 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const [outermost] = around;
     const menus = previewOf(around, table, situation, answeredNo);
     const looks = around.map((menu, index) => {
-        const closed = menus.slice(0, index + 1).find(({ visibility }) => !visibility.visible)?.control;
-        const entries = previewOf(entriesIn(menu), table, situation, answeredNo).map((entry): PreviewButton =>
-            closed && entry.visibility.visible ? { ...entry, visibility: { visible: false, reason: { kind: "menu", label: closed.label } } } : entry,
-        );
-        return { menu, entries, isOpen: !closed };
+        const outer = menus.slice(0, index + 1).map(({ control: { label }, visibility }) => ({ label, visibility }));
+        const entries = previewOf(entriesIn(menu), table, situation, answeredNo).map(({ control, visibility }) => ({
+            control,
+            visibility: visibilityWithin(outer, visibility),
+        }));
+        return { menu, entries, isOpen: outer.every(({ visibility }) => visibility.visible) };
     });
     const openedMenus = looks.filter((each) => each.isOpen);
 

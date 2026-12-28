@@ -57,7 +57,7 @@ describe("a button of Microsoft", () => {
     it("is hidden for everybody, keeps its place for the user, and comes back", async () => {
         const { state, changes, xmlOf, visibilityOf, placesIn, publishDraft, inApp } = await open();
         const before = placesIn("Save");
-        expect(visibilityOf(DELETE)).toEqual({ visible: true });
+        expect(visibilityOf(DELETE)).toMatchObject({ visible: true });
         state().hide(DELETE);
         expect(xmlOf(`cmdkit.${DELETE}.Hide`)).toBe(`<HideCustomAction HideActionId="cmdkit.${DELETE}.Hide" Location="${DELETE}" />`);
         expect(visibilityOf(DELETE)).toEqual({ visible: false, reason: { kind: "hiddenForAll" } });
@@ -72,7 +72,7 @@ describe("a button of Microsoft", () => {
         expect(placesIn("Save")).toEqual(before);
 
         state().showAgain(DELETE);
-        expect(visibilityOf(DELETE)).toEqual({ visible: true });
+        expect(visibilityOf(DELETE)).toMatchObject({ visible: true });
         await publishDraft();
         expect(await inApp("Save")).toEqual(before.filter((key) => key !== "SaveAndClose"));
     });
@@ -271,7 +271,7 @@ describe("a menu of Microsoft", () => {
         const entries = entriesIn(find(EXPORT)!);
         expect(entries.length).toBeGreaterThan(1);
         state().hide(entries[0]!.id);
-        expect(visibilityOf(EXPORT)).toEqual({ visible: true });
+        expect(visibilityOf(EXPORT)).toMatchObject({ visible: true });
         await publishDraft();
         expect(entriesIn(find(EXPORT)!).map(({ id, isHidden }) => [id, isHidden])).toEqual(entries.map(({ id }, index) => [id, index ? undefined : true]));
         for (const { id } of entries) state().hide(id);

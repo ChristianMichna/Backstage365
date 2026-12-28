@@ -468,7 +468,8 @@ describe("an own button in a menu of Microsoft", () => {
     it("is as visible as its menu, under which it stands", async () => {
         const user = await open(/^Hauptansicht/, inMenu);
         await findBar();
-        expect(chain("V3").getByText("gerade zu sehen")).toBeVisible();
+        // The menu asks for a privilege the user may not have.
+        expect(chain("V3").getByText("wahrscheinlich zu sehen")).toBeVisible();
         expect(chain("Export to Excel").getByText("Menü der App")).toBeVisible();
         expect(region("Eigene Buttons").getByRole("button", { name: /^V3\s*im Menü „Export to Excel“/ })).toBeVisible();
         await user.click(preview().getByRole("button", { name: "1 Zeile" }));

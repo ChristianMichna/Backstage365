@@ -90,6 +90,20 @@ describe("seeing the published buttons in the app", () => {
         await vi.waitFor(() => expect(window.opened).toEqual([listIn(SALES), listIn()]));
     });
 
+    it("asks when the app by that name no longer holds the table", async () => {
+        const window = await publishedFrom(/^Sales/, inBothApps);
+        window.world.tables.appmodulecomponents = window.world.tables.appmodulecomponents!.filter(
+            (each) => each._appmoduleidunique_value !== SALES.appmoduleidunique,
+        );
+        await click(window, "In „Sales“ ansehen");
+        expect(
+            within(await question())
+                .getAllByRole("button")
+                .map((app) => app.textContent),
+        ).toEqual(["Command Lab App"]);
+        expect(window.opened).toEqual([]);
+    });
+
     it("offers no other app when only this one holds the table", async () => {
         await publishedFrom(/^Command Lab App/);
         expect(screen.getByRole("button", { name: "In „Command Lab App“ ansehen" })).toBeVisible();

@@ -185,7 +185,7 @@ export function App({ host, language, isDark }: Props) {
                     openApp={openApp}
                     app={publishing.table.name === table?.name ? state.app : null}
                     hasOtherApp={state.apps.status === "ready" && state.apps.value.some(({ id }) => id !== state.app?.id)}
-                    onLook={environment ? (workedOn, isOther) => void openApp.look(publishing.table, environment, { kind: "app", workedOn, isOther }) : null}
+                    onLook={environment ? (goal) => void openApp.look(publishing.table, environment, goal) : null}
                     environment={environment?.name ?? ""}
                     onRetry={() => void publisher.retry()}
                     adding={tables.adding}

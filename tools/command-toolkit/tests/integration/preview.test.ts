@@ -140,6 +140,7 @@ describe("a condition about a column the app does not have at hand", () => {
         ["an inactive record is not active, in the opposite", INACTIVE, 'Value="0" InvertResult="true"', "yes"],
         // A table may have several of them, such as "Won" and "Lost".
         ["nobody knows which inactive status it is", INACTIVE, 'Value="1"', "assumed"],
+        ["nobody knows how the app reads a name", EXISTING, 'Value="Active"', "assumed"],
         ["nobody knows what a new record has", NEW, 'Value="0"', "assumed"],
         ["nor the selected one", rows(1), 'Value="0"', "assumed"],
     ] as const)("knows the status from the situation: %s", async (_, situation, value, expected) => {
@@ -171,7 +172,7 @@ describe("why a button is missing", () => {
             const view = bars.HomePageGrid as { Ribbons: Array<{ EnableRules: Record<string, Record<string, unknown>> }> };
             delete view.Ribbons[0]!.EnableRules.cmdkit_lab!["cmdkit.lab.V2.Enable"];
         });
-        expect(preview().find((button) => button.control.id === "cmdkit.lab.V2.Button")!.visibility).toEqual({ visible: true });
+        expect(preview().find((button) => button.control.id === "cmdkit.lab.V2.Button")!.visibility).toMatchObject({ visible: true });
     });
 
     it("does not take a command the app data lacks for one without conditions", async () => {
