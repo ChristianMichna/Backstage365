@@ -36,7 +36,7 @@ lost connection: the publish may have arrived late, and the user must be able to
 
 The tool does not import the solution of the user. It builds a tiny one, `cmdkit_transport`, that holds the table without its parts and only the ribbon. So a
 publish is as fast as Dataverse can make it, and nothing else of the table is touched. The solution of the user has the table already, and with it the ribbon.
-Only the ribbon of the whole app is a component of its own, which the tool adds to that solution.
+Only the ribbon of the global command bar is a component of its own, which the tool adds to that solution.
 
 ## Up to three imports
 
@@ -58,8 +58,9 @@ sequenceDiagram
     Note over A: the app takes a new copy
 ```
 
-The last import looks pointless, because it changes nothing. (For the ribbon of the whole app it is the full file once more.) It is what makes Dataverse throw
-away the copy the app gets. Without it, a publish is done and the app shows the old bar. Both facts were found by measuring, Microsoft documents neither.
+The last import looks pointless, because it changes nothing. (For the ribbon of the global command bar it is the full file once more.) It is what makes
+Dataverse throw away the copy the app gets. Without it, a publish is done and the app shows the old bar. Both facts were found by measuring, Microsoft documents
+neither.
 
 Modern commands go first and in one transaction. If Dataverse refuses one of them, none has arrived and the ribbon stays as it was, too.
 

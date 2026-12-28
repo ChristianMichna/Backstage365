@@ -98,7 +98,7 @@ environments.
 | [Buttons and clicks](command-toolkit/buttons.md)              | Order, menus, functions with their parameters, and changing what Microsoft made   |
 | [Conditions](command-toolkit/conditions.md)                   | From a question to the right rule, and what happens when a rule has no answer     |
 | [Icons and languages](command-toolkit/icons-and-languages.md) | Showing the real icons, and texts in several languages                            |
-| [Modern commands](command-toolkit/modern.md)                  | The same button in another form, and the bar of the whole app                     |
+| [Modern commands](command-toolkit/modern.md)                  | The same button in another form, and the global command bar at the very top       |
 | [Drafts](command-toolkit/drafts.md)                           | One model for classic and modern buttons, and own versions of Microsoft's buttons |
 | [Publishing](command-toolkit/publishing.md)                   | Three imports, one transaction, and why "published" is proven and not reported    |
 | [Trial run in the app](command-toolkit/trial-run.md)          | The real app running with every write cut off                                     |

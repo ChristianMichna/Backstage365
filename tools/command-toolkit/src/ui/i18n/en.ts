@@ -30,8 +30,8 @@ export interface Messages {
         place: string;
         placeHint: string;
         pickTable: string;
-        /** The entry above the tables for the bar at the very top. */
-        wholeApp: { name: string; hint: string };
+        /** Above the bar at the very top, which belongs to no table. */
+        withoutTable: string;
     };
     addTable: {
         open: string;
@@ -503,6 +503,7 @@ export interface Messages {
     history: {
         open: string;
         of: (table: string) => string;
+        ofWholeApp: string;
         back: string;
         none: string;
         failed: string;
@@ -733,7 +734,7 @@ export const en: Messages = {
         place: "Location",
         placeHint: "Your buttons are there at once. The others follow a moment later.",
         pickTable: "Pick a table first.",
-        wholeApp: { name: "Whole app", hint: "not a table: the global command bar at the very top" },
+        withoutTable: "Without a table",
     },
     addTable: {
         open: "Add another table",
@@ -1284,6 +1285,7 @@ export const en: Messages = {
     history: {
         open: "History",
         of: (table) => `History of ${table}`,
+        ofWholeApp: "History of the global command bar",
         back: "Back to the buttons",
         none: "There are no earlier states yet. The tool keeps the first one before it publishes something for the first time.",
         failed: "The history cannot be read.",
@@ -1353,7 +1355,7 @@ export const en: Messages = {
         },
         ofWholeApp: {
             safetyHint:
-                "Takes 30 to 90 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Your buttons then show in every app. The solution takes along everything somebody has given to the whole app or to all tables.",
+                "Takes 30 to 90 seconds. If somebody else has changed the buttons since you loaded them, nothing is sent. Your buttons then show in every app. The solution takes along everything somebody has given to the global command bar or to all tables.",
             publish: { running: "Publishing the global command bar", done: "Global command bar published", hint: "For every app" },
         },
         background: "Keep working",

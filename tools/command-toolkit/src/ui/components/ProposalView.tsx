@@ -18,7 +18,6 @@ import { LoadState } from "./LoadState";
 import { Splitter } from "./Splitter";
 import { situationsAt } from "./PreviewDock";
 import { RibbonDiff } from "./RibbonDiff";
-import { tableText } from "../ribbonText";
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -177,7 +176,8 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
                 </h1>
                 <p className="summary">{proposal.summary}</p>
                 <p className="hint">
-                    {ready ? tableText(ready.table, m) : proposal.table}, {m.places[proposal.location].name}, {m.history.when(proposal.proposedAt)}
+                    {proposal.location !== "top" && `${ready ? ready.table.displayName : proposal.table}, `}
+                    {m.places[proposal.location].name}, {m.history.when(proposal.proposedAt)}
                 </p>
                 {ready && (
                     <div>

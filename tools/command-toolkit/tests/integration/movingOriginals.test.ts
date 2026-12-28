@@ -588,7 +588,7 @@ describe("an entry of a menu of Microsoft", () => {
 
 it("nothing at the very top moves", async () => {
     const { state, shown, draft } = await openLab();
-    await state().openTable({ ...WHOLE_APP, displayName: "Whole app" }, "top");
+    await state().openTable(WHOLE_APP, "top");
     const [first, second] = everyControl(shown()).map(({ id }) => id);
     expect(state().withMoved({ id: first!, action: null }, { beside: second!, side: "after" })).toBe(draft());
 });

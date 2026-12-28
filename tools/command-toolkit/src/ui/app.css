@@ -450,13 +450,19 @@ button[aria-disabled="true"] {
     background: var(--surface-raised);
 }
 
-.row.whole-app {
-    flex: none;
-    min-height: 44px;
+.start-column.places {
+    overflow: auto;
 }
 
-.pick-list:has(.place) {
+.places > section {
+    flex: none;
+    display: flex;
+    flex-direction: column;
     gap: 8px;
+}
+
+.places > section + section {
+    margin-top: 20px;
 }
 
 /* Workspace */

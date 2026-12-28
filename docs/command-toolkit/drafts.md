@@ -67,7 +67,7 @@ user edits and again before anything is sent.
 | Names                | A command, rule, place, label, web resource or JavaScript function that is nowhere                       |
 | Duplicates           | An id twice in the same bar                                                                              |
 | Order of the actions | An action worked off before the one that creates its place. Dataverse drops it without a word (measured) |
-| Whole app            | A part of the ribbon for all tables that is gone while tables still use it                               |
+| Global command bar   | A part of the ribbon for all tables that is gone while tables still use it                               |
 
 ## Limits
 

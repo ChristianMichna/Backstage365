@@ -153,7 +153,7 @@ export async function addWholeApp(client: DataverseClient, actions: DataverseAct
         client,
         collectionUrl("ribboncustomizations", { select: ["ribboncustomizationid"], filter }),
     );
-    if (!ribbon) throw new Error("The environment has no ribbon for the whole app.");
+    if (!ribbon) throw new Error("The environment has no ribbon for the global command bar.");
     const ComponentId = ribbon.ribboncustomizationid;
     const inSolution = `_solutionid_value eq ${solution.id} and componenttype eq ${RIBBON_COMPONENT} and objectid eq ${ComponentId}`;
     const isThere = async () => (await getRows(client, collectionUrl("solutioncomponents", { select: ["objectid"], filter: inSolution }))).length > 0;
@@ -170,5 +170,5 @@ export async function addWholeApp(client: DataverseClient, actions: DataverseAct
             () => null,
             (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
         );
-    if (!(await isThere())) throw failure ?? new Error(`${solution.name} still lacks the ribbon of the whole app.`);
+    if (!(await isThere())) throw failure ?? new Error(`${solution.name} still lacks the ribbon of the global command bar.`);
 }
