@@ -62,4 +62,4 @@ jobs:
                   cache: npm
             - run: npm ci
               working-directory: .
-            - run: npm test -- --shard=${{ matrix.part }}/3
+            - run: npm test -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
