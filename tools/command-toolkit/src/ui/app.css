@@ -828,6 +828,8 @@ summary {
 }
 
 .chains {
+    /* What lies over the board also lies over the heads. */
+    isolation: isolate;
     flex: 1;
     min-height: 0;
     padding: 0 6px 6px;
@@ -835,6 +837,111 @@ summary {
 
     /* The heads stay on top of what scrolls into sight. */
     scroll-padding: 40px 0 12px;
+}
+
+/* The user is dragging something that can be dropped here. */
+.chains.receives {
+    outline: 2px dashed var(--line-off);
+    outline-offset: 2px;
+    border-radius: 12px;
+}
+
+.chains.anywhere {
+    outline-color: var(--accent);
+}
+
+/* Otherwise there would be no place behind a menu that is the last one. */
+.chains.receives::after {
+    display: block;
+    height: 60px;
+    content: "";
+}
+
+.drop {
+    position: relative;
+    z-index: 2;
+}
+
+/* The line where the button would go */
+.drop:is(.before, .after)::before {
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+    content: "";
+}
+
+.drop.before::before {
+    top: -12px;
+}
+
+.drop.after::before {
+    bottom: 8px;
+}
+
+/* The heads cover what is above that. */
+.chain-heads + .drop.before::before {
+    top: -7px;
+}
+
+.drop.into :is(.take-in, .add-entry .button) {
+    border-color: var(--accent);
+}
+
+.drop-text {
+    position: absolute;
+    right: 12px;
+    max-width: 420px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--accent-fill);
+    color: var(--on-accent);
+    font-size: 14px;
+
+    /* The mouse is over the board, and not over what is said there. */
+    pointer-events: none;
+}
+
+.drop.before > .drop-text {
+    top: -24px;
+}
+
+.drop.after > .drop-text {
+    bottom: -4px;
+}
+
+.chain-heads + .drop.before > .drop-text {
+    top: -6px;
+}
+
+.drop-text.refused {
+    border: 1px solid var(--warn);
+    background: var(--surface-raised);
+    color: var(--text);
+}
+
+/* For the whole board, wherever the user has scrolled to */
+.chains > .drop-text {
+    position: sticky;
+    z-index: 2;
+    right: auto;
+    bottom: 14px;
+    display: block;
+    width: max-content;
+    margin: 14px auto 0;
+}
+
+/* The details may lie over the right half. */
+.workspace:has(.details.drawer) .drop-text {
+    right: auto;
+    left: 12px;
+    margin-left: 0;
+}
+
+.side .row[draggable="true"] {
+    cursor: grab;
 }
 
 .chain,
@@ -845,14 +952,18 @@ summary {
     justify-content: safe center;
 }
 
+/* The space below a chain belongs to it, so that the user can drop something there. */
+.line {
+    padding-bottom: 20px;
+}
+
 .chain {
     isolation: isolate;
-    margin-bottom: 20px;
 }
 
 .chain-heads {
     position: sticky;
-    z-index: 1;
+    z-index: 3;
     top: 0;
     margin-bottom: 8px;
     padding: 4px 0;
@@ -1344,7 +1455,7 @@ summary {
     cursor: grab;
 }
 
-.dock .button-icon {
+:is(.dock, .side) .button-icon {
     /* Otherwise the user would drag the picture. */
     pointer-events: none;
 }
@@ -1385,6 +1496,10 @@ summary {
 
 .open-menu > .drop-after::after {
     inset: auto 2px -3px;
+}
+
+.dock .drop-into {
+    outline: 2px solid var(--app-own);
 }
 
 /* The menus the user has opened in the preview */

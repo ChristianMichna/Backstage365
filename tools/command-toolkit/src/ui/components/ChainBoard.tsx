@@ -10,7 +10,9 @@ import type { Offer } from "../../core/ribbon/offers";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { Action } from "../../core/ribbon/ownChains";
 import { conditionText, reasonText, recordText, screenAt, shortFunction } from "../ribbonText";
+import type { Dropping } from "../dragging";
 import { focusAround } from "../focusAround";
+import { useBoardDrop } from "../useBoardDrop";
 import { useMessages, type Messages } from "../i18n";
 import {
     boardRows,
@@ -306,7 +308,9 @@ interface Props {
     onAddEntry: (list: string) => void;
     /** Takes a button into a menu. */
     onTakeIn: (button: OwnButton, list: string) => void;
-    /** Tells whether a button can go into a menu, or why not. */
+    /** Whether a menu takes a button in at all, because somebody would see it there. Both by their ids. */
+    takesIn: (list: string, button: string) => boolean;
+    /** Tells whether a button is of a kind that can go into a menu, or why not. */
     fitsInto: (list: string) => (button: OwnButton) => Fit;
     /** Adds a classic menu for buttons that do not fit into another one, beside a button of the bar. Null for the open menu. */
     onAddMenu: (beside: string | null) => void;
@@ -324,7 +328,13 @@ interface Props {
     functions?: RibbonState["functions"];
     /** Stands there instead of the chains when there are none. */
     empty: ReactNode;
+    /** Without it nothing can be dropped. */
+    dropping?: Dropping;
 }
+
+const NO_DROPPING: Dropping = { dragged: null, isOriginal: () => false, landing: () => "stays", onDrop: () => {} };
+
+const keyOf = (row: BoardRow) => (row.kind === "add" ? `add ${row.list}` : row.kind === "chain" ? row.chain.chain.button.id : `${row.kind} ${row.menu.id}`);
 
 /** The lines that lead from a menu to its entries. */
 const Branch = ({ rails }: Pick<BoardRow, "rails">) => (
@@ -351,14 +361,15 @@ const MANY = 5;
 function AddEntry({
     row,
     inBar,
+    takesIn,
     fitsInto,
     ...props
-}: { row: Extract<BoardRow, { kind: "add" }>; inBar: OwnButton[] } & Pick<Props, "onAddEntry" | "onTakeIn" | "onAddMenu" | "fitsInto">) {
+}: { row: Extract<BoardRow, { kind: "add" }>; inBar: OwnButton[] } & Pick<Props, "onAddEntry" | "onTakeIn" | "onAddMenu" | "takesIn" | "fitsInto">) {
     const { chain: m, pickList } = useMessages();
     const [wanted, setWanted] = useState(false);
     const [search, setSearch] = useState("");
     const isFound = ({ label }: OwnButton) => label.toLowerCase().includes(search.trim().toLowerCase());
-    const others = row.takesIn ? inBar.filter(({ id }) => id !== row.root) : [];
+    const others = inBar.filter(({ id }) => id !== row.root && takesIn(row.list, id));
     const canTakeIn = others.length > 0;
     const isOpen = canTakeIn && (row.isEmpty || wanted);
     // Only then, because a menu that can become a classic one is tried out for the answer.
@@ -467,6 +478,7 @@ export function ChainBoard({
     onTake,
     onAddEntry,
     onTakeIn,
+    takesIn,
     fitsInto,
     onAddMenu,
     hidden,
@@ -478,6 +490,7 @@ export function ChainBoard({
     findings,
     functions = {},
     empty,
+    dropping = NO_DROPPING,
 }: Props) {
     const m = useMessages();
     const [onlySelected, setOnlySelected] = useState(false);
@@ -499,7 +512,13 @@ export function ChainBoard({
         if (row.kind === "chain" && selected.includes(row.chain)) return [{ ...row, rails: [] }];
         return row.kind === "add" && selected.some(({ chain }) => chain.button.menu?.includes(row.list)) ? [{ ...row, rails: [false] }] : [];
     };
-    const shown = isFocused ? rows.flatMap(focused) : rows;
+    /** What the user sees, each with its index among all rows. */
+    const shown = rows.flatMap((row, at) => (isFocused ? focused(row) : [row]).map((drawn) => ({ row: drawn, at })));
+    const drop = useBoardDrop(
+        rows,
+        shown.map(({ at }) => at),
+        dropping,
+    );
     const everyChain = chains.map(({ chain }) => chain);
     const lack = selected[0] && !selected[0].isOriginal ? lackOf(selected[0].chain, everyChain) : null;
     /** The buttons of the bar that can go into a menu. */
@@ -508,6 +527,120 @@ export function ChainBoard({
         const { button } = row.chain.chain;
         return button.canBeEntry && button.list !== null && !isLocked(button) ? [button] : [];
     });
+    const line = (row: BoardRow, next: BoardRow | undefined) => {
+        const { rails } = row;
+        const isOpener = (next?.rails.length ?? 0) > rails.length;
+        const className = rails.length ? "chain entry" : "chain";
+        const style = { "--depth": rails.length } as CSSProperties;
+        if (row.kind === "add")
+            return (
+                <div role="group" aria-label={m.chain.addTo} tabIndex={-1} className={className} style={style}>
+                    <Branch rails={rails} />
+                    <AddEntry row={row} inBar={inBar} takesIn={takesIn} fitsInto={fitsInto} onAddEntry={onAddEntry} onTakeIn={onTakeIn} onAddMenu={onAddMenu} />
+                </div>
+            );
+        if (row.kind === "appEntries")
+            return (
+                <div tabIndex={-1} className={className} style={style}>
+                    <Branch rails={rails} />
+                    <AppEntries
+                        entries={row.entries}
+                        hidden={hidden}
+                        selection={selection}
+                        onSelect={onSelect}
+                        onHide={onHide}
+                        onShowAgain={onShowAgain}
+                        canHide={canHide}
+                    />
+                </div>
+            );
+        if (row.kind === "menu")
+            return (
+                <article
+                    ref={row.menu.id === selection?.button ? openChain : null}
+                    tabIndex={-1}
+                    className={className}
+                    style={style}
+                    aria-label={row.menu.label}
+                >
+                    {isOpener && <Trunk />}
+                    <button type="button" className="card" aria-pressed={row.menu.id === selection?.button} onClick={() => onSelect({ button: row.menu.id })}>
+                        <span className="card-head">
+                            <ButtonIcon icon={row.menu.icon} />
+                            <span className="row-text wrap">{row.menu.label}</span>
+                        </span>
+                        <span className={hidden.has(row.menu.id) ? "pill hidden" : "state"}>
+                            {row.menu.modern ? m.details.modernButton : hidden.has(row.menu.id) ? m.chain.hiddenForAll : m.chain.otherMenu}
+                        </span>
+                    </button>
+                    {row.isOpen && !hidden.has(row.menu.id) && (
+                        <p className="hint">
+                            {row.menu.modern ? m.details.modernHint : entriesIn(row.menu).length ? m.chain.otherMenuHint : m.chain.filledByApp}
+                        </p>
+                    )}
+                </article>
+            );
+        const each = row.chain;
+        const { button } = each.chain;
+        const list = button.menu?.at(-1);
+        const open = button.id === selection?.button;
+        const mark = marks?.get(button.id);
+        const problems = findingsOf(each.chain, findings).length;
+        const off = button.isOff || each.status === "hidden" || each.status === "missing";
+        const status = button.isOff ? m.chain.isOff : statusText(each, barLoading, m.chain);
+        const canChange = canEdit && !isLocked(button);
+        const normal = [!off && status, each.isOriginal && m.chain.original, appNote(button) || (button.modern && !isLocked(button) && m.list.modern)]
+            .filter(Boolean)
+            .join(", ");
+        return (
+            <article ref={open ? openChain : null} tabIndex={-1} className={mark ? `${className} ${mark}` : className} style={style} aria-label={button.label}>
+                {isOpener && <Trunk />}
+                {rails.length > 0 && <Branch rails={rails} />}
+                <button
+                    type="button"
+                    className={`card ${each.status}`}
+                    aria-pressed={open && !selection.condition && !selection.choosing}
+                    onClick={() => onSelect({ button: button.id })}
+                >
+                    <span className="card-head">
+                        <ButtonIcon icon={button.icon} />
+                        <span className="row-text wrap">{button.label}</span>
+                    </span>
+                    <span className="pills">
+                        {off && <span className="pill hidden">{status}</span>}
+                        {normal && (
+                            <span className="state" title={button.modern ? m.list.modernHint : undefined}>
+                                {normal}
+                            </span>
+                        )}
+                        {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
+                    </span>
+                    {mark && <span className="pill mark">{m.proposal.marks[mark]}</span>}
+                </button>
+                <Connector broken={false} />
+                <Conditions
+                    chain={each}
+                    barLoading={barLoading}
+                    open={open}
+                    selection={selection}
+                    onSelect={onSelect}
+                    canEdit={canChange}
+                    offers={offers}
+                    onTake={onTake}
+                />
+                <Connector broken={off} />
+                <ActionCard
+                    chain={each.chain}
+                    entries={row.entries}
+                    onAddEntry={canEdit && list !== undefined ? () => onAddEntry(list) : null}
+                    open={open}
+                    choosing={open && selection.choosing === "action"}
+                    missing={missingParameters(each.chain.actions, functions)}
+                    onChoose={canChange && canAct(each.chain) ? () => onSelect({ button: button.id, choosing: "action" }) : null}
+                />
+            </article>
+        );
+    };
     return (
         <div className="board">
             {!isReadOnly && (
@@ -561,8 +694,8 @@ export function ChainBoard({
                     )}
                 </div>
             )}
-            {!chains.length && !openMenu && empty}
-            <div className="chains">
+            <div className={["chains", drop.isDragging && "receives", drop.takesAnywhere && "anywhere"].filter(Boolean).join(" ")} {...drop.board}>
+                {!chains.length && !openMenu && empty}
                 {chains.length > 0 && (
                     <div className="chain-heads" aria-hidden="true">
                         <span>{m.chain.button}</span>
@@ -570,137 +703,21 @@ export function ChainBoard({
                         <span>{m.chain.onClick}</span>
                     </div>
                 )}
-                {shown.map((row, index) => {
-                    const { rails } = row;
-                    const isOpener = (shown[index + 1]?.rails.length ?? 0) > rails.length;
-                    const className = rails.length ? "chain entry" : "chain";
-                    const style = { "--depth": rails.length } as CSSProperties;
-                    if (row.kind === "add")
-                        return (
-                            <div key={`add ${row.list}`} role="group" aria-label={m.chain.addTo} tabIndex={-1} className={className} style={style}>
-                                <Branch rails={rails} />
-                                <AddEntry row={row} inBar={inBar} fitsInto={fitsInto} onAddEntry={onAddEntry} onTakeIn={onTakeIn} onAddMenu={onAddMenu} />
-                            </div>
-                        );
-                    if (row.kind === "appEntries")
-                        return (
-                            <div key={`entries ${row.menu.id}`} tabIndex={-1} className={className} style={style}>
-                                <Branch rails={rails} />
-                                <AppEntries
-                                    entries={row.entries}
-                                    hidden={hidden}
-                                    selection={selection}
-                                    onSelect={onSelect}
-                                    onHide={onHide}
-                                    onShowAgain={onShowAgain}
-                                    canHide={canHide}
-                                />
-                            </div>
-                        );
-                    if (row.kind === "menu")
-                        return (
-                            <article
-                                key={`menu ${row.menu.id}`}
-                                ref={row.menu.id === selection?.button ? openChain : null}
-                                tabIndex={-1}
-                                className={className}
-                                style={style}
-                                aria-label={row.menu.label}
-                            >
-                                {isOpener && <Trunk />}
-                                <button
-                                    type="button"
-                                    className="card"
-                                    aria-pressed={row.menu.id === selection?.button}
-                                    onClick={() => onSelect({ button: row.menu.id })}
-                                >
-                                    <span className="card-head">
-                                        <ButtonIcon icon={row.menu.icon} />
-                                        <span className="row-text wrap">{row.menu.label}</span>
-                                    </span>
-                                    <span className={hidden.has(row.menu.id) ? "pill hidden" : "state"}>
-                                        {row.menu.modern ? m.details.modernButton : hidden.has(row.menu.id) ? m.chain.hiddenForAll : m.chain.otherMenu}
-                                    </span>
-                                </button>
-                                {row.isOpen && !hidden.has(row.menu.id) && (
-                                    <p className="hint">
-                                        {row.menu.modern ? m.details.modernHint : entriesIn(row.menu).length ? m.chain.otherMenuHint : m.chain.filledByApp}
-                                    </p>
-                                )}
-                            </article>
-                        );
-                    const each = row.chain;
-                    const { button } = each.chain;
-                    const list = button.menu?.at(-1);
-                    const open = button.id === selection?.button;
-                    const mark = marks?.get(button.id);
-                    const problems = findingsOf(each.chain, findings).length;
-                    const off = button.isOff || each.status === "hidden" || each.status === "missing";
-                    const status = button.isOff ? m.chain.isOff : statusText(each, barLoading, m.chain);
-                    const canChange = canEdit && !isLocked(button);
-                    const normal = [
-                        !off && status,
-                        each.isOriginal && m.chain.original,
-                        appNote(button) || (button.modern && !isLocked(button) && m.list.modern),
-                    ]
-                        .filter(Boolean)
-                        .join(", ");
-                    return (
-                        <article
-                            key={button.id}
-                            ref={open ? openChain : null}
-                            tabIndex={-1}
-                            className={mark ? `${className} ${mark}` : className}
-                            style={style}
-                            aria-label={button.label}
-                        >
-                            {isOpener && <Trunk />}
-                            {rails.length > 0 && <Branch rails={rails} />}
-                            <button
-                                type="button"
-                                className={`card ${each.status}`}
-                                aria-pressed={open && !selection.condition && !selection.choosing}
-                                onClick={() => onSelect({ button: button.id })}
-                            >
-                                <span className="card-head">
-                                    <ButtonIcon icon={button.icon} />
-                                    <span className="row-text wrap">{button.label}</span>
-                                </span>
-                                <span className="pills">
-                                    {off && <span className="pill hidden">{status}</span>}
-                                    {normal && (
-                                        <span className="state" title={button.modern ? m.list.modernHint : undefined}>
-                                            {normal}
-                                        </span>
-                                    )}
-                                    {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
-                                </span>
-                                {mark && <span className="pill mark">{m.proposal.marks[mark]}</span>}
-                            </button>
-                            <Connector broken={false} />
-                            <Conditions
-                                chain={each}
-                                barLoading={barLoading}
-                                open={open}
-                                selection={selection}
-                                onSelect={onSelect}
-                                canEdit={canChange}
-                                offers={offers}
-                                onTake={onTake}
-                            />
-                            <Connector broken={off} />
-                            <ActionCard
-                                chain={each.chain}
-                                entries={row.entries}
-                                onAddEntry={canEdit && list !== undefined ? () => onAddEntry(list) : null}
-                                open={open}
-                                choosing={open && selection.choosing === "action"}
-                                missing={missingParameters(each.chain.actions, functions)}
-                                onChoose={canChange && canAct(each.chain) ? () => onSelect({ button: button.id, choosing: "action" }) : null}
-                            />
-                        </article>
-                    );
-                })}
+                {shown.map(({ row, at }, index) => (
+                    <div key={keyOf(row)} className={drop.target?.row === at ? `line drop ${drop.target.at}` : "line"} {...drop.row(at)}>
+                        {line(row, shown[index + 1]?.row)}
+                        {drop.target?.row === at && drop.atRow !== null && (
+                            <span className="drop-text" role="status">
+                                {drop.atRow}
+                            </span>
+                        )}
+                    </div>
+                ))}
+                {drop.atBoard !== null && (
+                    <span className={drop.target?.at === "refused" ? "drop-text refused" : "drop-text"} role="status">
+                        {drop.atBoard}
+                    </span>
+                )}
             </div>
         </div>
     );

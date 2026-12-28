@@ -123,6 +123,16 @@ export function isMenuOfModern(ribbon: OwnRibbon, bar: AppBar | null, list: stri
     return menu ? Boolean(menu.modern) : null;
 }
 
+/** The list a place is in. Own menus are in the ribbon itself. */
+export function listAt(place: Place, own: OwnButton[], bar: AppBar | null): string | undefined {
+    const isIn = (list: string, entries: Array<{ id: string }>) => ("into" in place ? list === place.into : entries.some(({ id }) => id === place.beside));
+    const ofOwnMenu = own.flatMap(({ menu }) => menu ?? []).find((list) => isIn(list, entriesOf(own, list)));
+    return ofOwnMenu ?? (bar ? everyList(bar) : []).find(({ id, controls }) => isIn(id, controls))?.id;
+}
+
+/** The menu a place is in. Undefined for one in the bar. */
+export const menuAt = (place: Place, own: OwnButton[], bar: AppBar | null) => menuWith(listAt(place, own, bar), own, bar);
+
 /** The place an own button names to get into a list. Undefined where it cannot stand: a modern one needs the number of a group. */
 const placeIn = ({ id, modern }: BarList, button: { modern?: unknown }): string | undefined => (button.modern ? modern : isModernGroup(id) ? undefined : id);
 
@@ -235,11 +245,9 @@ export function moveButton(
 ): OwnRibbon {
     const start = settled(ribbon, name);
     const { button, all } = withNeighbours(start, name) ?? { all: [] };
-    const isMeant = (id: string, controls: Array<{ id: string }>) => ("into" in place ? id === place.into : controls.some((each) => each.id === place.beside));
     const isBefore = "side" in place && place.side === "before";
-    const meant = bar && everyList(bar).find(({ id, controls }) => isMeant(id, controls));
-    const menuList = all.flatMap(({ menu }) => menu ?? []).find((id) => isMeant(id, entriesOf(all, id)));
-    const menuId = menuList ?? meant?.id;
+    const menuId = listAt(place, all, bar);
+    const meant = bar && everyList(bar).find(({ id }) => id === menuId);
     const menu = menuWith(menuId, all, bar);
     // Dataverse keeps the bar a modern command was made for.
     if (!button || button.list === null || (button.modern && !button.location)) return ribbon;

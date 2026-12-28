@@ -155,14 +155,25 @@ export type BoardRow = {
         /** A menu that is not an own one and cannot be opened, or has an open entry. `isOpen`: the entries of the app follow. */
         | { kind: "menu"; menu: BarControl; isOpen: boolean }
         | { kind: "appEntries"; menu: BarControl; entries: BarControl[] }
-        /** The place for the next entry. A menu the app does not have, or will not have any more, takes no button in: nobody would see it any more. */
+        /** The place for the next entry. */
         | ({ kind: "add"; isEmpty: boolean; root: string | null } & AddingTo)
     );
 /** The menu a new entry goes into. */
 interface AddingTo {
     label: string;
     list: string;
-    takesIn: boolean;
+}
+
+/**
+ * Whether a button can go to the entries of a menu. In one the app does not have, or that is hidden, nobody would see it any more. The entries
+ * that are in there already may change places. An earlier bar cannot tell that the app lacks a menu.
+ */
+export function takesIn(bar: Loadable<AppBar>, list: string, button: string): boolean {
+    if (bar.status !== "ready") return true;
+    const found = everyPlace(bar.value).find(({ control }) => control.menu?.some(({ id }) => id === list));
+    if (!found) return bar.outdated === true;
+    const { control, menus } = found;
+    return ![...menus, control].some(({ isHidden }) => isHidden) || entriesIn(control).some(({ id }) => id === button);
 }
 
 /**
@@ -180,7 +191,7 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
         const { menu, label } = chain.chain.button;
         const entries = chains.filter((each) => menuOf(each) === chain);
         const list = menu?.at(-1);
-        const to = list === undefined ? null : { label, list, takesIn: chain.status !== "missing" };
+        const to = list === undefined ? null : { label, list };
         const rest = below(entries, to, rails, root);
         const ofApp = chain.chain.button.id === open?.id ? entriesOfApp(open, [...rails, rest.length > 0]) : [];
         const count = entries.length + ofApp.reduce((sum, row) => sum + row.entries.length, 0);
@@ -203,7 +214,7 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
     function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {
         const isOpen = menu.id === open?.id;
         const list = menu.menu?.at(-1)?.id;
-        const to = list === undefined ? null : { label: menu.label, list, takesIn: !menu.isHidden };
+        const to = list === undefined ? null : { label: menu.label, list };
         const rest = below(own, to, [], null);
         const ofApp = isOpen ? entriesOfApp(menu, [rest.length > 0]) : [];
         return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];

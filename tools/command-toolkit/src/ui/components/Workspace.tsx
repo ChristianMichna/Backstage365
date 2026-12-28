@@ -31,6 +31,7 @@ import { valuesIn } from "../../core/records";
 import { privilegesIn } from "../../core/rights";
 import type { Table } from "../../core/solutions";
 import { nameOf } from "../changeText";
+import { landingOf, type Dragged, type Dropping } from "../dragging";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { useIsClosed, useLayout } from "../layout";
@@ -50,6 +51,7 @@ import {
     openMenus,
     placeIn,
     screensAt,
+    takesIn,
     withAnswer,
     type Selection,
     barWithDraft,
@@ -354,13 +356,16 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         setLanguage(null);
         open({ button: id, isNew: true });
     };
-    const add = ({ kind, isModern }: Pick<NewButton, "kind" | "isModern">, near: string | null = null) => {
+    /** The usual place of a new button is beside the one the user is at. */
+    const usualPlace = (): Place | null => {
         // New ones go into the bar. For the entries of a menu there is a place of its own.
         const inThisBar = chains.map(({ chain }) => chain);
         const ownMenu = selected && ownMenusOf(selected.chain, inThisBar)[0]?.button.id;
         const inApp = outermost ?? (appBar && openMenus(appBar, ownMenu)[0]);
-        const beside = near ?? inApp?.id ?? ownMenu ?? selection?.button;
-        const place = beside === undefined ? null : ({ beside, side: "after" } as const);
+        const beside = inApp?.id ?? ownMenu ?? selection?.button;
+        return beside === undefined ? null : { beside, side: "after" };
+    };
+    const add = ({ kind, isModern }: Pick<NewButton, "kind" | "isModern">, place = usualPlace()) => {
         pickNew(state.addButton(kind === "menu" ? m.list.addMenu : m.list.add, place, kind, isModern));
     };
     const adding: Adding = {
@@ -426,6 +431,19 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         moveWithMenu(button, place);
         // Until the user picks one, it is the first of the bar, and that may be another one now.
         setPicked({ ...(selection?.button === button.id && selection), button: button.id });
+    };
+    const [dragged, setDragged] = useState<Dragged | null>(null);
+    const takesInHere = (list: string, button: string) => takesIn(bar, list, button);
+    const dropping: Dropping = {
+        dragged,
+        isOriginal: (what) => "button" in what && !ownIds?.has(what.button.id),
+        landing: (what, place, menu) => landingOf(what, place, menu, state, { ribbon, takesIn: takesInHere }, m),
+        onDrop: (what, place) => {
+            setDragged(null);
+            if ("wanted" in what) add(what.wanted, place ?? undefined);
+            else if (place) move(what.button, place);
+            else find({ button: what.button.id });
+        },
     };
     const removeCondition = (button: OwnButton, condition: Condition) => {
         state.removeCondition(button, condition);
@@ -796,6 +814,9 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 canShowAgain={canShowAgain}
                 added={added}
                 isTaken={isTaken}
+                movable={movable}
+                // Without the bar nobody knows the places.
+                onDrag={appBar ? setDragged : undefined}
             />
             {!isListClosed && <Splitter panel="list" />}
             <div
@@ -865,8 +886,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                             // The user goes on with the menu, which has another id now.
                             if (turned) setPicked({ button: turned.id });
                         }}
+                        takesIn={takesInHere}
                         fitsInto={state.fitsInto}
-                        onAddMenu={(beside) => add({ kind: "menu", isModern: false }, beside)}
+                        onAddMenu={(beside) => add({ kind: "menu", isModern: false }, beside === null ? undefined : { beside, side: "after" })}
+                        dropping={dropping}
                         hidden={hidden}
                         canHide={(id) => belongsTo(id, location)}
                         onHide={state.hide}
@@ -911,12 +934,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     }}
                     onSelect={find}
                     movable={movable}
-                    fitsInto={state.fitsInto}
-                    onMove={(button, place) => {
-                        moveWithMenu(button, place);
-                        setPicked({ button: button.id });
-                    }}
-                    canMove={(button, place) => state.withMoved(button, place) !== ribbon}
+                    onDrag={setDragged}
+                    dropping={dropping}
                     onRetry={() => void state.selectLocation(location)}
                 />
             </div>

@@ -78,6 +78,8 @@ describe("the choice of an app", () => {
             inBothApps(world);
             rowIn(world, "Modern M2 scli837").AppModuleId = world.tables.appmodules![1];
         });
+        // Nobody would see what a drag does in the bar of another app.
+        expect(section("Nur in einer App").getByRole("button", { name: /^Modern M2/ })).not.toHaveAttribute("draggable", "true");
         await click(user, section("Nur in einer App"), /^Modern M2/);
         expect(screen.getByRole("button", { name: `App: ${SALES}` })).toBeVisible();
         expect(details().getByRole("heading", { name: "Modern M2 scli837" })).toBeVisible();

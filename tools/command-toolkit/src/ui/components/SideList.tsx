@@ -3,9 +3,11 @@ import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 
 import type { App } from "../../core/apps";
 import type { Finding } from "../../core/ribbon/check";
 import { belongsTo, type BarLocation } from "../../core/ribbon/location";
+import type { Movable } from "../../core/ribbon/movingOriginals";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { RibbonPart } from "../../core/ribbon/ownRibbon";
 import type { PreviewButton } from "../../core/ribbon/preview";
+import { dragSource, type Dragged } from "../dragging";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import { useIsClosed } from "../layout";
@@ -51,6 +53,9 @@ interface Props extends Adding {
     added: ReadonlySet<string>;
     /** Those of Microsoft that are part of the own ribbon now. */
     isTaken: (button: OwnButton) => boolean;
+    /** The buttons the user can drag, by their ids. */
+    movable: ReadonlyMap<string, Movable>;
+    onDrag?: (dragged: Dragged | null) => void;
 }
 
 function Row({
@@ -75,8 +80,10 @@ function Row({
     isModern?: boolean;
     ofApps?: string;
     problems?: number;
-} & Pick<Props, "selection" | "onSelect">) {
+} & Pick<Props, "selection" | "onSelect"> &
+    Partial<Pick<Props, "movable" | "onDrag">>) {
     const m = useMessages();
+    const button = props.movable?.get(id);
     const isSelected = props.selection?.button === id;
     const row = useRef<HTMLButtonElement>(null);
     // The user may have picked it somewhere else, and a button of Microsoft goes to the own ones with its first change.
@@ -92,6 +99,7 @@ function Row({
             className={`row${off ? " off" : ""}${depth ? " sub" : ""}`}
             style={{ "--depth": depth } as CSSProperties}
             aria-pressed={isSelected}
+            {...dragSource(button ? { button, label } : null, props.onDrag)}
             onClick={() => props.onSelect({ button: id })}
         >
             {!depth && <ButtonIcon icon={icon} />}
@@ -163,6 +171,7 @@ function Lists({
     canShowAgain,
     added,
     isTaken,
+    ...dragging
 }: NonNullable<Props["own"]> & Omit<Props, "own" | "location" | "onLocation">) {
     const m = useMessages();
     const isAtTop = bars.includes("top");
@@ -185,6 +194,7 @@ function Lists({
                 off={!visibility.visible}
                 selection={selection}
                 onSelect={onSelect}
+                {...dragging}
             />
             {entries
                 .get(control.id)
@@ -201,7 +211,7 @@ function Lists({
                     {checking && <span className="secondary">{m.findings.checking}</span>}
                 </div>
                 {(["button", "menu"] as const).map((kind) => (
-                    <AddButton key={kind} kind={kind} addable={addable} onAdd={onAdd} />
+                    <AddButton key={kind} kind={kind} addable={addable} onAdd={onAdd} onDrag={dragging.onDrag} />
                 ))}
                 {!chains.length && <p className="hint">{m.list.none}</p>}
                 {boardRows(chains, false).flatMap((row) => {
@@ -224,6 +234,7 @@ function Lists({
                             off={status === "hidden" || status === "missing"}
                             selection={selection}
                             onSelect={onSelect}
+                            {...dragging}
                         />
                     );
                 })}
