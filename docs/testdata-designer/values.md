@@ -1,0 +1,83 @@
+# Values
+
+**The problem.** Dataverse refuses a record for one wrong value. Filling in every column by hand is what the tool should save, but test data that is only random
+does not test what the user has in mind.
+
+**The idea.** Fill in as little as possible. Required columns get a sensible value from their metadata, the others stay empty. Whoever wants more types it into
+one box, which takes plain texts and a few short forms.
+
+## Where a value comes from
+
+```mermaid
+flowchart TB
+    c["Column of a card"] --> s{"Has the user set it?"}
+    s -- yes --> set["This setting"]
+    s -- no --> e{"Extreme values on, and<br/>the column has limits to try?"}
+    e -- yes --> edge["Next value from the<br/>limits of the column"]
+    e -- no --> r{"Required, put on the card,<br/>or the column for the run prefix?"}
+    r -- yes --> g["Sensible value<br/>from the metadata"]
+    r -- no --> empty["Left out"]
+```
+
+A sensible value fits the type, the length, the range and the options. The name of a column helps with texts: something with "city" gets a city. No table is
+treated in a special way, so the tables of a customer work as well as those of Microsoft.
+
+## The box
+
+| Typed                           | Column             | Meaning                                                                              |
+| ------------------------------- | ------------------ | ------------------------------------------------------------------------------------ |
+| `Müller`                        | any                | Always this value. A single choice is picked from its options                        |
+| `Case {n} of {customerid.name}` | text               | Number of the record, and a value of a record it points to                           |
+| `Open \| Won*3 \| Lost`         | text, number, date | One of them, Won three times as often. For a choice only from a file or an AI        |
+| `seq(100, 5)`                   | number             | 100, 105, 110 …                                                                      |
+| `range(10, 99)`                 | number             | By chance in between                                                                 |
+| `today+14d`, `now-2h`           | date               | Relative to the day of the run, with `h`, `d`, `w`, `m` and `y`                      |
+| `range(today-30d, today)`       | date               | By chance in between. `, spread` hands them out evenly, `, weekdays` avoids weekends |
+| `faker(city)`                   | text               | Made up: names, companies, addresses, words                                          |
+| `file(png)`                     | picture, text      | A small file that is really valid. Also `txt`, `csv` and `pdf` for a text column     |
+| `Consulting; Training`          | several choices    | Both                                                                                 |
+
+A text that looks like a form of another type of column, such as `seq(1)` in a text, stays a text. What does not fit is a problem in the tab "Problems" before
+the run, with the card and the column.
+
+## Nobody gets mail
+
+Test records can start real automation. That is why invented addresses lead nowhere: mail and web addresses end in `example.invalid`, a domain that is reserved
+for this, and phone numbers are from the ranges the authorities keep for films and books. When such an address is too long for its column, it is shortened
+before the domain or left out, because a cut one could belong to somebody. One gap is known: with extreme values, a phone number is cut when its column is
+shorter than 13 characters.
+
+## Extreme values
+
+With this switch the records go through the limits of every column that has no setting:
+
+| Type              | Values                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Text              | As long as allowed, one character, other alphabets, emoji, blanks at both ends, characters that have a meaning in HTML and SQL |
+| Number            | Smallest, largest, zero and next to zero                                                                                       |
+| Date              | 1900-01-01, 2024-02-29, 2999-12-31                                                                                             |
+| Choice, yes or no | Every option                                                                                                                   |
+| Several choices   | All of them, only the first, only the last                                                                                     |
+| Any               | Also empty, when it is not required                                                                                            |
+
+There is no chance in it: record 1 takes the first value, record 2 the second, and after the last it starts again. So a failure can be repeated. Optional
+columns that hold internal codes are left out. These are columns on no form, deprecated ones, and numbers for time zone or language. Dataverse refuses
+everything that is not in its own list there.
+
+## What must not break
+
+- **An address never reaches a person.** A new kind of address needs a reserved range.
+- **The same seed and time give the same value**, see [Chance that repeats](plan.md#chance-that-repeats). So no `Math.random()` and no clock in `core/generate`.
+- **The run prefix is added last** and the text is cut to leave room for it. Without the prefix the [cleanup](cleanup.md) does not find the record.
+- A pattern takes the value of a parent without its prefix, otherwise a chain would collect one after the other.
+
+## In the code
+
+| What                  | Where                                                                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reading the box       | [fieldSyntax.ts](../../tools/testdata-designer/src/core/plan/fieldSyntax.ts), [relativeDate.ts](../../tools/testdata-designer/src/core/plan/relativeDate.ts)                                                  |
+| Order of the sources  | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts)                                                                                                                                      |
+| Settings and defaults | [setting.ts](../../tools/testdata-designer/src/core/generate/setting.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts)                                                              |
+| Extreme values        | [edgeValues.ts](../../tools/testdata-designer/src/core/generate/edgeValues.ts)                                                                                                                                |
+| Files                 | [sampleFile.ts](../../tools/testdata-designer/src/core/plan/sampleFile.ts)                                                                                                                                    |
+| Tests                 | [fieldGenerators.test.ts](../../tools/testdata-designer/tests/integration/fieldGenerators.test.ts), [generators.property.test.ts](../../tools/testdata-designer/tests/properties/generators.property.test.ts) |
