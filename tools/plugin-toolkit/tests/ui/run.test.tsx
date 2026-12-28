@@ -94,7 +94,7 @@ test("an earlier run stays in view when the next one does not start", async () =
     await start("Framework 2027");
     for (const path of [...world.files.keys()]) if (path.endsWith("Contoso.Sales.dll")) world.files.delete(path);
     await click("Starten");
-    expect(await screen.findByText(/noch keinen Build/)).toBeVisible();
+    expect(await screen.findByText(/keinen Build/)).toBeVisible();
     expect(currentLine()).toContain("value.Value > limit");
 });
 

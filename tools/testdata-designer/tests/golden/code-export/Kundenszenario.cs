@@ -28,39 +28,39 @@ public static class KundenszenarioData
         try
         {
             var contact = await dv.CreateAsync("contacts", [
-                new() { ["lastname"] = $"{prefix}Kahl" },
-                new() { ["lastname"] = $"{prefix}Franzmann" },
+                new() { ["lastname"] = $"{prefix}Eberhardt" },
+                new() { ["lastname"] = $"{prefix}Fust" },
             ]);
 
             var product = await dv.CreateAsync("products", [
-                new() { ["name"] = $"{prefix}Zümsande-Hirsch" },
-                new() { ["name"] = $"{prefix}Fust, Mohrhard und Kuschmann" },
-                new() { ["name"] = $"{prefix}Dombrowski GmbH & Co. KG" },
+                new() { ["name"] = $"{prefix}Produkt 1" },
+                new() { ["name"] = $"{prefix}Produkt 2" },
+                new() { ["name"] = $"{prefix}Produkt 3" },
             ]);
 
             var new_anfrage = await dv.CreateAsync("new_anfrages", [
                 new()
                 {
-                    ["new_name"] = $"{prefix}Uibel-Franzis",
-                    ["new_kanal"] = 100000002,
+                    ["new_name"] = $"{prefix}Anfrage 1",
+                    ["new_kanal"] = 100000003,
                     ["new_KundeId@odata.bind"] = $"/contacts({contact[0].Id})",
                 },
                 new()
                 {
-                    ["new_name"] = $"{prefix}Gombert-Moguenara",
-                    ["new_kanal"] = 100000002,
+                    ["new_name"] = $"{prefix}Anfrage 2",
+                    ["new_kanal"] = 100000000,
                     ["new_KundeId@odata.bind"] = $"/contacts({contact[0].Id})",
                 },
                 new()
                 {
-                    ["new_name"] = $"{prefix}Geyer, Lamos und Pressler",
-                    ["new_kanal"] = 100000001,
+                    ["new_name"] = $"{prefix}Anfrage 3",
+                    ["new_kanal"] = 100000003,
                     ["new_KundeId@odata.bind"] = $"/contacts({contact[1].Id})",
                 },
                 new()
                 {
-                    ["new_name"] = $"{prefix}Orth, Oschkenat und Holinski",
-                    ["new_kanal"] = 100000003,
+                    ["new_name"] = $"{prefix}Anfrage 4",
+                    ["new_kanal"] = 100000000,
                     ["new_KundeId@odata.bind"] = $"/contacts({contact[1].Id})",
                 },
             ]);

@@ -63,7 +63,7 @@ export function FieldValue({ column, setting, onChange, className = "field-input
     const kind = editableKind(column);
     const label = m.valueFor(column.displayName);
     const placeholder = isRequired(column) || setting?.kind === "generated" ? m.automatic : m.empty;
-    const current = formatSetting(setting, column);
+    const current = formatSetting(setting);
     const fixed = (value: string | number | boolean) => onChange({ kind: "fixed", value });
     const typed = (text: string) => {
         if (!plain) onChange(parseSetting(column, text));

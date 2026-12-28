@@ -1,6 +1,6 @@
 /** What a value box offers besides plain typing: the text forms (see core/plan/fieldSyntax) in words, so nobody has to know them. */
 import type { ColumnInfo } from "../core/metadata";
-import { editableKind, FAKER_CATEGORIES, FILE_FORMATS, fitsColumn, parseSetting, PATTERN_NUMBER, type FakerCategory } from "../core/plan";
+import { editableKind, FAKER_CATEGORIES, FILE_FORMATS, fitsColumn, parseSetting, type FakerCategory } from "../core/plan";
 import type { Messages } from "./i18n";
 
 interface Suggestion {
@@ -45,7 +45,7 @@ export function suggestionsFor(column: ColumnInfo, m: Messages["fieldValue"]["su
             {
                 heading: m.perRecord,
                 suggestions: [
-                    { text: `${column.displayName} ${PATTERN_NUMBER}`, label: m.numbered },
+                    { text: `${column.displayName} {n}`, label: m.numbered },
                     { text: "A | B | C", label: m.oneOf },
                 ],
             },

@@ -18,9 +18,9 @@ export async function createTestData(environmentUrl: string, token: string, runI
         const pricelevel = await find("pricelevels?$select=pricelevelid&$filter=name eq 'Standardpreisliste'&$top=1", "pricelevelid", 1);
 
         const quote = await create("quotes", [
-            { name: `${prefix}Uibel-Franzis`, "pricelevelid@odata.bind": `/pricelevels(${pricelevel[0].id})` },
-            { name: `${prefix}Krause-Ender`, "pricelevelid@odata.bind": `/pricelevels(${pricelevel[0].id})` },
-            { name: `${prefix}Ziegler, Kaiser und Prey`, "pricelevelid@odata.bind": `/pricelevels(${pricelevel[0].id})` },
+            { name: `${prefix}Angebot 1`, "pricelevelid@odata.bind": `/pricelevels(${pricelevel[0].id})` },
+            { name: `${prefix}Angebot 2`, "pricelevelid@odata.bind": `/pricelevels(${pricelevel[0].id})` },
+            { name: `${prefix}Angebot 3`, "pricelevelid@odata.bind": `/pricelevels(${pricelevel[0].id})` },
         ]);
         await all(quote, async (row) => {
             await update("quotes", row.id, { statecode: 1 });

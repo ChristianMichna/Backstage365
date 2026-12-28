@@ -2,7 +2,7 @@
 import type { Failure } from "../app/loadable";
 import { orderKey, type Attempt } from "../app/runStore";
 import { orderOf, type CaseOrder, type TestCase } from "../core/cases";
-import { differencesOf, inWords, otherLines, type Difference, type Outcome } from "../core/outcome";
+import { differencesOf, inWords, isEntered, otherLines, type Difference, type Expected } from "../core/outcome";
 import { startOfDifference } from "../core/matching";
 import { idOf, type Target } from "../core/run";
 import type { Messages } from "./i18n";
@@ -62,11 +62,12 @@ export function caseInView(known: KnownCase[], opened: string | null, target: Ta
 const plain = (text: string | null, m: Messages): string => (text === null ? m.step.removed : inWords(text, m.cases.newRecord, m.cases.anyDate));
 
 /** An outcome in one line. Null stands for every run without an error. */
-export function tellOutcome(outcome: Outcome | null, m: Messages): string {
-    if (outcome?.error != null) return m.cases.error(plain(outcome.error, m));
-    const counts = new Map<string, number>();
-    for (const { name } of outcome?.calls ?? []) counts.set(name, (counts.get(name) ?? 0) + 1);
-    const values = outcome?.values.map(({ name, text }) => `${name} = ${plain(text, m)}`) ?? [];
+export function tellOutcome(outcome: Expected | null, m: Messages): string {
+    if (!outcome) return m.cases.noError;
+    if (outcome.error !== null) return outcome.error ? m.cases.error(plain(outcome.error, m)) : m.cases.anyError;
+    const counts = new Map(isEntered(outcome) ? outcome.counts.map(({ name, count }) => [name, count]) : []);
+    if (!isEntered(outcome)) for (const { name } of outcome.calls) counts.set(name, (counts.get(name) ?? 0) + 1);
+    const values = outcome.values.map(({ name, text }) => `${name} = ${plain(text, m) || m.cases.nothing}`);
     return [...values, ...[...counts].map(([call, count]) => `${count} × ${call}`)].join(", ") || m.cases.noError;
 }
 
@@ -85,13 +86,14 @@ function tellDifference({ kind, expected, got }: Difference, m: Messages): strin
     const [is, was] = shorten(plain(got?.text ?? null, m), plain(expected?.text ?? null, m));
     if (kind === "error") return got ? cases.error(is) : cases.noError;
     const { name = "" } = expected ?? got ?? {};
-    const tell = (text: string) => (kind === "value" ? `${name} = ${text}` : name);
+    if (kind === "count") return cases.instead(`${is} × ${name}`, was);
+    const tell = (text: string) => (kind === "value" ? `${name} = ${text || cases.nothing}` : name);
     if (!got) return cases.missing(tell(was));
     if (!expected) return cases.additional(tell(is));
     if (kind === "value") {
         const areOther = expected.type && got.type && expected.type !== got.type;
         const typeOf = (type: string | null) => (areOther ? ` (${type})` : "");
-        return cases.instead(`${tell(is)}${typeOf(got.type)}`, `${was}${typeOf(expected.type)}`);
+        return cases.instead(`${tell(is)}${typeOf(got.type)}`, `${was || cases.nothing}${typeOf(expected.type)}`);
     }
     const [own, other] = otherLines(got.text ?? "", expected.text ?? "").map((lines) => plain(lines.join(", "), m));
     if (!own && !other) return `${name}: ${cases.otherOrder}`;

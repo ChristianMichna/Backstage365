@@ -51,6 +51,20 @@ describe("values on a card", () => {
         expect((await exported()).nodes[0]?.fields).toEqual({ firstname: { kind: "generated" } });
     });
 
+    it("stay in the field after Enter, so that the next key corrects the value and not the plan", async () => {
+        const { user, card, addColumn, exported } = await openPlan("Kontakt");
+        await addColumn("Kontakt", "Vorname (firstname)");
+        await user.type(within(card("Kontakt")).getByRole("textbox", { name: "Wert für Vorname" }), "Miaa{Enter}{Backspace}{Enter}");
+        expect((await exported()).nodes[0]?.fields).toEqual({ firstname: { kind: "fixed", value: "Mia" } });
+    });
+
+    it("go on with the next value after a card was chosen for a lookup", async () => {
+        const { user, card, addColumn } = await openPlan("Kontakt", "Anfrage");
+        await addColumn("Anfrage", "Volumen (new_volumen)");
+        await pick(user, within(card("Anfrage")).getByRole("combobox", { name: "Ziel von Kunde" }), "Kontakt");
+        expect(document.activeElement).toBe(within(card("Anfrage")).getByRole("textbox", { name: "Wert für Volumen" }));
+    });
+
     it("link an empty lookup to a card that fits", async () => {
         const { user, card, exported } = await openPlan("Kontakt", "Anfrage");
         await editCard(user, "Anfrage");

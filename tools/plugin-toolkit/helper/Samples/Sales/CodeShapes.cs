@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Client;
 using Microsoft.Xrm.Sdk.Query;
 
 namespace Contoso.Sales
@@ -47,6 +48,7 @@ namespace Contoso.Sales
                 case "attribute": answer = Newtonsoft.Json.JsonConvert.SerializeObject(new Approval { Level = Level.High }); break;
                 case "defaults": answer = Defaults(); break;
                 case "sets": answer = Sets(service); break;
+                case "pages": answer = Pages(service); break;
                 case "latecrash": answer = LateRule.Limit(); break;
                 case "yield": answer = string.Join("|", Lengths(new List<string> { "a", "bb" })); break;
                 case "wrapped": answer = Wrapped(); break;
@@ -292,6 +294,21 @@ namespace Contoso.Sales
             query.AddAttributeValue("con_name", "ApprovalLimit");
             var found = service.RetrieveMultiple(query).Entities.Count;
             return names.Count + pair.Level + found;
+        }
+
+        static int Pages(IOrganizationService service)
+        {
+            var found = 0;
+            var query = new QueryExpression("con_setting") { PageInfo = new PagingInfo { PageNumber = 1, Count = 50 } };
+            found += service.RetrieveMultiple(query).Entities.Count;
+            query.PageInfo.PageNumber++;
+            query.PageInfo.PagingCookie = "<cookie page=\"1\"/>";
+            found += service.RetrieveMultiple(query).Entities.Count;
+            var simple = new QueryByAttribute("con_setting") { PageInfo = new PagingInfo { PageNumber = 3 } };
+            found += service.RetrieveMultiple(simple).Entities.Count;
+            simple.PageInfo = new PagingInfo { Count = 10 };
+            found += service.RetrieveMultiple(simple).Entities.Count;
+            return found + new OrganizationServiceContext(service).CreateQuery("con_setting").ToList().Count;
         }
 
         static int Long()

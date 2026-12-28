@@ -38,6 +38,8 @@ export interface WorkspaceState {
     callers: Loadable<Callers>;
     /** Source files of the project that are newer than the build. */
     changed: string[];
+    /** How often the window has looked at the source files. */
+    looks: number;
     /** Looks at the environment anew. */
     open: () => Promise<void>;
     checkHelper: () => Promise<void>;
@@ -93,6 +95,7 @@ export function createWorkspaceStore({ client, actions, files, localStore, loadE
             build: { status: "idle" },
             callers: { status: "idle" },
             changed: [],
+            looks: 0,
             async open() {
                 set({ place: { status: "loading" } });
                 const environment = await loaded(QUERY_LIMIT_MS, loadEnvironment());
@@ -142,7 +145,7 @@ export function createWorkspaceStore({ client, actions, files, localStore, loadE
                 const { build, project } = get();
                 if (build.status !== "ready" || !project) return;
                 const changed = await changedSince(files, project, build.value.builtAt).catch(() => []);
-                if (get().build === build) set({ changed });
+                if (get().build === build) set({ changed, looks: get().looks + 1 });
             },
             async findCallers(inBackground = false) {
                 const { build, project, callers: before } = get();

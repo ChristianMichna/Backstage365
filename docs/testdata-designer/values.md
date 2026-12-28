@@ -19,8 +19,10 @@ flowchart TB
     r -- no --> empty["Left out"]
 ```
 
-A sensible value fits the type, the length, the range and the options. The name of a column helps with texts: something with "city" gets a city. The name
-of a table never counts here, so the tables of a customer work as well as those of Microsoft.
+A sensible value fits the type, the length, the range and the options. The name of a column helps with texts: something with "city" gets a city. No rule looks
+for a certain table, so the tables of a customer work as well as those of Microsoft. A name column that says nothing gets the name of the card and a number, such
+as "Order 4", and cards with the same name go on counting. A mail address is made of the first and last name of its record. When a card has the same name twice, the later address gets the number of the
+record.
 
 ## A lookup that is left empty
 
@@ -43,6 +45,7 @@ looks the user up when the code runs.
 | ------------------------------- | ------------------ | ------------------------------------------------------------------------------------ |
 | `Müller`                        | any                | Always this value. A single choice is picked from its options                        |
 | `Case {n} of {customerid.name}` | text               | Number of the record, and a value of a record it points to                           |
+| `Hello {firstname}`             | text               | Another column of the same record. `{{firstname}}` stays as it is                    |
 | `Open \| Won*3 \| Lost`         | text, number, date | One of them, Won three times as often. For a choice only from a file or an AI        |
 | `seq(100, 5)`                   | number             | 100, 105, 110 …                                                                      |
 | `range(10, 99)`                 | number             | By chance in between                                                                 |
@@ -51,7 +54,6 @@ looks the user up when the code runs.
 | `range(today-30d, today)`       | date               | By chance in between. `, spread` hands them out evenly, `, weekdays` avoids weekends |
 | `faker(city)`                   | text               | Made up: names, companies, addresses, words                                          |
 | `file(png)`                     | picture, text      | A small file that is really valid. Also `txt`, `csv` and `pdf` for a text column     |
-| `Consulting; Training`          | several choices    | Both                                                                                 |
 
 A text that looks like a form of another type of column, such as `seq(1)` in a text, stays a text. What does not fit is a problem in the tab "Problems" before
 the run, with the card and the column.
@@ -66,8 +68,14 @@ Nobody has to know these forms. The box is the same on the selected card, in the
 | Picture         | A list with the sample picture                                                          |
 | Several lines   | The box grows, and Enter starts a new line                                              |
 
-All of them only write a text into the box, the same one a user could type. So there is one way to read a value, and a file, an AI and the window cannot mean
-different things. The list checks every suggestion with the reader of the box before it shows it.
+The list and the calendar only write a text into the box, the same one a user could type, and every suggestion is checked with the reader of the box before it is
+shown. Several choices and pictures have no box: what is ticked or picked is the setting itself.
+
+## A text that uses other columns
+
+A column in braces is made first, whatever the order of the columns, and it can itself be a text that uses others. Three things are a problem before the run: a
+column the table does not have, one the card leaves empty, and two columns that need each other. Double braces are text and stay double, because mail templates
+are written like that. A mail address does not use a name that itself uses the address.
 
 ## Nobody gets mail
 
@@ -98,17 +106,17 @@ everything that is not in its own list there.
 - **An address never reaches a person.** A new kind of address needs a reserved range.
 - **The same seed and time give the same value**, see [Chance that repeats](plan.md#chance-that-repeats). So no `Math.random()` and no clock in `core/generate`.
 - **The run prefix is added last** and the text is cut to leave room for it. Without the prefix the [cleanup](cleanup.md) does not find the record.
-- A pattern takes the value of a parent without its prefix, otherwise a chain would collect one after the other.
+- A text takes the value of another column or of a parent without its prefix, otherwise a chain would collect one after the other.
 
 ## In the code
 
-| What                  | Where                                                                                                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reading the box       | [fieldSyntax.ts](../../tools/testdata-designer/src/core/plan/fieldSyntax.ts), [relativeDate.ts](../../tools/testdata-designer/src/core/plan/relativeDate.ts)                                                  |
-| Help for the box      | [FieldValue.tsx](../../tools/testdata-designer/src/ui/components/FieldValue.tsx), [valueSuggestions.ts](../../tools/testdata-designer/src/ui/valueSuggestions.ts)                                             |
-| Order of the sources  | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts)                                                                                                                                      |
-| Settings and defaults | [setting.ts](../../tools/testdata-designer/src/core/generate/setting.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts)                                                              |
-| Extreme values        | [edgeValues.ts](../../tools/testdata-designer/src/core/generate/edgeValues.ts)                                                                                                                                |
-| Empty lookups         | [columns.ts](../../tools/testdata-designer/src/core/metadata/columns.ts), [ownRecords.ts](../../tools/testdata-designer/src/core/run/ownRecords.ts)                                                           |
-| Files                 | [sampleFile.ts](../../tools/testdata-designer/src/core/plan/sampleFile.ts)                                                                                                                                    |
-| Tests                 | [fieldGenerators.test.ts](../../tools/testdata-designer/tests/integration/fieldGenerators.test.ts), [generators.property.test.ts](../../tools/testdata-designer/tests/properties/generators.property.test.ts) |
+| What                  | Where                                                                                                                                                                                                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reading the box       | [fieldSyntax.ts](../../tools/testdata-designer/src/core/plan/fieldSyntax.ts), [relativeDate.ts](../../tools/testdata-designer/src/core/plan/relativeDate.ts)                                                                                                                                          |
+| Help for the box      | [FieldValue.tsx](../../tools/testdata-designer/src/ui/components/FieldValue.tsx), [valueSuggestions.ts](../../tools/testdata-designer/src/ui/valueSuggestions.ts)                                                                                                                                     |
+| Order of the sources  | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts)                                                                                                                                                                                                                              |
+| Settings and defaults | [setting.ts](../../tools/testdata-designer/src/core/generate/setting.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts)                                                                                                                                                      |
+| Extreme values        | [edgeValues.ts](../../tools/testdata-designer/src/core/generate/edgeValues.ts)                                                                                                                                                                                                                        |
+| Empty lookups         | [columns.ts](../../tools/testdata-designer/src/core/metadata/columns.ts), [ownRecords.ts](../../tools/testdata-designer/src/core/run/ownRecords.ts)                                                                                                                                                   |
+| Files                 | [sampleFile.ts](../../tools/testdata-designer/src/core/plan/sampleFile.ts)                                                                                                                                                                                                                            |
+| Tests                 | [ownValues.test.ts](../../tools/testdata-designer/tests/integration/ownValues.test.ts), [fieldGenerators.test.ts](../../tools/testdata-designer/tests/integration/fieldGenerators.test.ts), [generators.property.test.ts](../../tools/testdata-designer/tests/properties/generators.property.test.ts) |

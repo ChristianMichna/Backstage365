@@ -61,8 +61,8 @@ and takes proposals of an AI.
   compares all of this with the real app,
 - a table the solution lacks can be added to it: only the table with its ribbon, without columns, forms and views (`addTable` in `solutions.ts`). It counts as
   added once Dataverse lists it as a part of the solution,
-- the changes before a publish (`changeGroups.ts`, `ribbonDiff.ts`): by button and in words, and line by line in the XML, side by side or inline. Every
-  changed part is in there exactly once,
+- the changes before a publish (`changeGroups.ts`, `ribbonDiff.ts`): by button and in words, and line by line in the XML, side by side or inline,
+  only the changes or the full XML. Every changed part is in there exactly once,
 - the publish itself (`src/app/publishStore.ts`): every step with its time, then what was found in the environment, the solution and the app, and the way
   back to the state before as a new draft. The user can go on working meanwhile. When somebody else has published since, the window shows what they have
   changed. The own changes can go on top unless both have changed the same part in different ways. Nothing is sent either when PPTB is connected with another environment by now.

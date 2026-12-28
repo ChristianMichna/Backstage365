@@ -87,12 +87,12 @@ The values are random, but every one comes from a seed:
 ```mermaid
 flowchart TB
     seed["Seed of the run"] --> id["Run ID, 5 characters<br/>TDG-K7M2P-"]
-    seed -- "+ id of the card" --> s1["Seed of card Account"] --> v1["Names, cities, amounts"]
-    seed -- "+ id of the card" --> s2["Seed of card Contact"] --> v2["Names, mail addresses"]
+    seed -- "+ card + column" --> s1["Seed of Account, City"] --> v1["Lyon, Lille, Nantes"]
+    seed -- "+ card + column" --> s2["Seed of Account, Revenue"] --> v2["410, 87, 933"]
 ```
 
 - The same seed and time give the same records. That is how an interrupted run can [go on](run.md#going-on).
-- Each card has a seed of its own, so a new card does not change the values of the others in the preview.
+- Each column of each card has a seed of its own, so a new card or column does not change the values of the others in the preview.
 - After every run the tool takes a new seed, or two runs would have the same run ID and the cleanup could not tell them apart.
 - Mail addresses end in `@example.invalid`, web addresses in `.example.invalid`, and phone numbers are fictional ones, so no automation can reach a real person.
 

@@ -37,6 +37,8 @@ interface Props {
     code: ClassCode | null;
     /** The code is newer than the build. */
     changed: string[];
+    /** Of the newest build. */
+    onShowCode: () => void;
     formId: string;
     onStart: () => void;
     onOpenRecord: OpenRecordPage;
@@ -47,7 +49,7 @@ interface Props {
 }
 
 export function Workspace({ work, desk, runs, ofProject, capture, cases, known, build, environment, ...rest }: Props) {
-    const { client, code, changed, formId, onStart, onOpenRecord, onUpdateHelper, onSeeCallers } = rest;
+    const { client, code, changed, onShowCode, formId, onStart, onOpenRecord, onUpdateHelper, onSeeCallers } = rest;
     const m = useMessages();
     const [isHistoryOpen, setHistoryOpen] = useState(false);
     const { target, tried, draft, order, key, shown, earlier, compared } = work;
@@ -74,7 +76,7 @@ export function Workspace({ work, desk, runs, ofProject, capture, cases, known, 
         const { target, trigger } = undescribed(order.target);
         desk.show(target, { openedCase: testCase.id, draft: { ...NEW_DRAFT, inputs: order.typed, record: testCase.record, trigger } });
         const run = ofProject.find(({ id }) => id === runs.attempts[key ?? ""]?.run);
-        if (run) runs.show(run.id);
+        if (run && !run.isPast) runs.show(run.id);
     };
     const runAll = () =>
         void runs.startAll(
@@ -135,6 +137,8 @@ export function Workspace({ work, desk, runs, ofProject, capture, cases, known, 
                 <RunPanel
                     className={target.className}
                     run={shown}
+                    untried={work.isUntried ? build.builtAt : null}
+                    onShowCode={onShowCode}
                     isStale={work.isStale}
                     isNewBuild={earlier[0] !== undefined && earlier[0].build.builtAt !== shown?.build.builtAt}
                     before={beforeCorrection(work)}

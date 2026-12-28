@@ -30,7 +30,7 @@ import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { changesBetween, type RibbonChange } from "../../src/core/ribbon/ribbonChanges";
 import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { filledIn, type Parameter } from "../../src/core/ribbon/parameters";
-import { ribbonDiff } from "../../src/core/ribbon/ribbonDiff";
+import { blockOf, ribbonDiff, ribbonText } from "../../src/core/ribbon/ribbonDiff";
 import { loadSurroundings, type Surroundings } from "../../src/core/ribbon/surroundings";
 import { takenBack } from "../../src/core/ribbon/takingBack";
 import { element, parseXml, writeXml } from "../../src/core/xml/xml";
@@ -170,9 +170,17 @@ function showsEveryChange(before: OwnRibbon, after: OwnRibbon) {
     const changes = groupChanges(before, after).flatMap((group) => group.changes);
     const nameOf = ({ part }: RibbonChange) => `${part.kind}|${part.id}`;
     expect(changes.map(nameOf).sort()).toEqual(changesBetween(before, after).map(nameOf).sort());
-    const rowsOf = ribbonDiff(before, after);
+    const blocks = ribbonDiff(before, after);
+    for (const [side, ribbon] of [
+        ["before", before],
+        ["after", after],
+    ] as const) {
+        const lines = blocks.flatMap(({ rows, indent, isModern }) => (isModern ? [] : rows.flatMap((row) => (row[side] ? [{ ...row[side], indent }] : []))));
+        const inOrder = lines.sort((a, b) => a.number - b.number).map(({ indent, text }) => `${indent}${text}\n`);
+        expect(inOrder.join("")).toBe(ribbonText(ribbon));
+    }
     for (const change of changes) {
-        const rows = rowsOf(change);
+        const { rows } = blockOf(blocks, change);
         for (const side of ["before", "after"] as const) {
             const lines = rows.flatMap((row) => row[side] ?? []);
             expect(lines.length ? writeXml(parseXml(lines.map(({ text }) => text.trim()).join(""))) : null).toBe(change[side] && writeXml(change[side]));

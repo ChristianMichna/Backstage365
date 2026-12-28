@@ -29,11 +29,13 @@ export function ValueBox({ ref, className, label, hint, placeholder, typing, val
     const hintId = useId();
     const [entered, setEntered] = useState(false);
     const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-        if (!event.altKey || event.key !== "ArrowDown") return;
+        const { currentTarget: box, target } = event;
+        // React also reports the keys of the open calendar here, which is drawn elsewhere.
+        if (!event.altKey || event.key !== "ArrowDown" || !(target instanceof HTMLElement) || !box.contains(target)) return;
         event.preventDefault();
         // Takes what was typed first, so a calendar opens on it.
-        if (event.target instanceof HTMLElement) event.target.blur();
-        event.currentTarget.querySelector<HTMLElement>(".value-more")?.click();
+        target.blur();
+        box.querySelector<HTMLElement>(".value-more")?.click();
     };
     return (
         <span ref={ref} className={`${className} value-box`} onKeyDown={onKeyDown}>

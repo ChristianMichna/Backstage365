@@ -368,6 +368,7 @@ textarea.field {
 .app > header {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
@@ -409,6 +410,17 @@ textarea.field {
 .tile .name {
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* What a look for a new build has found, beside the button for it. */
+.looked {
+    display: -webkit-box;
+    flex: 1 1 200px;
+    align-self: center;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .tile.brand {
@@ -475,6 +487,63 @@ textarea.field {
     max-height: 84px;
     overflow: auto;
     overflow-wrap: anywhere;
+}
+
+.wanted {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.wanted legend {
+    padding: 0 0 8px;
+    font-weight: 600;
+}
+
+.wanted input[type="radio"] {
+    accent-color: var(--accent-fill);
+}
+
+/* Below the answer it belongs to. */
+.wanted-more {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-left: 24px;
+}
+
+.wanted-row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) auto;
+    align-items: center;
+    gap: 6px;
+}
+
+.wanted-row > .technical {
+    overflow-wrap: anywhere;
+}
+
+.wanted-row .field {
+    /* Leaves the way to add another one in sight, above `.form-foot`. */
+    scroll-margin-bottom: 110px;
+    min-height: 34px;
+    padding: 5px 10px;
+}
+
+.wanted-row .times {
+    width: 64px;
+}
+
+/* Stays in sight while the form above it grows. */
+.form-foot {
+    position: sticky;
+    bottom: -12px;
+    padding: 8px 0 12px;
+    border-top: 1px solid var(--border-soft);
+    background: var(--surface);
 }
 
 .case-gone {
@@ -639,10 +708,44 @@ pre.bad {
     overflow: auto;
 }
 
-.trigger {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-    gap: 12px;
+/* When a class runs that is not registered, as one sentence. */
+.runs-on {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 4px 0;
+    border-top: 1px solid var(--border-soft);
+}
+
+.runs-on .field {
+    width: auto;
+    field-sizing: content;
+    min-height: 34px;
+    padding: 5px 10px;
+}
+
+.runs-on .record {
+    min-width: 220px;
+}
+
+.floating {
+    position: relative;
+}
+
+.floating > .search {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 3;
+    width: 340px;
+    max-width: calc(100vw - 64px);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.floating > .search .field {
+    width: 100%;
 }
 
 .facts {
@@ -1437,10 +1540,6 @@ button.breakpoint[aria-pressed="true"]::before {
     .app {
         height: auto;
         min-height: 100vh;
-    }
-
-    .app > header {
-        flex-wrap: wrap;
     }
 
     .workspace {

@@ -95,12 +95,13 @@ export function useCanvasMenuKey(open: (at: { x: number; y: number }, returnTo: 
 
 /**
  * Ctrl/Cmd+Z undoes the last change of the plan, Ctrl/Cmd+Shift+Z and Ctrl+Y redo it. In a field the browser's own
- * undo of the text wins, and behind a dialog the plan is not the user's business.
+ * undo of the text wins, unless the text was just taken with Enter (see `DraftInput`), and behind a dialog the plan is not the user's business.
  */
 export function useUndoShortcuts(store: PlanStore) {
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            if (!(e.ctrlKey || e.metaKey) || e.altKey || keysElsewhere(e.target)) return;
+            const taken = e.target instanceof Element && e.target.matches("[data-taken]");
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || (taken ? dialogOpen() || menuOpen() : keysElsewhere(e.target))) return;
             const key = e.key.toLowerCase();
             const redo = (key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey && !e.metaKey);
             const undo = key === "z" && !e.shiftKey;

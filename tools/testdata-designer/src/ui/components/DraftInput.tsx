@@ -27,11 +27,14 @@ const PAUSE_MS = 400;
 
 /**
  * An input that edits a draft and commits on blur or Enter (or after a pause, see `commitWhile`), so typing "12" never passes through 1.
+ * Enter keeps the focus: without one, the next Backspace would delete the selected card.
  * A number is selected when the focus arrives, so typing replaces it.
  * After a commit it always shows what the plan holds, so a refused or corrected value cannot linger.
  */
 export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, commitWhile, multiline = false, ...rest }: DraftInputProps) {
     const [draft, setDraft] = useState(value);
+    /** True from Enter to the next change: the text is finished, so Ctrl+Z is for the plan (see `useUndoShortcuts`). */
+    const [taken, setTaken] = useState(false);
     const [shown, setShown] = useState(value);
     if (shown !== value) {
         setShown(value);
@@ -50,34 +53,45 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
     }, [draft, value]);
     useEffect(
         () => () => {
-            const { draft: unfinished, value: current, commit: finish, commitOnUnmount: wanted } = latest.current;
-            if (wanted && unfinished !== current) finish(unfinished);
+            const { draft: unfinished, value: current, commit: commitLatest, commitOnUnmount: wanted } = latest.current;
+            if (wanted && unfinished !== current) commitLatest(unfinished);
         },
         [],
     );
+    const finish = () => {
+        if (draft !== value) commit(draft);
+        // A changed value arrives as a new `value` and replaces this on the next render.
+        setDraft(value);
+    };
+    const change = (text: string) => {
+        setDraft(text);
+        setTaken(false);
+    };
     const box = {
+        "data-taken": taken ? "" : undefined,
         value: draft,
         onBlur: (e: FocusEvent<HTMLElement>) => {
             // At rest a long text shows how it begins, not where the user stopped typing.
             e.currentTarget.scrollTop = 0;
-            if (draft !== value) commit(draft);
-            // A changed value arrives as a new `value` and replaces this on the next render.
-            setDraft(value);
+            finish();
+            setTaken(false);
             onLeave?.();
         },
     };
     if (multiline) {
         // Only attributes both kinds of box have are used with `multiline`.
         const shared = rest as TextareaHTMLAttributes<HTMLTextAreaElement>;
-        return <textarea {...shared} {...box} rows={1} onChange={(e) => setDraft(e.target.value)} />;
+        return <textarea {...shared} {...box} rows={1} onChange={(e) => change(e.target.value)} />;
     }
     return (
         <input
             {...rest}
             {...box}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => change(e.target.value)}
             onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key !== "Enter") return;
+                finish();
+                setTaken(true);
             }}
             onFocus={(e) => {
                 rest.onFocus?.(e);

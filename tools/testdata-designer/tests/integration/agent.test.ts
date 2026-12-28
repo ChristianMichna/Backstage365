@@ -108,7 +108,7 @@ describe("other ways to fill a column in a plan from an AI", () => {
 
     it("says which setting is wrong in words an AI can act on", async () => {
         const check = await checkPlan(client, planOf(inquiries({ new_name: { pattern: "{new_vermittlerid.lastname}" } })), { seed: 1, now });
-        expect(check.problems.map((p) => p.message)).toEqual([containing("not bound on this card")]);
+        expect(check.problems.map((p) => p.message)).toEqual([containing("a lookup that has an edge")]);
     });
 });
 

@@ -30,6 +30,9 @@ const draggedFrom = (c: ConnectionState<InternalNode>) => (c.inProgress ? `${c.f
 
 export type TableCardNode = Node<TableCardData, "table">;
 
+/** What takes the focus in a field of the card: the box to type into, or the dropdown itself. */
+const inputOf = (field: HTMLElement) => field.querySelector<HTMLElement>("input, textarea") ?? field;
+
 /**
  * One table on the canvas: name, how many records, the status they end in, every lookup and every column the user chose with its
  * value. The only selected card is where the user works: its values are fields (the same as in the inspector). All others are an
@@ -62,12 +65,19 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
         clicked.current = null;
         if (!alone || column === null) return;
         const field = root.current?.querySelector<HTMLElement>(`[data-column="${CSS.escape(column)}"] .card-input`);
-        const box = field?.querySelector<HTMLElement>("input, textarea") ?? field;
+        const box = field && inputOf(field);
         // The canvas moves the card into view itself.
         box?.focus({ preventScroll: true });
         // A dropdown is a button: the click was meant for its list.
         if (box?.matches("button")) box.click();
     }, [alone]);
+    /** The next value of the card: the dropdown of a lookup is gone once a card is chosen, and the focus must not get lost with it. */
+    const fieldAfter = (column: string) => {
+        const fields = [...(root.current?.querySelectorAll<HTMLElement>(".card-input") ?? [])];
+        const at = fields.findIndex((f) => f.closest("li")?.matches(`[data-lookup="${CSS.escape(column)}"]`));
+        const next = fields[at + 1];
+        return next ? inputOf(next) : root.current?.closest<HTMLElement>(".react-flow__node");
+    };
     if (!node || !model) return null;
     const [dragType = "", dragNode = "", dragHandle = ""] = dragged.split("|");
     const dragFrom = dragged ? { type: dragType, nodeId: dragNode, handle: dragHandle } : null;
@@ -249,7 +259,11 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                                             { value: "", label: row.own ? m.lookupOwn[row.own] : m.pickTargetPlaceholder },
                                             ...row.candidates.map((target) => ({ value: target.id, label: labels[target.id] ?? target.table })),
                                         ]}
-                                        onChange={(to) => state.connect(id, row.column, to)}
+                                        onChange={(to) => {
+                                            const next = fieldAfter(row.column);
+                                            state.connect(id, row.column, to);
+                                            next?.focus({ preventScroll: true });
+                                        }}
                                     />
                                 ) : (
                                     valueText(row.column, row.own ? m.lookupOwn[row.own] : m.lookupOpen, false)

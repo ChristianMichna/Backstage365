@@ -2,7 +2,8 @@
  * The text a user types into the value box of a column and the setting it stands for. One box, no extra
  * controls: plain text is a fixed value, and a few forms say more.
  *
- *   Müller {n}                   a pattern: {n} is the record number, {lookup.column} a value of the parent
+ *   Müller {n}                   a pattern: {n} is the record number, {column} another value of the record,
+ *                                {lookup.column} a value of the parent
  *   Open | Won*3 | Lost*2        one of several values, "*3" makes a value three times as likely
  *   seq(100, 5)                  100, 105, 110, … (number columns; the step defaults to 1)
  *   range(10, 99)                a random number from 10 to 99 (number columns)
@@ -18,7 +19,7 @@
  * commits when its text changed, so showing such a value and leaving the box does not rewrite it.
  */
 import type { ChoiceOption, ColumnInfo } from "../metadata";
-import { editableKind, patternReferences, PATTERN_NUMBER, splitOptionValues } from "./fields";
+import { editableKind, isPattern, splitOptionValues } from "./fields";
 import { isFakerCategory, isFileFormat, type FieldSetting, type FixedValue } from "./model";
 
 const FUNCTION = /^(seq|range|faker|file)\((.*)\)$/s;
@@ -39,20 +40,6 @@ function numberFrom(text: string): number | null {
 }
 
 const argumentsOf = (text: string) => text.split(",").map((part) => part.trim());
-
-/** The values of the options a text names by label or by value, separated by ; or ,; null when one of them is no option. */
-function optionValues(options: readonly ChoiceOption[], text: string): string | null {
-    const values: number[] = [];
-    for (const part of text
-        .split(/[;,]/)
-        .map((p) => p.trim())
-        .filter((p) => p !== "")) {
-        const option = options.find((o) => o.label.toLowerCase() === part.toLowerCase() || String(o.value) === part);
-        if (!option) return null;
-        values.push(option.value);
-    }
-    return values.length > 0 ? values.join(",") : null;
-}
 
 /** The setting a typed text stands for; null for an empty box, which goes back to the default. */
 export function parseSetting(column: ColumnInfo, text: string): FieldSetting | null {
@@ -85,10 +72,9 @@ export function parseSetting(column: ColumnInfo, text: string): FieldSetting | n
         if (name === "faker" && kind === "text" && isFakerCategory(category)) return { kind: "faker", category };
         if (name === "file" && (kind === "text" || kind === "image") && isFileFormat(category)) return { kind: "file", format: category };
     }
-    if (kind === "choices" && column.type === "choices") return { kind: "fixed", value: optionValues(column.options, text) ?? text };
-    const isPattern = kind === "text" && (text.includes(PATTERN_NUMBER) || patternReferences(text).length > 0);
-    // A text with {n} or a parent value is a pattern even when it has a pipe: the pipe is part of the text.
-    if ((kind === "text" || kind === "number" || kind === "date") && text.includes("|") && !isPattern) {
+    const pattern = kind === "text" && isPattern(text);
+    // A text with something to fill in is a pattern even when it has a pipe: the pipe is part of the text.
+    if ((kind === "text" || kind === "number" || kind === "date") && text.includes("|") && !pattern) {
         const items = text
             .split("|")
             .map((part) => part.trim())
@@ -101,7 +87,7 @@ export function parseSetting(column: ColumnInfo, text: string): FieldSetting | n
             });
         if (items.length >= 2) return { kind: "list", items };
     }
-    if (kind === "text") return isPattern ? { kind: "pattern", pattern: text } : { kind: "fixed", value: text };
+    if (kind === "text") return pattern ? { kind: "pattern", pattern: text } : { kind: "fixed", value: text };
     // Text that is no number stays as typed: the plan flags it, and the box and a saved file keep what was typed.
     return { kind: "fixed", value: kind === "number" ? (numberFrom(text) ?? text) : text };
 }
@@ -114,11 +100,11 @@ export function optionLabels(options: readonly ChoiceOption[], value: FixedValue
 }
 
 /** The text that shows a setting in the value box; `parseSetting` reads it back for everything the box can type. */
-export function formatSetting(setting: FieldSetting | undefined, column?: ColumnInfo): string {
+export function formatSetting(setting: FieldSetting | undefined): string {
     if (setting === undefined || setting.kind === "generated") return "";
     switch (setting.kind) {
         case "fixed":
-            return column?.type === "choices" ? optionLabels(column.options, setting.value) : String(setting.value);
+            return String(setting.value);
         case "pattern":
             return setting.pattern;
         case "list":

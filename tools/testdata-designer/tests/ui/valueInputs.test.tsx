@@ -86,6 +86,23 @@ describe("a date column", () => {
         expect(await fields()).toEqual({ scheduledend: { kind: "fixed", value: "2027-01-10T14:30" } });
     });
 
+    it("keeps the keys to itself while it is open", async () => {
+        const { user, inspector, exported } = await withColumn("Aufgabe", "Fälligkeitsdatum (scheduledend)");
+        await user.type(inspector.getByRole("textbox", { name: "Wert für Fälligkeitsdatum" }), "2027-01-10T08:15{Enter}");
+        await user.click(inspector.getByRole("button", { name: "Kalender für Fälligkeitsdatum" }));
+        // Ctrl+D would duplicate the card, and Alt with the down arrow opened the calendar.
+        await user.keyboard("{Control>}d{/Control}{Alt>}{ArrowDown}{/Alt}");
+        const time = screen.getByLabelText("Uhrzeit (UTC)");
+        await user.clear(time);
+        await user.type(time, "14:30{Enter}");
+        expect(document.activeElement).toBe(time);
+        await user.keyboard("{Escape}");
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(document.activeElement).toBe(inspector.getByRole("button", { name: "Kalender für Fälligkeitsdatum" }));
+        const { nodes } = await exported();
+        expect(nodes.map((n) => n.fields)).toEqual([{ scheduledend: { kind: "fixed", value: "2027-01-10T14:30" } }]);
+    });
+
     it("opens on the date that was just typed", async () => {
         const { user, inspector } = await withColumn("Kontakt", "Geburtstag (birthdate)");
         await user.type(inspector.getByRole("textbox", { name: "Wert für Geburtstag" }), "1990-05-17{Alt>}{ArrowDown}{/Alt}");
