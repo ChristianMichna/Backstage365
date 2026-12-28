@@ -255,6 +255,23 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                         </div>
                         <details className="confirm-more" open={moreOpen}>
                             <summary>{m.run.moreOptions}</summary>
+                            <div className="confirm-runas">
+                                <label>
+                                    <span className="label">{m.run.runAsLabel}</span>
+                                    <input
+                                        type="text"
+                                        className="field-input"
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        value={runAs}
+                                        aria-describedby={runAsHint}
+                                        onChange={(e) => setRunAs(e.target.value)}
+                                    />
+                                </label>
+                                <span id={runAsHint} className="confirm-hint">
+                                    {m.run.runAsHint}
+                                </span>
+                            </div>
                             {estimate && (
                                 <div className="confirm-estimate" role="group" aria-labelledby={estimateLabel}>
                                     <span id={estimateLabel} className="label">
@@ -277,23 +294,6 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
                                     <span className="confirm-hint">{m.run.estimateHint}</span>
                                 </div>
                             )}
-                            <div className="confirm-runas">
-                                <label>
-                                    <span className="label">{m.run.runAsLabel}</span>
-                                    <input
-                                        type="text"
-                                        className="field-input"
-                                        autoComplete="off"
-                                        spellCheck={false}
-                                        value={runAs}
-                                        aria-describedby={runAsHint}
-                                        onChange={(e) => setRunAs(e.target.value)}
-                                    />
-                                </label>
-                                <span id={runAsHint} className="confirm-hint">
-                                    {m.run.runAsHint}
-                                </span>
-                            </div>
                         </details>
                         <div className="confirm-actions">
                             <button ref={cancel} type="button" className="btn" onClick={() => dialog.current?.close("")}>

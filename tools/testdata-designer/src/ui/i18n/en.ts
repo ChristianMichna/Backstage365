@@ -557,8 +557,8 @@ export const en = {
         /** The user a run acts as, after the environment in the confirmations, in the run tab and in the log. */
         asUser: (name: string) => `as ${name}`,
         missingRecords: "The plan needs records that were not found, so nothing would be created. Choose others on these cards:",
-        /** Opens what most runs do not need: the estimate and the user to run as. */
-        moreOptions: "Time, load and running as another user",
+        /** Opens what most runs do not need: the user to run as and the estimate. */
+        moreOptions: "Run as another user, time and load",
         confirmTitle: "Create records?",
         /** The text before and after the environment name, which the dialog shows in bold in between. */
         confirmBody: (total: number): [before: string, after: string] => [`${total.toLocaleString("en-US")} ${recordNoun(total)} will be created in `, "."],

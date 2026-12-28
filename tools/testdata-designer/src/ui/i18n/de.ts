@@ -529,7 +529,7 @@ export const de: Messages = {
         prefixCopyFailed: "Kopieren fehlgeschlagen",
         asUser: (name) => `als ${name}`,
         missingRecords: "Der Plan braucht Datensätze, die nicht gefunden wurden. So würde nichts angelegt. Wähle auf diesen Karten andere:",
-        moreOptions: "Dauer, Last und Lauf als anderer Benutzer",
+        moreOptions: "Lauf als anderer Benutzer, Dauer und Last",
         confirmTitle: "Datensätze anlegen?",
         confirmBody: (total) => ["In ", ` ${plural(total, "wird", "werden")} ${total.toLocaleString("de-DE")} ${recordNoun(total)} angelegt.`],
         automationWarning:

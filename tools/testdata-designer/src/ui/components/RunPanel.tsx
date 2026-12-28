@@ -80,14 +80,14 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
                     {state.status === "finished" && <Icon name={succeeded ? "check" : "alert"} size={14} />}
                     {m.phases[phase]}
                 </span>
-                {state.runAs && <span>{m.asUser(state.runAs)}</span>}
+                {state.runAs && <span className="run-status">{m.asUser(state.runAs)}</span>}
                 <progress
                     className={succeeded ? "run-progress done" : "run-progress"}
                     aria-label={m.progressLabel}
                     max={Math.max(state.total, 1)}
                     value={state.created}
                 />
-                <span role="status" aria-live="polite">
+                <span className="run-status" role="status" aria-live="polite">
                     {linked > 0 ? m.progressWithLinks(state.created, state.total, linked) : m.progress(state.created, state.total)}
                 </span>
                 {state.status === "running" && (
