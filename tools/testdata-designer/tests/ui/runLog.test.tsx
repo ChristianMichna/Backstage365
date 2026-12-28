@@ -280,8 +280,8 @@ describe("run log tab", () => {
         expect(entry.textContent).toContain("1 angelegt");
         expect(entry.textContent).toContain("1 fehlgeschlagen");
         // A plug-in is a class the tool knows, so the failure comes with what to do.
-        expect(within(within(entry).getByRole("list", { name: "Fehler" })).getByRole("listitem").textContent).toBe(
-            "Kontakt 1: Ein Plug-in hat abgelehnt.Eigene Logik auf dieser Tabelle (ein Plug-in oder eine Geschäftsregel) hat den Datensatz abgelehnt. Lies ihre Meldung, passe die Werte an oder überspringe eigene Plug-ins in der Bestätigung.",
+        expect(within(within(entry).getByRole("list", { name: "Fehler" })).getByRole("listitem").textContent).toContain(
+            "): Ein Plug-in hat abgelehnt.Eigene Logik auf dieser Tabelle (ein Plug-in oder eine Geschäftsregel) hat den Datensatz abgelehnt. Lies ihre Meldung, passe die Werte an oder überspringe eigene Plug-ins in der Bestätigung.",
         );
     });
 

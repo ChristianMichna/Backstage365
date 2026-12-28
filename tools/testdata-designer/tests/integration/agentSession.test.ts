@@ -236,7 +236,7 @@ describe("an AI launches the tool", () => {
         runStore.setState({
             status: "running",
             runId: "ABCDE",
-            ran: { scenario, tables },
+            ran: { scenario, tables, mixedStatus: [] },
             records: [{ nodeId: "n1", number: 1, name: null, outcome: "created", id: "id-1" }],
         });
         runStore.setState({ status: "finished", error: "Out of memory", result: null });

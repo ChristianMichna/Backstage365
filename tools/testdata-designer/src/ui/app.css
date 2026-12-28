@@ -2601,7 +2601,9 @@
         }
     }
 
-    .run-cleanup {
+    .run-actions {
+        display: flex;
+        gap: 6px;
         margin-left: auto;
     }
 
@@ -2927,6 +2929,12 @@
         & li {
             padding: 2px 0;
         }
+    }
+
+    /* What does not fit goes to the next line as a whole, not word by word. */
+    .dock-filters :is(.btn, .preview-run, .run-phase, .run-status) {
+        flex: none;
+        white-space: nowrap;
     }
 
     .dock-filters .btn {
@@ -3335,6 +3343,12 @@
         }
     }
 
+    /* This keeps the run from starting, so it has the colour of a problem, not of a warning. */
+    .confirm-warning.blocks {
+        background: var(--danger-tint);
+        color: var(--danger-text);
+    }
+
     .confirm-automation {
         align-items: flex-start;
         font-weight: 400;
@@ -3368,12 +3382,12 @@
 
     .confirm-runas {
         display: grid;
-        gap: 2px;
+        gap: 6px;
         margin: 8px 0;
 
         & label {
             display: grid;
-            gap: 2px;
+            gap: 6px;
         }
     }
 
@@ -3794,8 +3808,9 @@
 
     .dock-filters {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 6px;
+        gap: 6px 10px;
         padding: 8px 14px;
         border-bottom: 1px solid var(--line-2);
 

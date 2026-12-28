@@ -496,7 +496,7 @@ describe("a run", () => {
         const done = first.filter((e): e is CreatedEvent => e.outcome === "created");
         const result = await executeRun(s, tables, writer, {
             ...options,
-            resume: { done: new Map(done.map((e) => [recordKey(e), e.id])), statusOnly: new Map() },
+            resume: { done: new Map(done.map((e) => [recordKey(e), e.id])), statusOnly: new Map(), made: new Map() },
         });
         expect(result).toMatchObject({ created: 3, failed: 0, skipped: 0 });
         const contact = [...writer.records].find(([, r]) => r.table === "contact")?.[0];

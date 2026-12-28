@@ -11,6 +11,8 @@ import type { DataverseClient } from "../ports";
 export interface UnresolvedRecord {
     nodeId: string;
     message: string;
+    /** True when the environment was asked and has no such record; otherwise asking failed, and only the message says why. */
+    notFound: boolean;
 }
 
 /** An OData literal: text in single quotes with quotes doubled and special characters encoded, others as they are. */
@@ -78,10 +80,10 @@ export async function resolveExistingRecords(
             else {
                 const missing = `No ${node.table} record with ${String(node.existing.column)} = ${String(node.existing.value)} found.`;
                 const leftOut = USABLE[node.table]?.leftOut;
-                unresolved.push({ nodeId: node.id, message: leftOut ? `${missing} ${leftOut} are left out.` : missing });
+                unresolved.push({ nodeId: node.id, message: leftOut ? `${missing} ${leftOut} are left out.` : missing, notFound: true });
             }
         } catch (error) {
-            unresolved.push({ nodeId: node.id, message: error instanceof Error ? error.message : String(error) });
+            unresolved.push({ nodeId: node.id, message: error instanceof Error ? error.message : String(error), notFound: false });
         }
     }
     return { ids, unresolved };
