@@ -5,8 +5,7 @@
  */
 import { createStore } from "zustand/vanilla";
 import { errorAnswer, readAgentPlan, readCleanupRequest, runAgentTool, runAnswer, type AgentToolResult } from "../core/agent";
-import type { TableDetail } from "../core/metadata";
-import { cleanupQueries, type Scenario } from "../core/plan";
+import { cleanupQueries, type CleanupQuery } from "../core/plan";
 import type { DataverseClient, EnvironmentInfo, InvocationHost } from "../core/ports";
 import type { CleanupStore } from "./cleanupStore";
 import type { PlanStore } from "./planStore";
@@ -67,10 +66,9 @@ async function atMost(work: Promise<void>, ms: number): Promise<void> {
     }
 }
 
-/** The plan and tables of a cleanup as they were when the AI asked; the user confirms exactly this. */
+/** What a cleanup deletes, as it was when the AI asked; the user confirms exactly this. */
 interface CleanupRequest {
-    scenario: Scenario;
-    tables: Readonly<Record<string, TableDetail>>;
+    queries: CleanupQuery[];
     ask: CleanupAsk;
 }
 
@@ -106,7 +104,7 @@ export function createAgentSession({ host, plan, run, cleanup, log, logWaitMs = 
             if (!read.ok) return refuse(read.error);
             await plan.getState().loadPlan(read.name, read.scenario);
             const { tables } = plan.getState();
-            const jobTables = cleanupQueries(read.scenario, tables, read.runId).map((q) => q.table);
+            const queries = cleanupQueries(read.scenario, tables, read.runId);
             let environment: EnvironmentInfo | null;
             try {
                 environment = await client.getEnvironment();
@@ -114,10 +112,10 @@ export function createAgentSession({ host, plan, run, cleanup, log, logWaitMs = 
                 return refuse(errorText(error));
             }
             if (!environment) return refuse("No connection is selected in Power Platform ToolBox. Select one for this tool and call again.");
-            if (jobTables.length === 0)
+            if (queries.length === 0)
                 return refuse("None of the plan's tables has a column that carries the run prefix, so a cleanup job cannot find any record.");
-            const ask = { runId: read.runId, tables: jobTables, environment };
-            cleanupRequest = { scenario: read.scenario, tables, ask };
+            const ask = { runId: read.runId, tables: queries.map((q) => q.table), environment };
+            cleanupRequest = { queries, ask };
             set({ status: "cleanup", cleanupAsk: ask });
         }
 
@@ -174,7 +172,7 @@ export function createAgentSession({ host, plan, run, cleanup, log, logWaitMs = 
                 // The status leaves "cleanup" before anything is sent, so a second click cannot create a second job.
                 set({ status: "running" });
                 const { runId, tables } = request.ask;
-                await cleanup.getState().createBulkDeleteJob(request.scenario, request.tables, runId);
+                await cleanup.getState().createBulkDeleteJob(request.queries, runId);
                 const { job } = cleanup.getState();
                 if (job.status === "created") await answer({ status: "success", result: { runId, jobName: job.name, tables } });
                 else await answer(errorAnswer(new Error(job.status === "failed" ? job.error : "The bulk-delete job was not created.")));

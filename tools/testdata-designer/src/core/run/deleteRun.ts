@@ -1,30 +1,37 @@
 /**
- * Deleting the records a run created, one request per record, for the cleanup the user confirms in the cleanup tab.
+ * Deleting the records a run created, one request per record, for the cleanup the user confirms in the window.
  * Records that point to others go first (the later plan levels), so no lookup blocks a delete; what Dataverse refuses
- * is reported and the rest goes on. Invoices that an order created while it was invoiced are not known to the run:
+ * is reported and the rest goes on. A record somebody has deleted already counts as gone. Invoices that an order created while it was invoiced are not known to the run:
  * the bulk-delete job finds them by their prefix.
  */
+import { messageOf } from "../errors";
 import { buildPlan, type CleanupQuery, type Scenario } from "../plan";
 import type { DataverseClient, DataverseWriter } from "../ports";
 import type { FailureEvent } from "./executeRun";
 
-export interface CreatedRecord {
+interface CreatedRecord {
     nodeId: string;
     table: string;
     id: string;
 }
 
+/** Records in the order they are deleted: one step after the other, the records of a step at the same time. */
+export type DeleteSteps = ReadonlyArray<readonly CreatedRecord[]>;
+
 export interface DeleteResult {
     deleted: number;
-    /** The ids that are gone, so a second delete does not ask for them again. */
-    deletedIds: string[];
+    /** Records that were gone before the tool asked for them. */
+    missing: number;
+    /** The records that are not there any more, so a second delete does not ask for them again. */
+    gone: CreatedRecord[];
     failed: Array<CreatedRecord & { message: string }>;
     aborted: boolean;
 }
 
 export interface DeleteOptions {
     signal?: AbortSignal;
-    onProgress?: (deleted: number, failed: number) => void;
+    /** `gone` counts what was deleted or was not there any more. */
+    onProgress?: (gone: number, failed: number) => void;
 }
 
 /** Dataverse deletes a business unit only when it is disabled. */
@@ -34,28 +41,23 @@ const DISABLED = { isdisabled: true };
 const PARALLEL_DELETES = 4;
 
 /**
- * The records a run left in the environment: the ones it created, and the ones whose status steps failed afterwards. The
- * table of each comes from the plan that ran, never from the plan on the canvas now.
+ * The records a run left in the environment, in the order they are deleted: the ones it created, and the ones whose status steps failed
+ * afterwards. Table and order come from the plan that ran, never from the plan on the canvas now.
  */
-export function createdRecordsOf(scenario: Scenario, created: readonly { nodeId: string; id: string }[], failures: readonly FailureEvent[]): CreatedRecord[] {
-    const tableOf = new Map(scenario.nodes.map((n) => [n.id, n.table]));
+export function createdRecordsOf(scenario: Scenario, created: readonly { nodeId: string; id: string }[], failures: readonly FailureEvent[]): DeleteSteps {
     const left = [...created, ...failures.flatMap((f) => (f.outcome === "failed" && f.id ? [{ nodeId: f.nodeId, id: f.id }] : []))];
-    return left.flatMap(({ nodeId, id }) => {
-        const table = tableOf.get(nodeId);
-        return table ? [{ nodeId, table, id }] : [];
-    });
+    return buildPlan(scenario)
+        .reverse()
+        .map((level) => level.flatMap(({ nodeId, table }) => left.filter((r) => r.nodeId === nodeId).map(({ id }) => ({ nodeId, table, id }))));
 }
 
-export async function deleteCreatedRecords(
-    scenario: Scenario,
-    records: readonly CreatedRecord[],
-    writer: DataverseWriter,
-    options: DeleteOptions = {},
-): Promise<DeleteResult> {
-    const result: DeleteResult = { deleted: 0, deletedIds: [], failed: [], aborted: false };
-    for (const level of buildPlan(scenario).reverse()) {
-        const nodeIds = new Set(level.map((step) => step.nodeId));
-        const queue = records.filter((r) => nodeIds.has(r.nodeId));
+/** Dataverse names the record it did not find, so the error of a plug-in about something else is not taken for it. */
+const isGone = (record: CreatedRecord, message: string) => /does not exist/i.test(message) && message.toLowerCase().includes(record.id.toLowerCase());
+
+export async function deleteCreatedRecords(steps: DeleteSteps, writer: DataverseWriter, options: DeleteOptions = {}): Promise<DeleteResult> {
+    const result: DeleteResult = { deleted: 0, missing: 0, gone: [], failed: [], aborted: false };
+    for (const step of steps) {
+        const queue = [...step];
         const worker = async () => {
             for (let record = queue.shift(); record; record = queue.shift()) {
                 if (options.signal?.aborted) {
@@ -66,11 +68,15 @@ export async function deleteCreatedRecords(
                     if (record.table === "businessunit") await writer.update(record.table, record.id, DISABLED);
                     await writer.delete(record.table, record.id);
                     result.deleted++;
-                    result.deletedIds.push(record.id);
+                    result.gone.push(record);
                 } catch (error) {
-                    result.failed.push({ ...record, message: error instanceof Error ? error.message : String(error) });
+                    const message = messageOf(error);
+                    if (isGone(record, message)) {
+                        result.missing++;
+                        result.gone.push(record);
+                    } else result.failed.push({ ...record, message });
                 }
-                options.onProgress?.(result.deleted, result.failed.length);
+                options.onProgress?.(result.gone.length, result.failed.length);
             }
         };
         await Promise.all(Array.from({ length: PARALLEL_DELETES }, worker));

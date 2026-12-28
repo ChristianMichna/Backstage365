@@ -476,6 +476,7 @@ export function App({
                         plan={plan}
                         run={run}
                         cleanup={cleanup}
+                        details={details}
                         environment={environment}
                         log={log}
                         library={library}

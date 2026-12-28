@@ -49,7 +49,7 @@ describe("cleaning up from the tool", () => {
         const { user, writer } = await setupAfterRun();
         const records = writer.records.size;
         expect(records).toBeGreaterThan(0);
-        await user.click(screen.getByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ }));
+        await user.click(screen.getByRole("button", { name: /^\d+ Datens(atz|ätze) von \w+ löschen$/ }));
         const dialog = screen.getByRole("dialog", { name: "Datensätze löschen?" });
         expect(within(dialog).getByText("Contoso DEV (Demo)")).toBeTruthy();
         // Enter alone must never delete: the focus is on Cancel.
@@ -57,12 +57,12 @@ describe("cleaning up from the tool", () => {
         await user.click(within(dialog).getByRole("button", { name: "Abbrechen" }));
         expect(writer.records.size).toBe(records);
 
-        await user.click(screen.getByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ }));
+        await user.click(screen.getByRole("button", { name: /^\d+ Datens(atz|ätze) von \w+ löschen$/ }));
         await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
-        expect(await screen.findByText(new RegExp(`^${String(records)} Datens(?:atz|ätze) gelöscht\\.`))).toBeTruthy();
+        expect(await screen.findByText(new RegExp(`^${String(records)} Datens(?:atz|ätze) von Lauf \\w+ gelöscht\\.`))).toBeTruthy();
         expect(writer.records.size).toBe(0);
         // Nothing is left to delete, so the button is gone.
-        expect(screen.queryByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: /^\d+ Datens(atz|ätze) von \w+ löschen$/ })).toBeNull();
     });
 
     it("says why it stopped when the ToolBox gives the window another connection on the way", async () => {
@@ -75,7 +75,7 @@ describe("cleaning up from the tool", () => {
             },
         }));
         onDelete = () => connect(PROD);
-        await user.click(await screen.findByRole("button", { name: "Die 20 Datensätze des letzten Laufs löschen" }));
+        await user.click(await screen.findByRole("button", { name: /^20 Datensätze von \w+ löschen$/ }));
         await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toContain("Die ToolBox hat es inzwischen mit Contoso PROD verbunden.");
@@ -85,7 +85,7 @@ describe("cleaning up from the tool", () => {
 
     it("says on the run and in the recent runs that the records are gone", async () => {
         const { user } = await setupAfterRun();
-        await user.click(screen.getByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ }));
+        await user.click(screen.getByRole("button", { name: /^\d+ Datens(atz|ätze) von \w+ löschen$/ }));
         await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
         await screen.findByText(/Dataverse hat es bestätigt/);
         await user.click(screen.getByRole("tab", { name: /^Letzte Läufe/ }));
@@ -94,7 +94,7 @@ describe("cleaning up from the tool", () => {
         // A record that is gone has no form to open.
         expect(runs.queryByTitle("Im Browser öffnen")).toBeNull();
         await user.click(screen.getByRole("tab", { name: "Lauf" }));
-        expect(screen.getByText(/^Die Datensätze, .* wurden im Reiter Aufräumen gelöscht\.$/)).toBeTruthy();
+        expect(screen.getByText(/^Die Datensätze, .* wurden mit dem Tool gelöscht\.$/)).toBeTruthy();
         expect(screen.queryByTitle("Im Browser öffnen")).toBeNull();
         expect(screen.queryByRole("button", { name: "Diesen Lauf aufräumen" })).toBeNull();
     });
@@ -102,7 +102,7 @@ describe("cleaning up from the tool", () => {
     it("says how many records are left when it was stopped", async () => {
         const { user, writer } = await setupAfterRun(100);
         const release = writer.hold();
-        await user.click(screen.getByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ }));
+        await user.click(screen.getByRole("button", { name: /^\d+ Datens(atz|ätze) von \w+ löschen$/ }));
         await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
         await user.click(await screen.findByRole("button", { name: "Anhalten" }));
         release();
@@ -115,9 +115,9 @@ describe("cleaning up from the tool", () => {
     it("does not claim on the run that records are gone when Dataverse refused to delete them", async () => {
         const { user, writer } = await setupAfterRun();
         writer.failNext("account", "Principal user is missing prvDelete", "delete");
-        await user.click(screen.getByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ }));
+        await user.click(screen.getByRole("button", { name: /^\d+ Datens(atz|ätze) von \w+ löschen$/ }));
         await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
-        await screen.findByText(/^0 gelöscht, 1 konnten nicht gelöscht werden/);
+        await screen.findByText(/^Lauf \w+: 0 gelöscht, 1 konnten nicht gelöscht werden/);
         await user.click(screen.getByRole("tab", { name: "Lauf" }));
         expect(screen.queryByText(/im Reiter Aufräumen gelöscht/)).toBeNull();
         expect(screen.getByTitle("Im Browser öffnen")).toBeTruthy();
@@ -126,7 +126,7 @@ describe("cleaning up from the tool", () => {
 
     it("creates the bulk-delete job after the confirmation and says where to follow it", async () => {
         const { user, writer } = await setupAfterRun();
-        await user.click(screen.getByRole("button", { name: "Massenlöschauftrag anlegen" }));
+        await user.click(screen.getByRole("button", { name: "Stattdessen Massenlöschauftrag anlegen" }));
         expect(writer.bulkDeleteJobs).toEqual([]);
         await user.click(within(screen.getByRole("dialog", { name: "Massenlöschauftrag anlegen?" })).getByRole("button", { name: "Auftrag anlegen" }));
         expect(await screen.findByText(/^Auftrag „Testdata cleanup \w+“ wurde angelegt/)).toBeTruthy();

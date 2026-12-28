@@ -237,11 +237,12 @@ export function describeWriteContract(name: string, createTarget: () => Promise<
             ).rejects.toThrow();
         });
 
-        it("deletes a record, and rejects deleting it again", async () => {
+        it("deletes a record, and names it when it is asked for again", async () => {
             const target = await createTarget();
             const id = await target.writer.create("account", { name: "TDG-CONTR-Firma" });
             await target.writer.delete("account", id);
-            await expect(target.writer.delete("account", id)).rejects.toThrow();
+            // The cleanup takes this answer as "gone already".
+            await expect(target.writer.delete("account", id)).rejects.toThrow(new RegExp(`${id}.* does not exist`, "i"));
         });
 
         it("rejects a column the table does not have", async () => {

@@ -711,13 +711,17 @@ export const de: Messages = {
         listLabel: "Letzte Läufe",
         title: (id) => `Lauf ${id}`,
         time: (at) => at.toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }),
+        when: (at, now) =>
+            at.toDateString() === now.toDateString()
+                ? `heute, ${at.toLocaleTimeString("de-DE", { timeStyle: "short" })}`
+                : at.toLocaleString("de-DE", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
         outcomes: { done: "Fertig", aborted: "Abgebrochen", error: "Unterbrochen" },
         unknownEnvironment: "Umgebung unbekannt",
         created: (n) => `${n} angelegt`,
         deleted: { all: "wieder gelöscht", some: "teilweise gelöscht" },
         deletedNote: {
-            all: "Die Datensätze, die das Tool in diesem Lauf angelegt hat, wurden im Reiter Aufräumen gelöscht.",
-            some: "Ein Teil der Datensätze dieses Laufs wurde im Reiter Aufräumen gelöscht.",
+            all: "Die Datensätze, die das Tool in diesem Lauf angelegt hat, wurden mit dem Tool gelöscht.",
+            some: "Ein Teil der Datensätze dieses Laufs wurde mit dem Tool gelöscht.",
         },
         failed: (n) => `${n} fehlgeschlagen`,
         skipped: (n) => `${n} übersprungen`,
@@ -814,8 +818,6 @@ export const de: Messages = {
         noCards: "Noch nichts aufzuräumen. Nach einem Lauf kannst du seine Datensätze hier löschen.",
         intro: "Mit einem Massenlöschauftrag löscht Dataverse Datensätze im Hintergrund. Du brauchst einen je Tabelle, in dieser Reihenfolge. Die Abfragen finden die Datensätze an ihrem Namen.",
         manualTitle: "Selbst in Dynamics 365 löschen",
-        scopeAll: (pattern) => `Umfang: alle Läufe, Namen beginnen mit ${pattern}`,
-        scopeRun: (pattern) => `Umfang: nur dieser Lauf, Namen beginnen mit ${pattern}`,
         copyAll: "Alle kopieren",
         copyAllLabel: "Alle FetchXML-Abfragen kopieren",
         help: [
@@ -824,9 +826,16 @@ export const de: Messages = {
             "Prüfe die gefundenen Datensätze in der Ergebnisliste, bevor du den Auftrag startest.",
             "Lege je Tabelle einen Auftrag an, in der gezeigten Reihenfolge: Datensätze, die auf andere zeigen, zuerst. Oder nutze die Schaltflächen oben: dann erledigt das Tool es nach deiner Bestätigung.",
         ],
-        scopeLabel: "Welche Datensätze",
-        lastRun: (id) => `Letzter Lauf ${id}`,
-        allRuns: "Alle Läufe",
+        which: "Welchen Lauf willst du löschen?",
+        records: (n) => `${n} ${plural(n, "Datensatz", "Datensätze")}`,
+        perhapsSome: "vielleicht noch welche",
+        perhapsSomeWhy:
+            "Das Tool kennt keinen Datensatz mehr, der noch da ist. Ein Datensatz, dessen Antwort von Dataverse verloren ging, oder eine Rechnung aus einem Auftrag kann trotzdem noch da sein: der Massenlöschauftrag findet ihn am Namen.",
+        unread: (tables, reason) => `Noch kein Massenlöschauftrag möglich, weil sich die Spalten von ${tables} nicht lesen ließen: ${reason}`,
+        readAgain: "Erneut versuchen",
+        allOfTables: "Alle Testdaten dieser Tabellen",
+        fromColleagues: ", auch die von Kollegen: jeder Name, der beginnt mit",
+        noRuns: "In dieser Umgebung gibt es keinen Lauf zu löschen. Nach einem Lauf kannst du seine Datensätze hier löschen.",
         orderLabel: "Löschreihenfolge",
         copy: "Kopieren",
         copied: "Kopiert",
@@ -834,27 +843,30 @@ export const de: Messages = {
         copyQuery: (table) => `FetchXML für ${table} kopieren`,
         directTitle: "Das Tool aufräumen lassen",
         createJob: "Massenlöschauftrag anlegen",
+        createJobInstead: "Stattdessen Massenlöschauftrag anlegen",
         createJobTitle: "Massenlöschauftrag anlegen?",
         createJobBody: (scope, tables) =>
             `Ein Auftrag in Dataverse löscht die Datensätze von ${tables} ${plural(tables, "Tabelle", "Tabellen")} (Kinder zuerst), deren Name mit ${scope} beginnt. Er startet sofort und lässt sich von hier aus nicht anhalten.`,
         createJobConfirm: "Auftrag anlegen",
         jobCreated: (name) => `Auftrag „${name}“ wurde angelegt. Du verfolgst ihn unter Einstellungen > Datenverwaltung > Massenlöschung von Datensätzen.`,
         jobFailed: (reason) => `Der Auftrag konnte nicht angelegt werden: ${reason}`,
-        deleteRun: (n) => (n === 1 ? "Den Datensatz des letzten Laufs löschen" : `Die ${n} Datensätze des letzten Laufs löschen`),
+        deleteRun: (n, runId) => `${n} ${plural(n, "Datensatz", "Datensätze")} von ${runId} löschen`,
+        deleteThisRun: (n) => (n === 1 ? "Den Datensatz dieses Laufs löschen" : `Die ${n} Datensätze dieses Laufs löschen`),
         deleteTitle: "Datensätze löschen?",
-        deleteBody: (n) =>
-            `${n} ${plural(n, "Datensatz", "Datensätze")} des letzten Laufs ${plural(n, "wird", "werden")} gelöscht, Kinder zuerst. Gelöschte Datensätze lassen sich nicht wiederherstellen, und Dataverse löscht eventuell auch mit, was an ihnen hängt, zum Beispiel Notizen und Aktivitäten. Rechnungen, die ein Auftrag beim Fakturieren selbst angelegt hat, sind nicht dabei: der Massenlöschauftrag findet sie.`,
+        deleteBody: (runId, n) =>
+            `${n} ${plural(n, "Datensatz", "Datensätze")} von Lauf ${runId} ${plural(n, "wird", "werden")} gelöscht, Kinder zuerst. Gelöschte Datensätze lassen sich nicht wiederherstellen, und Dataverse löscht eventuell auch mit, was an ihnen hängt, zum Beispiel Notizen und Aktivitäten.`,
+        invoices: "Rechnungen, die ein Auftrag beim Fakturieren selbst angelegt hat, sind nicht dabei: der Massenlöschauftrag findet sie.",
         deleteConfirm: "Löschen",
         cancel: "Abbrechen",
         environmentIs: "Umgebung",
         deleting: (done, total) => `${done} von ${total} gelöscht`,
-        deleted: (deleted, failed) =>
+        deleted: (runId, deleted, failed) =>
             failed === 0
-                ? `${deleted} ${plural(deleted, "Datensatz", "Datensätze")} gelöscht.`
-                : `${deleted} gelöscht, ${failed} konnten nicht gelöscht werden:`,
+                ? `${deleted} ${plural(deleted, "Datensatz", "Datensätze")} von Lauf ${runId} gelöscht.`
+                : `Lauf ${runId}: ${deleted} gelöscht, ${failed} konnten nicht gelöscht werden:`,
+        alreadyGone: (n) => `${n} ${plural(n, "war", "waren")} schon weg.`,
         deleteConfirmed: "Dataverse hat es bestätigt.",
         deleteAborted: (left) => `Angehalten, ${left} ${plural(left, "Datensatz ist", "Datensätze sind")} noch da.`,
-        deleteFailedItem: (label, reason) => `${label}: ${reason}`,
         abortDelete: "Anhalten",
         businessUnits: "Unternehmenseinheiten werden zuerst deaktiviert, weil Dataverse nur deaktivierte löscht.",
         businessUnitsByHand: "Deaktiviere die Unternehmenseinheiten, bevor du ihren Auftrag startest: Dataverse löscht nur deaktivierte.",

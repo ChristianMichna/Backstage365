@@ -9,9 +9,10 @@ import { createCleanupStore } from "../../src/app/cleanupStore";
 import { createPlanStore } from "../../src/app/planStore";
 import { createRunStore } from "../../src/app/runStore";
 import { createTableDetails } from "../../src/app/tableDetails";
-import { validateScenario } from "../../src/core/plan";
+import { cleanupQueries, validateScenario } from "../../src/core/plan";
 import { en } from "../../src/ui/i18n/en";
 import { memoryClipboard } from "../support/memoryClipboard";
+import { deleteLastRun } from "../support/deleteLastRun";
 import { memoryFiles } from "../support/memoryFiles";
 
 const NORTH = "00000000-0000-4000-8000-0000000000a7";
@@ -93,8 +94,8 @@ describe("a business unit on a plan", () => {
 
 describe("cleaning up business units a run created", () => {
     it("disables and deletes them, the lower one first", async () => {
-        const { writer, cleanup } = await ranUnits();
-        await cleanup.getState().deleteLastRun();
+        const { writer, run, cleanup } = await ranUnits();
+        await deleteLastRun(cleanup, run);
         expect(cleanup.getState().deleting).toMatchObject({ status: "finished", result: { deleted: 3, failed: [] } });
         expect(writer.records.size).toBe(0);
     });
@@ -105,7 +106,7 @@ describe("cleaning up business units a run created", () => {
         plan.getState().setRules({ createBusinessUnits: false });
         const { ran, runId } = run.getState();
         if (!ran) throw new Error("no run");
-        await cleanup.getState().createBulkDeleteJob(ran.scenario, ran.tables, runId);
+        await cleanup.getState().createBulkDeleteJob(cleanupQueries(ran.scenario, ran.tables, runId), runId);
         expect(cleanup.getState().job.status).toBe("created");
         const units = writer.rows("businessunit").map((r) => [String(r.name).startsWith(`TDG-${runId ?? ""}-`), r.isdisabled === true]);
         expect(units).toEqual([
@@ -120,7 +121,7 @@ describe("cleaning up business units a run created", () => {
         const { ran, runId } = run.getState();
         if (!ran) throw new Error("no run");
         writer.failNext("businessunit", "Missing prvWriteBusinessUnit privilege.", "update");
-        await cleanup.getState().createBulkDeleteJob(ran.scenario, ran.tables, runId);
+        await cleanup.getState().createBulkDeleteJob(cleanupQueries(ran.scenario, ran.tables, runId), runId);
         expect(cleanup.getState().job).toMatchObject({ status: "failed", error: "Missing prvWriteBusinessUnit privilege." });
         expect(writer.bulkDeleteJobs).toEqual([]);
     });
