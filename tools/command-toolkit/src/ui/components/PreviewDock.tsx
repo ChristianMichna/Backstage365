@@ -6,7 +6,7 @@ import type { BarLocation } from "../../core/ribbon/location";
 import type { Movable } from "../../core/ribbon/movingOriginals";
 import type { Place } from "../../core/ribbon/placing";
 import type { PreviewButton, Situation } from "../../core/ribbon/preview";
-import { isMisfit, type Fit } from "../../core/ribbon/menuKinds";
+import { canBeEntry, dragSource, depthIn, gapIn, hasLeft, type Dragged, type Dropping } from "../dragging";
 import { hiddenText, reasonText } from "../ribbonText";
 import { useMessages, type Messages } from "../i18n";
 import { useIsClosed, useLayout } from "../layout";
@@ -57,21 +57,18 @@ interface Props {
     onSelect: (selection: Selection) => void;
     /** The buttons the user can drag, by their ids. */
     movable: ReadonlyMap<string, Movable>;
-    onMove: (button: Movable, place: Place) => void;
-    /** Whether a button would go anywhere. */
-    canMove: (button: Movable, place: Place) => boolean;
-    /** Tells whether a button can go into a menu, by one of its lists, or why not. */
-    fitsInto: (list: string) => (button: Movable) => Fit;
+    onDrag: (dragged: Dragged | null) => void;
+    dropping: Dropping;
     onRetry: () => void;
 }
 
-/** The button the user is dragging, and where it would go now. */
-interface Drag {
-    button: Movable;
-    label: string;
-    target: Extract<Place, { beside: string }> | null;
-    /** The button and the side of it the user has the mouse at. */
-    over: string;
+/** The button the user has the mouse at, and what would happen there. */
+interface Over {
+    dragged: Dragged;
+    id: string;
+    at: "before" | "after" | "into";
+    /** Null when it cannot go there. */
+    place: Place | null;
     /** Why the menu there does not take the button. */
     refused: string | null;
 }
@@ -99,9 +96,8 @@ function Preview({
     onSituation,
     onSelect,
     movable,
-    onMove,
-    canMove,
-    fitsInto,
+    onDrag,
+    dropping: { dragged, landing, onDrop },
     onRetry,
 }: Props) {
     const m = useMessages();
@@ -123,44 +119,68 @@ function Preview({
     /** The menus with own entries. */
     const withOwn = new Set(chains?.flatMap(({ chain }) => chain.menus.map((menu) => menu.id)));
     const menuRef = useUnderOpener<HTMLDivElement>();
-    const [drag, setDrag] = useState<Drag | null>(null);
+    const [seen, setSeen] = useState<Over | null>(null);
+    const over = dragged && seen?.dragged === dragged ? seen : null;
     const hint = showsHidden ? m.preview.hintHidden : isAtTop ? m.preview.hintAtTop : m.preview.hint;
 
-    /** Shows where the button would go: beside the one it is over. In a menu that is above or below. */
-    function dragOver(event: DragEvent, id: string, menu: BarControl | undefined) {
-        if (!drag) return;
-        const { button, label } = drag;
-        const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-        const isBefore = menu ? event.clientY < top + height / 2 : event.clientX < left + width / 2;
-        const side = isBefore ? "before" : "after";
-        if (drag.over === `${id} ${side}`) return;
-        const target = { beside: id, side } as const;
-        const canGo = id !== button.id && canMove(button, target);
-        const list = menu?.menu?.[0]?.id;
-        const fit = canGo || list === undefined ? "fits" : fitsInto(list)(button);
-        const refused = menu && isMisfit(fit) ? m.chain.misfits[fit]([label], menu.label) : null;
-        setDrag({ button, label, over: `${id} ${side}`, target: canGo ? target : null, refused });
+    /** No menu goes into itself, and a new one only into the bar. */
+    const isAllowedIn = (index: number) =>
+        dragged !== null && canBeEntry(dragged) && !("button" in dragged && menus.slice(0, index + 1).some(({ menu }) => menu.id === dragged.button.id));
+    /**
+     * Where it would go: into a menu the user has the mouse on, or beside the button there. In a menu that is above or below.
+     * @param depth How far into the button the mouse is, from 0 to 1.
+     */
+    function overAt(depth: number, { id, label, menu: lists, isHidden }: BarControl, menuIndex: number | null): Over | null {
+        if (!dragged || (menuIndex !== null && !isAllowedIn(menuIndex))) return null;
+        const around = menuIndex === null ? undefined : menus[menuIndex]?.menu;
+        const list = lists?.at(-1)?.id;
+        const takesIn = list !== undefined && !isHidden && canBeEntry(dragged) && depth > 0.25 && depth < 0.75;
+        const side = depth < 0.5 ? "before" : "after";
+        const at = takesIn ? "into" : side;
+        if (over?.id === id && over.at === at) return over;
+        const place = takesIn ? { into: list } : ({ beside: id, side } as const);
+        const listAround = around?.menu?.[0]?.id;
+        const menu = takesIn ? { label, list } : around && listAround !== undefined ? { label: around.label, list: listAround } : undefined;
+        const lands = landing(dragged, place, menu);
+        return { dragged, id, at, place: lands === "goes" ? place : null, refused: typeof lands === "string" ? null : lands.refused };
     }
-    const isAllowedIn = (index: number) => drag?.button.canBeEntry && menus.slice(0, index + 1).every(({ menu }) => menu.id !== drag.button.id);
-    /** For a bar or a menu, so that the space between the buttons counts too. */
-    const dropZone = {
+    /** What to do when the user goes over something, and when they let go. They may do so at once. */
+    const dropZone = (overOf: (event: DragEvent) => Over | null) => ({
         onDragOver: (event: DragEvent) => {
-            if (drag?.target) event.preventDefault();
+            event.stopPropagation();
+            const next = overOf(event);
+            if (next?.place) event.preventDefault();
+            if (next !== over) setSeen(next);
         },
         onDrop: (event: DragEvent) => {
+            if (!dragged) return;
+            event.stopPropagation();
             event.preventDefault();
-            if (drag?.target) onMove(drag.button, drag.target);
-            setDrag(null);
+            const { place } = overOf(event) ?? {};
+            if (place) onDrop(dragged, place);
         },
-    };
+    });
+    /** For a bar or a menu, so that the space between the buttons counts too. */
+    const areaOf = (shown: PreviewButton[], menuIndex: number | null) => ({
+        ...dropZone((event) => {
+            const menu = menuIndex === null ? undefined : menus[menuIndex]?.menu;
+            if (menu && !shown.length) {
+                const inMenu = overAt(0.5, menu, null);
+                return inMenu?.at === "into" ? inMenu : null;
+            }
+            const gap = gapIn(event, menuIndex === null ? "row" : "column");
+            const button = gap && shown[gap.index];
+            return button ? overAt(gap.side === "before" ? 0 : 1, button.control, menuIndex) : over;
+        }),
+        onDragLeave: (event: DragEvent) => {
+            if (hasLeft(event)) setSeen(null);
+        },
+    });
 
-    /** The reason only stands there while the mouse is over the menu. */
-    function leaveMenu({ currentTarget, relatedTarget }: DragEvent) {
-        if (drag?.refused && !(relatedTarget instanceof Node && currentTarget.contains(relatedTarget))) setDrag({ ...drag, over: "", refused: null });
-    }
-
-    const entry = ({ control: { id, label, icon, menu }, visibility }: PreviewButton, menuIndex: number | null = null) => {
+    const entry = ({ control, visibility }: PreviewButton, menuIndex: number | null = null) => {
+        const { id, label, icon, menu } = control;
         const isIconOnly = isAtTop && menuIndex === null;
+        const button = movable.get(id);
         const whyHidden = visibility.visible ? undefined : hiddenText(visibility.reason, m);
         return (
             <button
@@ -169,20 +189,10 @@ function Preview({
                 className={[
                     ownIds.has(id) || withOwn.has(id) ? "own" : "",
                     visibility.visible ? "" : "unseen",
-                    drag?.target?.beside === id ? `drop-${drag.target.side}` : "",
+                    over?.place && over.id === id ? `drop-${over.at}` : "",
                 ].join(" ")}
-                draggable={movable.has(id)}
-                onDragStart={(event) => {
-                    const button = movable.get(id);
-                    if (!button) return;
-                    event.dataTransfer.effectAllowed = "move";
-                    setDrag({ button, label, target: null, over: "", refused: null });
-                }}
-                onDragOver={(event) => {
-                    if (menuIndex === null || isAllowedIn(menuIndex)) dragOver(event, id, menuIndex === null ? undefined : menus[menuIndex]?.menu);
-                    else if (drag?.target) setDrag({ ...drag, target: null, over: "", refused: null });
-                }}
-                onDragEnd={() => setDrag(null)}
+                {...dragSource(button ? { button, label } : null, onDrag)}
+                {...dropZone((event) => overAt(depthIn(event, menuIndex === null ? "row" : "column"), control, menuIndex))}
                 aria-pressed={selection?.button === id}
                 aria-expanded={menu ? menus.some((open) => open.menu.id === id) : undefined}
                 onClick={() => onSelect({ button: id })}
@@ -237,7 +247,7 @@ function Preview({
                 <>
                     <div className={["bar", (expanded || showsHidden) && "expanded", isAtTop && "at-top"].filter(Boolean).join(" ")}>
                         {isAtTop && <AppHeader />}
-                        <div className="bar-buttons" ref={ref} role="group" aria-label={m.preview.bar} {...dropZone}>
+                        <div className="bar-buttons" ref={ref} role="group" aria-label={m.preview.bar} {...areaOf(inBar, null)}>
                             {inBar.map((each) => entry(each))}
                         </div>
                         {overflow > 0 && !showsHidden && (
@@ -251,14 +261,7 @@ function Preview({
                             {menus.map(({ menu, entries }, index) => {
                                 const shown = entries.filter(isShown);
                                 return (
-                                    <div
-                                        key={menu.id}
-                                        className="open-menu"
-                                        role="group"
-                                        aria-label={m.preview.menu(menu.label)}
-                                        {...dropZone}
-                                        onDragLeave={leaveMenu}
-                                    >
+                                    <div key={menu.id} className="open-menu" role="group" aria-label={m.preview.menu(menu.label)} {...areaOf(shown, index)}>
                                         {shown.map((each) => entry(each, index))}
                                         {!shown.length && <span>{menu.menu?.length || menu.modern ? m.preview.noOptions : m.chain.filledByApp}</span>}
                                     </div>
@@ -266,9 +269,9 @@ function Preview({
                             })}
                         </div>
                     )}
-                    {drag?.refused && (
+                    {over?.refused && (
                         <p className="notice refused" role="status">
-                            {drag.refused}
+                            {over.refused}
                         </p>
                     )}
                     {chains && (!showsHidden || ownHidden.length > 0) && (

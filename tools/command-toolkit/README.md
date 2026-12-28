@@ -56,7 +56,7 @@ and takes proposals of an AI.
 - settings (`src/app/settingsStore.ts`): what only experts need stays out of the window until the user switches it on, one by one or all of it. The choice is
   kept on the user's computer and never changes a ribbon,
 - menus (flyouts): a new one takes in buttons of the bar and gets new entries, which change places, go back into the bar and are deleted like any button.
-  Menus of Microsoft take own entries too. A menu opens in the preview. Buttons can be dragged there, inside the bar and in and out of an open menu. The app shows no menu without entries, sorts the entries written inside a menu by
+  Menus of Microsoft take own entries too. A menu opens in the preview. Buttons can be dragged there, inside the bar and in and out of an open menu. From the list on the left they can be dragged into the preview and onto the chains, also new ones. The app shows no menu without entries, sorts the entries written inside a menu by
   their order and those added from outside by their number, and hides a menu for selected rows when nothing in it is made for them. The contract suite
   compares all of this with the real app,
 - a table the solution lacks can be added to it: only the table with its ribbon, without columns, forms and views (`addTable` in `solutions.ts`). It counts as

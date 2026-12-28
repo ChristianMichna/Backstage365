@@ -30,6 +30,16 @@ ones the window asks. At the very top of the app it is always a classic one, see
 
 Only the number of the button (`Sequence`) decides where it stands. The user moves it by dragging or step by step, and the tool finds the number.
 
+Buttons can also be dragged from the list on the left, onto the chains or into the preview. What cannot move from there cannot be dragged either: a button of Microsoft the tool cannot open, one of the table while an app is open, and one that only another app has.
+
+| Dragged                  | Between two chains            | On a menu or below its entries             | Anywhere else on the chains                                     |
+| ------------------------ | ----------------------------- | ------------------------------------------ | --------------------------------------------------------------- |
+| "New button", "New menu" | It is added there             | A button becomes an entry, a menu does not | Only an empty bar takes it                                      |
+| An own button            | It moves there                | It becomes an entry, if it fits            | Nothing                                                         |
+| A button of Microsoft    | It opens, and nothing changes | It becomes an entry, if it fits            | It opens, see [Drafts](drafts.md#editing-a-button-of-microsoft) |
+
+Between the entries of a menu, own and new buttons find their place as in the bar. While the user drags, the window says in words what would happen, or why a menu does not take the button. In the preview a button of Microsoft moves as well.
+
 ```mermaid
 flowchart TB
     want["Put it between<br/>two buttons"] --> free{"A free number<br/>between them?"}
@@ -134,6 +144,7 @@ that the window can still name it, its text and icon are read from the bar of `c
 | New buttons, commands | [commandEditing.ts](../../tools/command-toolkit/src/core/ribbon/commandEditing.ts)                                                                                                                                                                           |
 | Places and menus      | [placing.ts](../../tools/command-toolkit/src/core/ribbon/placing.ts), [barOrder.ts](../../tools/command-toolkit/src/core/ribbon/barOrder.ts), [pushedAside.ts](../../tools/command-toolkit/src/core/ribbon/pushedAside.ts)                                   |
 | Kinds of menus        | [menuKinds.ts](../../tools/command-toolkit/src/core/ribbon/menuKinds.ts)                                                                                                                                                                                     |
+| Dragging              | [dragging.ts](../../tools/command-toolkit/src/ui/dragging.ts), [useBoardDrop.ts](../../tools/command-toolkit/src/ui/useBoardDrop.ts)                                                                                                                         |
 | Hiding                | [hiding.ts](../../tools/command-toolkit/src/core/ribbon/hiding.ts)                                                                                                                                                                                           |
 | Functions of a script | [scriptFunctions.ts](../../tools/command-toolkit/src/core/scriptFunctions.ts)                                                                                                                                                                                |
 | Parameters            | [parameters.ts](../../tools/command-toolkit/src/core/ribbon/parameters.ts)                                                                                                                                                                                   |

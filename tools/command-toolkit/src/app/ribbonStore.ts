@@ -36,8 +36,8 @@ import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { fitsInto, moveWithKind, type Fit } from "../core/ribbon/menuKinds";
-import { keepsChanges, ownVersions, shownAgain, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
-import { deleteButton, isMenuOfModern, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
+import { keepsChanges, shownAgain, takenOriginals, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
+import { deleteButton, menuAt, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
 import { carryOver, changesBetween } from "../core/ribbon/ribbonChanges";
 import { referenceKey } from "../core/ribbon/references";
 import { givenImage, type IconOwner } from "../core/ribbon/restyling";
@@ -558,6 +558,18 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         /** The text the user is typing, with the edits from before and those of the last letter. */
         let typing: { field: string; before: RibbonState["edits"]; after: RibbonState["edits"] } | null = null;
 
+        /**
+         * The button that gets a picture which was on its way. One of Microsoft may have become an own version meanwhile, which has another name
+         * after a move, and so has an entry whose menu has become a classic one. Null when the user has gone back to the original.
+         */
+        function ownerNow(draft: OwnRibbon, button: IconOwner, { isInDraft, location }: IconNow): IconOwner | null {
+            const named = (id: string | undefined) => ownButtons(draft).find((each) => each.id === id && sameBar(each.location, location));
+            if (isIn(draft, button)) return button;
+            if (isInDraft) return named(becameClassic.get(button.id)) ?? null;
+            const own = named(button.id);
+            return own && takenOriginals(draft, get().surroundings)(own) ? own : button;
+        }
+
         /** What the tool has called the new buttons, by their ids. */
         const givenNames = new Map<string, string>();
 
@@ -758,20 +770,10 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 if (get().table?.name !== table.name) return;
                 const wasLookedUp = lookedUp.delete(referenceKey({ what: "webResource", id: name }));
                 const { edits, findings } = get();
-                const { image, isInDraft, location } = replaces;
+                const { image, location } = replaces;
                 const now = draftOf(get());
-                const named = (id: string | undefined) => now && ownButtons(now).find((each) => each.id === id && sameBar(each.location, location));
-                // Its menu may have become a classic one, which gives it another name.
-                const classic = isInDraft && now && !isIn(now, button) ? named(becameClassic.get(button.id)) : null;
-                // Whoever has gone back to the original meanwhile wants that.
-                const isGone = isInDraft && now !== null && !isIn(now, classic ?? button);
-                // One of Microsoft may have become an own version meanwhile, which has another name after a move.
-                const isVersion = now && ownVersions(now);
-                const own = named(button.id);
-                const version = own && isVersion?.(own) ? own : null;
-                const target = classic ?? (isInDraft ? null : version) ?? button;
-                const takes = (draft: OwnRibbon) => !isGone && givenImage(draft, target) === image;
-                edit((draft) => (takes(draft) ? withImage(draft, target, webResourceImage(name)) : draft), target, location);
+                const owner = now && ownerNow(now, button, replaces);
+                if (owner) edit((draft) => (givenImage(draft, owner) === image ? withImage(draft, owner, webResourceImage(name)) : draft), owner, location);
                 // A check that is on its way may have asked for the picture too early. Otherwise an edit has started a new one.
                 if (findings.status === "loading" || (wasLookedUp && get().edits === edits)) void checkOwn();
             },
@@ -823,13 +825,14 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const draft = draftOf(get());
                 if (own.status !== "ready" || !draft || !surroundings) return null;
                 // An entry is of the kind of its menu.
-                const isInModern = place && "into" in place ? isMenuOfModern(draft, barWith(draft), place.into) : null;
-                const wanted = { kind, location, prefix: solution?.prefix ?? "", label, isModern: isInModern ?? isModern };
+                const ownOnes = ownButtons(draft).filter((button) => sameBar(button.location, location));
+                const menu = place ? menuAt(place, ownOnes, barWith(draft)) : undefined;
+                const wanted = { kind, location, prefix: solution?.prefix ?? "", label, isModern: menu ? Boolean(menu.modern) : isModern };
                 const { ribbon: added, button } = addButton(draft, own.value, wanted, surroundings);
                 const ribbon = wanted.isModern ? setApp(added, button, app) : added;
                 const placed = place ? moveButton(ribbon, barWith(ribbon), button, place, surroundings, own.value) : ribbon;
                 // A button of the bar may stand anywhere there, but an entry must not end up outside of its menu.
-                if (place && "into" in place && placed === ribbon) return null;
+                if (place && ("into" in place || menu) && placed === ribbon) return null;
                 edit(() => placed);
                 givenNames.set(button.id, label);
                 return button.id;

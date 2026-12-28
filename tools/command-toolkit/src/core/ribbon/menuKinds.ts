@@ -13,7 +13,7 @@ import { moveAny, type Base, type Movable } from "./movingOriginals";
 import { ownCommands } from "./ownChains";
 import { entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
-import { deleteButton, fitsApp, isMenuOfModern, menuWith, moveButton, type Place } from "./placing";
+import { deleteButton, fitsApp, isMenuOfModern, listAt, menuWith, moveButton, type Place } from "./placing";
 import { isActionOf, type ButtonName } from "./ribbonEdits";
 import type { Surroundings } from "./surroundings";
 
@@ -173,12 +173,6 @@ export function fitsInto(ribbon: OwnRibbon, list: string, base: Base): (button: 
     };
 }
 
-/** The own list a place is in. Only an own menu can become another one. */
-function listAt(ribbon: OwnRibbon, place: Place, location: BarLocation): string | null {
-    if ("into" in place) return place.into;
-    return ownButtons(ribbon).find((button) => button.id === place.beside && sameBar(button.location, location))?.list ?? null;
-}
-
 /**
  * Moves an own button, or one of Microsoft. A new modern menu becomes a classic one when it has to for that.
  * @param location The open bar. Another one may have a button with the same id.
@@ -192,10 +186,15 @@ export function moveWithKind(
     base: Base,
 ): { ribbon: OwnRibbon; turned: Omit<Turned, "ribbon"> | null } {
     const own = ownButtons(ribbon);
-    const list = listAt(ribbon, place, location);
+    // Only an own menu can become another one, so the bar does not matter.
+    const list = listAt(
+        place,
+        own.filter((each) => sameBar(each.location, location)),
+        null,
+    );
     const isModern = own.some(({ id, action, modern }) => modern && id === button.id && action === button.action);
-    const isInModern = own.some(({ menu, modern }) => modern && list !== null && menu?.includes(list));
-    const classic = list !== null && isInModern && !isModern ? turned(ribbon, list, base) : null;
+    const isInModern = own.some(({ menu, modern }) => modern && list !== undefined && menu?.includes(list));
+    const classic = list !== undefined && isInModern && !isModern ? turned(ribbon, list, base) : null;
     if (!classic || typeof classic === "string") return { ribbon: moveAny(ribbon, button, place, base), turned: null };
     const to = (id: string) => classic.ids.get(id) ?? id;
     const moved = moveAny(classic.ribbon, button, "into" in place ? { into: to(place.into) } : { ...place, beside: to(place.beside) }, base);

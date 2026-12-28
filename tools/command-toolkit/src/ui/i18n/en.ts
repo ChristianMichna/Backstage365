@@ -226,6 +226,14 @@ export interface Messages {
         empty: string;
         emptyHint: string;
     };
+    /** What a button does that the user is dragging, where the mouse is now. */
+    drop: {
+        before: (button: string) => string;
+        after: (button: string) => string;
+        into: (menu: string) => string;
+        toOpen: (button: string) => string;
+        toAdd: (button: string) => string;
+    };
     conditionPicker: {
         kicker: (button: string) => string;
         title: string;
@@ -1065,7 +1073,14 @@ export const en: Messages = {
         takeOver: "Add one that other buttons have:",
         foreignCommand: "Command from elsewhere",
         empty: "There are no custom buttons here yet.",
-        emptyHint: "Or click a button of Microsoft in the list or in the preview. You can edit, move or hide it.",
+        emptyHint: "Or bring in one of Microsoft’s buttons: click it in the list, or drag it here.",
+    },
+    drop: {
+        before: (button) => `Before “${button}”`,
+        after: (button) => `After “${button}”`,
+        into: (menu) => `Into the menu “${menu}”`,
+        toOpen: (button) => `Drop to open “${button}” here`,
+        toAdd: (button) => `Drop to add “${button}” here`,
     },
     conditionPicker: {
         kicker: (button) => `Condition for ${button}`,

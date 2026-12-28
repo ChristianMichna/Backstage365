@@ -157,6 +157,21 @@ describe("a picture from the user's computer", () => {
         expect(buttons().find(({ label }) => label === "Vertrag")).toMatchObject({ icon: PICTURE });
     });
 
+    it("reaches an entry of a menu of Microsoft that has become an own version meanwhile", async () => {
+        const lab = await openUploads();
+        await lab.state().selectLocation("view");
+        const EXCEL = "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel";
+        const entry = everyControl(lab.shown()).find(({ id }) => id === EXCEL)!.menu![0]!.controls[0]!.id;
+        const named = (id: string, draft = lab.draft()) => ownButtons(draft).find((each) => each.id === id)!;
+        const release = lab.hold(NAME);
+        const uploading = lab.uploads().uploadIcon(named(entry, lab.state().withCustomized(entry)!), file(), CONTOSO);
+        lab.state().setText(named(EXCEL, lab.state().withCustomized(EXCEL)!), { attribute: "LabelText", language: null }, "Mine");
+        release();
+        await uploading;
+        expect(named(entry).icon).toEqual(PICTURE);
+        expect(named(EXCEL).label).toBe("Mine");
+    });
+
     it("does not bring an own version back the user has given up meanwhile", async () => {
         const lab = await openUploads();
         const button = ownButtons(lab.state().withCustomized(DEACTIVATE)!).find(({ id }) => id === DEACTIVATE)!;
