@@ -163,6 +163,7 @@ export const en = {
         hint: (what: string, isListening: boolean) =>
             `Now do it in the app: ${what}. The call comes up here by itself, and runs with your local code. ${isListening ? "That takes a second or two, and up to half a minute when D365 refuses to save." : "In this environment that takes up to half a minute."}`,
         sooner: "With the new helper it is only a second or two.",
+        toUpdate: "Go to the update",
         isOff: "This step is switched off in the environment, so nothing in the app sets it off.",
         isOver: "No call came within ten minutes, so the tool has stopped waiting.",
         wait: "Wait again",

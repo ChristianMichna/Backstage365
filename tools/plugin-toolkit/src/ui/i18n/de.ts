@@ -114,6 +114,7 @@ export const de: Messages = {
         hint: (what, isListening) =>
             `Mach es jetzt in der App: ${what}. Der Aufruf erscheint hier von selbst und läuft mit deinem lokalen Code. ${isListening ? "Das dauert ein, zwei Sekunden, und bis zu einer halben Minute, wenn D365 das Speichern ablehnt." : "Das dauert in dieser Umgebung bis zu einer halben Minute."}`,
         sooner: "Mit dem neuen Helfer sind es nur ein, zwei Sekunden.",
+        toUpdate: "Zum Update",
         isOff: "Dieser Step ist in der Umgebung ausgeschaltet. In der App löst ihn also nichts aus.",
         isOver: "Zehn Minuten lang kam kein Aufruf, deshalb wartet das Tool nicht mehr.",
         wait: "Wieder warten",

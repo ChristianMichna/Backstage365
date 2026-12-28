@@ -43,6 +43,7 @@ export function RealCalls({ step, environment, capture, attemptOf, runs, call, o
     const { id, isActive } = step;
     const saves = calls.status === "ready" ? bySave(calls.value) : [];
     const isWaiting = phase === "waiting" || phase === "starting";
+    const isSlow = phase === "waiting" && !isListening && onUpdateHelper !== null;
     return (
         <>
             <section className="card" aria-label={m.calls.title}>
@@ -53,21 +54,21 @@ export function RealCalls({ step, environment, capture, attemptOf, runs, call, o
                     </strong>
                 </div>
                 {phase === "waiting" && <p className="hint">{m.calls.hint(m.step.on(step.message, step.table), isListening)}</p>}
-                {phase === "waiting" && !isListening && onUpdateHelper && (
-                    <>
-                        <p className="hint">{m.calls.sooner}</p>
-                        <button type="button" className="button" onClick={onUpdateHelper}>
-                            {m.setup.helper.update}
-                        </button>
-                    </>
-                )}
+                {isSlow && <p className="hint">{m.calls.sooner}</p>}
                 {!isActive && <p className="notice">{m.calls.isOff}</p>}
                 {isOver && <p className="notice">{m.calls.isOver}</p>}
                 {failure && <FailureNote of={failure} title={m.capture.failed} />}
                 {isWaiting && (
-                    <button type="button" className="button" onClick={stop}>
-                        {m.calls.stop}
-                    </button>
+                    <div className="line wrap">
+                        <button type="button" className="button" onClick={stop}>
+                            {m.calls.stop}
+                        </button>
+                        {isSlow && (
+                            <button type="button" className="button" onClick={onUpdateHelper}>
+                                {m.calls.toUpdate}
+                            </button>
+                        )}
+                    </div>
                 )}
                 {phase === "off" && isActive && (
                     <button type="button" className="button" onClick={() => void wait()}>

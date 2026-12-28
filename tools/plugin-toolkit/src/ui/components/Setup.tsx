@@ -23,7 +23,7 @@ function HelperStep({ workspace, environment }: { workspace: WorkspaceState; env
             <div className="stack">
                 <h2 id="helper-step">{m.title}</h2>
                 <LoadState of={helper} onRetry={() => void workspace.checkHelper()} />
-                {helper.status === "ready" && <p>{textOf(helper.value, environment, m)}</p>}
+                {helper.status === "ready" && !isBusy && <p>{textOf(helper.value, environment, m)}</p>}
                 {kind === "missing" && <p className="hint">{m.removeHint}</p>}
                 <LoadState of={installing} busy={isRemoving ? m.removing : m.installing} />
                 {(kind === "missing" || kind === "older") && !isBusy && (
@@ -124,6 +124,8 @@ export function Setup({ workspace, onBack }: { workspace: WorkspaceState; onBack
                 </section>
             </main>
         );
+    const { helper, build, installing } = workspace;
+    const isReady = helper.status === "ready" && helper.value.kind === "ready" && build.status === "ready" && installing.status !== "loading";
     return (
         <main className="setup">
             <div>
@@ -132,7 +134,7 @@ export function Setup({ workspace, onBack }: { workspace: WorkspaceState; onBack
             </div>
             <HelperStep workspace={workspace} environment={environment.name} />
             <ProjectStep workspace={workspace} />
-            {onBack && workspace.build.status === "ready" && workspace.helper.status === "ready" && workspace.helper.value.kind === "ready" && (
+            {onBack && isReady && (
                 <button type="button" className="button primary" onClick={onBack}>
                     {m.setup.done}
                 </button>

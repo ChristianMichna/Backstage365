@@ -55,9 +55,12 @@ test("a helper from before does its work until the user wants the new one", asyn
     world.delayMs = 50;
     await click("Helfer aktualisieren");
     expect(await screen.findByText(/^Wird installiert/)).toBeVisible();
+    // Nothing should run while the helper is being replaced.
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
     expect(await screen.findByText("Installiert")).toBeVisible();
     expect(world.helper).toBe(HELPER_VERSION);
     expect(screen.queryByRole("button", { name: "Helfer aktualisieren" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Weiter" })).toBeVisible();
 });
 
 test("a helper that is too old can be updated, a newer one asks for a newer tool", async () => {

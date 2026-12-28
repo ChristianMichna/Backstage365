@@ -35,7 +35,7 @@ test("says that a new helper shows real calls sooner, only when there is one", a
     const { click } = await openWaiting((world) => (world.helper = "1.0.0.11"));
     expect(inputs().getByText(/bis zu einer halben Minute/)).toBeVisible();
     expect(inputs().getByText(/^Mit dem neuen Helfer/)).toBeVisible();
-    await click("Helfer aktualisieren");
+    await click("Zum Update");
     await click("Helfer aktualisieren");
     await click("Weiter");
     await click("Wieder warten");
