@@ -14,6 +14,7 @@ import { join } from "node:path";
  * @property {{ name: string }[]} contributors
  * @property {Record<string, unknown>} features
  * @property {string[]} files
+ * @property {{ readmeUrl: string }} configurations
  */
 
 /** @returns {Manifest} */
@@ -41,6 +42,8 @@ const key = process.env.MARKETPLACE_KEY ?? "";
 // and hides only words of 32 or more characters there.
 if (!/^[a-zA-Z0-9]{32,}$/.test(key)) throw new Error("Set MARKETPLACE_KEY to at least 32 random letters and digits. It becomes a part of the address.");
 if (!existsSync("dist/index.html")) throw new Error("dist/index.html is missing. Run `npm run build` first.");
+// The list shows this picture before the installation, and the ToolBox keeps its address for the installed tool. A dead address leaves the tool without its icon.
+if (!existsSync("icon.png")) throw new Error("icon.png is missing. It is the icon of the tool in the marketplace, next to its README.");
 
 const source = readManifest();
 const manifest = { ...source, version: versionOfCommit(source.version) };
@@ -60,6 +63,8 @@ try {
 
 const { name: id, displayName: name, description, version, license, features } = manifest;
 const authors = manifest.contributors.map((contributor) => contributor.name);
-const tool = { id, name, description, authors, version, downloadUrl: archive, license, features, status: "active" };
+// The ToolBox loads pictures only from GitHub and a few other hosts, not from Cloudflare, and shows an SVG from there without its colours.
+const icon = new URL("icon.png", manifest.configurations.readmeUrl).href;
+const tool = { id, name, description, authors, version, icon, downloadUrl: archive, license, features, status: "active" };
 writeFileSync(join(target, "registry.json"), JSON.stringify({ tools: [tool] }, null, 4));
 console.log(`Packed ${archive}.`);

@@ -329,8 +329,8 @@ pill label ("for each ×2", "in turn") at the middle.
 
 "Kettenreaktion" (logo 02 of the 2026-12-20 round 3, chosen by the owner; it replaced "Eins wird viele" a day after that was
 built): three cards as a staircase, orange, coral and violet, each hanging on the one before by a lookup line. It says what the
-tool builds, a chain of linked records. The repository files `src/ui/brand/mark.svg` and `public/icons/tdg.svg` are the source of
-truth; the geometry below is enough to redraw it.
+tool builds, a chain of linked records. The repository file `src/ui/brand/mark.svg` is the source of truth; the
+geometry below is enough to redraw it.
 
 - **Geometry** (64 × 64 viewBox, three cards `w=22 h=15`, corner radius 5; inside every card a white title bar `11 × 3.4` at 4px from the left and 4.5px from the top, and a row `14 × 3` in 55% white that starts 6.5px below the top of the bar): orange `#ff9f1c` at `x=3 y=4`, coral `#ff5d73` at `x=21 y=25`, violet `#7c6cff` at `x=39 y=46`; the lookup lines `M14 19V32.5H21 M32 40V53.5H39` in `#7b80a3`, 3.5px line, round caps and joins.
 - **The mark has no tile.** It stands free in the header at 32px (the brand pill is its ground), so the petrol accent stays
@@ -339,7 +339,9 @@ truth; the geometry below is enough to redraw it.
   both themes. Contrast against `surface` (white in Studio, `#1c1c20` in Graphit): the line grey `#7b80a3` is 3.9:1 and 4.4:1, the violet
   `#7c6cff` 3.9:1 and 4.4:1, the coral `#ff5d73` 3.0:1 and 5.7:1. The orange `#ff9f1c` is 2.1:1 on white, under the 3:1 of a graphic,
   so it is only used as a filled card with white bars on it (8.3:1 on Graphit).
-- **App icon** (`public/icons/tdg.svg`, shown by PPTB in its tool list): the same mark at 78% on a white rounded square (16 of 64) with a thin `#d3d6e6` edge, so it reads on a light or a dark tool list. It is a fixed file too.
+- **The icon in PPTB is another picture** (`public/icons/tdg.svg` and `icon.png`): the yellow contact card with fake glasses, nose and moustache, a made-up customer.
+  It is one of three characters with the same dark outline, one for each tool of this repository, chosen by the owner on 2026-12-28. The white edge keeps the outline
+  readable on a dark list.
 - **Clear space** around the mark is a quarter of its width; the minimum size is 16px.
 - The wordmark is "Testdata Designer" in Plus Jakarta Sans 700, never set in the mark's colours.
 
