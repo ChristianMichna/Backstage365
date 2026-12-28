@@ -156,12 +156,12 @@ export function CleanupPanel({ plan, run, cleanup, environment, clipboard, table
                             {copiedAll === null ? m.copyAll : copiedAll ? m.copied : m.copyFailed}
                         </button>
                     </div>
+                    {disablesFirst && <p className="cleanup-first">{m.businessUnitsByHand}</p>}
                     <ol className="cleanup-help">
                         {m.help.map((step) => (
                             <li key={step}>{step}</li>
                         ))}
                     </ol>
-                    {disablesFirst && <p className="cleanup-help">{m.businessUnitsByHand}</p>}
                     <ol className="cleanup-steps" aria-label={m.orderLabel}>
                         {queries.map((q, index) => (
                             <li key={q.table}>

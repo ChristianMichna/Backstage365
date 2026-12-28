@@ -136,7 +136,8 @@ export function ExistingValue({ table, column, value, onChange, findValues }: Ex
                     <div
                         ref={list}
                         className="select-menu nodrag nowheel"
-                        style={placement ?? { visibility: "hidden" }}
+                        // As wide as the field, because what is found changes while the list is open, and the list is placed only once.
+                        style={placement ? { ...placement, width: placement.minWidth } : { visibility: "hidden" }}
                         // Pressing a value must not move the focus off the input, or the blur would commit what is typed first.
                         onMouseDown={(event) => event.preventDefault()}
                     >

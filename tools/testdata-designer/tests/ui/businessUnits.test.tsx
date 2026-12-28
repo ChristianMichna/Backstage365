@@ -50,9 +50,9 @@ describe("a business unit for the test data", () => {
         const team = within(await editCard(user, "Team"));
         await user.click(await team.findByRole("button", { name: "Unternehmenseinheit mit einem vorhandenen Datensatz aus Unternehmenseinheit verknüpfen" }));
 
-        // The new card is selected and asks which one.
+        // The new card is selected and asks which one, with the list open.
         const value = await inspector().findByRole("combobox", { name: "Wert für Name" });
-        await user.click(value);
+        await waitFor(() => expect(document.activeElement).toBe(value));
         await screen.findByRole("option", { name: "Contoso Nord" });
         expect(offered()).toEqual(["Contoso", "Contoso Nord", "Contoso Süd"]);
         await user.type(value, "nord");

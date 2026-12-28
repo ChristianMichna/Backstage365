@@ -72,12 +72,14 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
     const hide = useRef<HTMLButtonElement>(null);
     const panelId = useId();
     useCollapseFocus("inspector", open, rail, hide);
-    // Where the focus goes after the next render: a row that was just added, or an add list after a removal.
+    // Where the focus goes after the next render: a row that was just added, or an add list after a removal. What needs the
+    // metadata of a new card comes some renders later: the focus waits for it, unless the user puts it somewhere else.
     const focusNext = useRef<string | null>(null);
     useEffect(() => {
-        const selector = focusNext.current;
-        focusNext.current = null;
-        if (selector) root.current?.querySelector<HTMLElement>(selector)?.focus();
+        if (!focusNext.current) return;
+        const next = root.current?.querySelector<HTMLElement>(focusNext.current);
+        if (next || document.activeElement !== document.body) focusNext.current = null;
+        next?.focus();
     });
 
     // The rail stands for the inspector while it is collapsed, and always in a narrow window (then it also names the card
@@ -310,7 +312,7 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                                             onAdd={(target) => {
                                                                 // A card for an existing record is selected next, for the user to say which one.
                                                                 focusNext.current = onlyExisting(target, rules)
-                                                                    ? ".inspector-existing input"
+                                                                    ? '.inspector input[role="combobox"]'
                                                                     : `[data-lookup="${row.column}"] button`;
                                                                 void state.connectNew(id, row.column, target);
                                                             }}
