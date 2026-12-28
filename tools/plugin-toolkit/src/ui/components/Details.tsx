@@ -3,15 +3,13 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { Run } from "../../app/runStore";
 import { changesTarget } from "../../core/change";
 import type { TypedInput } from "../../core/inputs";
-import { inBrief, saysNothing, visitsOf } from "../../core/lineNotes";
-import { refusedOf, variablesAfter, type Call, type Recording } from "../../core/recording";
+import { inBrief, requestInBrief, saysNothing, visitsOf } from "../../core/lineNotes";
+import { callName, refusedOf, variablesAfter, type Call, type Recording } from "../../core/recording";
 import { useMessages } from "../i18n";
 import { OpenRecord, type OpenRecordPage } from "./OpenRecord";
 
 /** So that a loop with thousands of calls does not slow the window down. */
 const MOST_ROWS = 200;
-
-export const callName = ({ message, table }: Call) => [message, table].filter(Boolean).join(" ");
 
 /** Whether a call does more than read. */
 const isWrite = ({ message }: Call) => !/^(?:Retrieve|WhoAmI)/.test(message);
@@ -87,7 +85,7 @@ function Changes({ run, onStep, onOpenRecord }: { run: Run; onStep: (step: numbe
                         note={<LineLink recording={recording} of={call.step} onStep={onStep} />}
                     >
                         {call.error !== null && <div className="note-bad">{`${m.code.refused}: ${call.error}`}</div>}
-                        {inBrief(call.request, true)}
+                        {requestInBrief(call.request)}
                         {keep && !crash && <NewRecord of={newRecord(call)} onOpen={onOpenRecord} />}
                     </Fact>
                 ))}

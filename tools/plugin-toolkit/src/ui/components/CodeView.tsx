@@ -87,18 +87,16 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
     const inside = useMemo(() => insideOf(code, [className.split(/[.+]/).at(-1) ?? className, fileName(file).replace(/\.\w+$/, "")]), [code, className, file]);
     /** Below the bracket that closes the class. */
     const hasMore = code.slice(inside.last + 1).some((line) => /[^\s}]/.test(line));
-    const timesAt = useMemo(() => (recording ? passesOf(recording, file) : null), [recording, file]);
+    /** The lines of a newer file are others than those that ran. */
+    const ran = useMemo(() => (source?.isNewer ? [] : code), [source, code]);
+    const timesAt = useMemo(() => (recording ? passesOf(recording, file, ran) : null), [recording, file, ran]);
     const now = step === null ? undefined : recording?.steps[step];
     const isOutside = now !== undefined && (now.line < inside.first || now.line > inside.last);
     const { first, last, indent } = isWhole || isOutside ? { first: 1, last: lines.length, indent: 0 } : inside;
     const times = useMemo(() => timesAt?.(step) ?? new Map<number, Time>(), [timesAt, step]);
     const notes = useMemo(
-        // The lines of a newer file are others than those that ran.
-        () =>
-            new Map(
-                [...times].map(([line, { inPass }]) => [line, recording && inPass !== null ? notesOf(recording, inPass, source?.isNewer ? [] : code) : []]),
-            ),
-        [recording, times, source, code],
+        () => new Map([...times].map(([line, { inPass }]) => [line, recording && inPass !== null ? notesOf(recording, inPass, ran) : []])),
+        [recording, times, ran],
     );
     const stops = useMemo(() => breakpointsIn(breakpoints, file, source ?? undefined), [breakpoints, file, source]);
     const stoppable = recording?.stoppable.get(file);

@@ -1,11 +1,11 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { passesOf } from "../../src/core/passes";
 import { readRecording, type RawRecording } from "../../src/core/recording";
 
 type Event = RawRecording["events"][number];
 
 /** The time beside each line, counted from 0 in the order the lines ran, and null where a line has not run in the pass in view. */
-function beside(events: Event[], step: number): Record<number, number | null> {
+function beside(events: Event[], step: number, code: string[] = Array<string>(42).fill("Do();")): Record<number, number | null> {
     const recording = readRecording({
         durationMs: 9,
         outputs: [],
@@ -17,7 +17,7 @@ function beside(events: Event[], step: number): Record<number, number | null> {
         ],
         events,
     });
-    return Object.fromEntries([...passesOf(recording, "Plugin.cs")(step)].map(([line, { inPass }]) => [line, inPass]));
+    return Object.fromEntries([...passesOf(recording, "Plugin.cs", code)(step)].map(([line, { inPass }]) => [line, inPass]));
 }
 
 /** The lines `Execute` has run. */
@@ -70,4 +70,30 @@ test("fields that stand below the constructor are no loop", () => {
 test("does not take a round before a gap for the one behind it", () => {
     const cut = [...lines(11, 12, 13, 11, 12), ["skip", 900], ["l", 1, 13, 0], ["l", 1, 11, 0], ["l", 1, 15, 0]] as Event[];
     expect(beside(cut, 5)).toEqual({ 11: null, 12: null, 13: 5, 15: 7 });
+});
+
+describe("a method that goes on as another frame", () => {
+    /** Every list of lines is a frame of `Execute`. */
+    const frames = (...all: number[][]): Event[] =>
+        all.flatMap((lines, index) => [["e", index + 1, 0, 0], ...lines.map((line): Event => ["l", index + 1, line, 0])] as Event[]);
+    const codeWith = (line: number, text: string) => Array.from({ length: 42 }, (_, index) => (index === line - 1 ? text : "Do();"));
+
+    test("shows what ran before and after an await", () => {
+        const twice = frames([10, 11, 12], [13, 14]);
+        const code = codeWith(12, "await Pause();");
+        expect(beside(twice, 3, code)).toEqual({ 10: 0, 11: 1, 12: 2, 13: 3, 14: 4 });
+        expect(beside(twice, 1, code)).toEqual({ 10: 0, 11: 1, 12: 2, 13: 3, 14: 4 });
+        // Without its code nobody knows whether it has an `await`.
+        expect(beside(twice, 3, [])).toEqual({ 10: 0, 11: 1, 12: 2, 13: 3, 14: 4 });
+        expect(beside(twice, 3)).toEqual({ 10: null, 11: null, 12: null, 13: 3, 14: 4 });
+    });
+
+    test.each(["await Pause();", "yield return 1;"])("shows the closest time when each round of its loop is another one: %s", (text) => {
+        // A loop from 11 to 14 that pauses at 13.
+        const words = frames([10, 11, 12, 13], [14, 11, 12, 13], [14, 11, 15]);
+        const code = codeWith(13, text);
+        expect(beside(words, 4, code)).toEqual({ 10: 0, 11: 1, 12: 2, 13: 3, 14: 4, 15: 10 });
+        expect(beside(words, 6, code)).toEqual({ 10: 0, 11: 5, 12: 6, 13: 3, 14: 4, 15: 10 });
+        expect(beside(words, 9, code)).toEqual({ 10: 0, 11: 9, 12: 6, 13: 7, 14: 8, 15: 10 });
+    });
 });

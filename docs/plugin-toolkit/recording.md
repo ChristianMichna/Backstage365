@@ -121,6 +121,9 @@ ones. So every line shows its time in the same round, also when that comes only 
 The recording knows no loops. The window sees one where a method goes back to a line it has already run: that line is the head, and the last line that has run in one
 of the rounds is the end. In the same way a method shows the values of the call in view, not of another one. Behind a loop, every line shows its last time.
 
+A method with an `await` or a `yield return` goes on as a new call, so nobody can tell its calls and the rounds between them apart. There every line shows the time that is
+the closest to the line in view, which can be one of the round before. The same goes for a method that is not open: until the loop calls it again, it shows its last call.
+
 ## What must not break
 
 - **Recording never changes what the code does.** Of the user's own types the recorder reads fields and never properties, because a property can run code. It

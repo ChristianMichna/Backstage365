@@ -44,17 +44,22 @@ const GUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const ONLY_ID = new RegExp(`^(?:[\\w.]+: )?${GUID}$`, "i");
 const ID = new RegExp(` ${GUID}\\b`, "gi");
 
-/** A value in one line. The ids of records say little there, but for the one that a call is about, which comes first. */
-export function inBrief(text: string, isCall = false): string {
-    if (!text.includes("\n")) return text;
-    const isKept = (index: number) => isCall && index === 0;
-    return text
-        .split("\n")
+/** The ids of records say little beside the code. */
+const withoutIds = (lines: string[]): string[] =>
+    lines
         .map((line) => line.trim())
-        .filter((line, index) => isKept(index) || !ONLY_ID.test(line))
-        .map((line, index) => (isKept(index) ? line : line.replace(ID, "")))
-        .join(", ")
-        .replaceAll(":, ", ": ");
+        .filter((line) => !ONLY_ID.test(line))
+        .map((line) => line.replace(ID, ""));
+
+const inOneLine = (lines: string[]): string => lines.join(", ").replaceAll(":, ", ": ");
+
+/** A value in one line. */
+export const inBrief = (text: string): string => (text.includes("\n") ? inOneLine(withoutIds(text.split("\n"))) : text);
+
+/** What a call has asked for, in one line. The record it is about comes first, and keeps its id. */
+export function requestInBrief(request: string): string {
+    const [record = "", ...rest] = request.split("\n");
+    return inOneLine([record, ...withoutIds(rest)]);
 }
 
 /** What a line has made of a variable. Null when it is the same as before. */

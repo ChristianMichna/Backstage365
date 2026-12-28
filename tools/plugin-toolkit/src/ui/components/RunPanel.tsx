@@ -1,12 +1,12 @@
 /** The right side: how the last run has ended, the code with what each line has done, and what came of it. */
 import type { ReactNode } from "react";
 import type { FailedStart, Run } from "../../app/runStore";
-import { refusedOf } from "../../core/recording";
+import { callName, refusedOf } from "../../core/recording";
 import type { Source } from "../../core/run";
 import { fileName } from "../file";
 import { useMessages } from "../i18n";
 import { CodeView } from "./CodeView";
-import { callName, LineLink } from "./Details";
+import { LineLink } from "./Details";
 import { FailureNote } from "./LoadState";
 import { Outcome } from "./Outcome";
 import { Recorded, type RecordedProps } from "./Recorded";

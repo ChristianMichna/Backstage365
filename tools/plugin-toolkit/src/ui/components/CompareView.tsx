@@ -5,7 +5,7 @@ import { isSameInput, isSameStep, type Run } from "../../app/runStore";
 import { changesTarget } from "../../core/change";
 import { compareRuns, type ComparedRun, type Comparison } from "../../core/compare";
 import { compareTexts, isSameText } from "../../core/matching";
-import { refusedOf, setBy, variablesAt, type Call, type ChangedColumn } from "../../core/recording";
+import { callName, refusedOf, setBy, variablesAt, type Call, type ChangedColumn } from "../../core/recording";
 import { nameOf } from "../../core/run";
 import { changedCalls, verdictOf, type CallChange } from "../comparison";
 import { fileName, firstLine } from "../file";
@@ -36,8 +36,6 @@ const codeOf = ({ sources }: Run, file: string): string[] | null => {
     const source = sources[file];
     return source && !source.isNewer ? source.lines : null;
 };
-
-const callName = ({ message, table }: Call) => [message, table].filter(Boolean).join(" ");
 
 function Outcome({ run, plain }: { run: Run; plain: (text: string) => string }) {
     const m = useMessages();
