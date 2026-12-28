@@ -5,7 +5,6 @@ import { useMessages } from "../i18n/useMessages";
 import { rovingTarget } from "../roving";
 import { useCollapseFocus } from "../useCollapseFocus";
 import { useWindowedRows } from "../useWindowedRows";
-import { TableTag } from "./TableTag";
 import { Icon } from "./Icon";
 import { Select } from "./Select";
 
@@ -278,7 +277,6 @@ export function Explorer({ store, onAdd, open, flyout = false, onToggle, onDragF
                                         onClick={() => void state.select(t.logicalName)}
                                         onDoubleClick={() => onAdd(t.logicalName)}
                                     >
-                                        <TableTag logicalName={t.logicalName} />
                                         <span className="name">{t.displayName}</span>
                                         <span className="logical">{t.logicalName}</span>
                                     </button>

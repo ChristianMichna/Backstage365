@@ -2,16 +2,16 @@
 name: Dataverse Testdata Designer
 description: Soft Studio, a calm, rounded workspace with floating panels for designing Dataverse test data, in light and graphite.
 colors:
-    bg: "#f2f3f9"
+    bg: "#f1f4f5"
     surface: "#ffffff"
-    surface-2: "#f6f7fc"
-    line: "#e7e9f4"
-    ink: "#1c1e33"
-    muted: "#666b88"
-    accent: "#5b4bff"
+    surface-2: "#f5f8f9"
+    line: "#e2e9eb"
+    ink: "#17262a"
+    muted: "#56666b"
+    accent: "#0e6272"
     accent-ink: "#ffffff"
-    accent-tint: "#edebff"
-    accent-text: "#3f33d6"
+    accent-tint: "#dcedf0"
+    accent-text: "#0b5260"
     ok: "#16773f"
     ok-tint: "#e3f7ec"
 colors-graphit:
@@ -21,10 +21,10 @@ colors-graphit:
     line: "#41414d"
     ink: "#ededf0"
     muted: "#a3a3ae"
-    accent: "#6c5cff"
+    accent: "#1d7a8c"
     accent-ink: "#ffffff"
-    accent-tint: "#2c2850"
-    accent-text: "#c4bbff"
+    accent-tint: "#18343a"
+    accent-text: "#93d6e2"
     ok: "#4fd18b"
     ok-tint: "#1d3328"
 typography:
@@ -118,13 +118,13 @@ The language of the generated values (a property of the collection) also lives i
 
 ### Primary
 
-`accent` (indigo) is the only accent: primary action fill, selection, active tab, the "for each" link. White text on it
+`accent` (petrol) is the only accent: primary action fill, selection, active tab, the "for each" link. White text on it
 reaches AA in both themes (`accent-ink`). `accent-tint` is the selected or active background,
 `accent-text` is accent-coloured text on it and on `surface`. `accent-line` draws what must stand out as a line or ring:
 links, the selected card's border, the focus ring (3:1 against `bg` and `surface-2` in both themes).
 
-In Graphit the accent fill is a lighter indigo than in Studio (`#6c5cff` against `#5b4bff`; white text on it still reaches
-AA with 4.55:1) and the accent text is the light `#c4bbff`, because a dark ground needs light text and a mid-tone fill.
+In Graphit the accent fill is a lighter petrol than in Studio (`#1d7a8c` against `#0e6272`; white text on it still reaches
+AA with 4.98:1) and the accent text is the light `#93d6e2`, because a dark ground needs light text and a mid-tone fill.
 
 ### Neutral
 
@@ -133,8 +133,8 @@ areas (inputs, the explorer's active row, the segmented tab control), `line` bor
 `ink` text, `muted` secondary text, `placeholder` the hint text of inputs (AA on `bg`, `surface` and `surface-2`, the only grounds they sit on; `muted` is not used on `lane`),
 `lane` the recessed band behind lists, `scrim` the dim behind dialogs. `grid` colours the dots of the canvas: 1.3:1 against
 `bg` in Studio (as approved) and 2:1 in Graphit, where 1.3:1 made the dots vanish. Graphit's neutrals carry no colour cast:
-only the indigo adds colour. Its `line` is lifted to about 1.8:1 against `bg`, because the first draft's panels and cards did
-not stand out from the canvas. Studio's `line` is only 1.09:1 against `bg` on purpose: there panels and cards part from the
+only the petrol adds colour. Its `line` is lifted to about 1.8:1 against `bg`, because the first draft's panels and cards did
+not stand out from the canvas. Studio's `line` is only 1.11:1 against `bg` on purpose: there panels and cards part from the
 canvas by their shadow and their white fill, so do not "fix" it with a darker border.
 
 ### Named Rules
@@ -144,57 +144,49 @@ changes, the environment stage chip and warnings such as "more than 1,000 record
 `danger-tint` (red) mark problems that block a run and failed runs. Neither relies on colour alone: a warning or a problem
 always has an icon and, for screen readers, the word "Warning:" or "Problem:".
 
-### Table tags
+### No table tags
 
-Every card and explorer row shows a small square tag (22px, 8px radius) with the first letter of its table, tinted from six fixed pairs
-(`tag-1` to `tag-6`, text in `tag-1-ink` to `tag-6-ink`). The pair comes from a stable hash of the logical name, so a table
-keeps its colour in every plan. The colour carries no meaning (it is no status and no category); it only helps the eye tell
-cards apart.
+Cards and rows carry no letter, tile or colour of their own (decided 2026-12-28): a letter only repeats the name beside it, and a colour without a meaning
+looks like a status. The room goes to the name.
 
 ### Roles and values
 
-| Role                                   | Studio (light)                                                  | Studio Graphit (dark)                                               |
-| -------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `bg`                                   | `#f2f3f9`                                                       | `#121214`                                                           |
-| `surface`                              | `#ffffff`                                                       | `#1c1c20`                                                           |
-| `surface-2`                            | `#f6f7fc`                                                       | `#25252a`                                                           |
-| `line`                                 | `#e7e9f4`                                                       | `#41414d`                                                           |
-| `line-2`                               | `#eef0f8`                                                       | `#2f2f38`                                                           |
-| `ink`                                  | `#1c1e33`                                                       | `#ededf0`                                                           |
-| `muted`                                | `#666b88`                                                       | `#a3a3ae`                                                           |
-| `placeholder`                          | `#626783`                                                       | `#8e8e9a`                                                           |
-| `accent`                               | `#5b4bff`                                                       | `#6c5cff`                                                           |
-| `accent-ink`                           | `#ffffff`                                                       | `#ffffff`                                                           |
-| `accent-tint`                          | `#edebff`                                                       | `#2c2850`                                                           |
-| `accent-text`                          | `#3f33d6`                                                       | `#c4bbff`                                                           |
-| `accent-line`                          | `#6f63ff`                                                       | `#9a8cff`                                                           |
-| `ok`, `ok-tint`                        | `#16773f`, `#e3f7ec`                                            | `#4fd18b`, `#1d3328`                                                |
-| `warn`                                 | `#b36b00`                                                       | `#ffb84d`                                                           |
-| `warn-text`, `warn-tint`               | `#7a4b00`, `#fff1d6`                                            | `#ffc977`, `#403527`                                                |
-| `danger`                               | `#c4261d`                                                       | `#ff7a70`                                                           |
-| `danger-text`, `danger-tint`           | `#a01c14`, `#fdeceb`                                            | `#ffa39c`, `#402b2d`                                                |
-| `tag-1` / `-ink` (blue)                | `#e5efff` / `#1d4fc4`                                           | `#313748` / `#8fb4ff`                                               |
-| `tag-2` / `-ink` (pink)                | `#ffe8f0` / `#b8265c`                                           | `#45333c` / `#ff9bbd`                                               |
-| `tag-3` / `-ink` (green)               | `#e3f7ec` / `#16773f`                                           | `#2b3f38` / `#6fe0a3`                                               |
-| `tag-4` / `-ink` (amber)               | `#fff1d6` / `#8f5700`                                           | `#453b30` / `#ffc977`                                               |
-| `tag-5` / `-ink` (teal)                | `#dcf4f3` / `#0f6b6b`                                           | `#2b3d41` / `#6fd6d6`                                               |
-| `tag-6` / `-ink` (violet)              | `#ece8ff` / `#4c3fd0`                                           | `#3a3848` / `#c4b5ff`                                               |
-| `lane`                                 | `#eceef7`                                                       | `#17171a`                                                           |
-| `grid`                                 | `#d4d7e8`                                                       | `#46464c`                                                           |
-| `radius`, `radius-card`, `radius-pill` | `10px`, `16px`, `999px`                                         | same                                                                |
-| `shadow-card`                          | `0 1px 2px rgb(28 30 51 / 6%), 0 8px 24px rgb(60 64 120 / 10%)` | `0 1px 0 rgb(255 255 255 / 7%) inset, 0 10px 30px rgb(0 0 0 / 50%)` |
-| `scrim`                                | `rgb(28 30 51 / 40%)`                                           | `rgb(0 0 0 / 60%)`                                                  |
+| Role                                   | Studio (light)                                                 | Studio Graphit (dark)                                               |
+| -------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `bg`                                   | `#f1f4f5`                                                      | `#121214`                                                           |
+| `surface`                              | `#ffffff`                                                      | `#1c1c20`                                                           |
+| `surface-2`                            | `#f5f8f9`                                                      | `#25252a`                                                           |
+| `line`                                 | `#e2e9eb`                                                      | `#41414d`                                                           |
+| `line-2`                               | `#eaf0f1`                                                      | `#2f2f38`                                                           |
+| `ink`                                  | `#17262a`                                                      | `#ededf0`                                                           |
+| `muted`                                | `#56666b`                                                      | `#a3a3ae`                                                           |
+| `placeholder`                          | `#5b696e`                                                      | `#8e8e9a`                                                           |
+| `accent`                               | `#0e6272`                                                      | `#1d7a8c`                                                           |
+| `accent-ink`                           | `#ffffff`                                                      | `#ffffff`                                                           |
+| `accent-tint`                          | `#dcedf0`                                                      | `#18343a`                                                           |
+| `accent-text`                          | `#0b5260`                                                      | `#93d6e2`                                                           |
+| `accent-line`                          | `#23808f`                                                      | `#4fafbf`                                                           |
+| `ok`, `ok-tint`                        | `#16773f`, `#e3f7ec`                                           | `#4fd18b`, `#1d3328`                                                |
+| `warn`                                 | `#b36b00`                                                      | `#ffb84d`                                                           |
+| `warn-text`, `warn-tint`               | `#7a4b00`, `#fff1d6`                                           | `#ffc977`, `#403527`                                                |
+| `danger`                               | `#c4261d`                                                      | `#ff7a70`                                                           |
+| `danger-text`, `danger-tint`           | `#a01c14`, `#fdeceb`                                           | `#ffa39c`, `#402b2d`                                                |
+| `lane`                                 | `#e9eef0`                                                      | `#17171a`                                                           |
+| `grid`                                 | `#cfd9dc`                                                      | `#46464c`                                                           |
+| `radius`, `radius-card`, `radius-pill` | `10px`, `16px`, `999px`                                        | same                                                                |
+| `shadow-card`                          | `0 1px 2px rgb(23 38 42 / 6%), 0 8px 24px rgb(30 70 80 / 10%)` | `0 1px 0 rgb(255 255 255 / 7%) inset, 0 10px 30px rgb(0 0 0 / 50%)` |
+| `scrim`                                | `rgb(23 38 42 / 40%)`                                          | `rgb(0 0 0 / 60%)`                                                  |
 
-The new roles are `accent-line`, the `warn`, `danger` and `tag` families and `radius-pill`; they join `THEME_ROLES`
+The new roles are `accent-line`, the `warn` and `danger` families and `radius-pill`; they join `THEME_ROLES`
 (`font-sans`, `font-head` and `font-mono` stay, see "Typography").
 
 The pairs the theme test checks, in full. `CONTRAST_PAIRS` (4.5:1): the fifteen that exist today (`ink` on `bg`, `surface`,
 `surface-2`; `muted` and `placeholder` on `bg`, `surface`, `surface-2`; `accent-ink` on `accent`; `ink` and `accent-text` on
 `accent-tint`; `accent-text` on `surface`; `ink` on `ok-tint`; `ok` on `surface`) plus `warn-text` on `warn-tint` and on
-`surface`, `danger-text` on `danger-tint` and on `surface`, `ink` on `warn-tint`, and each `tag-n-ink` on `tag-n`.
+`surface`, `danger-text` on `danger-tint` and on `surface`, `ink` on `warn-tint`, and `muted` on `accent-tint`.
 `GRAPHIC_PAIRS` (3:1): the five that exist today (`ink` and `muted` on `bg`, `accent` on `bg` and on `surface-2`, `ok` on
 `surface-2`; the accent is still drawn as an icon and a progress bar on those grounds) plus `accent-line` on `bg` and on
-`surface-2`, and `warn` and `danger` on `surface`. `muted` on `accent-tint` is not a pair (4.46:1 in Studio): see "Don'ts".
+`surface-2`, and `warn` and `danger` on `surface`.
 
 Fields are told apart by their fill (`surface-2` on `surface`), their label and a 2px `accent-line` focus ring, not by a
 border. The fill alone is far from 3:1 (1.07:1 in Studio, 1.11:1 in Graphit), so WCAG 1.4.11 is not met for the resting
@@ -341,7 +333,7 @@ tool builds, a chain of linked records. The repository files `src/ui/brand/mark.
 truth; the geometry below is enough to redraw it.
 
 - **Geometry** (64 × 64 viewBox, three cards `w=22 h=15`, corner radius 5; inside every card a white title bar `11 × 3.4` at 4px from the left and 4.5px from the top, and a row `14 × 3` in 55% white that starts 6.5px below the top of the bar): orange `#ff9f1c` at `x=3 y=4`, coral `#ff5d73` at `x=21 y=25`, violet `#7c6cff` at `x=39 y=46`; the lookup lines `M14 19V32.5H21 M32 40V53.5H39` in `#7b80a3`, 3.5px line, round caps and joins.
-- **The mark has no tile.** It stands free in the header at 32px (the brand pill is its ground), so the indigo accent stays
+- **The mark has no tile.** It stands free in the header at 32px (the brand pill is its ground), so the petrol accent stays
   for action and selection. It is a fixed-colour image file, not a themed element: colour rules (`var(--…)` only, raw
   values only in theme files) cover CSS; the logo is an SVG file, like any image, and keeps its own colours, the same in
   both themes. Contrast against `surface` (white in Studio, `#1c1c20` in Graphit): the line grey `#7b80a3` is 3.9:1 and 4.4:1, the violet
@@ -356,8 +348,7 @@ truth; the geometry below is enough to redraw it.
 - Placeholder text uses the `placeholder` role (AA on `bg`, `surface` and `surface-2`, checked by the theme test); the browser's own grey is switched off.
 - Do use role variables only; new colours go into every theme file and `THEME_ROLES`.
 - Do keep UI copy short and concrete in both languages ("Lauf starten" / "Start run", "Erneut laden" / "Reload").
-- Don't add hard offset shadows, gradients, glass or decorative illustrations, and keep the radii to the three steps (10, 16, pill). The only exceptions are the table tag (8px) and the app icon file,
+- Don't add hard offset shadows, gradients, glass or decorative illustrations, and keep the radii to the three steps (10, 16, pill). The only exception is the app icon file,
   whose corner is proportional (16 of 64).
-- Don't set `muted` text on `accent-tint` (4.46:1 in Studio, no pair covers it); use `ink` or `accent-text` there.
 - Don't use the accent for decoration; it marks action, selection and links. Warnings use `warn`, problems `danger`, always with an icon.
 - Don't crowd the header with status information, and don't put inputs back on the cards: they are the overview, the inspector edits.
