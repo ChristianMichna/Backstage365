@@ -125,9 +125,10 @@ recording cannot say where a loop ends, because a round that leaves it by `break
 `goto` goes back over counts as a loop as well.
 
 In the same way a method shows the values of the call in view, not of another one. A lambda is a method of its own: it has the loops in its own code, and what
-it does belongs to the round and to the call of the method it stands in. Which call that is, the callers in the recording say. Where they are missing, after an
-exception or from an older helper, and the method calls itself, nobody knows. Then the line shows the time that is the closest. Behind a loop, every line shows
-its last time.
+it does belongs to the round and to the call of the method it stands in. Which call that is, the callers in the recording say. Nobody knows it for a lambda that
+runs only when its method is over, such as that of a LINQ query the method returns, nor where the callers are missing, after an exception or from an older
+helper. Then the line shows the time that is the closest, which can be one of another call. Behind a loop, and in a method or a local function that is not open,
+every line shows its last time.
 
 When a call stops at the same line several times in a row, that is one time. So two rounds that run only one line are one.
 

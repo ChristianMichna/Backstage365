@@ -253,14 +253,8 @@ describe("a lambda in a loop", () => {
         expect(times(0).get(42)).toEqual({ closest: 1, inPass: 1 });
     });
 
-    test("shows what a method of one expression does after it has called itself, also when nobody has noted who called", () => {
-        const code = [
-            ...Array<string>(39).fill("Do();"),
-            "int Total(int id) =>",
-            "    Children(id).Sum(child => {",
-            "    var all = Total(child);",
-            "    return all + 1; });",
-        ];
+    test("shows the closest time when nobody has noted who called a method that ends with a call of itself", () => {
+        const code = [...Array<string>(39).fill("Do();"), "int Total(int id) =>", "    Next(id) + Children(id).Sum(child => {", "    return 1; });"];
         const recording = readRecording({
             durationMs: 9,
             outputs: [],
@@ -268,19 +262,39 @@ describe("a lambda in a loop", () => {
             error: null,
             methods: [
                 { name: "Plugin.Total", file: "Plugin.cs", lines: [40] },
-                { name: "Plugin.Total", file: "Plugin.cs", lines: [42, 43] },
+                { name: "Plugin.Total", file: "Plugin.cs", lines: [42] },
             ],
+            // The inner call and its lambda, then the lambda of the outer one.
             events: [
                 ["e", 1, 0],
                 ["l", 1, 40, 0],
-                ["e", 2, 1],
-                ["l", 2, 42, 0],
-                ["e", 3, 0],
-                ["l", 3, 40, 0],
-                ["l", 2, 43, 0],
+                ["e", 2, 0],
+                ["l", 2, 40, 0],
+                ["e", 3, 1],
+                ["l", 3, 42, 0],
+                ["e", 4, 1],
+                ["l", 4, 42, 0],
             ],
         });
-        expect(passesOf(recording, "Plugin.cs", code)(0).get(43)).toEqual({ closest: 3, inPass: 3 });
+        expect(passesOf(recording, "Plugin.cs", code)(0).get(42)).toEqual({ closest: 2, inPass: 2 });
+    });
+
+    test("shows the closest time of one that runs after its method", () => {
+        const code = codeFrom11("var wanted = limit;", "return all.Where(amount =>", "{", "    return amount > wanted;", "});");
+        // The method twice, and then what each of them has returned, both called by somebody else.
+        const later: Event[] = [
+            ...[1, 2].flatMap((frame): Event[] => [
+                ["e", frame, 0, 9],
+                ["l", frame, 11, 0],
+                ["l", frame, 12, 0],
+            ]),
+            ...[3, 4].flatMap((frame): Event[] => [
+                ["e", frame, 2, 9],
+                ["l", frame, 14, 0],
+            ]),
+        ];
+        expect(beside(later, 0, code, [14])).toEqual({ 11: 0, 12: 1, 14: 4 });
+        expect(beside(later, 2, code, [14])).toEqual({ 11: 2, 12: 3, 14: 4 });
     });
 
     test("shows the closest time of the method around it when that one can pause", () => {

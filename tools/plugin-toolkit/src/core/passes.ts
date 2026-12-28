@@ -25,12 +25,6 @@ interface Call {
     step: Step;
     /** The lines of the method, up to the end of its last statement. */
     lines: Lines;
-    /**
-     * The steps from which on and until which a lambda in its code belongs to it, when nobody knows who has called that: until the method is called again. With
-     * calls of one method inside each other that is no answer, and every step can belong to it.
-     */
-    from: number;
-    until: number;
 }
 
 export interface Time {
@@ -122,36 +116,24 @@ export function passesOf(recording: Recording, file: string, lines: string[]): (
             });
     const isInRound = (time: number, { at, from, until }: Round) => time >= from && time < until && !isLeftOut(time, at);
 
-    /** The first and the last step of each frame, in the order they begin. */
-    const frames = new Map<number, { step: Step; from: number; to: number }>();
-    steps.forEach((step, at) => frames.set(step.frame, { step, from: at, ...frames.get(step.frame), to: at }));
+    /** By the frame, a step of it. */
+    const frames = new Map(steps.map((step) => [step.frame, step]));
 
     const callAt = (at: number): Call | null => {
         const step = steps[at];
-        const own = step && frames.get(step.frame);
-        if (step?.file !== file || !own) return null;
+        if (step?.file !== file) return null;
         // The helper knows where the last statement begins, and it can go on.
         const all = { first: step.first, last: lastLineOf(code, step.first + step.length) };
-        if (canPause(code, all)) return null;
-        const calls = [...frames.values()].filter((each) => isSameMethod(each.step, step));
-        /** How far the calls of the method and its lambdas before the one in turn go. */
-        let reached = 0;
-        let callsItself = false;
-        for (const each of frames.values()) {
-            if (each.step.method !== step.method) continue;
-            callsItself ||= each.from < reached && isSameMethod(each.step, step);
-            reached = Math.max(reached, each.to);
-        }
-        const until = calls.find(({ from }) => from > own.from)?.from ?? steps.length;
-        return { at, step, lines: all, ...(callsItself ? { from: 0, until: steps.length } : { from: own.from, until }) };
+        return canPause(code, all) ? null : { at, step, lines: all };
     };
     /** Whether a step runs the method of a call, or a lambda in the code of it, which has the same name. */
     const isPartOf = (step: Step | undefined, { step: { method }, lines: all }: Call) =>
         step?.method === method && isInside(step.first, all) && isInside(step.first + step.length, all);
-    const isInCall = (time: number, call: Call) => {
+    /** False when it is known to belong to another call of the method. Nobody knows that of a lambda that runs when its method is over, or without the callers. */
+    const canBeOf = (time: number, call: Call) => {
         for (let frame = steps[time]?.frame; frame; frame = callers.get(frame))
-            if (isSameMethod(frames.get(frame)?.step, call.step)) return frame === call.step.frame;
-        return time >= call.from && time < call.until;
+            if (isSameMethod(frames.get(frame), call.step)) return frame === call.step.frame;
+        return true;
     };
 
     return (step) => {
@@ -163,7 +145,7 @@ export function passesOf(recording: Recording, file: string, lines: string[]): (
         const timeOf = (line: number, all: number[]): Time => {
             const callsAround = calls.filter((call) => isPartOf(steps[all[0] ?? -1], call));
             const roundsAround = rounds.filter(({ first, head, last }) => (line > first || line === head) && line <= last);
-            const inPass = all.filter((time) => callsAround.every((call) => isInCall(time, call)) && roundsAround.every((round) => isInRound(time, round)));
+            const inPass = all.filter((time) => callsAround.every((call) => canBeOf(time, call)) && roundsAround.every((round) => isInRound(time, round)));
             return { closest: closestOf(all) ?? 0, inPass: closestOf(inPass) ?? null };
         };
         return new Map([...visits].map(([line, all]) => [line, timeOf(line, all)]));
