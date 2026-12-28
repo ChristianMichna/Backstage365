@@ -1,5 +1,5 @@
 /** Whatever an AI sends as a plan, reading it never throws; a valid plan always gets a layout that reads left to right. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { readAgentPlan } from "../../src/core/agent";
 
@@ -24,12 +24,12 @@ const validPlanArb = fc.integer({ min: 1, max: 10 }).chain((size) =>
 );
 
 describe("readAgentPlan properties", () => {
-    it("never throws on arbitrary JSON", () => {
-        fc.assert(fc.property(fc.jsonValue(), (input) => typeof readAgentPlan(input).ok === "boolean"));
+    it("never throws on arbitrary JSON", async () => {
+        await fc.assert(fc.property(fc.jsonValue(), (input) => typeof readAgentPlan(input).ok === "boolean"));
     });
 
-    it("accepts every valid plan and places each card right of the cards it points to, without two cards on one spot", () => {
-        fc.assert(
+    it("accepts every valid plan and places each card right of the cards it points to, without two cards on one spot", async () => {
+        await fc.assert(
             fc.property(validPlanArb, (input) => {
                 const result = readAgentPlan(input);
                 expect(result.ok).toBe(true);

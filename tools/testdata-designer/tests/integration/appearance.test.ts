@@ -1,5 +1,5 @@
 /** The appearance of the tool: like the host unless the user chose light or dark. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { chooseAppearance, isDark, themeFor } from "../../src/ui/theme/themes";
 
@@ -14,8 +14,8 @@ describe("chooseAppearance", () => {
         expect(chooseAppearance("auto")).toBe("auto");
     });
 
-    it("ignores anything else", () => {
-        fc.assert(
+    it("ignores anything else", async () => {
+        await fc.assert(
             fc.property(
                 fc.anything().filter((v) => v !== "light" && v !== "dark"),
                 (saved) => {

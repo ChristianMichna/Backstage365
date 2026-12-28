@@ -1,5 +1,5 @@
 /** Generated values always fit the column metadata, for every column of the demo tables and any seed. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { previewRun } from "../../src/core/generate";
@@ -14,8 +14,8 @@ beforeAll(async () => {
 });
 
 describe("generator properties", () => {
-    it("only produces values the column can hold, prefix included", () => {
-        fc.assert(
+    it("only produces values the column can hold, prefix included", async () => {
+        await fc.assert(
             fc.property(fc.constantFrom(...Object.keys(tables)), fc.integer(), fc.integer({ min: 1, max: 30 }), (table, seed, count) => {
                 const s = setCount(addNode(emptyScenario(), table, { x: 0, y: 0 }).scenario, "n1", count);
                 const detail = tables[table]!;

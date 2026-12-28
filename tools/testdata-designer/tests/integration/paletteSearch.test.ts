@@ -1,5 +1,5 @@
 /** What the command palette finds: every word typed, in any of the texts, whatever the case or accents. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { matchScore, normalize, rankMatches } from "../../src/app/paletteSearch";
 
@@ -24,16 +24,16 @@ describe("palette search", () => {
         expect(rankMatches(["b1", "a1", "c1"], "1", (t) => [t])).toEqual(["b1", "a1", "c1"]);
     });
 
-    it("matches everything when nothing is typed", () => {
-        fc.assert(
+    it("matches everything when nothing is typed", async () => {
+        await fc.assert(
             fc.property(fc.array(fc.string()), (items) => {
                 expect(rankMatches(items, "  ", (t) => [t])).toEqual(items);
             }),
         );
     });
 
-    it("never finds an item that does not contain the typed text", () => {
-        fc.assert(
+    it("never finds an item that does not contain the typed text", async () => {
+        await fc.assert(
             fc.property(fc.string({ minLength: 1 }), fc.string(), (word, other) => {
                 fc.pre(normalize(other).indexOf(normalize(word).trim()) < 0 && normalize(word).trim() !== "" && !/\s/.test(normalize(word).trim()));
                 expect(matchScore(word, other)).toBeNull();

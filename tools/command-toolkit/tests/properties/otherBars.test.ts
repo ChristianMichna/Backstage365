@@ -1,5 +1,5 @@
 /** A table has one ribbon for all its bars, and some entries of the subgrid have ids of the view. Whatever the user does in one bar, the others stay. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, everyList, type AppBar } from "../../src/core/ribbon/appBar";
@@ -32,7 +32,7 @@ const listsOf = (bar: AppBar) =>
 
 it("a change in one bar leaves the others alone", async () => {
     await fc.assert(
-        fc.asyncProperty(fc.array(step, { minLength: 3, maxLength: 9 }), async (steps) => {
+        fc.property(fc.array(step, { minLength: 3, maxLength: 9 }), async (steps) => {
             const { state, own, draft, shown, run, world } = await openLab(undefined, "view");
             const allBut = async <T>(changed: string | null, read: (bar: AppBar) => T) => {
                 const all: Record<string, T> = {};

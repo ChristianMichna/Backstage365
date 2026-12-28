@@ -1,5 +1,5 @@
 /** Hiding buttons of Microsoft for everybody and showing them again, from the window to the app. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { entriesIn, everyControl, rawControls, type AppBar, type AppMetadata } from "../../src/core/ribbon/appBar";
@@ -251,7 +251,7 @@ describe("a button of Microsoft", () => {
         const ids = everyControl(shown())
             .map(({ id }) => id)
             .filter((id) => id.startsWith("Mscrm."));
-        fc.assert(
+        await fc.assert(
             fc.property(fc.uniqueArray(fc.constantFrom(...ids), { minLength: 1, maxLength: 6 }), (chosen) => {
                 const hidden = () => everyControl(shown()).flatMap(({ id, isHidden }) => (isHidden ? [id] : []));
                 chosen.forEach((id) => state().hide(id));

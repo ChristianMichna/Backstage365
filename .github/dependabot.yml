@@ -1,5 +1,5 @@
-# Weekly pull requests for vulnerable or outdated dependencies and for the actions CI uses. Small updates come together in one, and so do all of .NET and
-# all of the actions.
+# Weekly pull requests for vulnerable or outdated dependencies and for the actions CI uses. Small updates come together in one, and so do all of
+# the actions.
 version: 2
 updates:
     - package-ecosystem: npm
@@ -7,6 +7,13 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      ignore:
+          # Describes the Node that `engines` and CI name. A newer one offers what is not there when the code runs.
+          - dependency-name: "@types/node"
+            update-types: ["version-update:semver-major"]
+          # typescript-eslint 8 refuses TypeScript 7. Take this out once it allows it.
+          - dependency-name: typescript
+            update-types: ["version-update:semver-major"]
       groups:
           small-updates:
               update-types: [minor, patch]
@@ -20,12 +27,11 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      ignore:
+          # Parts of .NET itself. They move with the .NET that `helper/Local` runs on: 11 does not support .NET 8, and System.ServiceModel 10 does not compile.
+          - dependency-name: "System.*"
+            update-types: ["version-update:semver-major"]
       groups:
-          # The packages of .NET itself have its version number, so they move together. System.ServiceModel has its own.
-          # A package goes into the first group that fits.
-          dotnet:
-              patterns: ["System.*"]
-              exclude-patterns: ["System.ServiceModel.*"]
           small-updates:
               update-types: [minor, patch]
     - package-ecosystem: github-actions

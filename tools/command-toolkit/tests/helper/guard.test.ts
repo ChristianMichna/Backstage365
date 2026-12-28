@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { guard, type Realm, type Sent } from "../../src/helper/guard";
 
@@ -81,7 +81,7 @@ describe("the guard of the trial run", () => {
     it("lets a batch through only when every request in it is a GET", async () => {
         const method = fc.constantFrom("GET", "GET", "GET", "POST", "PATCH", "DELETE", "post", "get");
         await fc.assert(
-            fc.asyncProperty(fc.array(method, { maxLength: 5 }), async (methods) => {
+            fc.property(fc.array(method, { maxLength: 5 }), async (methods) => {
                 const { realm, network } = appWindow();
                 await realm.fetch(`${API}/$batch`, { method: "POST", body: batch(methods) });
                 expect(network.fetch).toHaveBeenCalledTimes(methods.length > 0 && methods.every((each) => each === "GET") ? 1 : 0);

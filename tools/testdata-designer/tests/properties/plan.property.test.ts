@@ -1,5 +1,5 @@
 /** Invariants of the execution plan over thousands of generated acyclic plans. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { buildPlan, type PlanEdge, type Scenario } from "../../src/core/plan";
 
@@ -31,8 +31,8 @@ const scenarioArb = fc.integer({ min: 2, max: 12 }).chain((size) =>
 );
 
 describe("buildPlan properties", () => {
-    it("lists every card once and creates parents in earlier levels", () => {
-        fc.assert(
+    it("lists every card once and creates parents in earlier levels", async () => {
+        await fc.assert(
             fc.property(scenarioArb, (scenario) => {
                 const levels = buildPlan(scenario);
                 const levelOf = new Map(levels.flatMap((steps, i) => steps.map((s) => [s.nodeId, i] as const)));
@@ -43,8 +43,8 @@ describe("buildPlan properties", () => {
         );
     });
 
-    it("multiplies a card's count by its per-parent total", () => {
-        fc.assert(
+    it("multiplies a card's count by its per-parent total", async () => {
+        await fc.assert(
             fc.property(scenarioArb, (scenario) => {
                 const total = new Map(buildPlan(scenario).flatMap((steps) => steps.map((s) => [s.nodeId, s.total] as const)));
                 for (const node of scenario.nodes) {

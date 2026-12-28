@@ -2,7 +2,7 @@
  * The collection file format: stable output, strict input.
  */
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { loadTableDetail, type ColumnInfo } from "../../src/core/metadata";
@@ -74,7 +74,7 @@ describe("collection file", () => {
         expect(parsed).toEqual({ ok: true, collection: createCollection("Vertrieb", [goldenScenario()]) });
     });
 
-    it("reads back every plan it writes", () => {
+    it("reads back every plan it writes", async () => {
         const plans = fc
             .array(
                 fc.record({
@@ -107,7 +107,7 @@ describe("collection file", () => {
                     return { ...named, nodes: named.nodes.map((n) => (n.id === `n${i + 1}` ? { ...n, fields: spec.fields, status: spec.status } : n)) };
                 }, emptyScenario()),
             );
-        fc.assert(
+        await fc.assert(
             fc.property(plans, fc.string({ minLength: 1 }), (scenario, name) => {
                 const collection = createCollection(name, [scenario]);
                 expect(parseCollection(serializeCollection(collection))).toEqual({ ok: true, collection });
