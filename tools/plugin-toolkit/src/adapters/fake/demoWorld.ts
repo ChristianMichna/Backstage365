@@ -319,7 +319,7 @@ export function demoWorld() {
                 "telephone1",
                 "versionnumber",
             ],
-            contact: ["birthdate", "contactid", "createdon", "emailaddress1", "fullname", "lastname", "lastonholdtime", "parentcustomerid", "statecode"],
+            contact: ["birthdate", "contactid", "createdon", "emailaddress1", "fullname", "lastname", "lastonholdtime", "parentcustomerid", "statecode", "telephone1"],
             opportunity: ["opportunityid", "name", "estimatedvalue"],
             phonecall: ["activityid", "phonenumber", "subject"],
             task: ["activityid", "regardingobjectid", "subject", "subcategory"],

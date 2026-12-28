@@ -300,7 +300,7 @@ export const en = {
     },
     result: {
         none: "Not run yet",
-        noneHint: "Click left of a line, and the run will open there.",
+        noneHint: "Click left of a line, and the next run opens there.",
         compare: (time: string) => `Compare with the build of ${time}`,
         newBuild: (time: string) => `First run with the build of ${time}`,
         isBefore: "Below is still the run before.",

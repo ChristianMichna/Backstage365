@@ -287,7 +287,7 @@ export const de: Messages = {
     },
     result: {
         none: "Noch nicht gelaufen",
-        noneHint: "Klick links neben eine Zeile, dann beginnt die Ansicht nach dem Lauf dort.",
+        noneHint: "Klick links neben eine Zeile, dann beginnt der nächste Lauf dort.",
         compare: (time) => `Mit dem Build von ${time} vergleichen`,
         newBuild: (time) => `Erster Lauf mit dem Build von ${time}`,
         isBefore: "Darunter ist noch der Lauf davor zu sehen.",
