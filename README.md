@@ -17,7 +17,7 @@ a tool:
 npm ci
 cd tools/testdata-designer
 npm run dev     # the window with demo data in the browser
-npm run check   # everything CI checks
+npm run check   # what CI checks, except the audit and the helper of the Plugin Toolkit
 ```
 
 To load a tool into the ToolBox, run `npm run build` in its folder and add that folder as a local tool.

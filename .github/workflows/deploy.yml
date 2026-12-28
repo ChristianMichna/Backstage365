@@ -14,7 +14,7 @@ on:
 permissions:
     contents: read
 
-concurrency: deploy
+concurrency: deploy-${{ inputs.what }}
 
 jobs:
     deploy:
@@ -27,6 +27,8 @@ jobs:
         steps:
             - uses: actions/checkout@v4
               with:
+                  # Also when an older run is started again.
+                  ref: main
                   # The version counts the commits.
                   fetch-depth: 0
             - uses: actions/setup-node@v4
@@ -60,7 +62,7 @@ jobs:
                   expected=$(basename "$(find "$FOLDER/marketplace" -name '*.tar.gz' 2>/dev/null)" .tar.gz)
                   for _ in $(seq 12); do
                       sleep 5
-                      list=$(curl --silent --fail "https://pptb-marketplace.d365-workers.workers.dev/$MARKETPLACE_KEY/registry.json") || continue
+                      list=$(curl --silent --fail --max-time 10 "https://pptb-marketplace.d365-workers.workers.dev/$MARKETPLACE_KEY/registry.json") || continue
                       if grep --quiet --fixed-strings "$expected" <<<"$list"; then
                           echo "The team gets ${expected:-the list}." | tee -a "$GITHUB_STEP_SUMMARY"
                           exit 0
