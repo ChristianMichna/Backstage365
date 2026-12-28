@@ -2,6 +2,7 @@
 import { createdBy, GUID, naming } from "./compare";
 import { isSameText } from "./matching";
 import { callName, isWrite, type Recording } from "./recording";
+import { ANY_DATE, NEW_RECORD } from "./standIns";
 import { differencesFrom, type Wanted } from "./wanted";
 
 /** Something that came of a run. */
@@ -29,15 +30,10 @@ export interface Outcome {
 export type Expected = Outcome | Wanted;
 export const isEntered = (expected: Expected): expected is Wanted => "counts" in expected;
 
-const ANY_DATE = "<date>";
-const NEW_RECORD = "<new record";
 /** The way the helper writes them, and the one of ISO 8601. */
 const DATE = /(?<![\w-])\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[ T]\d\d:\d\d(?::\d\d(?:\.\d+)?)?)?(?:Z| UTC|[+-]\d\d:\d\d)?(?![\w-])/g;
 
 const CREATED = new RegExp(`${NEW_RECORD}(?:: (.*?))?>`, "g");
-
-/** Whether a text has names that stand for ids or dates. */
-export const hasNames = (text: string): boolean => text.includes(ANY_DATE) || text.includes(NEW_RECORD);
 
 /** Turns the names that stand for ids and dates into words. @param record For what a new record was created with, if that is known. */
 export const inWords = (text: string, record: (what: string | undefined) => string, date: string): string =>

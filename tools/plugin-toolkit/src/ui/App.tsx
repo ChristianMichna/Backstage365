@@ -59,16 +59,16 @@ function createStores(host: WorkspaceHost) {
         };
         if (target) void runs.getState().follow({ target, inputs: [], record: null, call }, { isWanted, isAwaited });
     });
-    /** Shows the code of the newest build instead of a run of an older one. Says whether such a run was in view. */
+    /** Shows the code of the newest build instead of a run of an older one. Says whether that is code the user has not seen yet. */
     const showCode = (): boolean => {
         const { build } = workspace.getState();
         const work = workNow();
         if (build.status !== "ready" || !work) return false;
-        const { target, draft, call, shown } = work;
+        const { target, draft, call, shown, isUntried } = work;
         // A real call that is only chosen because its run is in view stays chosen.
         if (call && !draft.call) desk.getState().show(target, { draft: { ...draft, call } });
         runs.getState().showCode(target, build.value);
-        return shown !== null && shown.build.builtAt !== build.value.builtAt;
+        return shown !== null && isUntried;
     };
     return {
         workspace,

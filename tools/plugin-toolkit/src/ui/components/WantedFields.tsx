@@ -16,7 +16,7 @@ interface Row {
 
 export interface Answer {
     kind: "this" | "other" | "error" | "none";
-    /** The result that "this" stands for: the one that is saved, or the one of the run in view when the user began. Later runs and builds do not change it. */
+    /** The result that "this" stands for: the one that is saved, or the first one there was while the form is open. Later runs and builds do not change it. */
     result: Outcome | null;
     /** Whether that is the saved one. */
     isSaved: boolean;
@@ -45,6 +45,10 @@ export function answerFrom(outcome: Outcome | null, before?: Expected | null): A
     const kind = saved ? "this" : before === undefined ? first : entered;
     return { kind, result: saved ?? outcome, isSaved: saved !== null, rows: rowsOf(from), message: from?.error ?? "" };
 }
+
+/** Takes the result of a run that has ended since the user began. */
+export const withResult = (answer: Answer, outcome: Outcome | null): Answer =>
+    answer.result || !outcome ? answer : { ...answer, result: outcome, rows: filled(answer.rows).length ? answer.rows : rowsOf(outcome) };
 
 const isRowComplete = ({ kind, name, text }: Row): boolean => name.trim() !== "" && (kind === "value" || /^\d+$/.test(text));
 /** A line for a value that nobody has filled in asks for nothing. */

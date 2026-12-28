@@ -86,6 +86,40 @@ test("a look that finds nothing new leaves a comparison open", async () => {
     expect(screen.getByRole("button", { name: "Zurück zum Lauf" })).toBeVisible();
 });
 
+test("what came of a look stays with its project", async () => {
+    const { click, world } = await openProject((world) => {
+        world.files.set("C:\\Source\\Contoso\\Service\\Contoso.Service.csproj", { text: "Microsoft.CrmSdk.CoreAssemblies", changedAt: 1 });
+        world.files.set("C:\\Source\\Contoso\\Service\\bin\\Debug\\net462\\Contoso.Service.dll", { text: "Contoso.Service", changedAt: 1 });
+        world.classes["Contoso.Service"] = ["Contoso.Service.CloseCase"];
+    }, "Contoso.Sales");
+    for (const path of [...world.files.keys()]) if (path.endsWith("Contoso.Sales.dll")) world.files.delete(path);
+    await click("Aktualisieren");
+    expect(await screen.findByText("Der Build ließ sich nicht laden")).toBeVisible();
+    await click(/^Contoso\.Sales\.dll/);
+    await click(/^Contoso\.Service/);
+    await click("Weiter");
+    expect(await screen.findByRole("heading", { name: "CloseCase" })).toBeVisible();
+    expect(screen.queryByText("Der Build ließ sich nicht laden")).toBeNull();
+});
+
+test("also looks for what has been registered since", async () => {
+    const { click, world } = await openProject();
+    world.customApis[0]!.uniquename = "con_Approve";
+    await click("Aktualisieren");
+    expect(await screen.findByText(/Custom API con_Approve\./)).toBeVisible();
+});
+
+test("keeps why this build did not run", async () => {
+    const { pickRecord, click, host } = await openProject();
+    await pickRecord("Target", "Framework 2027");
+    host.actions.execute = () => Promise.reject(new Error("The sandbox is busy"));
+    await click("Starten");
+    expect(await screen.findByText("The sandbox is busy")).toBeVisible();
+    await click("Aktualisieren");
+    expect(await header().findByText("Das ist der neueste Build")).toBeVisible();
+    expect(screen.getByText("The sandbox is busy")).toBeVisible();
+});
+
 test("a start that found no build is forgotten once there is one", async () => {
     const { pickRecord, click, world } = await openProject();
     const built = [...world.files].filter(([path]) => path.includes("\\bin\\"));

@@ -7,7 +7,7 @@ import { tellOutcome, type KnownCase } from "../cases";
 import { useMessages } from "../i18n";
 import { Icon } from "./Icon";
 import { RemoveCase } from "./RemoveCase";
-import { answerFrom, expectedOf, isComplete, WantedFields } from "./WantedFields";
+import { answerFrom, expectedOf, isComplete, WantedFields, withResult } from "./WantedFields";
 
 interface Props {
     store: CaseState;
@@ -35,7 +35,9 @@ interface CaseFormProps extends Pick<Props, "outcome" | "names"> {
 function CaseForm({ testCase, outcome, names, onSave, onDone }: CaseFormProps) {
     const { cases: m } = useMessages();
     const [name, setName] = useState(testCase?.name ?? "");
-    const [answer, setAnswer] = useState(() => answerFrom(outcome, testCase?.expected));
+    const [entered, setAnswer] = useState(() => answerFrom(outcome, testCase?.expected));
+    const answer = withResult(entered, outcome);
+    if (answer !== entered) setAnswer(answer);
     const [isChecked, setChecked] = useState(false);
     const id = useId();
     const isTaken = name.trim() !== testCase?.name && names.includes(name.trim());

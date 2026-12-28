@@ -228,6 +228,18 @@ test("the user can enter an expected error before anything has run", async () =>
     await waitFor(() => expect(rowOf("Lehnt ab")).toHaveTextContent("Wie erwartet"));
 });
 
+test("the result of a run can be chosen that ends while the form is open", async () => {
+    const { click, user, pickRecord, run } = await openProject();
+    await pickRecord("Target", "Service contract");
+    await click("Diese merken");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Vertrag");
+    await run();
+    await user.click(expected("Dieses Ergebnis"));
+    await click("Merken");
+    expect(await box().findByText(/^Erwartet: ApprovalCount = 2/)).toBeVisible();
+    expect(rowOf("Vertrag")).toHaveTextContent("Wie erwartet");
+});
+
 test("a case whose inputs do not fit any more can be corrected, and one without a target deleted", async () => {
     const opened = await openProject();
     const { world, click, user, pickRecord } = opened;
