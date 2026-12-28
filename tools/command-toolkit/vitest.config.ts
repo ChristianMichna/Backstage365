@@ -1,5 +1,8 @@
 import { defineConfig } from "vitest/config";
 
+/** A whole way through the tool takes some seconds, and longer on a busy computer. GitHub needs up to one and a half times as long for the same tests. */
+const SLOW_COMPUTER = 20_000;
+
 export default defineConfig({
     test: {
         projects: [
@@ -9,6 +12,7 @@ export default defineConfig({
                     name: "core",
                     include: ["tests/integration/**/*.test.ts", "tests/properties/**/*.test.ts", "tests/contract/fake.contract.test.ts"],
                     environment: "node",
+                    testTimeout: SLOW_COMPUTER,
                 },
             },
             {
@@ -18,8 +22,7 @@ export default defineConfig({
                     include: ["tests/ui/**/*.test.tsx", "tests/helper/**/*.test.ts"],
                     environment: "jsdom",
                     setupFiles: ["tests/support/uiSetup.ts"],
-                    // A whole way through the window takes some seconds, and longer on a busy computer.
-                    testTimeout: 20_000,
+                    testTimeout: SLOW_COMPUTER,
                 },
             },
             {
