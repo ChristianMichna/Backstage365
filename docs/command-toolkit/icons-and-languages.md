@@ -30,8 +30,9 @@ flowchart TB
 "Upload an SVG" makes a web resource in the solution of the user, at once and without a publish. The tool checks first that the file is an SVG, because
 Dataverse takes any content and the app then shows nothing. If a web resource with this name exists and has another content, nothing is overwritten.
 
-Another icon for a button of Microsoft writes the button once more in its place, with everything else as it was, see
-[Drafts](drafts.md#editing-a-button-of-microsoft). A menu of Microsoft keeps its icon, because the app would no longer fill a copy of it.
+In the window another icon for a button or a menu of Microsoft makes an own version, like any other change, see
+[Drafts](drafts.md#editing-a-button-of-microsoft). The AI and earlier versions of the tool only write the button once more with another icon. They do not do that
+for a menu, because the app would no longer fill a copy of it.
 
 ## Texts in several languages
 

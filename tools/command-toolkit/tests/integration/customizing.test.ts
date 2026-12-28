@@ -10,6 +10,7 @@ import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon, RibbonPart } from "../../src/core/ribbon/ownRibbon";
 import { parseXml } from "../../src/core/xml/xml";
 import { asInApp } from "../support/bars";
+import type { ButtonName } from "../../src/core/ribbon/ribbonEdits";
 import { openLab } from "../support/openLab";
 import { LAB, PROVEN } from "../support/publishing";
 
@@ -30,6 +31,11 @@ async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon
         nameOf,
         chainOf,
         conditionsOf: (id: string) => find(id).conditions.map((condition) => condition.id),
+        /** The name every edit takes, whether the button is still the one of Microsoft or not. */
+        versionOf: (id: string): ButtonName => {
+            const ribbon = lab.state().withCustomized(id) ?? lab.draft();
+            return ownButtons(ribbon).find((button) => button.id === id)!;
+        },
         facts: () => groupChanges(lab.own(), lab.draft()).map(({ button, facts }) => [button?.id, facts.map(({ kind }) => kind)]),
         /** Publishes the draft. The app must then have what the preview has shown, and the window goes on from there. */
         arrives: async (unseen: RibbonPart["id"][] = []) => {
@@ -47,10 +53,42 @@ async function open(location: BarLocation = "form", prepare?: (ribbon: OwnRibbon
 }
 
 describe("a button of Microsoft", () => {
-    it("stays what and where it is once the user edits it, until something changes", async () => {
-        const { state, shown, chainOf, facts, arrives } = await open();
+    it("becomes an own version with its first change, in one step the user can undo", async () => {
+        const { state, own, facts, find, versionOf } = await open();
+        const steps = [
+            (button) => state().setText(button, LABEL, "Stilllegen"),
+            (button) => state().removeCondition(button, ACTIVE),
+            (button) => state().setCondition(button, { kind: "formState", state: "Existing", inverted: false }),
+            (button) => state().setAction(button, 1, { kind: "javascript", library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [] }),
+            (button) => state().setImage(button, "Emoji2"),
+        ] satisfies Array<(button: ButtonName) => void>;
+        for (const change of steps) {
+            change(versionOf(DEACTIVATE));
+            expect(facts()).toMatchObject([[DEACTIVATE, expect.arrayContaining(["version"])]]);
+            state().undo();
+            expect(state().edits).toBeNull();
+        }
+        // Letter by letter it is one step as well, and none once the old text is back.
+        for (const text of ["S", "St"]) state().setText(versionOf(DEACTIVATE), LABEL, text, true);
+        expect(find(DEACTIVATE).label).toBe("St");
+        expect(state().edits!.past).toEqual([own()]);
+        state().setText(versionOf(DEACTIVATE), LABEL, "Deactivate");
+        expect(state().edits).toBeNull();
+    });
+
+    it("stays the one of Microsoft while a change leaves everything as it is", async () => {
+        const { state, versionOf } = await open();
+        const button = versionOf(DEACTIVATE);
+        state().addCondition(button, ACTIVE);
+        state().removeAction(button, 5);
+        state().setText(button, LABEL, "Deactivate");
+        expect(state().edits).toBeNull();
+    });
+
+    it("stays what and where it is as an own version, until something changes", async () => {
+        const { state, shown, chainOf, facts, arrives, customize } = await open();
         const before = asInApp(shown());
-        state().customize(DEACTIVATE);
+        customize(DEACTIVATE);
         expect(asInApp(shown())).toEqual(before);
         expect(facts()).toEqual([[DEACTIVATE, ["version"]]]);
         expect(state().edits!.past).toHaveLength(1);
@@ -66,9 +104,9 @@ describe("a button of Microsoft", () => {
     });
 
     it("gets another text, other conditions and another click in one publish, and nothing of it afterwards", async () => {
-        const { state, shown, find, nameOf, chainOf, conditionsOf, facts, xmlOf, arrives } = await open();
+        const { state, shown, find, nameOf, chainOf, conditionsOf, facts, xmlOf, arrives, customize } = await open();
         const [before, ids] = [asInApp(shown()), conditionsOf(DEACTIVATE)];
-        state().customize(DEACTIVATE);
+        customize(DEACTIVATE);
         const button = nameOf(DEACTIVATE);
         state().setText(button, LABEL, "Stilllegen");
         state().removeCondition(button, ACTIVE);
@@ -104,8 +142,8 @@ describe("a button of Microsoft", () => {
     });
 
     it("leaves the command of Microsoft to the others that run it, and to a button that asks for the same as before", async () => {
-        const { state, nameOf, chainOf, own, draft, find } = await open();
-        state().customize(DEACTIVATE);
+        const { state, nameOf, chainOf, own, draft, find, customize } = await open();
+        customize(DEACTIVATE);
         const button = nameOf(DEACTIVATE);
         const { edits } = state();
         state().addCondition(button, ACTIVE);
@@ -120,11 +158,11 @@ describe("a button of Microsoft", () => {
     });
 
     it("keeps the icon the user has given it, and can move and be hidden from there", async () => {
-        const { state, nameOf, find, facts, arrives, orderIn } = await open();
+        const { state, nameOf, find, facts, arrives, orderIn, customize } = await open();
         state().setImage({ id: DEACTIVATE, action: null, written: find(DEACTIVATE).written }, "Emoji2");
         const { icon } = find(DEACTIVATE);
         await arrives();
-        state().customize(DEACTIVATE);
+        customize(DEACTIVATE);
         state().setText(nameOf(DEACTIVATE), LABEL, "Stilllegen");
         expect(find(DEACTIVATE)).toMatchObject({ label: "Stilllegen", icon });
         await arrives();
@@ -141,13 +179,13 @@ describe("a button of Microsoft", () => {
 
 describe("a menu of Microsoft", () => {
     it("gets another name and keeps its entries, those of the user as well", async () => {
-        const { state, shown, find, nameOf, arrives } = await open("view");
+        const { state, shown, find, nameOf, arrives, customize } = await open("view");
         const list = find(EXCEL).menu![0]!.id;
         const entry = state().addButton("Mein Export", { into: list })!;
         const before = asInApp(shown());
         const ids = find(EXCEL).menu![0]!.controls.map(({ id }) => id);
         expect(ids.at(-1)).toBe(entry);
-        state().customize(EXCEL);
+        customize(EXCEL);
         expect(asInApp(shown())).toEqual(before);
         state().setText(nameOf(EXCEL), LABEL, "Nach Excel");
         state().removeCondition(nameOf(EXCEL), find(EXCEL).conditions[0]!);
@@ -161,14 +199,14 @@ describe("a menu of Microsoft", () => {
     });
 
     it("lets one of its entries change on its own", async () => {
-        const { state, find, nameOf, arrives } = await open("view");
+        const { state, find, nameOf, arrives, customize } = await open("view");
         const { id, label } = find(EXCEL).menu![0]!.controls[1]!;
-        state().customize(id);
+        customize(id);
         state().setText(nameOf(id), LABEL, "Alles mitnehmen");
         await arrives();
         expect(find(id).label).toBe("Alles mitnehmen");
         // With its menu it goes into the version of that.
-        state().customize(EXCEL);
+        customize(EXCEL);
         expect(find(id).label).toBe("Alles mitnehmen");
         await arrives();
         state().leaveOwnVersion(nameOf(EXCEL), true);
@@ -184,11 +222,11 @@ describe("a menu of Microsoft", () => {
             const xml = `<CustomAction Id="${id}.Action" Location="${list}._children" Sequence="${sequence}"><CommandUIDefinition>${button}</CommandUIDefinition></CustomAction>`;
             return { id: `${id}.Action`, xml: parseXml(xml) };
         });
-        const { state, find, arrives } = await open("view", (ribbon) => ({ ...ribbon, parts: [...ribbon.parts, ...actions] }));
+        const { find, arrives, customize } = await open("view", (ribbon) => ({ ...ribbon, parts: [...ribbon.parts, ...actions] }));
         const entries = () => find(EXCEL).menu![0]!.controls.map(({ id }) => id);
         const before = entries();
         expect(before.filter((id) => id.startsWith("own.Entry"))).toHaveLength(sequences.length);
-        state().customize(EXCEL);
+        customize(EXCEL);
         expect(entries()).toEqual(before);
         // The app does not tell the new number of an action.
         await arrives(actions.map(({ id }) => id));
@@ -196,10 +234,10 @@ describe("a menu of Microsoft", () => {
     });
 
     it("tells that an entry keeps its changes once nobody knows any more how Microsoft has written it", async () => {
-        const { state, shown, find, nameOf, arrives } = await open("view");
+        const { state, shown, find, nameOf, arrives, customize } = await open("view");
         const before = asInApp(shown());
         const { id, label } = find(EXCEL).menu![0]!.controls[1]!;
-        state().customize(EXCEL);
+        customize(EXCEL);
         state().setText(nameOf(id), LABEL, "Mine");
         state().moveButton(nameOf(id), { beside: EXCEL, side: "before" });
         expect(state().keepsChanges(nameOf(id))).toBe(false);
@@ -215,10 +253,10 @@ describe("a menu of Microsoft", () => {
     });
 
     it("leaves nothing behind of an entry that comes back into it", async () => {
-        const { state, find, nameOf, draft } = await open("view");
+        const { state, find, nameOf, draft, customize } = await open("view");
         const { id } = find(EXCEL).menu![0]!.controls[1]!;
         const parts = () => draft().parts.map((part) => part.id);
-        state().customize(EXCEL);
+        customize(EXCEL);
         const before = parts();
         state().removeCondition(nameOf(id), find(id).conditions[0]!);
         state().moveButton(nameOf(id), { beside: EXCEL, side: "before" });
@@ -230,12 +268,12 @@ describe("a menu of Microsoft", () => {
         ["view", "subgrid"],
         ["subgrid", "view"],
     ] as const)("does not take the version of an entry in the %s for one in the %s, where it has the same id", async (first, second) => {
-        const { state, find, facts, draft, arrives } = await open("view");
+        const { state, find, facts, draft, arrives, customize } = await open("view");
         const { id } = find(EXCEL).menu![0]!.controls[1]!;
         const ids = { view: id, subgrid: "Mscrm.SubGrid.cmdkit_lab.ExportToExcel" };
         for (const location of [first, second]) {
             await state().selectLocation(location);
-            state().customize(ids[location]);
+            customize(ids[location]);
         }
         expect(new Map(facts() as [string, string[]][])).toEqual(
             new Map([

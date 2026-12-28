@@ -65,7 +65,6 @@ describe("a menu of Microsoft", () => {
     it("shows its entries, each with a switch", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
         await user.click(others().getByRole("button", { name: /^Export to Excel\s*Menü/ }));
-        expect(screen.getByText(/^Das Menü selbst bleibt, wie es ist/)).toBeVisible();
         const before = opened("Export to Excel");
         const [first] = before;
         await user.click(appEntries().getByRole("button", { name: `„${first}“ für alle ausblenden` }));

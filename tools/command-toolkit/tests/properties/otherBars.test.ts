@@ -33,7 +33,7 @@ const listsOf = (bar: AppBar) =>
 it("a change in one bar leaves the others alone", async () => {
     await fc.assert(
         fc.property(fc.array(step, { minLength: 3, maxLength: 9 }), async (steps) => {
-            const { state, own, draft, shown, run, world } = await openLab(undefined, "view");
+            const { state, own, draft, shown, run, world, customize } = await openLab(undefined, "view");
             const allBut = async <T>(changed: string | null, read: (bar: AppBar) => T) => {
                 const all: Record<string, T> = {};
                 for (const bar of BARS) if (bar !== changed) all[bar] = read(await previewOf(bar));
@@ -83,7 +83,7 @@ it("a change in one bar leaves the others alone", async () => {
                 else if (does === "show" && hiddenPlaces(draft(), bar).size) state().showAgain([...hiddenPlaces(draft(), bar)][0]!);
                 else if (does === "customize") {
                     if (state().withCustomized(target.id)) {
-                        state().customize(target.id);
+                        customize(target.id);
                         const isVersion = ownVersions(draft());
                         expect(ownButtons(draft()).filter((button) => button.id === target.id && isVersion(button) && belongsTo(button.id, bar))).toHaveLength(
                             1,
