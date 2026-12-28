@@ -10,8 +10,11 @@ import { describe, expect, it } from "vitest";
 import { loadTableCatalog, loadTableDetail, type ColumnInfo, type TableDetail } from "../../src/core/metadata";
 import type { DataverseClient } from "../../src/core/ports";
 import { cloudFlowsUrl, existingRecordUrl, pluginStepsUrl, recordsUrl, workflowsUrl } from "../../src/core/run";
+import { ownRecordsUrl } from "../../src/core/run/ownRecords";
 
 type Json = Record<string, unknown>;
+
+const GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 async function collection(client: DataverseClient, url: string): Promise<Json[]> {
     const result = (await client.getJson(url)) as { value?: unknown };
@@ -291,6 +294,19 @@ export function describeDataverseContract(name: string, createClient: () => Prom
                 expect(typeof found?.systemuserid).toBe("string");
                 expect(await collection(client, existingRecordUrl("systemusers", "systemuserid", "fullname", "No user has this name"))).toEqual([]);
                 expect(await collection(client, existingRecordUrl("teams", "teamid", "name", "No team has this name"))).toEqual([]);
+            });
+
+            it("knows the signed-in user and the business unit, and finds the same for the id of that user", async () => {
+                const client = await createClient();
+                const own = await collection(client, ownRecordsUrl());
+                expect(own).toHaveLength(1);
+                expect(own[0]).toMatchObject({
+                    systemuserid: expect.stringMatching(GUID) as string,
+                    _businessunitid_value: expect.stringMatching(GUID) as string,
+                });
+                expect(await collection(client, ownRecordsUrl(String(own[0]?.systemuserid)))).toMatchObject([
+                    { systemuserid: own[0]?.systemuserid, _businessunitid_value: own[0]?._businessunitid_value },
+                ]);
             });
 
             it("reads a record by its id, with its lookups as `_<column>_value`, and finds none for an id nobody has", async () => {

@@ -3,7 +3,17 @@
  * names everywhere, because those are what a plan refers to. Lookups are listed apart from the
  * columns since a plan binds them with edges.
  */
-import { isLookupRequired, isRequired, loadTableCatalog, loadTableDetail, searchTables, type ColumnInfo, type TableDetail } from "../metadata";
+import {
+    isLookupRequired,
+    isRequired,
+    ownRecordOf,
+    loadTableCatalog,
+    loadTableDetail,
+    searchTables,
+    type ColumnInfo,
+    type OwnRecord,
+    type TableDetail,
+} from "../metadata";
 import { canTakePart, editableKind, partyColumnsOf, statusChoices } from "../plan";
 import type { DataverseClient } from "../ports";
 
@@ -66,11 +76,18 @@ interface ColumnDescription {
     format?: string;
 }
 
+const WHEN_EMPTY: Readonly<Record<OwnRecord, string>> = {
+    businessunit: "the business unit of the user of the run",
+    systemuser: "the user of the run",
+};
+
 interface LookupDescription {
     column: string;
     displayName: string;
     /** A card of this table needs an edge for it. */
     required: boolean;
+    /** What the run fills in when the card has no edge for it; left out for a lookup that then stays empty. */
+    whenEmpty?: string;
     /** Tables the lookup may point to. */
     targets: string[];
 }
@@ -155,12 +172,16 @@ function describeTable(detail: TableDetail, columnFilter: string | undefined): T
         // Lookups Dataverse fills itself (createdby, …) cannot be set on create, so an AI is not shown them.
         lookups: detail.lookups
             .filter((l) => l.isValidForCreate)
-            .map((l) => ({
-                column: l.column,
-                displayName: l.displayName,
-                required: isLookupRequired(l),
-                targets: l.targets.map((t) => t.table),
-            })),
+            .map((l) => {
+                const own = ownRecordOf(l);
+                return {
+                    column: l.column,
+                    displayName: l.displayName,
+                    required: isLookupRequired(l) && !own,
+                    ...(own ? { whenEmpty: WHEN_EMPTY[own] } : {}),
+                    targets: l.targets.map((t) => t.table),
+                };
+            }),
         manyToMany: detail.manyToMany.map(({ relationship, otherTable }) => ({ relationship, otherTable })),
         parties: partyColumnsOf(detail).map(({ column, displayName }) => ({ column, displayName })),
         canTakePart: canTakePart(detail),

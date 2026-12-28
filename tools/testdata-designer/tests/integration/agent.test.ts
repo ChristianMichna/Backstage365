@@ -315,6 +315,20 @@ describe("finding and describing tables", () => {
         expect(tables.find((t) => t.name === "salesorder")?.lookups.find((l) => l.column === "customerid")?.targets).toEqual(["account", "contact"]);
     });
 
+    it("does not ask for a business unit or a user the run fills in itself, and says what it fills in", async () => {
+        const { tables } = await describeTables(client, ["team"]);
+        expect(tables[0]?.lookups).toEqual([
+            { column: "administratorid", displayName: "Administrator", required: false, whenEmpty: "the user of the run", targets: ["systemuser"] },
+            {
+                column: "businessunitid",
+                displayName: "Unternehmenseinheit",
+                required: false,
+                whenEmpty: "the business unit of the user of the run",
+                targets: ["businessunit"],
+            },
+        ]);
+    });
+
     it("describes a table once, in the order asked, and refuses to describe more than a handful per call", async () => {
         const asked = ["contact", "account", "contact", "task", "new_anfrage", "salesorder", "systemuser", "product", "pricelevel", "quote", "lead"];
         const { tables, unavailable } = await describeTables(client, asked);

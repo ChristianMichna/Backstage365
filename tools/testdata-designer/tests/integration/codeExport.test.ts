@@ -39,7 +39,7 @@ const seed = 7;
 
 beforeAll(async () => {
     const client = createFakeDataverseClient();
-    for (const table of ["contact", "new_anfrage", "product", "pricelevel", "quote", "opportunity", "lead", "email", "systemuser"])
+    for (const table of ["contact", "new_anfrage", "product", "pricelevel", "quote", "opportunity", "lead", "email", "systemuser", "businessunit", "team"])
         tables[table] = await loadTableDetail(client, table);
 });
 
@@ -116,7 +116,13 @@ function mails(): Scenario {
     return ok(addParty(s, { from: "n4", to: "n3", column: "from", mode: "all" }, tables));
 }
 
-const plans = { inquiries, wonQuotes, messages, links, mails };
+/** A team for a new business unit; the unit above it and the administrator are left to the user who runs the code. */
+function teams(): Scenario {
+    const s = addNode(addNode(emptyScenario(), "businessunit", { x: 0, y: 0 }).scenario, "team", { x: 300, y: 0 }).scenario;
+    return ok(connect(s, { from: "n2", column: "businessunitid", to: "n1" }, tables.team?.lookups ?? []));
+}
+
+const plans = { inquiries, wonQuotes, messages, links, mails, teams };
 
 /** What is left in an environment, without ids: the records by table, state and values, and the links, so two environments can be compared. */
 function snapshot(writer: FakeDataverseWriter) {
@@ -304,7 +310,7 @@ describe("the code", () => {
                     '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>',
                 );
                 // Plans with names that are also names of the helper types must compile too.
-                const files = { inquiries: "Test data", wonQuotes: "Row", messages: "Dataverse", links: "Task" } as const;
+                const files = { inquiries: "Test data", wonQuotes: "Row", messages: "Dataverse", links: "Task", teams: "Team" } as const;
                 for (const [plan, name] of Object.entries(files))
                     writeFileSync(join(dir, `${plan}.cs`), generated(plans[plan as keyof typeof files](), "csharp", name));
                 execFileSync("dotnet", ["build", "--nologo", "-v", "q"], { cwd: dir, stdio: "pipe" });

@@ -10,6 +10,9 @@ import { existingRecordUrl } from "./existing";
 /** The header that carries the id of the user to act as. */
 const CALLER_HEADER = "MSCRMCallerID";
 
+/** The id of the user the requests with these headers act as, or undefined when that is the signed-in user. */
+export const callerOf = (headers: RequestHeaders | undefined): string | undefined => headers?.[CALLER_HEADER];
+
 /** The headers for a run as the user with the full name `fullName`; throws when no user, or more than one, has that name. */
 export async function impersonationHeaders(client: DataverseClient, fullName: string): Promise<RequestHeaders> {
     // Two are asked for: full names are not unique, and acting as an arbitrary one of two users would be worse than stopping.

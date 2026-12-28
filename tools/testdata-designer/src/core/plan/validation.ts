@@ -3,7 +3,7 @@
  * against the metadata of the target environment. Collections may come from another
  * environment, so nothing here trusts what the file says.
  */
-import { isLookupRequired, isRequired, type TableDetail } from "../metadata";
+import { isLookupRequired, isRequired, ownRecordOf, type TableDetail } from "../metadata";
 import {
     editableKind,
     fillReferences,
@@ -133,7 +133,7 @@ function nodeIssues(scenario: Scenario, node: PlanNode, detail: TableDetail, tot
         else if (!lookup.isValidForCreate) issue("lookup-not-settable", edge.column);
     }
     for (const lookup of detail.lookups) {
-        if (isLookupRequired(lookup) && !bound.some((e) => e.column === lookup.column)) issue("required-lookup", lookup.column);
+        if (isLookupRequired(lookup) && !ownRecordOf(lookup) && !bound.some((e) => e.column === lookup.column)) issue("required-lookup", lookup.column);
     }
 
     if (!prefix) issue("no-prefix-column");

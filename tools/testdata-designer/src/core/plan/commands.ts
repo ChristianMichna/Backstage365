@@ -2,7 +2,7 @@
  * Plan commands: pure functions from one scenario to the next. The canvas, the keyboard
  * path and later the MCP tools all change a plan only through these.
  */
-import { isLookupRequired, type ColumnInfo, type LookupInfo, type TableDetail } from "../metadata";
+import { isLookupRequired, ownRecordOf, type ColumnInfo, type LookupInfo, type OwnRecord, type TableDetail } from "../metadata";
 import { canFindBy, editableKind, fitsColumn, fitsSearchValue, statusChoices } from "./fields";
 import { canTakePart, holdsOneParty, partyColumnsOf } from "./parties";
 import {
@@ -543,6 +543,8 @@ export interface LookupRow extends Omit<LookupChoice, "lookup"> {
     lookup: LookupInfo | null;
     /** A record cannot be created without it; its row is always there and an empty one cannot be closed. */
     required: boolean;
+    /** What the run fills in, because the lookup is required and holds no card; null when it fills in nothing. */
+    own: OwnRecord | null;
 }
 
 /**
@@ -558,9 +560,9 @@ export function lookupRows(scenario: Scenario, nodeId: string, lookups: readonly
     const columns = [...new Set([...required, ...shown, ...edges.map((e) => e.column)])];
     return columns.flatMap((column): LookupRow[] => {
         const choice = choices.find((c) => c.lookup.column === column);
-        if (choice) return [{ ...choice, column, required: isLookupRequired(choice.lookup) }];
+        if (choice) return [{ ...choice, column, required: isLookupRequired(choice.lookup), own: choice.current ? null : ownRecordOf(choice.lookup) }];
         const edge = edges.find((e) => e.column === column);
-        return edge ? [{ column, lookup: null, required: false, candidates: [], current: edge }] : [];
+        return edge ? [{ column, lookup: null, required: false, own: null, candidates: [], current: edge }] : [];
     });
 }
 

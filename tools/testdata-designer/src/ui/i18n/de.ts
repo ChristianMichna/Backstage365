@@ -162,6 +162,8 @@ export const de: Messages = {
         removeColumn: (column) => `Spalte ${column} entfernen`,
         removeColumnTitle: "Von der Karte nehmen",
         lookupOpen: "nicht verknüpft",
+        lookupOwn: { businessunit: "deine Unternehmenseinheit", systemuser: "du" },
+        lookupOwnTitle: "Das trägt der Lauf ein. Für einen anderen Datensatz verknüpfe eine Karte.",
         existingToggle: "Vorhandenen Datensatz verwenden",
         existingTitle:
             "Die Karte steht für einen Datensatz, den es in der Umgebung schon gibt, zum Beispiel eine Preisliste oder eine Währung. Dafür wird nichts angelegt, und das Aufräumen lässt ihn in Ruhe.",
@@ -526,7 +528,7 @@ export const de: Messages = {
                 .join(", "),
         runAsLabel: "Als Benutzer ausführen (optional)",
         runAsHint:
-            "Der vollständige Name eines Benutzers. Die Datensätze werden dann in dessen Namen angelegt. Braucht die Berechtigung „Act on Behalf of Another User“; ein Name, den niemand trägt, stoppt den Lauf, bevor etwas angelegt wird.",
+            "Der vollständige Name eines Benutzers. Die Datensätze werden dann in dessen Namen angelegt, und „du“ auf einer Karte ist dieser Benutzer. Braucht die Berechtigung „Act on Behalf of Another User“; ein Name, den niemand trägt, stoppt den Lauf, bevor etwas angelegt wird.",
         automationChecking: "Prüfe Plug-ins, Workflows und Flows …",
         automationIncomplete: "Die Prüfung durfte nicht alles lesen, die Liste kann deshalb unvollständig sein.",
         skipPlugins: "Eigene Plug-ins für diesen Lauf überspringen",
