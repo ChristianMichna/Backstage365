@@ -1,0 +1,6 @@
+# Every tool checks its own folder.
+tools
+package-lock.json
+skills-lock.json
+.claude/skills
+.agents

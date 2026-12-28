@@ -1,0 +1,72 @@
+# Sends the newest main of one tool to the team: checks it, packs it, puts it on Cloudflare and looks whether the marketplace lists it. Started by hand, only when
+# the owner says so ("Share the tools with your team" in the README).
+name: Deploy
+
+on:
+    workflow_dispatch:
+        inputs:
+            what:
+                description: What goes to the team
+                required: true
+                type: choice
+                options: [testdata-designer, command-toolkit, plugin-toolkit, pptb-marketplace]
+
+permissions:
+    contents: read
+
+concurrency: deploy
+
+jobs:
+    deploy:
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        env:
+            IS_TOOL: ${{ inputs.what != 'pptb-marketplace' }}
+            FOLDER: ${{ inputs.what == 'pptb-marketplace' && 'scripts/pptb-marketplace' || format('tools/{0}', inputs.what) }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  # The version counts the commits.
+                  fetch-depth: 0
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - uses: actions/setup-dotnet@v4
+              if: inputs.what == 'plugin-toolkit'
+              with:
+                  dotnet-version: 8.0.x
+            - run: npm ci
+            - name: Check
+              run: npm run check
+              working-directory: ${{ env.IS_TOOL == 'true' && env.FOLDER || '.' }}
+            - name: Pack
+              if: env.IS_TOOL == 'true'
+              run: npm run marketplace
+              working-directory: ${{ env.FOLDER }}
+              env:
+                  MARKETPLACE_KEY: ${{ secrets.MARKETPLACE_KEY }}
+            - name: Deploy
+              run: npx wrangler deploy
+              working-directory: ${{ env.FOLDER }}
+              env:
+                  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+                  WRANGLER_SEND_METRICS: "false"
+            - name: Look whether the marketplace lists it
+              run: |
+                  # Without a package, any list will do.
+                  expected=$(basename "$(find "$FOLDER/marketplace" -name '*.tar.gz' 2>/dev/null)" .tar.gz)
+                  for _ in $(seq 12); do
+                      sleep 5
+                      list=$(curl --silent --fail "https://pptb-marketplace.d365-workers.workers.dev/$MARKETPLACE_KEY/registry.json") || continue
+                      if grep --quiet --fixed-strings "$expected" <<<"$list"; then
+                          echo "The team gets ${expected:-the list}." | tee -a "$GITHUB_STEP_SUMMARY"
+                          exit 0
+                      fi
+                  done
+                  echo "::error::The marketplace does not list ${expected:-any tool} after a minute."
+                  exit 1
+              env:
+                  MARKETPLACE_KEY: ${{ secrets.MARKETPLACE_KEY }}

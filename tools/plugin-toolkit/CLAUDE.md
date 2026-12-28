@@ -38,19 +38,7 @@ contract against a real environment.
 - Raise the last number of `HelperVersion` in `helper/Directory.Build.props` with every change of the helper. The window refuses any other version, and environments keep the one
   they have until the user updates it.
 
-## How we work
-
-- **Test first, meaningful tests only.** Write the failing test before the code, through public entry points. No tests that restate the implementation or mock
-  internals. UI tests use roles and visible text (German), never CSS classes. Every new query gets a contract assertion.
-- **KISS and clean code.** Nothing "for later". Code, comments and docs are English; UI texts come in German and English, and the tool starts in English.
-- Larger changes are planned in the concept first, UI changes as mockups. Every PR is reviewed by a fresh `code-reviewer` agent, which only reports.
-- **A PR that changes the look or layout of something follows the `no-slop-ui` skill** and is judged by a fresh `design-critic` agent before the `average-user`
-  tries it. Its `MUST` findings are fixed before the merge, one run is enough. The skill and the agent are the same files in all our tools.
-- **A PR that changes something the user sees in `npm run dev`, texts and errors included, is tried by a fresh `average-user` agent before the
-  `code-reviewer`.** It runs in cloud sessions only: open its window with `node .claude/average-user/window.cjs <url>` in the background, then give it the
-  goal of the PR in everyday words, without naming a button or a way. Fix a `BLOCKS` the PR caused and try again, at most three runs per PR. If the third
-  still has one, the owner decides. A `BLOCKS` that was there before the PR does not hold up the merge: tell the owner. The PR description names the result.
-- Checks run in the cloud and never take over the owner's screen.
+The rules in the root `CLAUDE.md` say how we work.
 
 ## Rules that must not be broken
 
@@ -62,6 +50,4 @@ contract against a real environment.
 - The Custom API asks for the privilege to create plug-in assemblies. Whoever has it could register the code anyway.
 - Recordings hold real data. They stay on the user's computer, except for the parts an AI of the user asks for. On the way through PPTB they are packed so
   that no log or telemetry can read them.
-- Security: no backend, no telemetry, no external endpoints. The tool never reads, logs or stores tokens. The only exception is the live contract test, which is
-  never shipped and keeps its refresh token in the temp folder.
 - Licences: only what may be given away for free. No copyleft in the tool, and not Microsoft's own debugger, which may only run in Microsoft's products.

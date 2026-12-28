@@ -25,6 +25,35 @@ To load a tool into the ToolBox, run `npm run build` in its folder and add that 
 The tools moved here from repositories of their own, with their history. A `#12` of the Command Toolkit or the Plugin Toolkit from before the move leads to
 the pull request in the old repository.
 
+## Share the tools with your team
+
+The ToolBox desktop app can read a private marketplace, so a team installs the tools without the public one. Everyone adds one source, once: Settings, Marketplace,
+Add private source, with the address `https://pptb-marketplace.<account>.workers.dev/<key>/registry.json`. Then all tools show up in the Tools Marketplace, also
+those that are added later, and new versions appear as an update badge. The VS Code extension of the ToolBox only knows the public marketplace.
+
+Everything is on Cloudflare Workers (free plan). Every tool has a worker with its files (`wrangler.jsonc` in its folder), and the worker `pptb-marketplace`
+(`scripts/pptb-marketplace/`) is the one address for all of them: it asks the worker of every tool and joins their lists.
+
+**Send a new version to the team:** start the workflow [Deploy](.github/workflows/deploy.yml) on GitHub (Actions, Deploy, Run workflow) and choose the tool. It checks
+and packs the newest `main`, puts it online and fails when the marketplace does not list it afterwards. A merge alone changes nothing for the team, and the other
+tools stay as they are. The last number of a version counts the commits of `main`, those of the other tools too, so a tool can jump from 0.2.210 to 0.2.225. To go
+from 0.2 to 0.3, change `version` in its `package.json`.
+
+The workflow needs three secrets of the repository:
+
+| Secret                  | What it is                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`  | A token made from Cloudflare's template "Edit Cloudflare Workers". It can change every worker of the account |
+| `CLOUDFLARE_ACCOUNT_ID` | The id of the account, in the address of the Cloudflare dashboard                                            |
+| `MARKETPLACE_KEY`       | At least 32 random letters and digits: the part of the team's address before `/registry.json`                |
+
+The ToolBox cannot sign in to a private marketplace. Whoever knows the address can read the files, so the key in it is a secret of the team. With a new key, deploy
+every tool again: from then on the old address stops working.
+
+**Add a tool:** give it a `wrangler.jsonc` like the others, add it to `options` in the workflow and to `services` in `scripts/pptb-marketplace/wrangler.jsonc`. Deploy
+the tool first and then `pptb-marketplace`, whose deployment fails when a worker is missing. If a tool is missing in the list, the log of `pptb-marketplace` in the
+Cloudflare dashboard says what is broken. No line there means that the tool has published nothing under this key.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

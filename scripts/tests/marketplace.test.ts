@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-const script = join(import.meta.dirname, "..", "..", "scripts", "marketplace.mjs");
+const script = join(import.meta.dirname, "..", "marketplace.mjs");
 const KEY = "aLongKeyNobodyCanGuess0123456789";
 const temporaryFolders: string[] = [];
 
