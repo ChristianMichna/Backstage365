@@ -31,9 +31,9 @@ export function AiGuide({ copyText }: Props) {
     const [isOpen, setOpen] = useState(false);
     return (
         <>
-            <button type="button" className="tile quiet" onClick={() => setOpen(true)}>
+            <button type="button" className="tile quiet" title={m.open} aria-label={m.open} onClick={() => setOpen(true)}>
                 <Icon name="bot" size={18} />
-                {m.open}
+                <span className="spare">{m.open}</span>
             </button>
             {isOpen && <AiGuideDialog copyText={copyText} onClose={() => setOpen(false)} />}
         </>

@@ -1,7 +1,7 @@
 {
     "name": "backstage365",
     "private": true,
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "type": "module",
     "engines": {
         "node": ">=22.13"

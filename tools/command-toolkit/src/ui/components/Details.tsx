@@ -1,4 +1,5 @@
 /** Everything about the selected button or condition. */
+import type { App } from "../../core/apps";
 import type { ReactNode } from "react";
 import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
@@ -11,7 +12,7 @@ import { conditionText, parametersText, problemText, reasonText, recordText, scr
 import { useFeature } from "../features";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
-import { columnsIn, onlyAppOf, type ChainState, type ConditionState } from "../workspace";
+import { columnsIn, type ChainState, type ConditionState } from "../workspace";
 import { ButtonIcon } from "./ButtonIcon";
 import { FeatureHint } from "./FeatureHint";
 import { Icon } from "./Icon";
@@ -222,9 +223,9 @@ export function Findings({ of }: { of: Finding[] }) {
 }
 
 /** @param app The only one that shows the button. */
-function ModernHint({ app }: { app: string | null }) {
+function ModernHint({ app }: { app: App | null }) {
     const { details: m } = useMessages();
-    return <p className="hint">{app === null ? m.everyApp : m.onlyInApp(app)}</p>;
+    return <p className="hint">{app === null ? m.everyApp : m.onlyInApp(app.name)}</p>;
 }
 
 /** What a click does, to look at. */
@@ -246,7 +247,9 @@ export function OwnButtonDetails({
     state: { chain, status, visibility },
     findings,
     onSwitchOn,
-    canChooseApp,
+    canSwitchOn,
+    aboutApps,
+    inOtherApps,
     onChooseAction,
     children,
 }: {
@@ -254,8 +257,11 @@ export function OwnButtonDetails({
     findings: Finding[];
     /** Null while it is not switched off. */
     onSwitchOn: (() => void) | null;
-    /** Whether the user can still say which apps show it. */
-    canChooseApp: boolean;
+    canSwitchOn: boolean;
+    /** Which apps show it. */
+    aboutApps: ReactNode;
+    /** The functions the button of the table calls, where a version for one app calls others. */
+    inOtherApps: string[];
     /** Leads to what a click does. Null once it does something, and while nobody can choose it. */
     onChooseAction: (() => void) | null;
     /** What the user can change. */
@@ -263,19 +269,20 @@ export function OwnButtonDetails({
 }) {
     const m = useMessages();
     const around = chain.menus.at(-1);
-    const { modern } = chain.button;
     const kicker = around ? m.details.entryOf(around.label) : chain.button.menu ? m.details.menu : m.chain.button;
     return (
         <Panel kicker={kicker} title={chain.button.label} icon={chain.button.icon}>
             <Findings of={findings} />
-            {modern && !canChooseApp && <ModernHint app={onlyAppOf(chain)} />}
+            {aboutApps}
             {onSwitchOn ? (
                 <>
                     <p className="notice">{m.details.isOffHint}</p>
-                    <button type="button" className="button" onClick={onSwitchOn}>
-                        <Icon name="visible" />
-                        {m.details.switchOn}
-                    </button>
+                    {canSwitchOn && (
+                        <button type="button" className="button" onClick={onSwitchOn}>
+                            <Icon name="visible" />
+                            {m.details.switchOn}
+                        </button>
+                    )}
                 </>
             ) : (
                 status === "missing" && <p className="notice">{m.details.notInBarHint}</p>
@@ -299,6 +306,11 @@ export function OwnButtonDetails({
             )}
             {children}
             <Actions of={chain.actions} location={chain.button.location} />
+            {inOtherApps.length > 0 && (
+                <dl>
+                    <Field name={m.apps.elsewhere}>{inOtherApps.join(", ")}</Field>
+                </dl>
+            )}
             <TechnicalNames
                 of={[
                     [m.details.id, chain.button.id],

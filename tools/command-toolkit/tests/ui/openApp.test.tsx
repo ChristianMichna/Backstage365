@@ -1,13 +1,11 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { demoWorld, inBothApps, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { openWindow, type } from "../support/openWindow";
 
 const APP = demoWorld().tables.appmodules![0]!;
 const SALES = demoWorld().tables.appmodules![1]!;
 const listIn = (app = APP) => `https://contoso.example/main.aspx?appid=${String(app.appmoduleid)}&pagetype=entitylist&etn=cmdkit_lab`;
-const inBothApps = ({ tables }: FakeWorld) =>
-    tables.appmodulecomponents!.push({ ...tables.appmodulecomponents![0], _appmoduleidunique_value: SALES.appmoduleidunique });
 
 type Window = Awaited<ReturnType<typeof openWindow>>;
 const click = async ({ user }: Window, name: string | RegExp) => user.click(await screen.findByRole("button", { name }));

@@ -15,8 +15,10 @@ import { createUploadStore, type UploadHost } from "../app/uploadStore";
 import { isSending } from "../core/ribbon/publish";
 import type { CopyText, DataverseRemover, DataverseRows, DataverseWriter, SaveFile } from "../core/ports";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
+import { isWholeApp } from "../core/ribbon/wholeApp";
 import { ribbonText } from "../core/ribbon/ribbonDiff";
 import { IconSourcesContext, useAppFont } from "./components/ButtonIcon";
+import { AppChoice } from "./components/AppChoice";
 import { ChangesView } from "./components/ChangesView";
 import { HistoryView } from "./components/HistoryView";
 import { Icon } from "./components/Icon";
@@ -181,7 +183,16 @@ export function App({ host, language, isDark }: Props) {
                 <PublishView
                     publishing={publishing}
                     openApp={openApp}
-                    onLook={environment ? () => void openApp.look(publishing.table, environment) : null}
+                    onLook={
+                        environment
+                            ? () =>
+                                  void openApp.look(publishing.table, environment, {
+                                      kind: "app",
+                                      // The app the user has been working on.
+                                      workedOn: publishing.table.name === table?.name ? state.app : null,
+                                  })
+                            : null
+                    }
                     environment={environment?.name ?? ""}
                     onRetry={() => void publisher.retry()}
                     adding={tables.adding}
@@ -312,6 +323,7 @@ export function App({ host, language, isDark }: Props) {
                             <Icon name="down" size={14} />
                         </button>
                     )}
+                    {table && page === "ribbon" && !isWholeApp(table.name) && <AppChoice state={state} ribbon={draft} />}
                     <span className="space" />
                     {newest && page !== "proposal" && (
                         <button

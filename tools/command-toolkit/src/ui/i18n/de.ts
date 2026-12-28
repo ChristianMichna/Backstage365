@@ -104,6 +104,63 @@ export const de: Messages = {
         hiddenToo: (count) => `${count} nicht zu sehen`,
         off: "aus",
     },
+    apps: {
+        choose: "App",
+        every: "Jede App",
+        everyHint: "Was die Tabelle allen Apps gibt",
+        has: (versions, others) =>
+            [
+                versions && (versions === 1 ? "1 eigene Version" : `${versions} eigene Versionen`),
+                others && (others === 1 ? "1 Button nur hier" : `${others} Buttons nur hier`),
+            ]
+                .filter(Boolean)
+                .join(", ") || "Nichts Eigenes",
+        ownIn: (app) => `Eigene Buttons in ${app}`,
+        previewIn: (app) => `Vorschau in ${app}`,
+        onlyInOne: "Nur in einer App",
+        fromTable: "von der Tabelle",
+        ownVersion: "eigene Version",
+        onlyHere: "nur in dieser App",
+        haveVersion: (apps) => `eigene Version in ${apps.length === 1 ? apps[0] : `${apps.length} Apps`}`,
+        shared: "In jeder App mit dieser Tabelle zu sehen.",
+        sharedByOthers: "In jeder App zu sehen, die keine eigene Version hat.",
+        calls: (name) => `Eigene Version, ruft ${name} auf`,
+        differs: "Eigene Version",
+        lacks: "Eigene Version des Menüs, ohne diesen Eintrag",
+        same: "Wie in jeder App",
+        changeHere: (app) => `Nur für ${app} ändern`,
+        changeEverywhere: "Für jede App ändern",
+        of: {
+            button: {
+                belongsToTable: (app) => `Dieser Button gehört zur Tabelle. ${app} zeigt denselben wie jede andere App.`,
+                copyHint: (app) =>
+                    `„Nur für ${app}“ macht eine Kopie mit eigener Funktion, eigenen Bedingungen, eigener Beschriftung und eigenem Symbol. In den anderen Apps bleibt der Button, wie er ist.`,
+                versions: "Versionen dieses Buttons",
+                isVersion: (app) =>
+                    `Nur ${app} benutzt diese Version. Die anderen Apps zeigen den Button der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
+                isOff: (app) => `Diese Version ist nur für ${app}. Solange sie ausgeschaltet ist, zeigt ${app} den Button der Tabelle.`,
+                useOriginal: "Wieder den Button der Tabelle nehmen",
+                isOfTableAgain: "Wieder der Button der Tabelle",
+            },
+            menu: {
+                belongsToTable: (app) => `Dieses Menü gehört zur Tabelle. ${app} zeigt dasselbe wie jede andere App.`,
+                copyHint: (app) =>
+                    `„Nur für ${app}“ macht eine Kopie des Menüs mit allen Einträgen. In den anderen Apps bleibt das Menü, wie es ist. Für einen weiteren Eintrag brauchst du keine Kopie.`,
+                versions: "Versionen dieses Menüs",
+                isVersion: (app) =>
+                    `Nur ${app} benutzt diese Version. Die anderen Apps zeigen das Menü der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
+                isOff: (app) => `Diese Version ist nur für ${app}. Solange sie ausgeschaltet ist, zeigt ${app} das Menü der Tabelle.`,
+                useOriginal: "Wieder das Menü der Tabelle nehmen",
+                isOfTableAgain: "Wieder das Menü der Tabelle",
+            },
+        },
+        menuGoes: (app, others) =>
+            `„Wieder das Menü der Tabelle nehmen“ löscht diese Version mit allen Einträgen${others.length ? `, auch ${others.map((each) => `„${each}“`).join(", ")} (nur in ${app})` : ""}.`,
+        menuHolds: (entries) => `Wer dieses Menü löscht, löscht auch ${entries.map((each) => `„${each}“`).join(", ")}.`,
+        isOfTableAgain: (label) => `„${label}“ kommt in deinem Entwurf wieder von der Tabelle.`,
+        elsewhere: "Funktion in den anderen Apps",
+        classic: "Ein klassischer Button. Er ist in jeder App gleich, und jede Änderung gilt für alle.",
+    },
     layout: {
         resize: "Ziehen ändert die Größe, ein Doppelklick stellt die übliche wieder her",
         sizeOf: {
@@ -531,7 +588,6 @@ export const de: Messages = {
             "Der Entwurf hat keine Änderungen. Der letzte Versuch ist aber nicht bestätigt, und was er gesendet hat, kann aktiv sein. Veröffentliche nochmal, um diesen Stand sicher herzustellen.",
         added: "Neu",
         addedInEveryApp: "Neu, in jeder App",
-        addedInApp: (app) => `Neu, nur in ${app}`,
         inEveryApp: "Jetzt in jeder App zu sehen",
         onlyInApp: (app) => `Jetzt nur in ${app} zu sehen`,
         deleted: "Gelöscht",
@@ -724,6 +780,8 @@ export const de: Messages = {
         ownRights: (user) => `Du probierst mit deinen eigenen Rechten aus, nicht mit denen von ${user}.`,
         publishFirst: "Die App kennt diesen Button noch nicht. Veröffentliche ihn zuerst, dann kannst du ihn hier ausprobieren.",
         notInItsApp: (app) => `Nur die App „${app}“ zeigt diesen Button, und die Tabelle gehört nicht zu ihr.`,
+        notInThisApp: (app) => `„${app}“ zeigt diesen Button gerade nicht. Wähle oben eine andere App.`,
+        everyAppHasOwn: "Jede App hat ihre eigene Version dieses Buttons. Wähle oben eine App, um ihre anzusehen.",
         onlyDev: "Das geht nur in einer Entwicklungsumgebung, denn es braucht dort eine Hilfsseite.",
         pageTitle: (environment) => `Eine Hilfsseite in ${environment} anlegen?`,
         page: "In dieser Seite läuft die App. Sie fängt alles ab, was etwas speichern würde, und zeigt dir Schritt für Schritt, was der Button tut.",

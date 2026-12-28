@@ -3,10 +3,12 @@
  * table `cmdkit_lab` and puts it back.
  */
 import { beforeAll, describe, expect, it } from "vitest";
+import type { App } from "../../src/core/apps";
 import type { DataverseClient, DataverseRemover, DataverseRows, DataverseWriter } from "../../src/core/ports";
 import { loadAdded, removeAdded, type Added } from "../../src/core/added";
 import { hasPage, installPage } from "../../src/core/openApp";
 import { entriesIn, everyControl, IN_EVERY_COMMAND, loadAppData, loadOriginals, rawControls, ribbonId, type AppBar } from "../../src/core/ribbon/appBar";
+import { barIn, withAppVersion } from "../../src/core/ribbon/appVersions";
 import { proveInApp } from "../../src/core/ribbon/appProof";
 import { addButton, removeCondition, setAction, withCommandChanged } from "../../src/core/ribbon/commandEditing";
 import { addCondition, FORM_STATE_DEMANDS, makeCondition, type Demand, type SingleDemand } from "../../src/core/ribbon/conditionEditing";
@@ -19,7 +21,7 @@ import { restyle, withoutRestyling } from "../../src/core/ribbon/restyling";
 import { loadLanguages } from "../../src/core/languages";
 import { createHistory, ribbonOf } from "../../src/core/ribbon/history";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
-import { modernChanges } from "../../src/core/ribbon/modernProof";
+import { modernChanges, type ModernMetadata, type RawAppAction } from "../../src/core/ribbon/modernProof";
 import { loadTitles, titlesRequest } from "../../src/core/ribbon/modernTexts";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import { loadOwnRibbon, loadSharedParts, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
@@ -698,6 +700,74 @@ export function describePublishContract(
             draft = start;
             await arrive();
             expect(modernChanges(start, base)).toEqual([]);
+        }, 180_000);
+
+        it("shows the version an app has of a button, a menu or an entry in the place of the one of the table, the way its bar does here", async () => {
+            const lab = { name: table, displayName: "Command Lab", traits: [] };
+            const start = await loadOwnRibbon(client, table);
+            const surroundings = await loadSurroundings(client, start);
+            const rows = await getRows<{ appmoduleid: string; name: string }>(
+                client,
+                collectionUrl("appmodules", { select: ["appmoduleid", "name"], filter: "statecode eq 0" }),
+            );
+            const [first, second] = rows.map(({ appmoduleid: id, name }) => ({ id, name })) as [App, App];
+            /** The names and labels of the commands an app gets. */
+            const inApp = async ({ id: AppId }: App) => {
+                const context = { MetadataType: "ribbon", EntityLogicalName: table, MetadataNames: ["Form"], GetDefault: false, AppId };
+                const query = encodeURIComponent(JSON.stringify(context));
+                const { Metadata } = (await client.getJson(`GetClientMetadata(ClientMetadataQuery=@q)?@q=${query}`)) as { Metadata: string };
+                const named = (commands: RawAppAction[]): string[] =>
+                    commands.filter(({ Hidden }) => !Hidden).flatMap((each) => [`${each.UniqueName} ${each.ButtonLabelText}`, ...named(each.Children)]);
+                const { AppAction = [] } = JSON.parse(Metadata) as ModernMetadata;
+                // A real environment lists each command several times.
+                const all = new Set(named(AppAction.flatMap((tables) => Object.values(tables).flat())));
+                return [...all].filter((each) => /^cmdkit_mod\.(M1|D1|K1|K2)!/.test(each)).sort();
+            };
+            const inBar = async (app: App) => {
+                const own = ownButtons(await loadOwnRibbon(client, table));
+                const controls = everyControl(barIn(app, await loadBar(client, lab, "form"), own));
+                return controls
+                    .map(({ id, label }) => `${id} ${label}`)
+                    .filter((each) => /^cmdkit_mod\.(M1|D1|K1|K2)!/.test(each))
+                    .sort();
+            };
+            const ofTable = await inApp(second);
+
+            let draft = start;
+            const give = (key: string, app: App) => {
+                const original = ownButtons(draft).find(({ id }) => id === `cmdkit_mod.${key}!cmdkit_lab!0`)!;
+                const { ribbon, button } = withAppVersion(draft, original, app, surroundings)!;
+                draft = setText(ribbon, button, { attribute: "LabelText", language: null }, `${key} here`, surroundings);
+                return button.id;
+            };
+            const [button, , menu] = [give("M1", first), give("K1", first), give("D1", second)];
+            await publish(() => draft);
+            for (const app of [first, second]) expect(await inApp(app)).toEqual(await inBar(app));
+            const labels = async (app: App) => (await inApp(app)).map((each) => each.slice(each.indexOf(" ") + 1)).sort();
+            expect(await labels(first)).toEqual(["K1 here", "M1 here", "Modern D1", "Modern K2"]);
+            expect(await labels(second)).toEqual(["D1 here", "Modern K1", "Modern K2", expect.stringMatching(/^Modern M1/)]);
+
+            const change = async (id: string | undefined, body: Record<string, boolean>) => {
+                const rows = await getRows<{ appactionid: string }>(
+                    client,
+                    collectionUrl("appactions", { select: ["appactionid"], filter: `uniquename eq '${id}'` }),
+                );
+                await actions.transact!(rows.map(({ appactionid }) => ({ method: "PATCH", url: `appactions(${appactionid})`, body })));
+                for (const app of [first, second]) expect(await inApp(app)).toEqual(await inBar(app));
+            };
+            // Hidden, it keeps its place, and the app shows neither.
+            await change(button, { hidden: true });
+            expect(await labels(first)).toEqual(["K1 here", "Modern D1", "Modern K2"]);
+            // Disabled, it leaves its place to the one of the table.
+            await change(button, { hidden: false, isdisabled: true });
+            expect(await labels(first)).toEqual(["K1 here", "Modern D1", "Modern K2", expect.stringMatching(/^Modern M1/)]);
+            // So does a menu, but not the entries in it, so the one of the table is empty.
+            await change(menu, { isdisabled: true });
+            expect(await labels(second)).toEqual(["Modern D1", expect.stringMatching(/^Modern M1/)]);
+
+            await publish(() => start);
+            expect(modernChanges(start, await loadOwnRibbon(client, table))).toEqual([]);
+            expect(await inApp(second)).toEqual(ofTable);
         }, 180_000);
 
         it("keeps the texts of modern commands apart by language", async ({ skip }) => {

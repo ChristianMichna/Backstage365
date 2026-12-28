@@ -48,6 +48,13 @@ export const demoWorld = (): FakeWorld => ({
     appRefreshes: true,
 });
 
+/** Puts the table into the app "Sales", too, so that two apps have it. */
+export function inBothApps(world: FakeWorld): FakeWorld {
+    const { appmodulecomponents: components = [], appmodules: apps = [] } = world.tables;
+    components.push({ ...components[0], _appmoduleidunique_value: apps[1]?.appmoduleidunique });
+    return world;
+}
+
 const OWN_SETTINGS = `usersettingscollection?$select=uilanguageid&$filter=${encodeURIComponent("Microsoft.Dynamics.CRM.EqualUserId(PropertyName='systemuserid')")}`;
 
 /** Reads a filter of the form `a eq 1 and b eq 'x'`, `a eq null or a eq 'y'`, `a ne null` or `a eq 1 and contains(b,'x')`. */
