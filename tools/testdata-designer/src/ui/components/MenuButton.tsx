@@ -12,6 +12,8 @@ interface MenuButtonProps {
     title?: string;
     /** Which side of the button the menu lines up with: its right edge ("end") or its left edge ("start"). */
     align?: "start" | "end";
+    /** False when the button can be used from the field it belongs to, so it is no stop on the way to the next one. */
+    tabStop?: boolean;
 }
 
 interface Opened {
@@ -27,7 +29,7 @@ interface Opened {
  * to the button, Tab closes it too and goes on from the button. The list is `MenuList`, drawn inside the themed app like the
  * dropdown (the page itself has no theme) and placed from the button, so a scrolled or clipped area cannot cut it off.
  */
-export function MenuButton({ label, items, children, className = "", title, align = "start" }: MenuButtonProps) {
+export function MenuButton({ label, items, children, className = "", title, align = "start", tabStop = true }: MenuButtonProps) {
     const id = useId();
     const button = useRef<HTMLButtonElement>(null);
     const [opened, setOpened] = useState<Opened | null>(null);
@@ -57,6 +59,7 @@ export function MenuButton({ label, items, children, className = "", title, alig
                 className={`nokey ${className}`}
                 aria-label={label}
                 title={title ?? label}
+                tabIndex={tabStop ? undefined : -1}
                 aria-haspopup="menu"
                 aria-expanded={opened !== null}
                 aria-controls={opened ? `${id}-menu` : undefined}

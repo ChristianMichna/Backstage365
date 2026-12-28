@@ -96,13 +96,10 @@ describe("fields on a card", () => {
         const tabValue = within(table).getByLabelText<HTMLInputElement>("Wert für Geburtstag");
         // An empty date shows "automatisch" like a text field does, not the browser's date mask.
         expect(tabValue.placeholder).toBe("automatisch");
-        // An empty date field stays text, so a relative date such as today+14d can be typed; a calendar date turns into the date input.
-        await user.click(tabValue);
-        expect(tabValue.type).toBe("text");
         await user.type(tabValue, "1990-05-17{Enter}");
         expect(within(await editCard(user, "Kontakt")).getByLabelText<HTMLInputElement>("Wert für Geburtstag").value).toBe("1990-05-17");
-        // The card on the canvas shows the same value as plain text.
-        expect(within(await card("Kontakt")).getByText("1990-05-17")).toBeTruthy();
+        // The card on the canvas is selected, so it shows the same value in a field.
+        expect(within(await card("Kontakt")).getByLabelText<HTMLInputElement>("Wert für Geburtstag").value).toBe("1990-05-17");
 
         // A value typed in the tab puts the column on the card too.
         await user.type(within(table).getByRole("textbox", { name: "Wert für Vorname" }), "Anna{Enter}");
@@ -141,6 +138,8 @@ describe("fields on a card", () => {
         await user.type(within(inspector).getByRole("textbox", { name: "Wert für Name" }), "Rahmenvertrag{Enter}");
         await pick(user, within(inspector).getByRole("combobox", { name: "Status" }), "Erfüllt: Vollständig");
 
+        // Another card is selected now, so this one is an overview.
+        await add("Kontakt");
         const rows = within(await card("Auftrag")).getByRole("list", { name: "Spalten jedes Datensatzes" });
         const lines = within(rows)
             .getAllByRole("listitem")
@@ -148,7 +147,5 @@ describe("fields on a card", () => {
         expect(lines).toContain("Gewünschte Lieferungautomatisch");
         expect(lines).toContain("NameRahmenvertrag");
         expect(within(await card("Auftrag")).getByText("Status: Erfüllt: Vollständig")).toBeTruthy();
-        // Nothing on the card can be typed into: the inspector is the one place to edit.
-        expect(within(await card("Auftrag")).queryByRole("textbox")).toBeNull();
     });
 });

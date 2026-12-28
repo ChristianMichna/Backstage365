@@ -47,7 +47,7 @@ const RELAXATIONS = 6;
 /** The height of a card's parts, as drawn by TableCard (see app.css). */
 const CARD_HEAD = 54;
 const CARD_ROWS_PADDING = 10;
-const CARD_ROW = 22;
+const CARD_ROW = 28;
 const CARD_STATUS = 32;
 
 /** What a card measures before it was drawn: header, one row per bound lookup, list of participants and chosen field, the status line. */

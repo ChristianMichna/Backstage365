@@ -98,8 +98,9 @@ side areas become rails by themselves and open over the canvas (see "Narrow wind
 The inspector edits the selected card: count, canvas name, status and columns. The words are fixed: "Columns" (DE "Spalten")
 are what a table has and what a card sets. A lookup is a column that points to another card, so lookups and the other columns
 stand in one list everywhere and are added and removed the same way (chosen 2026-12-27; before, "Lookups" and "Fields" were
-two sections). The saved artefact is a "collection" (DE "Sammlung"), what is on the canvas is the "plan". The card on the
-canvas is the overview and has no inputs.
+two sections). The saved artefact is a "collection" (DE "Sammlung"), what is on the canvas is the "plan". A card on the
+canvas is the overview, and the selected one has a field for every column, so values are edited where they are read (chosen by
+Christian on 2026-12-28; before, only the inspector had inputs). Count, canvas name and status stay in the inspector.
 
 The header is a row of floating pills over the canvas: the brand, the plan bar, the environment chip, "Use with AI" (DE "Mit KI
 nutzen", an overview of what an AI can do here, the same in all tools of the family), Settings and one primary action ("Start run", DE "Lauf starten"). The collection's name is not repeated there: it is only in the plan bar, where it is
@@ -287,14 +288,16 @@ pill label ("for each ×2", "in turn") at the middle.
 
 ## Components
 
-- **Node card (overview, no inputs):** 300px wide. Heading (display name or canvas label), then one line with the mono logical name and the count as a
+- **Node card (overview, with fields while it is the only selected one):** 300px wide. Heading (display name or canvas label), then one line with the mono logical name and the count as a
   multiplier in plain bold text ("×3 per Account", or "×1 per Account × Team"; the tooltip says "Creates records for each Account"; a card with a fixed count shows the number multiplied by "Records ×", "×6 records" for 2 and 3, and the tooltip and the inspector say "2 × 3 = 6 records …"), and the remove button. Names are never cut: a heading of up to 40 characters wraps onto a second line, and the logical name and the multiplier wrap below each other when they do not fit side by side. Below, under the label "Columns of each
   record", one row per column on the card, lookups first, then the lists of participants of an activity (From, To, Cc …; "→ card, card", with a port like a lookup): name and value in mono, or "automatic" / "not bound" / what the run fills in ("your business unit", "you") in
   muted italic. A bound lookup row reads "→ card" and a chip, "each" (solid) or "in turn" (dashed outline), with a tooltip saying what it means (a long name or value wraps, so a row grows instead of hiding text), with its port on the left edge; an unbound row is an open socket with
   a hollow port. A required lookup carries a `*` after its name (the word "required" is the tooltip and the screen reader text), so it is not told by colour alone. Ports look small but catch the pointer from a frame of 7 to 9px around them, and a link let go within 32px of a port still binds. A recessed footer shows the status the records end in, when one was chosen. A row shows a "×" on hover that takes its column off the card (not on a required lookup); it is no tab stop, the column list does the same from the keyboard. Above the card's left end stands the pill button "+ Columns" (26px high, so it fits between two cards of a column) while the card is hovered, focused or the only selected one; it opens the column list. While a connection is
   dragged, rows and cards that take it show the accent tint with a dashed accent outline and become one big drop
   target; the others step back to 0.75 opacity (never lower: text stays AA). The selected card keeps the `accent-line`
-  border. Several cards can be selected (Ctrl+click, Shift+drag a box, Ctrl+A);
+  border. When it is the only selected one, every row has the same editor as the inspector (28px high, in the place of the value, so the card does not change
+  its size), and an open lookup has the dropdown of the cards that fit. On every other card a value is text that gets a frame under the mouse; one click on it selects the card and puts the
+  focus into that field, a dropdown opens at once. Such a value is no tab stop. Several cards can be selected (Ctrl+click, Shift+drag a box, Ctrl+A);
   Ctrl+C, Ctrl+V (at the mouse) and Ctrl+D copy them with the links among them and their links to cards that stay.
 - **Inspector:** the editor of the selected card (the last one when several are selected, with a note): title and
   remove, then count, canvas label and status, then "Columns", one list with the lookups first (a bound lookup shows "→ card", its chip and a remove button, with one plain sentence under it that says what the lookup does ("Creates 2 records for every record of Account." or "Records take turns using the 4 records of Contact.") and a small underlined "Change" button that picks the link, where for each or in turn is chosen (see "Link inspector"); an
@@ -312,6 +315,12 @@ pill label ("for each ×2", "in turn") at the middle.
 - **Canvas menu:** a right click on the empty canvas or on one of several selected cards (on a single card it opens the column list, unless that is a card for an existing record), or Shift+F10 / the context menu key with the focus there, opens the menu "Canvas commands": "Tidy up" (Ctrl+Shift+L), with two or more cards selected "Tidy up selection (n)", then "Fit view" and "Select all" (Ctrl+A). It is the `MenuList` of the menu button (roving focus, Home and End, Escape closes and gives the focus back to the canvas or card, Tab closes and goes on from there) placed at the pointer or, from the keyboard, at the focused card or the top left of the canvas. An empty canvas has no menu. "Tidy up selection" arranges only the selected cards among themselves (only the links among them count), starting at their current top left corner and moved down past any other card in the way; the other cards never move, and links to them are not considered.
 - **Explorer list:** search field, chips "All n" and "Custom n" (DE "Alle n", "Eigene n"), rows with display name and mono logical name. Each row ends in a "+" that is always visible in `muted` and turns accent on hover, focus and for the selected row; it sits beside the name, never over it. A double click on a row, Enter or "+" on a focused row adds the card; a click or Space only shows the table's columns.
 - **Links on the canvas:** 2px in the kind's colour and 3px on hover and keyboard focus, an arrowhead (always `muted`, unaffected by hover, scales with the cards) at the card the lookup points to. They must keep 3:1 against the canvas in every theme (theme test). Two kinds, told by line style and by word, never by colour alone: "for each" (the card is created for each record of the parent) is solid in `accent-line` and labelled "for each ×2" (just "for each" when several lookups multiply); "in turn" (the parent's records are handed out one after the other) is dashed in `muted` and labelled "in turn". A participant of an activity is a dash-dot line out of the row of its list, labelled only when its records go "in turn". A small legend in the bottom right corner of the canvas (a sample line and a word each, the full sentence as tooltip) explains the kinds of link that are on the plan, and only those (a lookup to an existing record is neither kind: its label names the lookup).
+- **Value box:** the editor of a text, number or date on the card, in the inspector and on the Columns tab: a text field with a button at its end, a calendar for a
+  date, a chevron with suggestions for a text or number. The button is no tab stop, so Tab goes from value to value; Alt+Down opens it from the field. Suggestions show only what the
+  column takes and land as text in the field, where they can be changed. A field for text with several lines grows with it (Enter takes the value, Shift+Enter starts a line).
+- **Calendar:** the tool's own, never that of the browser (it ignores the theme, and typed forms such as `today+14d` would be lost). A panel at the field with the month, "Counted from the day of the run"
+  (today, +7, +30, −30 days) and, for a column with a time, the time with "UTC" beside it. Arrows go by day, Page up and down by month, Enter takes the day.
+- **Several choices:** a dropdown whose list has a tick per option and stays open while ticking.
 - **Dropdown:** the tool's own, never the native menu (it ignores the theme). Closed it looks like a field with a
   chevron, the list uses `surface`, the panel shadow, an accent tint on the active entry and a bar on the chosen one.
 - **Problems tab:** one row per problem (a button that selects its card), then the warnings: a static row with the alert icon and "Warning:" (today only "more than 1,000 records in total"); a warning never disables Start run and counts in the tab's number.
@@ -346,4 +355,4 @@ source of truth, `icon.png` the same picture for the marketplace.
 - Don't add hard offset shadows, gradients, glass or decorative illustrations, and keep the radii to the three steps (10, 16, pill). The only exception is the icon in PPTB,
   which is an illustration of its own.
 - Don't use the accent for decoration; it marks action, selection and links. Warnings use `warn`, problems `danger`, always with an icon.
-- Don't crowd the header with status information, and don't put inputs back on the cards: they are the overview, the inspector edits.
+- Don't crowd the header with status information, and don't put inputs on cards that are not selected: many cards side by side have to stay readable.

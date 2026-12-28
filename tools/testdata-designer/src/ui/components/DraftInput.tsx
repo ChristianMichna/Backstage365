@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
 
 interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "onKeyDown"> {
     /** Called when the input loses the focus, after a commit. */
@@ -9,6 +9,8 @@ interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "v
      * the plan refuses the commit.
      */
     commitOnUnmount?: boolean;
+    /** A box that grows with its text and takes line breaks with Shift+Enter; Enter alone still commits, as in every other field. */
+    multiline?: boolean;
     /** What the plan holds now. */
     value: string;
     /**
@@ -28,7 +30,7 @@ const PAUSE_MS = 400;
  * A number is selected when the focus arrives, so typing replaces it.
  * After a commit it always shows what the plan holds, so a refused or corrected value cannot linger.
  */
-export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, commitWhile, ...rest }: DraftInputProps) {
+export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, commitWhile, multiline = false, ...rest }: DraftInputProps) {
     const [draft, setDraft] = useState(value);
     const [shown, setShown] = useState(value);
     if (shown !== value) {
@@ -51,22 +53,32 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
         },
         [],
     );
+    const box = {
+        value: draft,
+        onBlur: () => {
+            if (draft !== value) onCommit(draft);
+            // A changed value arrives as a new `value` and replaces this on the next render.
+            setDraft(value);
+            onLeave?.();
+        },
+        onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+            if (e.key !== "Enter" || (multiline && e.shiftKey)) return;
+            if (multiline) e.preventDefault();
+            e.currentTarget.blur();
+        },
+    };
+    if (multiline) {
+        // Only attributes both kinds of box have are used with `multiline`.
+        const shared = rest as TextareaHTMLAttributes<HTMLTextAreaElement>;
+        return <textarea {...shared} {...box} rows={1} onChange={(e) => setDraft(e.target.value)} />;
+    }
     return (
         <input
             {...rest}
-            value={draft}
+            {...box}
             onChange={(e) => setDraft(e.target.value)}
             onFocus={(e) => {
                 if (rest.type === "number") e.currentTarget.select();
-            }}
-            onBlur={() => {
-                if (draft !== value) onCommit(draft);
-                // A changed value arrives as a new `value` and replaces this on the next render.
-                setDraft(value);
-                onLeave?.();
-            }}
-            onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
             }}
         />
     );

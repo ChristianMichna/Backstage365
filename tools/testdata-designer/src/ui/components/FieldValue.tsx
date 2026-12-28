@@ -1,11 +1,13 @@
-import { useId } from "react";
 import { isRequired, type ColumnInfo } from "../../core/metadata";
-import { editableKind, formatSetting, isRelativeDate, parseSetting, type FieldSetting } from "../../core/plan";
+import { editableKind, formatSetting, parseSetting, splitOptionValues, type FieldSetting } from "../../core/plan";
 import { settingText } from "../fieldFormat";
 import type { Messages } from "../i18n";
 import { useMessages } from "../i18n/useMessages";
+import { ChoicesValue } from "./ChoicesValue";
+import { DateValue } from "./DateValue";
 import { DraftInput } from "./DraftInput";
 import { Select } from "./Select";
+import { TextValue } from "./TextValue";
 
 interface FieldValueProps {
     column: ColumnInfo;
@@ -22,6 +24,9 @@ interface FieldValueProps {
 /** The entry of a drop-down that stands for a list of values set elsewhere. */
 const SEVERAL = "several";
 
+/** The entry of an image column that stands for the sample picture: what a user would have to type for it. */
+const PICTURE = "file(png)";
+
 /** The choices of a yes/no or choice column; empty for every other column. */
 function optionsOf(column: ColumnInfo): Array<{ value: string; label: string }> {
     switch (column.type) {
@@ -31,7 +36,6 @@ function optionsOf(column: ColumnInfo): Array<{ value: string; label: string }> 
                 { value: "false", label: column.falseOption.label },
             ];
         case "choice":
-        case "choices":
             return column.options.map((o) => ({ value: String(o.value), label: o.label }));
         default:
             return [];
@@ -48,71 +52,10 @@ function noValueText(column: ColumnInfo, m: Messages["fieldValue"]): string {
     return "–";
 }
 
-/** What the value box of a column can take, said in words; kinds that only take plain values have none. */
-function hintFor(kind: ReturnType<typeof editableKind>, column: ColumnInfo, m: Messages["fieldValue"]): string | undefined {
-    switch (kind) {
-        case "number":
-            return m.numberHint;
-        case "choices":
-            return m.choicesHint(
-                optionsOf(column)
-                    .map((o) => o.label)
-                    .join("; "),
-            );
-        case "text":
-            return m.textHint;
-        case "image":
-            return m.imageHint;
-        default:
-            return undefined;
-    }
-}
-
-interface DateValueProps {
-    dateOnly: boolean;
-    /** True once the value is a calendar date, which the browser's date picker can show. */
-    calendar: boolean;
-    className: string;
-    label: string;
-    /** Says that a relative date such as today+14d is allowed. */
-    hint: string;
-    placeholder: string;
-    value: string;
-    onCommit: (text: string) => void;
-    commitOnUnmount?: boolean;
-}
-
 /**
- * A date input that says what empty means and takes relative dates and ranges. A native date input cannot show
- * a placeholder (it shows the browser's mask) and cannot hold text like "today+14d", so it is a text input
- * while it is empty or anything but a calendar date, and the browser's date picker once the value is one.
- */
-function DateValue({ dateOnly, calendar, className, label, hint, placeholder, value, onCommit, commitOnUnmount }: DateValueProps) {
-    const hintId = useId();
-    return (
-        <>
-            <DraftInput
-                commitOnUnmount={commitOnUnmount}
-                type={calendar ? (dateOnly ? "date" : "datetime-local") : "text"}
-                className={className}
-                aria-label={label}
-                aria-describedby={hintId}
-                title={hint}
-                placeholder={placeholder}
-                value={value}
-                onCommit={onCommit}
-            />
-            <span id={hintId} className="visually-hidden">
-                {hint}
-            </span>
-        </>
-    );
-}
-
-/**
- * The value of one column for every record of a card. Empty means automatic for required
- * columns and empty otherwise. Text with {n} becomes a pattern, e.g. "Müller {n}"; a | b, seq(…),
- * range(…) and faker(…) choose other ways to fill the column (see core/plan/fieldSyntax).
+ * The value of one column for every record of a card, with the input that fits its type. Empty means automatic for required
+ * columns and empty otherwise. The boxes for text, numbers and dates also take the forms for values that differ from record to
+ * record, such as "Müller {n}" or range(…) (see core/plan/fieldSyntax).
  */
 export function FieldValue({ column, setting, onChange, className = "field-input", commitOnUnmount, plain = false }: FieldValueProps) {
     const messages = useMessages();
@@ -127,50 +70,76 @@ export function FieldValue({ column, setting, onChange, className = "field-input
         else if (text === "") onChange(null);
         else fixed(kind === "number" && text.trim() !== "" && Number.isFinite(Number(text)) ? Number(text) : text);
     };
-    const hint = plain ? undefined : hintFor(kind, column, m);
-    const hintId = useId();
 
     switch (kind) {
         case null:
             return <span className="field-none">{noValueText(column, m)}</span>;
         case "text":
         case "number":
-        case "choices":
-        case "image":
-            return (
-                <>
+            if (plain)
+                return (
                     <DraftInput
                         commitOnUnmount={commitOnUnmount}
-                        // The browser's number input cannot take seq(1, 2) or a list, so only a plain value uses it.
-                        type={plain && kind === "number" ? "number" : "text"}
-                        inputMode={kind === "number" && !plain ? "decimal" : undefined}
+                        type={kind === "number" ? "number" : "text"}
                         className={className}
                         aria-label={label}
-                        aria-describedby={hint ? hintId : undefined}
-                        title={hint}
                         placeholder={placeholder}
                         value={current}
                         onCommit={typed}
                     />
-                    {hint && (
-                        <span id={hintId} className="visually-hidden">
-                            {hint}
-                        </span>
-                    )}
-                </>
+                );
+            return (
+                <TextValue
+                    commitOnUnmount={commitOnUnmount}
+                    column={column}
+                    numeric={kind === "number"}
+                    className={className}
+                    label={label}
+                    hint={kind === "number" ? m.numberHint : column.type === "memo" ? `${m.multilineHint} ${m.textHint}` : m.textHint}
+                    placeholder={placeholder}
+                    value={current}
+                    onCommit={typed}
+                />
             );
         case "date":
             return (
                 <DateValue
                     commitOnUnmount={commitOnUnmount}
                     dateOnly={column.type === "datetime" && column.dateOnly}
-                    calendar={setting?.kind === "fixed" && !isRelativeDate(current)}
                     className={className}
+                    column={column.displayName}
                     label={label}
                     hint={m.dateHint}
                     placeholder={placeholder}
                     value={current}
                     onCommit={typed}
+                />
+            );
+        case "choices": {
+            const chosen = setting?.kind === "fixed" ? splitOptionValues(setting.value).map(Number) : [];
+            return (
+                <ChoicesValue
+                    className={className}
+                    label={label}
+                    options={column.type === "choices" ? column.options : []}
+                    chosen={chosen}
+                    text={current === "" ? placeholder : settingText(column, setting, messages)}
+                    empty={current === ""}
+                    onChange={(values) => (values.length === 0 ? onChange(null) : fixed(values.join(",")))}
+                />
+            );
+        }
+        case "image":
+            return (
+                <Select
+                    className={className}
+                    label={label}
+                    value={current}
+                    options={[
+                        { value: "", label: placeholder },
+                        { value: PICTURE, label: m.samplePicture },
+                    ]}
+                    onChange={typed}
                 />
             );
         case "boolean":

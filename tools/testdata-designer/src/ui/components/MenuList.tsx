@@ -33,6 +33,9 @@ interface MenuListProps {
 /** Space kept free between the menu and the window edge. */
 const MARGIN = 8;
 
+/** The room below a button that is enough: a longer menu scrolls there instead of covering what is above the button. */
+const ENOUGH = 220;
+
 /** The commands of a menu that can be reached with the arrows. */
 const commandsOf = (list: HTMLElement | null) => [...(list?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])];
 
@@ -68,8 +71,7 @@ export function MenuList({ id, label, items, anchor, host, focusOn = "first", on
         }
         const rect = anchor.element.getBoundingClientRect();
         const room = { below: window.innerHeight - rect.bottom - MARGIN, above: rect.top - MARGIN };
-        // Below the button when the whole menu fits there, else on the side with more room.
-        const below = height <= room.below || room.below >= room.above;
+        const below = room.below >= Math.min(height, ENOUGH) || room.below >= room.above;
         setPlacement({
             left: clampLeft(anchor.align === "end" ? rect.right - width : rect.left),
             ...(below ? { top: rect.bottom + 2 } : { bottom: window.innerHeight - rect.top + 2 }),
@@ -133,7 +135,7 @@ export function MenuList({ id, label, items, anchor, host, focusOn = "first", on
     };
 
     return createPortal(
-        <ul ref={list} id={id} role="menu" aria-label={label} className="menu" style={placement ?? { visibility: "hidden" }} onKeyDown={onKeyDown}>
+        <ul ref={list} id={id} role="menu" aria-label={label} className="menu nokey" style={placement ?? { visibility: "hidden" }} onKeyDown={onKeyDown}>
             {items.map((item) => (
                 <li key={item.id} role="none" className={item.separated ? "menu-row separated" : "menu-row"}>
                     <button

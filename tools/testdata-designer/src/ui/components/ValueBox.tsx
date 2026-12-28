@@ -1,0 +1,52 @@
+import { useId, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { DraftInput } from "./DraftInput";
+
+interface ValueBoxProps {
+    ref?: RefObject<HTMLSpanElement | null>;
+    className: string;
+    label: string;
+    /** Says what can be typed besides a plain value. */
+    hint: string;
+    placeholder: string;
+    value: string;
+    multiline?: boolean;
+    /** Brings up the keys for numbers on a touch screen. */
+    numeric?: boolean;
+    onCommit: (text: string) => void;
+    commitOnUnmount?: boolean;
+    /** The button at the end of the box, with the class `value-more`, and what it opens. */
+    children: ReactNode;
+}
+
+/**
+ * A box to type a value into, with a button that helps with it. The button is no tab stop, so Tab goes from value to value;
+ * Alt and the down arrow open it from the box, as in a combo box.
+ */
+export function ValueBox({ ref, className, label, hint, placeholder, value, multiline, numeric, onCommit, commitOnUnmount, children }: ValueBoxProps) {
+    const hintId = useId();
+    const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+        if (!event.altKey || event.key !== "ArrowDown") return;
+        event.preventDefault();
+        event.currentTarget.querySelector<HTMLElement>(".value-more")?.click();
+    };
+    return (
+        <span ref={ref} className={`${className} value-box`} onKeyDown={onKeyDown}>
+            <DraftInput
+                commitOnUnmount={commitOnUnmount}
+                multiline={multiline}
+                type="text"
+                inputMode={numeric ? "decimal" : undefined}
+                aria-label={label}
+                aria-describedby={hintId}
+                title={hint}
+                placeholder={placeholder}
+                value={value}
+                onCommit={onCommit}
+            />
+            <span id={hintId} className="visually-hidden">
+                {hint}
+            </span>
+            {children}
+        </span>
+    );
+}

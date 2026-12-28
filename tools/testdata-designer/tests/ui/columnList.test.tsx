@@ -65,11 +65,7 @@ describe("the column list of a card", () => {
         const list = await openList("Anfrage");
         await user.click(box(list, /^Volumen/));
         await user.click(box(list, /^Vermittler/));
-        expect(await rowsOf("Anfrage")).toEqual([
-            expect.stringMatching(/^Kunde/),
-            expect.stringMatching(/^Vermittlernicht verknüpft/),
-            expect.stringMatching(/^Volumenautomatisch/),
-        ]);
+        expect(await rowsOf("Anfrage")).toEqual([expect.stringMatching(/^Kunde/), expect.stringMatching(/^Vermittler/), expect.stringMatching(/^Volumen/)]);
         expect(box(list, /^Vermittler/).checked).toBe(true);
 
         await user.click(box(list, /^Vermittler/));
