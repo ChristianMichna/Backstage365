@@ -3,7 +3,7 @@
 **The problem.** A plan is changed from many sides: by mouse, keyboard, the command palette, undo, pasted cards, an imported file and an AI. Each could break a rule, such as
 two cards that wait for each other.
 
-**The idea.** A plan is plain data, and a small set of pure functions is the only way to change it. Whoever wants something calls the same function and gets a new plan or a
+**The idea.** A plan is plain data, and a small set of pure functions is the only way to change it, apart from the [positions](#where-cards-stand). Whoever wants something calls the same function and gets a new plan or a
 reason why not.
 
 ```mermaid
@@ -53,7 +53,7 @@ multiplies the number the user has already seen. When the last "for each" is tak
 
 ## Where cards stand
 
-A new card moves next to the one it is linked to, unless the user has put it somewhere. "Tidy up" arranges all of them.
+When a link is drawn, the card with the lookup moves to the right of the card it points to, unless the user has put it somewhere or it stands well already. "Tidy up" arranges all of them.
 
 ```mermaid
 flowchart LR
@@ -63,7 +63,7 @@ flowchart LR
     d --> e["Separate groups below each other,<br/>cards without links last"]
 ```
 
-- The result depends on the plan and not on where the cards are now. Tidying up twice changes nothing.
+- The result depends on the plan and not on where each card is now. Only the top left corner of all of them stays. Tidying up twice changes nothing.
 - A card moved by hand stays where it is until the user tidies up.
 - There is only left to right. Lookups are on the left edge of a card and what points to it arrives on the right one.
 
@@ -74,7 +74,7 @@ request. Dates are left out, because dates from last year seldom make a good tes
 
 ## What must not break
 
-- No other code changes a plan. A rule added to a command must be in `brokenPlanRule` too, or a file could bring in what the canvas refuses.
+- Only the pure functions in `core/plan` change a plan: `commands.ts`, and `layout.ts` for the positions. A rule added to a command must be in `brokenPlanRule` too, or a file could bring in what the canvas refuses.
 - No circles. Parents are created first, and with a circle there is no first one.
 - A card for an existing record has no count, columns, status or lookups of its own. The run reads it and changes none of its columns.
 

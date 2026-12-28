@@ -59,11 +59,11 @@ Only against a Dev environment nobody minds. In the folder of the tool:
 DATAVERSE_URL=https://yourorg.crm4.dynamics.com npm run test:contract:live
 ```
 
-| Tool              | Signs in with                                                                                  | What it does there                                                                |
-| ----------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Testdata Designer | Azure CLI, a code (`DATAVERSE_AUTH=devicecode`) or an app registration, see its `.env.example` | Reads, and creates a few records it deletes again                                 |
-| Command Toolkit   | A code to confirm in the browser                                                               | Needs the lab table `cmdkit_lab`. Only reads, unless `DATAVERSE_PUBLISH=1` is set |
-| Plugin Toolkit    | A code to confirm in the browser                                                               | Installs the helper, registers a sample plug-in and takes it away again           |
+| Tool              | Signs in with                                                                                  | What it does there                                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Testdata Designer | Azure CLI, a code (`DATAVERSE_AUTH=devicecode`) or an app registration, see its `.env.example` | Reads, and creates a few records it deletes again                                                                                                                  |
+| Command Toolkit   | A code to confirm in the browser                                                               | Needs the lab table `cmdkit_lab`. Only reads, unless `DATAVERSE_PUBLISH=1` is set. Then it publishes, puts the table back and leaves the page for trial runs there |
+| Plugin Toolkit    | A code to confirm in the browser                                                               | Installs the helper, registers a sample plug-in and takes it away again                                                                                            |
 
 Behind a proxy, set `NODE_USE_ENV_PROXY=1`. A confirmed code is good for one work session. What is kept for that, and where, is on the page
 [Security and data](security.md#the-one-exception).
@@ -79,7 +79,7 @@ flowchart LR
     t -- "whatever it is" --> d["Shared files,<br/>also this wiki"]
 ```
 
-A change of the packages or of another file all tools use starts everything.
+A change of `package.json`, the lock file, the settings of Prettier and Stylelint or `validate-manifest.mjs` starts everything.
 
 Everything runs on Linux. That nothing depends on Windows in the C# part is therefore tested, that nothing breaks only on Windows is not.
 

@@ -1,6 +1,6 @@
 # Recipes
 
-Steps for changes that come up again and again. Each one starts with a failing test and ends with `npm run check`, so that is not repeated.
+Steps for changes that come up again and again. A change of code starts with a failing test and ends with `npm run check`, so that is not repeated.
 
 ## Ask Dataverse something new
 
@@ -10,26 +10,26 @@ Steps for changes that come up again and again. Each one starts with a failing t
 4. Teach the fake the answer.
 5. Run the contract against a [real environment](testing.md#against-a-real-environment).
 
-A query without an answer after 30 seconds is stopped. If the number of rows depends on the environment, limit it or load it in pages.
+The Command Toolkit and the Plugin Toolkit stop waiting for a query after 30 seconds, although the request itself may go on. If the number of rows depends on the environment, limit it or load it in pages.
 
 ## Write something new to Dataverse
 
 As above, and in addition:
 
 - It needs a door for writing in `core/ports.ts`. Code that only reads does not get it.
-- The Command Toolkit and the Plugin Toolkit look before each write whether the window is still connected with the same environment. Use the way that is there.
+- PPTB can give the window another connection. The Plugin Toolkit looks before each write whether it is still the same one, the Command Toolkit before it begins, such as at the start of a publish. Use the way that is there.
 - Think of the answer that never comes. The write may have happened, and the window has to say so.
 - Write down on [Security and data](security.md#what-is-changed-in-an-environment) what it leaves.
 
 ## Change or add a text
 
-Both languages are in `src/ui/i18n`: `en.ts` and `de.ts`. The type of the English one is the type of both, so a missing text does not compile. The tests read the German ones.
+Both languages are in `src/ui/i18n`: `en.ts` and `de.ts`. They share one type, so a missing text does not compile. In the Command Toolkit this type is written out at the top of `en.ts`. The tests read the German ones.
 
 ## Give an AI a new action
 
 1. Test it through the entrance an AI uses, like the other tests of the agent in `tests/integration`.
 2. Write it in `src/core/agent`. It returns plain data, and errors say what to change.
-3. Describe it in `pptb.config.json`. That text is all the assistant knows.
+3. Describe it in `pptb.config.json`. That text is what an assistant gets to know. The Testdata Designer also has a skill for assistants in `agent-skill/`, which has to say the same.
 4. Add it to the overview for users (`AiGuide.tsx`), and to the picture in [AI connection](ai.md#where-the-line-is).
 5. If it writes something that stays, it needs a click of the user in the window.
 
@@ -65,9 +65,9 @@ the next time somebody starts a trial run, after asking. Everything in `src/help
 2. Let [fieldSyntax.ts](../tools/testdata-designer/src/core/plan/fieldSyntax.ts) read and write what is typed.
 3. Make the value in [setting.ts](../tools/testdata-designer/src/core/generate/setting.ts), with the random numbers it is given.
 4. Check in [validation.ts](../tools/testdata-designer/src/core/plan/validation.ts) that it fits the column.
-5. Describe it for an AI in `pptb.config.json`, and in the table on [Values](testdata-designer/values.md#the-box).
+5. Describe it for an AI in `pptb.config.json` and `agent-skill/`, and in the table on [Values](testdata-designer/values.md#the-box).
 
-An older version of the tool refuses a file with the new kind. The README of the tool says so for each of them.
+An older version of the tool refuses a file with the new kind, so the README of the tool has to say so.
 
 ## A new tool
 
@@ -76,7 +76,7 @@ the others, an overview page here and its place on the [map](README.md#the-map).
 
 ## Take the pictures of this wiki again
 
-After a change of the look. They come from the made-up environments, so everybody gets the same ones:
+After a change of the look. They come from the made-up environments, so they never show real data. Names and run ids of the Testdata Designer are different each time. The script needs Playwright, which our cloud sessions have:
 
 ```bash
 cd tools/command-toolkit && npm run dev -- --port 5182     # leave it running

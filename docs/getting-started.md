@@ -14,8 +14,7 @@ npm run dev                        # open the address it prints
 
 For the Plugin Toolkit, run `npm run helper` in its folder before that. It builds the part that later runs in the environment, and the window brings it along.
 
-What you see in the browser is the complete tool with a made-up environment behind it. Everything can be clicked, published and deleted, and a reload brings the
-beginning back. All pictures in this wiki were taken this way.
+What you see in the browser is the complete tool with a made-up environment behind it. Everything can be clicked, published and deleted, and a reload brings the environment back to its beginning. What the tool itself has saved stays, such as collections and drafts, until you clear the data of the page. All pictures in this wiki were taken this way.
 
 ## 2. Find the place
 
@@ -38,7 +37,7 @@ All three tools have these folders. [Architecture](architecture.md) says why, an
 Write the failing test first. `npm run test:watch` in the folder of the tool runs the ones that are affected while you write. [Testing](testing.md) helps to choose
 the kind of test, and [Recipes](how-to.md) has the steps for changes that come up again and again.
 
-At the end run `npm run check` in the folder of the tool. It is what CI runs, except for the audit of the packages and the tests of the C# part.
+At the end run `npm run check` in the folder of the tool. It is what CI runs for the tool, except for the audit of the packages and the checks of the C# part. Run it in the root folder too: that finds links of this wiki that your change has broken.
 
 ## 4. Try it in the ToolBox
 
@@ -51,7 +50,7 @@ there.
 
 ## 5. Open a pull request
 
-As a draft first. CI starts when it is marked as ready, and only for the tools it touches. The order of the reviews is in [CLAUDE.md](../CLAUDE.md#pull-requests). A merge changes nothing for
+As a draft first. CI starts when it is marked as ready, for the tools it touches and for the shared files. The order of the reviews is in [CLAUDE.md](../CLAUDE.md#pull-requests). A merge changes nothing for
 the users: that takes a [deployment](delivery.md), started by the owner.
 
 ## Where to go next

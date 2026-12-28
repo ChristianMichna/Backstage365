@@ -121,7 +121,7 @@ environments.
 - **A page changes in the pull request that changes what it describes.** The reviewer of every pull request looks for that.
 - **One place for one fact.** A page explains why something is the way it is and what must not break. Details that only the code can tell stay in the code, and
   the page links to the file.
-- **Every page ends with the files it is about.** A test (`scripts/tests/docs.test.ts`) fails when one of them has moved or when a page is missing in this
+- **Every page about a mechanism ends with the files it is about.** A test (`scripts/tests/docs.test.ts`) fails when one of them has moved or when a page is missing in this
   index.
 - **A page nobody needs any more is deleted.** Its history stays in git.
 - **Diagrams are [Mermaid](https://mermaid.js.org/) in the text**, so that a change of them can be read in the pull request. GitHub draws them.

@@ -14,7 +14,7 @@ flowchart TB
     p --> s{"Has the SDK of Dataverse,<br/>itself or through a project it refers to,<br/>and is no test project?"}
     s -- "one or more" --> list["These projects"]
     s -- "none" --> all["All projects,<br/>the user can still choose"]
-    list & all --> dll["Newest DLL with the name of the project<br/>anywhere below its bin folder"]
+    list & all --> dll["Newest DLL with the name of the project<br/>up to 4 folders below its bin folder"]
     dll --> d["Helper: describe<br/>which classes, what is missing?"]
     d --> more{"Is a missing file<br/>beside the DLL?"}
     more -- "yes, send it too" --> d
@@ -43,18 +43,17 @@ entered change, because none of its filter columns is in it, the window says so 
 What the user types is a text. What the plug-in gets is an `EntityReference`, a `Money` or a `DateTime`. In between stands one form that is the same in every
 language and time zone:
 
-| Typed by the user        | Sent to the helper       | Why                                                                                     |
-| ------------------------ | ------------------------ | --------------------------------------------------------------------------------------- |
-| `1234,5` or `1234.5`     | `1234.5`                 | Both ways of writing are common                                                         |
-| `1.234`                  | nothing, the window asks | A thousand in one country, a fraction in another. Guessing would be wrong half the time |
-| a day and a time         | the same moment in UTC   | A column without a time zone gets exactly what was typed                                |
-| a record from the search | its id and its table     |                                                                                         |
-| an empty field           | not sent at all          | Like a call that leaves the parameter out                                               |
+| Typed by the user                   | Sent to the helper       | Why                                                                                     |
+| ----------------------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
+| `1234,5` or `1234.5`                | `1234.5`                 | Both ways of writing are common                                                         |
+| `1.234`                             | nothing, the window asks | A thousand in one country, a fraction in another. Guessing would be wrong half the time |
+| a day and a time                    | the same moment in UTC   | A column without a time zone gets exactly what was typed                                |
+| a record from the search            | its id and its table     |                                                                                         |
+| an empty field that is not required | not sent at all          | Like a call that leaves the parameter out                                               |
 
-In a change of a record, an empty column is something else: it is sent as empty, because emptying a column is a change. The window fills in the values the record
-has, so only the ones that change have to be touched.
+In a change of a record, an empty column is something else: it is sent as empty, because emptying a column is a change. The window shows the values the record has. A click takes a column into the change, and only those are sent.
 
-An AI writes the same inputs as JSON. There the tool is stricter: a date needs a time zone, and an unknown name is an error that names similar ones. A program can write
+An AI writes the same inputs as JSON. There the tool is stricter: a date needs a time zone, and an unknown name is an error that says which ones there are, or which one is similar. A program can write
 one exact form, and a wrong name would otherwise test something else without anybody noticing.
 
 ## Saved inputs
@@ -63,14 +62,15 @@ Inputs can be kept, with the result if it should be the same after every build. 
 
 ```mermaid
 flowchart TB
-    c["Saved inputs"] --> a{"The same Custom API<br/>or step?"}
-    a -- yes --> run["Run"]
-    a -- no --> b{"One step of this class with the<br/>same message, table and stage?"}
-    b -- "yes, it was<br/>registered anew" --> run
-    b -- no --> gone["Shown as gone"]
-    run --> fit{"Do the inputs still fit<br/>its parameters?"}
-    fit -- yes --> cmp["Compare with what was expected"]
-    fit -- no --> tell["Says that they do not fit any more"]
+    c["Saved inputs"] --> a{"What are they for?"}
+    a -- "Custom API" --> api{"Still there?"}
+    a -- step --> st{"The same step, or one of this class<br/>with the same message, table and stage?"}
+    a -- "class nothing calls" --> cl["As it was described, or with the<br/>one step the class has got since"]
+    api & st -- no --> gone["Shown as gone"]
+    api & st -- yes --> fit{"Do the inputs still fit?"}
+    cl --> fit
+    fit -- no --> tell["Says so and does not run"]
+    fit -- yes --> run["Run"] --> cmp["Compare with what was expected"]
 ```
 
 They belong to one environment and one assembly, because records have other ids elsewhere. How a result is compared, although ids and dates are new in each
@@ -80,6 +80,7 @@ known to lack something the code has written, such as the end of a long text, th
 ## Limits
 
 - Lists of records (`EntityCollection`) cannot be entered. A step on `CreateMultiple` or `UpdateMultiple` therefore needs a [real click](real-clicks.md).
+- A step for every table cannot be run with entered inputs in the window. An AI can do it, and a real click.
 - Files and choices with several values cannot be entered as a changed column.
 - A project whose DLL has a name that is put together from variables is looked for under the name of the project file.
 

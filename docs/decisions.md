@@ -80,7 +80,7 @@ and the reason for the change is written down.
 
 - **Instead of** building one, or leaving such buttons out.
 - **Because** Microsoft has one, and formulas need the services behind it. The tool shows the button and opens the command designer.
-- **It costs** changing the window for these buttons.
+- **It costs** going to another window for these buttons.
 
 ### The trial run uses the real app
 

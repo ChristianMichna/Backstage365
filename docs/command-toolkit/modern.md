@@ -8,14 +8,14 @@ the first and the last step know the difference. [Drafts](drafts.md) shows the m
 
 ## One button, two forms
 
-| In the ribbon                    | In `appaction`                                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `CustomAction` with a `Location` | `context` (form, view, subgrid) and the group, as a part of `sequence`                           |
-| `Button`, `FlyoutAnchor`         | `type`: button, menu, split button, group in a menu                                              |
-| `CommandDefinition`              | the same row: one function, or a formula                                                         |
-| `EnableRule`, `DisplayRule`      | rows in `appactionrule`, linked many-to-many. The rule itself is JSON, as in the data of the app |
-| `LocLabel`                       | labels of the row, one column of the row for each text                                           |
-| entries inside a menu            | rows that point to their parent: menu, group, entry                                              |
+| In the ribbon                    | In `appaction`                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `CustomAction` with a `Location` | `location` (form, view, subgrid), `context` and `contextvalue` (the table), and the group, as a part of `sequence` |
+| `Button`, `FlyoutAnchor`         | `type`: button, menu, split button, group in a menu                                                                |
+| `CommandDefinition`              | the same row: one function, or a formula                                                                           |
+| `EnableRule`, `DisplayRule`      | rows in `appactionrule`, linked many-to-many. The rule itself is JSON, as in the data of the app                   |
+| `LocLabel`                       | labels of the row, one column of the row for each text                                                             |
+| entries inside a menu            | rows that point to their parent: menu, group, entry                                                                |
 
 There are no named groups. One number says it all:
 
@@ -42,7 +42,7 @@ All changes go in one transaction, in an order Dataverse accepts:
 ```mermaid
 flowchart TB
     a["Rows that are made anew: delete the old ones"] --> b["Rules: create, change"] --> c["Buttons: create, change, link"]
-    c --> d["Take links away"] --> e["Delete entries, menus, rules"] --> f["Add everything new to the solution"]
+    c --> d["Take links away"] --> e["Delete entries, menus, rules"] --> f["Add everything new or changed to the solution"]
 ```
 
 - **The tool chooses the ids of new rows.** So a new button can point to a new rule in the same transaction.

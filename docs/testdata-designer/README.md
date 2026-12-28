@@ -7,13 +7,13 @@ anything is written, runs the plan with one click and can delete all of it again
 
 ## The window
 
-| Area             | What it is for                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Tables, left     | All tables of the environment, with a search and a filter for one solution. A table is added by a click or by dragging it |
-| Canvas           | One card for each kind of record. A link goes from a lookup to the card it points to                                      |
-| Inspector, right | The selected card or link: how many, which columns with which values, status, links                                       |
-| Tabs, bottom     | Problems, preview, run, recent runs, collections and cleanup                                                              |
-| Bar on top       | Name of the collection, factor for the records, extreme values, export, save and run                                      |
+| Area             | What it is for                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tables, left     | All tables of the environment, with a search and a filter for one solution. A table is added with its "+", a double click or by dragging it |
+| Canvas           | One card for each kind of record. A link goes from a lookup to the card it points to                                                        |
+| Inspector, right | The selected card or link: how many, which columns with which values, status, links                                                         |
+| Tabs, bottom     | Columns, problems, preview, run, recent runs, collections and cleanup                                                                       |
+| Bar on top       | Name of the collection, factor for the records, extreme values, export, save and run                                                        |
 
 In a narrow window the areas at the sides open over the canvas. That is worked out from the width and never saved, so the layout for a wide window stays as it
 was.
@@ -47,17 +47,16 @@ flowchart TB
 
 ### Before the run
 
-![The confirmation names the environment, the number of records per table and the estimated effort](../images/testdata-designer-confirm.png)
+![The confirmation names the environment, the number of records per table and what reacts to them](../images/testdata-designer-confirm.png)
 
-The confirmation is the last moment without consequences, so everything that could surprise stands there: the environment, the records for each table, an estimate of requests,
-time and storage, and what reacts to the new records. For the last part the tool looks for plug-in steps, workflows and cloud flows on the tables of the plan. Plug-ins can
+The confirmation is the last moment without consequences, so everything that could surprise stands there: the environment, the records for each table, what reacts to the new records and, one click further, an estimate of requests, time and storage. To know what reacts, the tool looks for plug-in steps, workflows and cloud flows on the tables of the plan. Plug-ins can
 be skipped for the run, and the records can be created as another user.
 
 ### After the run
 
-![The run tab lists every created record](../images/testdata-designer-run.png)
+![The run tab lists the records created last](../images/testdata-designer-run.png)
 
-Each record can be opened from the list. A refused one has the message of Dataverse, and for the usual kinds a sentence that says what probably happened.
+The tab lists the 50 records created last, and each can be opened from there. "Recent runs" keeps up to 100 for each card. A refused one has the message of Dataverse, and for the usual kinds a sentence that says what probably happened.
 
 ## Inside
 
@@ -87,7 +86,8 @@ flowchart LR
     side --> explorer
     dock --> run & clean & lib & log
     explorer --> meta
-    plan --> commands & generate
+    plan --> commands
+    dock --> generate
     run --> generate & execute
     run --> log
     derive --> plan

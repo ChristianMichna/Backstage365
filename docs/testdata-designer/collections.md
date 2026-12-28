@@ -22,6 +22,8 @@ sequenceDiagram
 The list of recent runs is simpler and does not do this: it is read once and written as a whole. Two windows that both run a plan can therefore lose runs of each other
 in this list. The records are not affected.
 
+When both have changed the same collection, the last one to save wins.
+
 Within one window the changes wait for each other. Two windows that write at the very same moment can still collide, because PPTB has no lock for settings. Nobody
 clicks that fast in two windows.
 
@@ -40,7 +42,7 @@ Somebody who opens an older version of the tool for a moment does not lose the c
 
 ## The file
 
-An exported collection (`.tdg.json`) is the same as an entry of the library. It is meant for sharing, so it is written in a way that shows small changes as small
+An exported collection (`.tdg.json`) is what the library holds for it, without the id and the time of an entry. It is meant for sharing, so it is written in a way that shows small changes as small
 ones in git. Reading it is strict. The first thing that is wrong is named with its place in the file, and nothing is loaded. A file in
 `tests/golden` makes sure that collections saved today can still be opened by every later version.
 

@@ -22,7 +22,7 @@ only it has used, and nothing else.
 
 The tool makes the action, the button and an empty command. The ids begin with the prefix of the publisher of the solution, and a number in them goes up until
 the id is free in the ribbon, in the published one and around it. New buttons go into the group with the most common buttons, which every table has, behind the own ones that
-are there. A new button is a [modern command](modern.md) unless the user has switched on classic ones.
+are there. A new button is a [modern command](modern.md). With the setting for classic ones the window asks.
 
 ## The order in the bar
 
@@ -83,7 +83,7 @@ window can still name it, its text and icon are read from the bar of `contact`, 
 
 ## What must not break
 
-- A button that is not selected never changes, except for its number.
+- A button that is not selected never changes, except for its number, or when the user changes a condition for all buttons that have it.
 - What another button, a table or an installed solution still needs is never deleted.
 - Ids are unique within a bar. The same button may exist once in the view and once in the subgrid.
 

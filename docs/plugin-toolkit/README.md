@@ -3,7 +3,7 @@
 Runs the plug-in build on the disk of a developer in a real Dev environment, without registering it, and shows afterwards what every line did. By default
 Dataverse rolls everything back.
 
-![A run that has failed: the inputs on the left, the code with the value of every line in the middle, variables and calls below](../images/plugin-toolkit-window.png)
+![A run that has failed: the inputs on the left, the code with the values beside the lines on the right, variables and calls below](../images/plugin-toolkit-window.png)
 
 ## The window
 
@@ -12,9 +12,9 @@ Dataverse rolls everything back.
 | Top left           | The build that runs, with the time it was built. A click leads to the project and the helper                     |
 | Bar with the class | What runs: a Custom API, a registered step, or a class nothing calls yet                                         |
 | Left, inputs       | What it gets: parameters, a record and its changes, or a real click. Below them the saved inputs                 |
-| Middle, code       | The source with what each line has done beside it. The error stands above it, with the line where it began       |
+| Right, code        | The source with what each line has done beside it. The error stands above it, with the line where it began       |
 | Bottom             | What the run has changed, the variables, the calls to Dataverse with request, answer and duration, and the trace |
-| "Earlier runs"     | The runs of this window. Any two of one class can be compared                                                    |
+| "Earlier runs"     | The runs of the class in view. Two of the same Custom API or step can be compared                                |
 
 ## From a build to an answer
 

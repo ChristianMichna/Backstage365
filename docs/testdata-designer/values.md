@@ -24,18 +24,18 @@ in a special way, so the tables of a customer work as well as those of Microsoft
 
 ## The box
 
-| Typed                           | Column          | Meaning                                                                              |
-| ------------------------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `Müller`                        | any             | Always this value. For a choice the name of the option                               |
-| `Case {n} of {customerid.name}` | text            | Number of the record, and a value of a record it points to                           |
-| `Open \| Won*3 \| Lost`         | most            | One of them, Won three times as often                                                |
-| `seq(100, 5)`                   | number          | 100, 105, 110 …                                                                      |
-| `range(10, 99)`                 | number          | By chance in between                                                                 |
-| `today+14d`, `now-2h`           | date            | Relative to the day of the run, with `h`, `d`, `w`, `m` and `y`                      |
-| `range(today-30d, today)`       | date            | By chance in between. `, spread` hands them out evenly, `, weekdays` avoids weekends |
-| `faker(city)`                   | text            | Made up: names, companies, addresses, words                                          |
-| `file(png)`                     | picture, text   | A small file that is really valid. Also `txt`, `csv` and `pdf` for a text column     |
-| `Consulting; Training`          | several choices | Both                                                                                 |
+| Typed                           | Column             | Meaning                                                                              |
+| ------------------------------- | ------------------ | ------------------------------------------------------------------------------------ |
+| `Müller`                        | any                | Always this value. A single choice is picked from its options                        |
+| `Case {n} of {customerid.name}` | text               | Number of the record, and a value of a record it points to                           |
+| `Open \| Won*3 \| Lost`         | text, number, date | One of them, Won three times as often. For a choice only from a file or an AI        |
+| `seq(100, 5)`                   | number             | 100, 105, 110 …                                                                      |
+| `range(10, 99)`                 | number             | By chance in between                                                                 |
+| `today+14d`, `now-2h`           | date               | Relative to the day of the run, with `h`, `d`, `w`, `m` and `y`                      |
+| `range(today-30d, today)`       | date               | By chance in between. `, spread` hands them out evenly, `, weekdays` avoids weekends |
+| `faker(city)`                   | text               | Made up: names, companies, addresses, words                                          |
+| `file(png)`                     | picture, text      | A small file that is really valid. Also `txt`, `csv` and `pdf` for a text column     |
+| `Consulting; Training`          | several choices    | Both                                                                                 |
 
 A text that looks like a form of another type of column, such as `seq(1)` in a text, stays a text. What does not fit is a problem in the tab "Problems" before the run, with the
 card and the column.
@@ -43,29 +43,28 @@ card and the column.
 ## Nobody gets mail
 
 Test records can start real automation. That is why invented addresses lead nowhere: mail and web addresses end in `example.invalid`, a domain that is reserved for this, and
-phone numbers are from the ranges the authorities keep for films and books. When such an address is too long for its column, it is shortened before the domain or
-left out. A cut one could belong to somebody.
+phone numbers are from the ranges the authorities keep for films and books. When such an address is too long for its column, it is shortened before the domain or left out, because a cut one could belong to somebody. One gap is known: with extreme values, a phone number is cut when its column is shorter than 13 characters.
 
 ## Extreme values
 
 With this switch the records go through the limits of every column that has no setting:
 
-| Type   | Values                                                                                                                         |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| Text   | As long as allowed, one character, other alphabets, emoji, blanks at both ends, characters that have a meaning in HTML and SQL |
-| Number | Smallest, largest, zero and next to zero                                                                                       |
-| Date   | 1900-01-01, 2024-02-29, 2999-12-31                                                                                             |
-| Choice | Every option                                                                                                                   |
-| Any    | Also empty, when it is not required                                                                                            |
+| Type              | Values                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Text              | As long as allowed, one character, other alphabets, emoji, blanks at both ends, characters that have a meaning in HTML and SQL |
+| Number            | Smallest, largest, zero and next to zero                                                                                       |
+| Date              | 1900-01-01, 2024-02-29, 2999-12-31                                                                                             |
+| Choice, yes or no | Every option                                                                                                                   |
+| Several choices   | All of them, only the first, only the last                                                                                     |
+| Any               | Also empty, when it is not required                                                                                            |
 
-There is no chance in it: record 1 takes the first value, record 2 the second, and after the last it starts again. So a failure can be repeated. Columns that hold internal
-codes are left out. These are columns on no form, deprecated ones, and numbers for time zone or language. Dataverse refuses everything that is not in its own
+There is no chance in it: record 1 takes the first value, record 2 the second, and after the last it starts again. So a failure can be repeated. Optional columns that hold internal codes are left out. These are columns on no form, deprecated ones, and numbers for time zone or language. Dataverse refuses everything that is not in its own
 list there.
 
 ## What must not break
 
 - **An address never reaches a person.** A new kind of address needs a reserved range.
-- **The same seed gives the same value**, see [Chance that repeats](plan.md#chance-that-repeats). So no `Math.random()` and no clock in `core/generate`.
+- **The same seed and time give the same value**, see [Chance that repeats](plan.md#chance-that-repeats). So no `Math.random()` and no clock in `core/generate`.
 - **The run prefix is added last** and the text is cut to leave room for it. Without the prefix the [cleanup](cleanup.md) does not find the record.
 - A pattern takes the value of a parent without its prefix, otherwise a chain would collect one after the other.
 
