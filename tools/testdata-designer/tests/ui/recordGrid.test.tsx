@@ -4,7 +4,7 @@
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
@@ -14,8 +14,18 @@ import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 
-/** Three requests with a volume, a channel and a date of receipt, shown in the preview. */
-async function setup(records?: object) {
+const request = {
+    table: "new_anfrage",
+    label: "Anfrage",
+    fields: {
+        new_volumen: { kind: "fixed", value: 100 },
+        new_kanal: { kind: "fixed", value: 100000001 },
+        new_eingang: { kind: "fixed", value: "2026-12-01" },
+    },
+};
+
+/** Three records in the preview: requests with a volume, a channel and a date of receipt, unless the test needs others. */
+async function setup(records?: object, { table, label, fields }: { table: string; label: string; fields: object } = request) {
     const user = userEvent.setup();
     const collection = {
         format: "tdg-collection",
@@ -28,15 +38,11 @@ async function setup(records?: object) {
                 nodes: [
                     {
                         id: "n1",
-                        table: "new_anfrage",
+                        table,
                         alias: null,
                         count: 3,
                         position: { x: 0, y: 0 },
-                        fields: {
-                            new_volumen: { kind: "fixed", value: 100 },
-                            new_kanal: { kind: "fixed", value: 100000001 },
-                            new_eingang: { kind: "fixed", value: "2026-12-01" },
-                        },
+                        fields,
                         status: null,
                         records,
                     },
@@ -59,9 +65,9 @@ async function setup(records?: object) {
     );
     await screen.findByRole("list", { name: "Tabellen" });
     await user.click(screen.getByRole("button", { name: "Sammlungsdatei" }));
-    const inspector = within(await editCard(user, "Anfrage"));
+    const inspector = within(await editCard(user, label));
     await user.click(screen.getByRole("tab", { name: /^Datenvorschau/ }));
-    const grid = await screen.findByRole("grid", { name: "Vorschau von Anfrage" });
+    const grid = await screen.findByRole("grid", { name: `Vorschau von ${label}` });
     /** The texts of a column, record by record. */
     const column = (name: string) => {
         const heads = within(grid)
@@ -76,7 +82,7 @@ async function setup(records?: object) {
     };
     const texts = (name: string) => column(name).map((c) => c.textContent);
     const cell = (name: string, record: number) => column(name)[record - 1] as HTMLElement;
-    const card = within(screen.getByRole("main", { name: "Plan" })).getByRole("group", { name: "Karte Anfrage" });
+    const card = within(screen.getByRole("main", { name: "Plan" })).getByRole("group", { name: `Karte ${label}` });
     return { user, grid, texts, cell, card, inspector };
 }
 
@@ -189,6 +195,43 @@ describe("a cell of the data preview", () => {
         await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
         await user.click(screen.getByRole("button", { name: /24\. Dezember 2026/ }));
         expect(texts("Eingang")).toEqual(["2026-12-24", "2026-12-01", "2026-12-01"]);
+    });
+
+    it("has a day with a time in the plan as soon as it is picked, and stays open for the time", async () => {
+        const { user, cell, card } = await setup(undefined, {
+            table: "task",
+            label: "Aufgabe",
+            fields: { scheduledend: { kind: "fixed", value: "2026-12-01T10:00" } },
+        });
+        await user.click(cell("Fälligkeitsdatum", 1));
+        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+        await user.click(screen.getByRole("button", { name: /24\. Dezember 2026/ }));
+        expect(within(card).getByRole("button", { name: "1 anders" })).toBeTruthy();
+        expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Fälligkeitsdatum, Datensatz 1" }).value).toBe("2026-12-24T10:00");
+    });
+
+    it("still says what it refused when the user turns to another card", async () => {
+        const { user, cell } = await setup();
+        await user.click(cell("Volumen", 1));
+        await user.keyboard("viel");
+        await user.click(screen.getByRole("button", { name: "Firma zur Fläche hinzufügen" }));
+        await screen.findByRole("grid", { name: "Vorschau von Firma" });
+        expect(screen.getByText(/^Anfrage:/).textContent).toContain("„viel“ passt nicht zu Volumen.");
+    });
+
+    it("is copied as one cell, whatever is in it", async () => {
+        const { user, texts, cell } = await setup(
+            { "1": { fields: { new_beschreibung: "Zeile 1\nZeile 2" } } },
+            { ...request, fields: { new_beschreibung: { kind: "fixed", value: "Text" } } },
+        );
+        await user.click(cell("Beschreibung", 1));
+        await user.keyboard("{Escape}");
+        // The copy of user-event needs a selected text, a cell has none.
+        const setData = vi.fn();
+        fireEvent.copy(cell("Beschreibung", 1), { clipboardData: { setData } });
+        await user.keyboard("{ArrowDown}");
+        await user.paste(setData.mock.calls[0]?.[1] as string);
+        expect(texts("Beschreibung")).toEqual(["Zeile 1\nZeile 2", "Zeile 1\nZeile 2", "Text"]);
     });
 });
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ColumnInfo } from "../../core/metadata";
-import { splitOptionValues, type FixedValue, type TargetStatus } from "../../core/plan";
+import { splitOptionValues, statusKey, type FixedValue, type TargetStatus } from "../../core/plan";
 import { valueText } from "../fieldFormat";
 import { useMessages } from "../i18n/useMessages";
 import type { GridCell, GridColumn } from "../recordCells";
@@ -31,15 +31,13 @@ interface OpenCellProps {
     /** Something was chosen from a list; null is the value of the card. */
     onValue: (value: FixedValue | null) => void;
     onStatus: (status: TargetStatus | null) => void;
-    /** A day was picked in the calendar, which is all there is to say. */
-    onPicked: (draft: string) => void;
+    /** A day or a time was picked in the calendar; `done` once that is all there is to say. */
+    onPick: (text: string, done: boolean) => void;
     onClose: () => void;
 }
 
-const statusKey = (status: TargetStatus) => `${String(status.state)}|${String(status.reason)}`;
-
 /** The box of the open cell of the data preview: a text, a date with its calendar, or a list to choose from, which opens at once. */
-export function OpenCell({ name, column, cell, statuses, editing, onDraft, onValue, onStatus, onPicked, onClose }: OpenCellProps) {
+export function OpenCell({ name, column, cell, statuses, editing, onDraft, onValue, onStatus, onPick, onClose }: OpenCellProps) {
     const { fromCard } = useMessages().preview;
     const { takes } = column;
     const { own } = cell;
@@ -82,8 +80,7 @@ export function OpenCell({ name, column, cell, statuses, editing, onDraft, onVal
     }
     const box = { name, editing, onDraft };
     if (takes.type !== "datetime") return <TextCell {...box} />;
-    // With a time the calendar stays open for it.
-    return <DateCell {...box} column={column.title} dateOnly={takes.dateOnly} onPick={(text, done) => (done ? onPicked : onDraft)(text)} />;
+    return <DateCell {...box} column={column.title} dateOnly={takes.dateOnly} onPick={onPick} />;
 }
 
 /** The values of a choice or yes/no column. */

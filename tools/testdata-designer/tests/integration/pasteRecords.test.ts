@@ -80,6 +80,13 @@ describe("pasting rows", () => {
         expect(paste(plan("new_anfrage", 5), "Volumen\n1\n2\n3").node?.count).toBe(5);
     });
 
+    it("leaves the card as it is when nothing fits", () => {
+        const s = plan("new_anfrage", 1);
+        const { scenario, records, left } = paste(s, "viel\nmehr\nnichts", { record: 1, columns: ["new_volumen"] });
+        expect(scenario).toBe(s);
+        expect({ records, left }).toEqual({ records: [], left: 0 });
+    });
+
     it("leaves out rows beyond the records of a card whose number hangs on another card, and says how many", () => {
         let s = addNode(plan("new_anfrage", 1), "contact", { x: 0, y: 0 }).scenario;
         const linked = connect(s, { from: "n1", column: "new_kundeid", to: "n2" }, detailOf("new_anfrage").lookups);

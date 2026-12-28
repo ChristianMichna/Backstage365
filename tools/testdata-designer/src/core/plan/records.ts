@@ -21,6 +21,9 @@ export function statusOf(node: PlanNode, number: number): TargetStatus | null {
     return own?.status ?? node.status;
 }
 
+/** A status as one text, to look it up by. */
+export const statusKey = (status: TargetStatus) => `${String(status.state)}|${String(status.reason)}`;
+
 /** How many of the first `total` records of a card end in which status, those that keep the one of a new record left out. */
 export function statusCounts(node: PlanNode, total: number): Array<{ status: TargetStatus; numbers: number[] }> {
     const byStatus = new Map<string, { status: TargetStatus; numbers: number[] }>();
@@ -28,7 +31,7 @@ export function statusCounts(node: PlanNode, total: number): Array<{ status: Tar
     for (let number = 1; number <= total; number++) {
         const status = statusOf(node, number);
         if (!status) continue;
-        const key = `${String(status.state)}|${String(status.reason)}`;
+        const key = statusKey(status);
         const entry = byStatus.get(key) ?? { status, numbers: [] };
         entry.numbers.push(number);
         byStatus.set(key, entry);

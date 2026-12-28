@@ -15,6 +15,7 @@ import {
     runPrefix,
     STATUS_COLUMN,
     statusChoices,
+    statusKey,
     statusOf,
     type PasteResult,
     type PastePlace,
@@ -54,7 +55,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
     const selected = useStore(plan, (s) => s.selected);
     const [now] = useState(() => new Date());
     const preview = useMemo(() => previewRun(scenario, tables, { seed, now, maxPerCard: SHOWN_RECORDS }), [scenario, tables, seed, now]);
-    /** What became of the last change; it is gone as soon as the plan is another one. */
+    /** What became of the last change. It is gone as soon as the plan is another one; a refused text stays until the user goes on. */
     const [notice, setNotice] = useState<{ lines: PasteLine[]; refused: boolean; nodeId: string; scenario: Scenario } | null>(null);
 
     const node = scenario.nodes.find((n) => n.id === selected);
@@ -93,7 +94,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
         });
     const choices = statusChoices(detail.columns);
     const statuses = choices.map((c) => ({
-        value: `${String(c.state)}|${String(c.reason)}`,
+        value: statusKey(c),
         label: `${c.stateLabel}: ${c.reasonLabel}`,
         status: { state: c.state, reason: c.reason },
     }));
@@ -135,7 +136,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
         say(describe(result, true), false);
     };
     const startingAt = (record: number): PastePlace => ({ record, columns: columns.flatMap((c) => (c.takes === null ? [] : [c.key])) });
-    const shown = notice?.nodeId === node.id && notice.scenario === scenario ? notice : null;
+    const shown = notice && (notice.refused ? notice.nodeId in labels : notice.nodeId === node.id && notice.scenario === scenario) ? notice : null;
 
     return (
         <>
@@ -163,6 +164,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                     title={shown ? undefined : m.hint}
                 >
                     {shown?.refused && <Icon name="alert" size={14} />}
+                    {shown && shown.nodeId !== node.id && `${labels[shown.nodeId] ?? ""}: `}
                     {shown
                         ? shown.lines.map((line) => (
                               <Fragment key={line.text}>

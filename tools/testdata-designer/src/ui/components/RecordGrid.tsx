@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
 import type { PlanStore } from "../../app/planStore";
 import type { TableDetail } from "../../core/metadata";
-import type { PastePlace, TargetStatus } from "../../core/plan";
+import { copiedCell, type PastePlace, type TargetStatus } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 import { isTyped, movedBy, placeWithin, readTyped, type CellPlace, type GridColumn } from "../recordCells";
 import { OpenCell, type Editing } from "./OpenCell";
@@ -103,6 +103,14 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
         return true;
     };
 
+    /** Takes what was picked in the calendar at once: the calendar goes without a blur when the user turns to something else. */
+    const pick = (text: string, done: boolean) => {
+        if (!editing || !take(text)) return;
+        follow.current = done;
+        // With a time the calendar stays open for it.
+        setEditing(done ? null : { ...editing, draft: text, initial: text, refused: false });
+    };
+
     const onKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
         const { key, target, shiftKey } = event;
         const chord = event.ctrlKey || event.metaKey;
@@ -161,8 +169,8 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
     const onPasteHere = (event: ClipboardEvent<HTMLTableElement>) => {
         const text = event.clipboardData.getData("text/plain");
         const typing = editing !== null && editing.draft !== editing.initial;
-        // One text goes into the open cell like any other typing.
-        if (!text || (editing && (typing || !/[\t\r\n]/.test(text)))) return;
+        // One text goes into the open box like any other typing.
+        if (!text || (editing && column && isTyped(column) && (typing || !/[\t\r\n]/.test(text)))) return;
         event.preventDefault();
         setEditing(null);
         follow.current = true;
@@ -201,7 +209,7 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
                 onCopy={(e) => {
                     if (editing || !cell) return;
                     e.preventDefault();
-                    e.clipboardData.setData("text/plain", cell.text);
+                    e.clipboardData.setData("text/plain", copiedCell(cell.text));
                 }}
             >
                 <colgroup>
@@ -258,11 +266,7 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
                                                 onDraft={(draft) => setEditing({ ...editing, draft, refused: false })}
                                                 onValue={(value) => plan.getState().setRecordValue(nodeId, record, c.key, value)}
                                                 onStatus={(status) => plan.getState().setRecordStatus(nodeId, record, status)}
-                                                onPicked={(draft) => {
-                                                    if (!take(draft)) return;
-                                                    follow.current = true;
-                                                    setEditing(null);
-                                                }}
+                                                onPick={pick}
                                                 onClose={close}
                                             />
                                         ) : (

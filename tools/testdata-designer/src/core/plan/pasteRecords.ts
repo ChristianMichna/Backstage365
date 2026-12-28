@@ -40,6 +40,9 @@ export interface PasteResult {
     left: number;
 }
 
+/** A cell the way a spreadsheet copies it: in quotes when it would else be read as several. */
+export const copiedCell = (text: string) => (/[\t\r\n]|^"/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
+
 /** The cells of a copied range: tabs between columns, line breaks between rows, and quotes around a cell that has one of them inside. */
 function readRows(text: string): string[][] {
     const rows: string[][] = [[]];
@@ -143,7 +146,17 @@ export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDe
     const unknown = first.filter((heading, index) => heading.trim() !== "" && columnAt(index) === null);
     const records = [...filled].sort((a, b) => a - b);
     const replaced = records.filter((record) => losesValue(node.records?.[record], next.nodes.find((n) => n.id === nodeId)?.records?.[record]));
-    return { scenario: next, records, replaced, columns: [...columns], unknown, notNames, unread, left: Math.max(0, last - total) };
+    // Rows that fill nothing do not make the card larger either.
+    return {
+        scenario: records.length > 0 ? next : scenario,
+        records,
+        replaced,
+        columns: [...columns],
+        unknown,
+        notNames,
+        unread,
+        left: Math.max(0, last - total),
+    };
 }
 
 /** True when a record had a value or a status of its own that is another one now. */
@@ -153,18 +166,17 @@ function losesValue(before: RecordChange | undefined, after: RecordChange | unde
     return Object.entries(before?.fields ?? {}).some(([column, value]) => after?.fields?.[column] !== value);
 }
 
-/** The plan with a text in the cell of a record; an empty one gives the record back to its card. Null when the column does not take it. */
+/** The plan with a text in the cell of a record; null when the column does not take it. */
 function withCell(scenario: Scenario, nodeId: string, record: number, column: string, text: string, detail: TableDetail): Scenario | null {
-    const empty = text.trim() === "";
     if (column === STATUS_COLUMN) {
         const status = readStatusCell(detail.columns, text);
-        if (!status && !empty) return null;
+        if (!status) return null;
         const result = setRecordStatus(scenario, nodeId, record, status, detail);
         return result.ok ? result.scenario : null;
     }
     const info = detail.columns.find((c) => c.logicalName === column);
-    const value = info && !empty ? readCell(info, text) : null;
-    if (!info || (value === null && !empty)) return null;
+    const value = info ? readCell(info, text) : null;
+    if (!info || value === null) return null;
     const result = setRecordValue(scenario, nodeId, record, info, value, detail);
     return result.ok ? result.scenario : null;
 }
