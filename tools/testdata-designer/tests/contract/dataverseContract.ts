@@ -7,6 +7,7 @@
  * (for example that the contact table exists with a polymorphic parentcustomerid).
  */
 import { describe, expect, it } from "vitest";
+import { findRecords, searchableColumns } from "../../src/core/derive";
 import { loadTableCatalog, loadTableDetail, type ColumnInfo, type TableDetail } from "../../src/core/metadata";
 import type { DataverseClient } from "../../src/core/ports";
 import { cloudFlowsUrl, existingRecordUrl, findValues, pluginStepsUrl, recordsUrl, workflowsUrl } from "../../src/core/run";
@@ -340,6 +341,20 @@ export function describeDataverseContract(name: string, createClient: () => Prom
                     2,
                 );
                 expect(await collection(client, none)).toEqual([]);
+            });
+
+            it("lists the records to copy, the ones changed last first, and the ones that contain a text", async () => {
+                const client = await createClient();
+                for (const name of ["contact", "businessunit"]) {
+                    const detail = await loadTableDetail(client, name);
+                    const column = searchableColumns(detail)[0]?.logicalName ?? "";
+                    const { records } = await findRecords(client, detail, column, "");
+                    const times = records.flatMap((r) => (r.changed ? [r.changed.getTime()] : []));
+                    if (name === "contact") expect(times.length).toBeGreaterThan(0);
+                    expect(times).toEqual([...times].sort((a, b) => b - a));
+                    const [first] = records;
+                    if (first) expect((await findRecords(client, detail, column, first.name)).records.map((r) => r.id)).toContain(first.id);
+                }
             });
 
             it("reads the lookup of a record as `_<column>_value`: the id of the record it points to, or null", async () => {

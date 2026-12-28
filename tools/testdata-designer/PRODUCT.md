@@ -53,7 +53,7 @@ Cleanup happens later through D365 system bulk-delete jobs that match the run pr
 ## Brand Commitments
 
 Name: D365 Testdata Designer. Proprietary, not open source, built in spare time by Christian Michna. Own lean visual
-identity ("Soft Studio", light and graphite, logo "Kettenreaktion"), explicitly not Fluent UI and not the look of generic AI-generated dashboards.
+identity ("Soft Studio", light and graphite, the made-up customer as its logo), explicitly not Fluent UI and not the look of generic AI-generated dashboards.
 
 ## Evidence on Hand
 

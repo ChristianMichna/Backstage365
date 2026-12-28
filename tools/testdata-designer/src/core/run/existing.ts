@@ -97,9 +97,12 @@ export interface FoundValues {
     more: boolean;
 }
 
+/** The condition for the records whose text column contains `text`; without a text the ones that have a value there. */
+export const contains = (column: string, text: string): string => (text === "" ? `${column} ne null` : `contains(${column},${literal(text)})`);
+
 /** The query for the values the records of a table have in a text column, in order; with `text` only the ones that contain it. */
 function foundValuesUrl({ logicalName, entitySetName }: TableDetail["table"], column: string, text: string): string {
-    const filter = usable(logicalName, text === "" ? `${column} ne null` : `contains(${column},${literal(text)})`);
+    const filter = usable(logicalName, contains(column, text));
     return `${entitySetName}?$select=${column}&$filter=${filter}&$orderby=${column}&$top=${String(MAX_FOUND_VALUES)}`;
 }
 

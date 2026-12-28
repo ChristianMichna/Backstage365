@@ -476,7 +476,7 @@ describe("the plan bar", () => {
         expect(screen.queryByRole("button", { name: "Aus Datensatz" })).toBeNull();
         await user.click(screen.getByRole("button", { name: "Datei" }));
         await user.click(screen.getByRole("menuitem", { name: "Aus Datensatz" }));
-        const dialog = screen.getByRole("dialog", { name: "Plan aus einem Datensatz ableiten" });
+        const dialog = screen.getByRole("dialog", { name: "Vorhandenen Datensatz kopieren" });
         expect(dialog.contains(document.activeElement)).toBe(true);
     });
 
