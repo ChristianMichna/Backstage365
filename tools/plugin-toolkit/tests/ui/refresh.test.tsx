@@ -1,5 +1,5 @@
 /** After a build in Visual Studio the window shows the new code, also before anything has run with it. */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { correct, ROOT, type FakeWorld } from "../../src/adapters/fake/demoWorld";
 import { currentLine, openProject, result, runs } from "../support/openWindow";
@@ -104,30 +104,81 @@ test("what came of a look stays with its project", async () => {
     expect(screen.queryByText("Der Build ließ sich nicht laden")).toBeNull();
 });
 
-test("a look that ends after the user has gone to another project leaves nothing behind", async () => {
-    const { click, host, world } = await openProject(addProject, "Contoso.Sales");
-    correct(world);
-    const { execute } = host.actions;
+type Opened = Awaited<ReturnType<typeof openProject>>;
+
+const goTo = async ({ click }: Opened, project: string) => {
+    await click(/^Contoso\.\w+\.dll/);
+    await click(new RegExp(`^${project}`));
+    await click("Weiter");
+};
+
+const hold = () => {
     let goOn = () => {};
     const held = new Promise<void>((resolve) => (goOn = resolve));
+    return { held, goOn: () => act(() => Promise.resolve(goOn())) };
+};
+
+test("a look that ends after the user has gone to another project leaves nothing behind", async () => {
+    const opened = await openProject(addProject, "Contoso.Sales");
+    const { click, host, world } = opened;
+    correct(world);
+    const { execute } = host.actions;
+    const { held, goOn } = hold();
     host.actions.execute = (...order) => held.then(() => execute(...order));
     await click("Aktualisieren");
     expect(await header().findByText("Lädt …")).toBeVisible();
-    const goTo = async (project: string) => {
-        await click(/^Contoso\.\w+\.dll/);
-        await click(new RegExp(`^${project}`));
-        await click("Weiter");
-    };
+    // The other project is not ready either until then.
     await click(/^Contoso\.Sales\.dll/);
     await click(/^Contoso\.Service/);
-    goOn();
+    await goOn();
     await click("Weiter");
     expect(await screen.findByRole("heading", { name: "CloseCase" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Aktualisieren" })).toBeEnabled();
-    await goTo("Contoso.Sales");
+    await goTo(opened, "Contoso.Sales");
     expect(await screen.findByRole("heading", { name: "ApproveOpportunity" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Aktualisieren" })).toBeEnabled();
     expect(header().queryByText("Lädt …")).toBeNull();
+});
+
+/** The user looks for a build of one project, and goes to the other one while the tool still looks at the source files. */
+async function leaveWhileLooking() {
+    const opened = await openProject((world) => {
+        addProject(world);
+        world.files.set("C:\\Source\\Contoso\\Service\\CloseCase.cs", { text: "class CloseCase { }", changedAt: 1 });
+    }, "Contoso.Sales");
+    await opened.start("Framework 2027");
+    await goTo(opened, "Contoso.Service");
+    await screen.findByRole("heading", { name: "CloseCase" });
+    const changedAt = opened.host.files.changedAt.bind(opened.host.files);
+    const { held, goOn } = hold();
+    let isLooking = false;
+    opened.host.files.changedAt = (path) => {
+        if (!path.endsWith("CloseCase.cs")) return changedAt(path);
+        isLooking = true;
+        return held.then(() => changedAt(path));
+    };
+    await opened.click("Aktualisieren");
+    await waitFor(() => expect(isLooking).toBe(true));
+    await goTo(opened, "Contoso.Sales");
+    await screen.findByRole("heading", { name: "ApproveOpportunity" });
+    return { ...opened, goOn };
+}
+
+test("a late look does not put aside the run of another project", async () => {
+    const { world, goOn } = await leaveWhileLooking();
+    correct(world);
+    fireEvent.focus(window);
+    await screen.findByText(/^Es gibt einen neuen Build/);
+    await goOn();
+    expect(result().getByRole("heading", { name: /^Absturz in Zeile 16/ })).toBeVisible();
+});
+
+test("a late look does not take away what another project was told", async () => {
+    const { click, goOn } = await leaveWhileLooking();
+    await click("Aktualisieren");
+    expect(await header().findByText("Das ist der neueste Build")).toBeVisible();
+    await goOn();
+    expect(header().getByText("Das ist der neueste Build")).toBeVisible();
 });
 
 test("calls a build new until the user has seen its code", async () => {

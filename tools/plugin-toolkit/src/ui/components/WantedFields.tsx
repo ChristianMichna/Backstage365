@@ -46,11 +46,9 @@ export function answerFrom(outcome: Outcome | null, before?: Expected | null): A
     return { kind, result: saved ?? outcome, isSaved: saved !== null, rows: rowsOf(from), message: from?.error ?? "" };
 }
 
-/** Takes the result of a run that has ended since the user began. */
+/** Offers the result of a run that has ended since the user began. What they have entered stays, also an empty message, which stands for any error. */
 export const withResult = (answer: Answer, outcome: Outcome | null): Answer =>
-    answer.result || !outcome
-        ? answer
-        : { ...answer, result: outcome, rows: filled(answer.rows).length ? answer.rows : rowsOf(outcome), message: answer.message || (outcome.error ?? "") };
+    answer.result || !outcome ? answer : { ...answer, result: outcome, rows: filled(answer.rows).length ? answer.rows : rowsOf(outcome) };
 
 const isRowComplete = ({ kind, name, text }: Row): boolean => name.trim() !== "" && (kind === "value" || /^\d+$/.test(text));
 /** A line for a value that nobody has filled in asks for nothing. */

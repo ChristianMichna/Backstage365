@@ -27,11 +27,11 @@ export function useRefresh(workspace: StoreApi<WorkspaceState>, onBuild: () => b
         return () => window.removeEventListener("focus", forget);
     }, []);
     const refresh = async () => {
-        const { build: before, refresh, checkSources, findCallers } = workspace.getState();
+        const { build: before, refresh: readBuild, checkSources, findCallers } = workspace.getState();
         /** Null when there is nothing to tell. The user may have looked for a build of another project since. */
-        const tell = (found: Loadable<Found> | null) => setLast((now) => (now && now.of !== project ? now : found && { of: project, found }));
+        const tell = (what: Loadable<Found> | null) => setLast((now) => (now && now.of !== project ? now : what && { of: project, found: what }));
         setLast({ of: project, found: { status: "loading" } });
-        const build = await loaded(RUN_LIMIT_MS, refresh());
+        const build = await loaded(RUN_LIMIT_MS, readBuild());
         const isOther = build.status === "ready" && (before.status !== "ready" || before.value.builtAt !== build.value.builtAt);
         if (build.status === "ready" && !isOther) {
             // With another build the store does both by itself.
