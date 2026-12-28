@@ -1,1 +1,2 @@
-export { derivePlanFromRecord, parseSearchValue, type DeriveFailure, type DeriveRequest } from "./deriveFromRecord";
+export { derivePlanFromRecord, type DeriveRequest } from "./deriveFromRecord";
+export { findRecords, MAX_FOUND_RECORDS, searchableColumns, type FoundRecords } from "./findRecords";

@@ -109,8 +109,8 @@ interface ParsedQuery {
     /** The raw $filter, only read by the ordinary tables. */
     filter: string | null;
     top: number | null;
-    /** The one column of $orderby, ascending. */
-    orderBy: string | null;
+    /** The one column of $orderby. */
+    orderBy: { column: string; descending: boolean } | null;
 }
 
 function parseQuery(query: string): ParsedQuery {
@@ -141,8 +141,10 @@ function parseQuery(query: string): ParsedQuery {
                 parsed.expand.set(m[1] ?? "", m[2] ? m[2].split(",") : null);
             }
         } else if (key === "$filter") parsed.filter = decodeURIComponent(value);
-        else if (key === "$orderby") parsed.orderBy = value;
-        else if (key === "$top") {
+        else if (key === "$orderby") {
+            const [column = "", direction] = value.split(" ");
+            parsed.orderBy = { column, descending: direction === "desc" };
+        } else if (key === "$top") {
             parsed.top = Number(value);
             if (!Number.isInteger(parsed.top) || parsed.top < 1) throw new FakeDataverseError(400, `Fake does not support $top=${value}`);
         } else if (!key.startsWith("@")) throw new FakeDataverseError(400, `Fake does not support the query option ${key}`);
@@ -208,10 +210,12 @@ function ordinaryTable(rows: readonly Json[], allowed: ReadonlySet<string>, quer
     if (unexpandable) throw new FakeDataverseError(400, `Fake does not support $expand=${unexpandable} here.`);
     const unknown = query.select?.find((k) => !allowed.has(k));
     if (unknown) throw new FakeDataverseError(400, `Could not find a property named '${unknown}'.`);
+    const { column, descending } = query.orderBy ?? { column: null, descending: false };
+    if (column !== null && !allowed.has(column)) throw new FakeDataverseError(400, `Could not find a property named '${column}'.`);
     return {
         value: rows
             .filter((row) => matchesFilter(row, query.filter, allowed))
-            .sort((a, b) => (query.orderBy === null ? 0 : String(a[query.orderBy]).localeCompare(String(b[query.orderBy]))))
+            .sort((a, b) => (column === null ? 0 : String(a[column]).localeCompare(String(b[column])) * (descending ? -1 : 1)))
             .slice(0, query.top ?? undefined)
             .map((row) => ({
                 ...Object.fromEntries((query.select ?? [...allowed]).filter((k) => k in row).map((k) => [k, row[k]])),

@@ -54,7 +54,7 @@ describe("the empty canvas", () => {
 
     it("offers a record of the environment as a start", async () => {
         await user.click(canvas().getByRole("button", { name: "Vorhandener Datensatz" }));
-        expect(await screen.findByRole("dialog", { name: "Plan aus einem Datensatz ableiten" })).toBeTruthy();
+        expect(await screen.findByRole("dialog", { name: "Vorhandenen Datensatz kopieren" })).toBeTruthy();
     });
 
     it("offers the saved collections as soon as there is one", async () => {

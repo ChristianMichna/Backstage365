@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import type { EnvironmentInfo } from "../../core/ports";
-import markUrl from "../brand/mark.svg";
+import iconUrl from "../../../public/icons/tdg.svg?inline";
 import { useMessages } from "../i18n/useMessages";
 
-/** The mark is a fixed-colour image without a tile (DESIGN.md, "Logo"). */
+/** The same picture as in the ToolBox, with its own colours in every theme (DESIGN.md, "Logo"). */
 function Logo() {
     return (
         <span className="logo" aria-hidden="true">
-            <img src={markUrl} alt="" width={32} height={32} />
+            <img src={iconUrl} alt="" width={32} height={32} />
         </span>
     );
 }
