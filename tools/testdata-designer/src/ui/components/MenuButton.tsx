@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { overlayHost } from "../overlayHost";
+import { LIST } from "../useFloatingList";
 import { MenuList, type MenuAnchor, type MenuItem } from "./MenuList";
 
 interface MenuButtonProps {
@@ -12,6 +13,8 @@ interface MenuButtonProps {
     title?: string;
     /** Which side of the button the menu lines up with: its right edge ("end") or its left edge ("start"). */
     align?: "start" | "end";
+    /** The button sits in a field and helps to fill it: it is no tab stop of its own, and the menu is no taller than the list of a dropdown. */
+    inField?: boolean;
 }
 
 interface Opened {
@@ -27,7 +30,7 @@ interface Opened {
  * to the button, Tab closes it too and goes on from the button. The list is `MenuList`, drawn inside the themed app like the
  * dropdown (the page itself has no theme) and placed from the button, so a scrolled or clipped area cannot cut it off.
  */
-export function MenuButton({ label, items, children, className = "", title, align = "start" }: MenuButtonProps) {
+export function MenuButton({ label, items, children, className = "", title, align = "start", inField = false }: MenuButtonProps) {
     const id = useId();
     const button = useRef<HTMLButtonElement>(null);
     const [opened, setOpened] = useState<Opened | null>(null);
@@ -57,6 +60,7 @@ export function MenuButton({ label, items, children, className = "", title, alig
                 className={`nokey ${className}`}
                 aria-label={label}
                 title={title ?? label}
+                tabIndex={inField ? -1 : undefined}
                 aria-haspopup="menu"
                 aria-expanded={opened !== null}
                 aria-controls={opened ? `${id}-menu` : undefined}
@@ -66,7 +70,16 @@ export function MenuButton({ label, items, children, className = "", title, alig
                 {children}
             </button>
             {opened && (
-                <MenuList id={`${id}-menu`} label={label} items={items} anchor={opened.anchor} host={opened.host} focusOn={opened.focusOn} onClose={close} />
+                <MenuList
+                    id={`${id}-menu`}
+                    label={label}
+                    items={items}
+                    anchor={opened.anchor}
+                    host={opened.host}
+                    focusOn={opened.focusOn}
+                    tallest={inField ? LIST.most : undefined}
+                    onClose={close}
+                />
             )}
         </>
     );

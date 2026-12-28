@@ -369,6 +369,8 @@ function Flow({
             // A right click on the empty canvas opens the canvas menu, on a card the list of its columns (the keyboard does the same, see useCanvasMenuKey).
             onPaneContextMenu={(e) => openContextMenu(e, "[data-area=canvas]")}
             onNodeContextMenu={(e, node) => {
+                // A calendar or list of the card is drawn elsewhere and has no menu.
+                if (!(e.target instanceof Element) || !e.target.closest(".react-flow__node")) return;
                 if (!selection.includes(node.id)) state.select(node.id);
                 openContextMenu(e, ".react-flow__node");
             }}
@@ -377,7 +379,9 @@ function Flow({
                 onEmptyClick?.();
             }}
             onNodeClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && !e.shiftKey) onCardOpen?.();
+                // A click on a value goes on in the card itself, and one in a list of the card is drawn elsewhere: no drawer opens over either.
+                const onValue = !(e.target instanceof Element) || !e.target.closest(".react-flow__node") || e.target.closest(".card-input, .editable");
+                if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !onValue) onCardOpen?.();
             }}
             // Enter on a focused link picks it. Enter on a focused card selects it (React Flow does that first) and moves on to the inspector, where it is edited.
             onKeyDown={(e) => {

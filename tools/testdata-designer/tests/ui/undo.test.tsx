@@ -1,7 +1,7 @@
 /**
  * Undo and redo on the canvas: keyboard shortcuts, the offer after removing a card, and the keys that delete cards.
  */
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
@@ -12,6 +12,7 @@ import { editCard, focusCard } from "../support/inspector";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
+import { pick } from "../support/pick";
 
 async function setup() {
     const user = userEvent.setup();
@@ -103,8 +104,55 @@ describe("undo and redo", () => {
         const inspector = await editCard(user, "Kontakt");
         await within(inspector).findByRole("combobox", { name: "Status" });
         await user.click(within(inspector).getByRole("textbox", { name: "Name der Karte" }));
-        await user.keyboard("{Control>}z{/Control}");
+        await user.keyboard("K{Control>}z{/Control}");
         expect(cards()).toHaveLength(1);
+    });
+
+    it("undoes a suggestion that replaced a text, although the focus is in its box", async () => {
+        const { user, add } = await setup();
+        await add("Kontakt");
+        const inspector = await editCard(user, "Kontakt");
+        await pick(user, await within(inspector).findByRole("combobox", { name: "Spalte hinzufügen" }), "Vorname (firstname)");
+        const box = within(inspector).getByRole<HTMLInputElement>("textbox", { name: "Wert für Vorname" });
+        await user.type(box, "Mia{Enter}");
+        await user.click(within(inspector).getByRole("button", { name: "Vorschläge für Vorname" }));
+        await user.click(screen.getByRole("menuitem", { name: /^Ort/ }));
+        expect(box.value).toBe("faker(city)");
+        await user.keyboard("{Control>}z{/Control}");
+        expect(box.value).toBe("Mia");
+    });
+
+    it("does nothing while a menu is open, not even the undo of the browser, which would change the box behind it", async () => {
+        const { user, add } = await setup();
+        await add("Kontakt");
+        const inspector = await editCard(user, "Kontakt");
+        await pick(user, await within(inspector).findByRole("combobox", { name: "Spalte hinzufügen" }), "Vorname (firstname)");
+        await user.click(within(inspector).getByRole("button", { name: "Vorschläge für Vorname" }));
+        // False: the browser is told not to act.
+        expect(fireEvent.keyDown(screen.getByRole("menuitem", { name: /^Ort/ }), { key: "z", ctrlKey: true })).toBe(false);
+        expect(within(inspector).getByRole("textbox", { name: "Wert für Vorname" })).toBeTruthy();
+    });
+
+    it("does nothing in the time of a calendar either, which has no undo of its own", async () => {
+        const { user, add } = await setup();
+        await add("Aufgabe");
+        const inspector = await editCard(user, "Aufgabe");
+        await pick(user, await within(inspector).findByRole("combobox", { name: "Spalte hinzufügen" }), "Fälligkeitsdatum (scheduledend)");
+        await user.click(within(inspector).getByRole("button", { name: "Kalender für Fälligkeitsdatum" }));
+        expect(fireEvent.keyDown(screen.getByLabelText("Uhrzeit (UTC)"), { key: "z", ctrlKey: true })).toBe(false);
+        expect(screen.getByRole("dialog", { name: "Kalender für Fälligkeitsdatum" })).toBeTruthy();
+    });
+
+    it("undoes the choice in a dropdown that still has the focus", async () => {
+        const { user, add } = await setup();
+        await add("Kontakt");
+        const inspector = await editCard(user, "Kontakt");
+        await pick(user, await within(inspector).findByRole("combobox", { name: "Spalte hinzufügen" }), "Geschlecht (gendercode)");
+        const choice = within(inspector).getByRole("combobox", { name: "Wert für Geschlecht" });
+        await pick(user, choice, "Weiblich");
+        expect(document.activeElement).toBe(choice);
+        await user.keyboard("{Control>}z{/Control}");
+        expect(choice.textContent).toBe("automatisch");
     });
 
     it("undoes a changed count", async () => {

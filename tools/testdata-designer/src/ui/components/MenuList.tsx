@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { LIST } from "../useFloatingList";
 
 export interface MenuItem {
     id: string;
@@ -26,6 +27,8 @@ interface MenuListProps {
     host: Element;
     /** Focus the first command (default) or the last one. */
     focusOn?: "first" | "last";
+    /** A menu that would get taller scrolls. */
+    tallest?: number;
     /** Closes the menu; `restoreFocus` says the focus goes back to where it came from (Escape, Tab and running a command). */
     onClose: (restoreFocus: boolean) => void;
 }
@@ -47,9 +50,9 @@ interface Placement {
  * The list of a menu (ARIA menu pattern), shared by the menu button and the context menu: the arrows, Home and End move
  * between the commands, Enter or Space run one, Escape closes the menu and Tab closes it too (both hand the focus back, see
  * `onClose`). It is drawn in `host` and placed once from its anchor, so a scrolled or clipped area cannot cut it off. A press
- * outside it and a window that changes size close it.
+ * outside it, the wheel outside it and a window that changes size close it.
  */
-export function MenuList({ id, label, items, anchor, host, focusOn = "first", onClose }: MenuListProps) {
+export function MenuList({ id, label, items, anchor, host, focusOn = "first", tallest = Infinity, onClose }: MenuListProps) {
     const list = useRef<HTMLUListElement>(null);
     const [placement, setPlacement] = useState<Placement | null>(null);
 
@@ -68,14 +71,13 @@ export function MenuList({ id, label, items, anchor, host, focusOn = "first", on
         }
         const rect = anchor.element.getBoundingClientRect();
         const room = { below: window.innerHeight - rect.bottom - MARGIN, above: rect.top - MARGIN };
-        // Below the button when the whole menu fits there, else on the side with more room.
-        const below = height <= room.below || room.below >= room.above;
+        const below = room.below >= Math.min(height, LIST.enough) || room.below >= room.above;
         setPlacement({
             left: clampLeft(anchor.align === "end" ? rect.right - width : rect.left),
             ...(below ? { top: rect.bottom + 2 } : { bottom: window.innerHeight - rect.top + 2 }),
-            maxHeight: Math.max(80, below ? room.below : room.above),
+            maxHeight: Math.min(tallest, Math.max(80, below ? room.below : room.above)),
         });
-    }, [anchor]);
+    }, [anchor, tallest]);
 
     // A menu that is not placed yet is invisible and cannot take the focus; once it is drawn the first (or last) command does.
     const placed = placement !== null;
@@ -94,9 +96,12 @@ export function MenuList({ id, label, items, anchor, host, focusOn = "first", on
         const resized = () => onClose(false);
         document.addEventListener("pointerdown", away, true);
         window.addEventListener("resize", resized);
+        // The wheel zooms the canvas or scrolls a list, and the button moves away from its menu.
+        document.addEventListener("wheel", away, { capture: true, passive: true });
         return () => {
             document.removeEventListener("pointerdown", away, true);
             window.removeEventListener("resize", resized);
+            document.removeEventListener("wheel", away, true);
         };
     }, [keepOpenFor, onClose]);
 
@@ -133,7 +138,7 @@ export function MenuList({ id, label, items, anchor, host, focusOn = "first", on
     };
 
     return createPortal(
-        <ul ref={list} id={id} role="menu" aria-label={label} className="menu" style={placement ?? { visibility: "hidden" }} onKeyDown={onKeyDown}>
+        <ul ref={list} id={id} role="menu" aria-label={label} className="menu nokey" style={placement ?? { visibility: "hidden" }} onKeyDown={onKeyDown}>
             {items.map((item) => (
                 <li key={item.id} role="none" className={item.separated ? "menu-row separated" : "menu-row"}>
                     <button

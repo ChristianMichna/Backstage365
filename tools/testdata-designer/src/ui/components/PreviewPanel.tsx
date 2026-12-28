@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import { previewRun, type GeneratedValue } from "../../core/generate";
 import type { ColumnInfo } from "../../core/metadata";
-import { ownLookups, recordTotals } from "../../core/plan";
+import { optionLabels, ownLookups, recordTotals } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 
 /** Large cards show only their first records; the run creates all of them. */
@@ -92,5 +92,6 @@ function formatValue(column: ColumnInfo, value: GeneratedValue | undefined): str
     if (value === undefined) return "";
     if (column.type === "boolean") return value ? column.trueOption.label : column.falseOption.label;
     if (column.type === "choice") return column.options.find((o) => o.value === value)?.label ?? String(value);
+    if (column.type === "choices") return optionLabels(column.options, value);
     return String(value);
 }
