@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
 import { titlesRequest } from "../../src/core/ribbon/modernTexts";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
-import { bar, board, choice, details, field, openWindow, type } from "../support/openWindow";
+import { bar, board, choice, details, field, openWindow, situation, type } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
 
@@ -334,7 +334,7 @@ it("a modern button of an installed solution is explained, but does not change",
 
 it("lets a classic button pass a group only modern commands can stand in, as long as there is one of the ribbon behind", async () => {
     const { user } = await openWindow(/^Formular/);
-    await user.click(screen.getByRole("button", { name: "Neuer Datensatz" }));
+    await user.click(situation("Neu"));
     await click(user, own(), "FF");
     const move = async (name: string) => {
         await user.click(details().getByRole("button", { name }));

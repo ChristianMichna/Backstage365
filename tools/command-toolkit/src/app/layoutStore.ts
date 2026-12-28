@@ -25,17 +25,22 @@ export interface LayoutState {
     sizes: Sizes;
     /** What the user has put away. */
     closed: readonly ClosablePanel[];
+    /** Whether the preview shows the buttons nobody sees at the moment, too. */
+    showsHidden: boolean;
     load(): Promise<void>;
     /** @param size null for the usual one. */
     resize: (panel: PanelName, size: number | null) => void;
     toggle: (panel: ClosablePanel) => void;
+    showHidden: (shows: boolean) => void;
 }
+
+type Arrangement = Pick<LayoutState, "sizes" | "closed" | "showsHidden">;
 
 const within = (panel: PanelName, size: number) => Math.round(Math.max(PANELS[panel].min, Math.min(PANELS[panel].max, size)));
 
 /** What an older or newer version of the tool has written may look different. */
-function arrangementIn(kept: unknown): Pick<LayoutState, "sizes" | "closed"> {
-    const { sizes, closed } = (typeof kept === "object" && kept !== null ? kept : {}) as Record<string, unknown>;
+function arrangementIn(kept: unknown): Arrangement {
+    const { sizes, closed, showsHidden } = (typeof kept === "object" && kept !== null ? kept : {}) as Record<string, unknown>;
     const known = (typeof sizes === "object" && sizes !== null ? sizes : {}) as Record<string, unknown>;
     return {
         sizes: Object.fromEntries(
@@ -45,6 +50,7 @@ function arrangementIn(kept: unknown): Pick<LayoutState, "sizes" | "closed"> {
             }),
         ),
         closed: Array.isArray(closed) ? CLOSABLE.filter((panel) => closed.includes(panel)) : [],
+        showsHidden: showsHidden === true,
     };
 }
 
@@ -52,19 +58,20 @@ export function createLayoutStore(localStore: LocalStore) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let isChosen = false;
     return createStore<LayoutState>()((set, get) => {
-        const change = (next: Partial<LayoutState>) => {
+        const change = (next: Partial<Arrangement>) => {
             isChosen = true;
             set(next);
             clearTimeout(timer);
             timer = setTimeout(() => {
-                const { sizes, closed } = get();
+                const { sizes, closed, showsHidden } = get();
                 // It is no loss worth a message when the computer does not keep it.
-                localStore.set(KEY, { sizes, closed }).catch(() => {});
+                localStore.set(KEY, { sizes, closed, showsHidden }).catch(() => {});
             }, SAVE_DELAY_MS);
         };
         return {
             sizes: {},
             closed: [],
+            showsHidden: false,
             async load() {
                 const kept = await localStore.get(KEY).catch(() => null);
                 // The user may have been faster.
@@ -77,6 +84,7 @@ export function createLayoutStore(localStore: LocalStore) {
                 const { closed } = get();
                 change({ closed: closed.includes(panel) ? closed.filter((each) => each !== panel) : [...closed, panel] });
             },
+            showHidden: (showsHidden) => change({ showsHidden }),
         };
     });
 }

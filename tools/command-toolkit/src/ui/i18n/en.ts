@@ -339,10 +339,12 @@ export interface Messages {
         hintAtTop: string;
         /** What stands at the very top beside the own buttons, as the app calls it. */
         atTop: { appName: string; buttons: Record<HeaderButton, string> };
-        situation: string;
         bar: string;
+        /** What the user chooses a situation by: the state of the open record, or how many are selected. */
+        recordState: string;
         records: Record<RecordState, string>;
-        rows: (count: number) => string;
+        selected: string;
+        selectedRows: (count: number) => string;
         realRecord: string;
         recordHint: string;
         /** Null for the user of the tool. */
@@ -362,6 +364,9 @@ export interface Messages {
         menu: (label: string) => string;
         noOptions: string;
         hiddenOthers: (count: number) => string;
+        showHidden: string;
+        /** Instead of the usual hint, while the preview shows them. */
+        hintHidden: string;
     };
     details: {
         title: string;
@@ -1192,12 +1197,14 @@ export const en: Messages = {
     },
     preview: {
         title: "Preview",
-        situation: "Situation",
         bar: "Bar",
         hint: "Click a button to select it, or a menu to open it. Drag buttons to their place.",
         hintAtTop: "The app shows only the icon here, and the label as a tooltip. Your buttons stand to the right of Microsoft’s.",
         atTop: { appName: "Name of the app", buttons: { search: "Search", add: "New", filter: "Filter", settings: "Settings", help: "Help" } },
-        records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
+        recordState: "Record",
+        records: { existing: "Existing", new: "New", inactive: "Inactive" },
+        selected: "Selected records",
+        selectedRows: (count) => (count === 0 ? "None" : count < 3 ? String(count) : "3+"),
         realRecord: "Real record",
         seenBy: (name) => `Rights of: ${name ?? "me"}`,
         seenByHint: "Shows the bar with the privileges of this user",
@@ -1208,7 +1215,6 @@ export const en: Messages = {
         record: (name) => `Record: ${name}`,
         withoutRecord: "Without a real record",
         findRecord: "Find a record",
-        rows: (count) => (count === 0 ? "Nothing selected" : count === 1 ? "1 row" : `${count} rows`),
         more: (count, selected) => (selected === null ? `${count} more` : `${count} more, also “${selected}”`),
         less: "Show less",
         notVisible: "Not visible:",
@@ -1216,6 +1222,8 @@ export const en: Messages = {
         menu: (label) => `Menu “${label}”`,
         noOptions: "No options available",
         hiddenOthers: (count) => (count === 1 ? "and 1 other" : `and ${count} others`),
+        showHidden: "Show hidden",
+        hintHidden: "Dashed: not visible in this situation. Point at a button to see why.",
     },
     details: {
         title: "Details",

@@ -1147,6 +1147,21 @@ summary {
     flex-wrap: wrap;
 }
 
+.situation {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.show-hidden {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    height: 40px;
+    padding: 0;
+    white-space: nowrap;
+}
+
 .record {
     display: flex;
     gap: 4px;
@@ -1199,6 +1214,11 @@ summary {
     height: auto;
     max-height: 160px;
     overflow: auto;
+}
+
+/* As high as the user wants the preview. The dock scrolls then. */
+.dock .bar.expanded .bar-buttons {
+    max-height: var(--preview-size, 160px);
 }
 
 .bar button {
@@ -1275,6 +1295,29 @@ summary {
 
 :is(.bar, .open-menu) :focus-visible {
     outline-color: var(--app-own);
+}
+
+/* A button nobody sees at the moment, while the user wants to know about those as well */
+.dock .unseen {
+    border: 1px dashed color-mix(in srgb, currentcolor 60%, transparent);
+    border-radius: 8px;
+    color: color-mix(in srgb, currentcolor 72%, transparent);
+    text-decoration: line-through;
+}
+
+.dock .unseen.own:not([aria-pressed="true"]) {
+    border-color: var(--app-own);
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.dock .unseen .button-icon {
+    opacity: 0.6;
+}
+
+/* There is only an icon, which may be a letter. */
+.bar.at-top .unseen {
+    text-decoration: none;
 }
 
 /* An own button on its way to another place */
