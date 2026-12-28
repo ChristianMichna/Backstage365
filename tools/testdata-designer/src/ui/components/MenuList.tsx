@@ -50,7 +50,7 @@ interface Placement {
  * The list of a menu (ARIA menu pattern), shared by the menu button and the context menu: the arrows, Home and End move
  * between the commands, Enter or Space run one, Escape closes the menu and Tab closes it too (both hand the focus back, see
  * `onClose`). It is drawn in `host` and placed once from its anchor, so a scrolled or clipped area cannot cut it off. A press
- * outside it and a window that changes size close it.
+ * outside it, the wheel outside it and a window that changes size close it.
  */
 export function MenuList({ id, label, items, anchor, host, focusOn = "first", tallest = Infinity, onClose }: MenuListProps) {
     const list = useRef<HTMLUListElement>(null);

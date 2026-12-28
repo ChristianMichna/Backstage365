@@ -33,8 +33,8 @@ const PAUSE_MS = 400;
  */
 export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, commitWhile, multiline = false, ...rest }: DraftInputProps) {
     const [draft, setDraft] = useState(value);
-    /** True from Enter to the next change: the text is finished, so Ctrl+Z is for the plan (see `useUndoShortcuts`). */
-    const [taken, setTaken] = useState(false);
+    /** True while the user is at the text. Before and after that Ctrl+Z is for the plan (see `useUndoShortcuts`). */
+    const [typing, setTyping] = useState(false);
     const [shown, setShown] = useState(value);
     if (shown !== value) {
         setShown(value);
@@ -62,19 +62,19 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
         if (draft !== value) commit(draft);
         // A changed value arrives as a new `value` and replaces this on the next render.
         setDraft(value);
+        setTyping(false);
     };
     const change = (text: string) => {
         setDraft(text);
-        setTaken(false);
+        setTyping(true);
     };
     const box = {
-        "data-taken": taken ? "" : undefined,
+        "data-untouched": typing ? undefined : "",
         value: draft,
         onBlur: (e: FocusEvent<HTMLElement>) => {
             // At rest a long text shows how it begins, not where the user stopped typing.
             e.currentTarget.scrollTop = 0;
             finish();
-            setTaken(false);
             onLeave?.();
         },
     };
@@ -89,9 +89,7 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
             {...box}
             onChange={(e) => change(e.target.value)}
             onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                finish();
-                setTaken(true);
+                if (e.key === "Enter") finish();
             }}
             onFocus={(e) => {
                 rest.onFocus?.(e);

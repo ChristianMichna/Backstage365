@@ -129,6 +129,21 @@ describe("a date column", () => {
         expect(calendar.getByText("Dezember 9999")).toBeTruthy();
     });
 
+    it("closes its calendar when the user goes back into the box to type", async () => {
+        const { user, inspector } = await withColumn("Kontakt", "Geburtstag (birthdate)");
+        await user.click(inspector.getByRole("button", { name: "Kalender für Geburtstag" }));
+        const box = inspector.getByRole("textbox", { name: "Wert für Geburtstag" });
+        await user.click(box);
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(document.activeElement).toBe(box);
+    });
+
+    it("takes a day without a time and adds noon when the column has a time", async () => {
+        const { user, inspector, fields } = await withColumn("Aufgabe", "Fälligkeitsdatum (scheduledend)");
+        await user.type(inspector.getByRole("textbox", { name: "Wert für Fälligkeitsdatum" }), "2027-05-05{Enter}");
+        expect(await fields()).toEqual({ scheduledend: { kind: "fixed", value: "2027-05-05T12:00" } });
+    });
+
     it("has no time to set while the day is counted from the run, so that this is not lost", async () => {
         const { user, inspector, fields } = await withColumn("Aufgabe", "Fälligkeitsdatum (scheduledend)");
         await user.type(inspector.getByRole("textbox", { name: "Wert für Fälligkeitsdatum" }), "today+7d{Enter}");

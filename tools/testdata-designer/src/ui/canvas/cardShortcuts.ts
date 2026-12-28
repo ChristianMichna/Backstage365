@@ -3,6 +3,8 @@ import type { PlanStore } from "../../app/planStore";
 import type { Position } from "../../core/plan";
 import { dialogOpen, menuOpen } from "../dialogOpen";
 
+const TEXT_FIELD = "input:not([type=checkbox]), textarea, [contenteditable=true]";
+
 /** True where the keys belong to the user's typing, not to the cards: fields and menus. A checkbox takes no text. */
 function isTyping(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
@@ -95,18 +97,21 @@ export function useCanvasMenuKey(open: (at: { x: number; y: number }, returnTo: 
 
 /**
  * Ctrl/Cmd+Z undoes the last change of the plan, Ctrl/Cmd+Shift+Z and Ctrl+Y redo it. In a field the browser's own
- * undo of the text wins, unless the text was just taken with Enter (see `DraftInput`), and behind a dialog the plan is not the user's business.
+ * undo wins while the user types (see `DraftInput`), and behind a dialog or an open menu the plan is not the user's business.
  */
 export function useUndoShortcuts(store: PlanStore) {
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            const taken = e.target instanceof Element && e.target.matches("[data-taken]");
-            if (!(e.ctrlKey || e.metaKey) || e.altKey || (taken ? dialogOpen() || menuOpen() : keysElsewhere(e.target))) return;
+            if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
             const key = e.key.toLowerCase();
             const redo = (key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey && !e.metaKey);
             const undo = key === "z" && !e.shiftKey;
             if (!undo && !redo) return;
-            e.preventDefault();
+            const untouched = e.target instanceof Element && e.target.matches("[data-untouched]");
+            const elsewhere = untouched ? dialogOpen() || menuOpen() : keysElsewhere(e.target);
+            // Outside a text the browser would undo the last typing in a box that no longer has the focus.
+            if (!elsewhere || !(e.target instanceof Element && e.target.matches(TEXT_FIELD))) e.preventDefault();
+            if (elsewhere) return;
             if (undo) store.getState().undo();
             else store.getState().redo();
         };

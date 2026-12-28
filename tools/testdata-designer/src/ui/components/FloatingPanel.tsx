@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { overlayHost } from "../overlayHost";
 import type { Placement } from "../useFloatingList";
@@ -17,9 +17,21 @@ interface FloatingPanelProps {
 
 /**
  * A small panel that belongs to a value box, such as its calendar. Escape closes it, and so does Tab past its last or first control:
- * the panel is drawn at the end of the window, so the focus goes on from the button that opened it.
+ * the panel is drawn at the end of the window, so the focus goes on from the button that opened it. When the focus goes anywhere else,
+ * such as back into the box, the panel closes too, because it no longer gets the keys.
  */
 export function FloatingPanel({ list, placement, opener, label, className, onClose, children }: FloatingPanelProps) {
+    const latestClose = useRef(onClose);
+    useEffect(() => {
+        latestClose.current = onClose;
+    });
+    useEffect(() => {
+        const moved = ({ target }: FocusEvent) => {
+            if (target instanceof Node && !list.current?.contains(target) && !opener.current?.contains(target)) latestClose.current();
+        };
+        document.addEventListener("focusin", moved);
+        return () => document.removeEventListener("focusin", moved);
+    }, [list, opener]);
     const close = () => {
         onClose();
         opener.current?.focus();

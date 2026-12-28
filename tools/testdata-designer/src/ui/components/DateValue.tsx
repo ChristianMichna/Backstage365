@@ -68,7 +68,8 @@ export function DateValue({ dateOnly, className, column, label, hint, placeholde
             placeholder={placeholder}
             typing={m.format}
             value={value}
-            onCommit={onCommit}
+            // A day alone is enough for a column with a time too.
+            onCommit={(text) => onCommit(!dateOnly && /^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T${NOON}` : text)}
             commitOnUnmount={commitOnUnmount}
         >
             <button

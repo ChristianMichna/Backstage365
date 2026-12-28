@@ -60,13 +60,13 @@ the run, with the card and the column.
 
 Nobody has to know these forms. The box is the same on the selected card, in the inspector and in the tab "Columns", and it helps depending on the column:
 
-| Column          | Help                                                                                    |
-| --------------- | --------------------------------------------------------------------------------------- |
-| Text, number    | A list of the forms with an example of each. Only what the column takes is in it        |
-| Date            | A calendar, with the time in UTC when the column has one, and days counted from the run |
-| Several choices | A list to tick                                                                          |
-| Picture         | A list with the sample picture                                                          |
-| Several lines   | The box grows, and Enter starts a new line                                              |
+| Column          | Help                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Text, number    | A list of the forms with an example of each. Only what the column takes is in it                                               |
+| Date            | A calendar, with the time in UTC when the column has one, and days counted from the run. A day typed without a time gets 12:00 |
+| Several choices | A list to tick                                                                                                                 |
+| Picture         | A list with the sample picture                                                                                                 |
+| Several lines   | The box grows, and Enter starts a new line                                                                                     |
 
 The list and the calendar only write a text into the box, the same one a user could type, and every suggestion is checked with the reader of the box before it is
 shown. Several choices and pictures have no box: what is ticked or picked is the setting itself.
