@@ -350,6 +350,7 @@ export function describeDataverseContract(name: string, createClient: () => Prom
                     const column = searchableColumns(detail)[0]?.logicalName ?? "";
                     const { records } = await findRecords(client, detail, column, "");
                     const times = records.flatMap((r) => (r.changed ? [r.changed.getTime()] : []));
+                    if (name === "contact") expect(times.length).toBeGreaterThan(0);
                     expect(times).toEqual([...times].sort((a, b) => b - a));
                     const [first] = records;
                     if (first) expect((await findRecords(client, detail, column, first.name)).records.map((r) => r.id)).toContain(first.id);

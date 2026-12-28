@@ -102,7 +102,8 @@ request. It goes one level up, not through the whole environment.
 
 The user searches for the record in its table, by the name or another text column, and sees the ones changed last first. The plan is made from the id of the chosen
 one, so two records with the same name are no problem. Dates are copied as they are, because the case somebody wants to repeat may hang on them. A day without a
-time comes from Dataverse as midnight of the user's time zone in UTC, which can be the day before. The nearest midnight tells the right day.
+time comes from Dataverse as midnight of the user's time zone in UTC, which can be the day before. The nearest midnight tells the day,
+except in the zones 13 and 14 hours ahead of UTC (New Zealand in summer, Samoa).
 
 ## What must not break
 

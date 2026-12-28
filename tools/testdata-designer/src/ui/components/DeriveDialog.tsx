@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useStore } from "zustand";
 import type { DeriveStore } from "../../app/deriveStore";
@@ -7,13 +7,14 @@ import { MAX_FOUND_RECORDS, searchableColumns, type FoundRecords } from "../../c
 import { messageOf } from "../../core/errors";
 import { searchTables, type TableDetail, type TableSummary } from "../../core/metadata";
 import { useMessages } from "../i18n/useMessages";
+import type { Messages } from "../i18n/en";
+import { rovingTarget } from "../roving";
+import { useSearch } from "../useSearch";
 import { Icon } from "./Icon";
 import { Select } from "./Select";
 
 /** Tables listed at once; an environment has hundreds, and typing finds the others. */
 const SHOWN_TABLES = 50;
-/** How long the user has to stop typing before the environment is asked. */
-const PAUSE_MS = 250;
 
 interface DeriveDialogProps {
     derive: DeriveStore;
@@ -39,7 +40,6 @@ export function DeriveDialog({ derive, details, catalog, unsaved, showRef }: Der
     }, [status]);
     useEffect(() => {
         showRef.current = () => {
-            derive.getState().reset();
             flushSync(() => setOpen(true));
             dialog.current?.showModal();
             dialog.current?.querySelector("input")?.focus();
@@ -56,6 +56,7 @@ export function DeriveDialog({ derive, details, catalog, unsaved, showRef }: Der
             className={table ? "confirm derive" : "confirm derive tables"}
             aria-labelledby="derive-title"
             onClose={() => {
+                derive.getState().reset();
                 setOpen(false);
                 setTable(null);
             }}
@@ -148,6 +149,15 @@ function TableSearch({ catalog, onPick, onCancel }: { catalog: readonly TableSum
     const m = useMessages().derive;
     const [text, setText] = useState("");
     const found = searchTables(catalog, text);
+    const shown = found.slice(0, SHOWN_TABLES);
+    /** The one entry the Tab key stops at; the arrows go to the others. */
+    const [stop, setStop] = useState(0);
+    const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+        const to = rovingTarget(event.key, stop, shown.length, "vertical", false);
+        if (to === null) return;
+        event.preventDefault();
+        event.currentTarget.closest("ul")?.querySelectorAll("button")[to]?.focus();
+    };
     return (
         <>
             <h2>{m.whichTable}</h2>
@@ -156,12 +166,22 @@ function TableSearch({ catalog, onPick, onCancel }: { catalog: readonly TableSum
                 placeholder={m.searchTables}
                 list={m.tables}
                 text={text}
-                onText={setText}
+                onText={(next) => {
+                    setText(next);
+                    setStop(0);
+                }}
                 note={found.length === 0 ? m.noTable(text) : found.length > SHOWN_TABLES ? m.more(SHOWN_TABLES) : null}
             >
-                {found.slice(0, SHOWN_TABLES).map((t) => (
+                {shown.map((t, index) => (
                     <li key={t.logicalName}>
-                        <button type="button" className="derive-row" onClick={() => onPick(t)}>
+                        <button
+                            type="button"
+                            className="derive-row"
+                            tabIndex={index === stop ? 0 : -1}
+                            onFocus={() => setStop(index)}
+                            onKeyDown={onKeyDown}
+                            onClick={() => onPick(t)}
+                        >
                             <span className="derive-name">{t.displayName}</span> <code>{t.logicalName}</code>
                         </button>
                     </li>
@@ -176,7 +196,13 @@ function TableSearch({ catalog, onPick, onCancel }: { catalog: readonly TableSum
     );
 }
 
-type Found = { of: string } & (FoundRecords | { error: string });
+/** What stands below the records: the search is on, or why there is nothing (more) to choose. */
+function recordsNote(m: Messages["derive"], found: FoundRecords | { error: string } | null, searching: boolean, text: string, column: string): string | null {
+    if (found === null || searching) return m.searching;
+    if ("error" in found) return m.failed(found.error);
+    if (found.records.length === 0) return m.noRecord(text, column);
+    return found.more ? m.more(MAX_FOUND_RECORDS) : null;
+}
 
 function RecordSearch({
     derive,
@@ -196,14 +222,19 @@ function RecordSearch({
     const [loadError, setLoadError] = useState<string | null>(null);
     const [column, setColumn] = useState("");
     const [text, setText] = useState("");
-    const [found, setFound] = useState<Found | null>(null);
     const [picked, setPicked] = useState<string | null>(null);
     const [copyParents, setCopyParents] = useState(false);
     const status = useStore(derive, (s) => s.status);
     const error = useStore(derive, (s) => s.error);
     const search = text.trim();
-    /** What the list has to answer; an answer to anything else is an old one. */
-    const asked = `${column} ${search}`;
+    const find = useCallback(
+        async (asked: string) => {
+            if (!detail) throw new Error("The table is not loaded yet.");
+            return derive.getState().find(detail, column, asked);
+        },
+        [derive, detail, column],
+    );
+    const { found, searching } = useSearch(column === "" ? null : search, find);
 
     useEffect(() => {
         let current = true;
@@ -222,48 +253,18 @@ function RecordSearch({
         };
     }, [details, table]);
 
-    useEffect(() => {
-        if (!detail || column === "") return;
-        let current = true;
-        const show = (next: Found) => {
-            if (!current) return;
-            setFound(next);
-            // Only a record in sight can be chosen.
-            setPicked(null);
-        };
-        const ask = () =>
-            derive
-                .getState()
-                .find(detail, column, search)
-                .then(
-                    (answer) => show({ of: asked, ...answer }),
-                    (reason: unknown) => show({ of: asked, error: messageOf(reason) }),
-                );
-        const timer = setTimeout(() => void ask(), search === "" ? 0 : PAUSE_MS);
-        return () => {
-            current = false;
-            clearTimeout(timer);
-        };
-    }, [derive, detail, column, search, asked]);
-
     const columns = detail ? searchableColumns(detail) : [];
     const records = found && "records" in found ? found.records : [];
+    // Only a record in sight can be chosen.
+    const chosen = records.find((r) => r.id === picked)?.id ?? null;
     const note =
         loadError !== null
             ? m.failed(loadError)
             : detail && columns.length === 0
               ? m.notSearchable
-              : found?.of !== asked
-                ? m.searching
-                : "error" in found
-                  ? m.failed(found.error)
-                  : records.length === 0
-                    ? m.noRecord(search, columns.find((c) => c.logicalName === column)?.displayName ?? column)
-                    : found.more
-                      ? m.more(MAX_FOUND_RECORDS)
-                      : null;
+              : recordsNote(m, found, searching, search, columns.find((c) => c.logicalName === column)?.displayName ?? column);
     const create = () => {
-        if (picked !== null && status !== "running") void derive.getState().derive({ table: table.logicalName, id: picked, copyParents });
+        if (chosen !== null && status !== "running") void derive.getState().derive({ table: table.logicalName, id: chosen, copyParents });
     };
 
     return (
@@ -296,7 +297,16 @@ function RecordSearch({
                 {records.map((r) => (
                     <li key={r.id}>
                         <label className="derive-row" onDoubleClick={create}>
-                            <input type="radio" name="derive-record" checked={picked === r.id} onChange={() => setPicked(r.id)} />
+                            <input
+                                type="radio"
+                                name="derive-record"
+                                checked={chosen === r.id}
+                                onChange={() => {
+                                    // What went wrong with another record is over.
+                                    derive.getState().reset();
+                                    setPicked(r.id);
+                                }}
+                            />
                             <span className="derive-name">{r.name}</span> {r.match !== null && <span className="derive-match">{r.match}</span>}{" "}
                             {r.changed && <span className="derive-changed">{m.changed(r.changed)}</span>}
                         </label>
@@ -319,7 +329,7 @@ function RecordSearch({
                 <button type="button" className="btn" onClick={onCancel}>
                     {m.cancel}
                 </button>
-                <button type="button" className="btn primary" disabled={picked === null} aria-disabled={status === "running"} onClick={create}>
+                <button type="button" className="btn primary" disabled={chosen === null} aria-disabled={status === "running"} onClick={create}>
                     {status === "running" ? m.running : m.derive}
                 </button>
             </div>

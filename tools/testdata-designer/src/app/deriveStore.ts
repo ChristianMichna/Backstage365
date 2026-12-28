@@ -19,32 +19,40 @@ export interface DeriveState {
     find(table: TableDetail, column: string, text: string): Promise<FoundRecords>;
     /** Reads the plan from the record and puts it on the canvas; "done" once it is there. */
     derive(request: DeriveRequest): Promise<void>;
-    /** Back to idle, for a dialog that opens again. */
+    /** Back to idle. An attempt that is still reading is given up and leaves the canvas alone. */
     reset(): void;
 }
 
 export type DeriveStore = ReturnType<typeof createDeriveStore>;
 
 export function createDeriveStore(client: DataverseClient, details: TableDetails, plan: PlanStore) {
+    /** The attempt that counts; the answers of an earlier one are dropped. */
+    let attempt = 0;
     return createStore<DeriveState>()((set, get) => ({
         status: "idle",
         error: null,
         find: (table, column, text) => findRecords(client, table, column, text),
         async derive(request) {
             if (get().status === "running") return;
+            const mine = ++attempt;
+            const fail = (error: DeriveState["error"]) => {
+                if (mine === attempt) set({ status: "failed", error });
+            };
             set({ status: "running", error: null });
             try {
                 const derived = await derivePlanFromRecord(client, (table) => details.get(table), request);
-                if (!derived) return set({ status: "failed", error: { kind: "gone" } });
+                if (mine !== attempt) return;
+                if (!derived) return fail({ kind: "gone" });
                 const read = readAgentPlan(derived.plan);
-                if (!read.ok) return set({ status: "failed", error: { kind: "message", text: read.error } });
+                if (!read.ok) return fail({ kind: "message", text: read.error });
                 await plan.getState().loadPlan(derived.name, read.scenario);
-                set({ status: "done" });
+                if (mine === attempt) set({ status: "done" });
             } catch (error) {
-                set({ status: "failed", error: { kind: "message", text: messageOf(error) } });
+                fail({ kind: "message", text: messageOf(error) });
             }
         },
         reset() {
+            attempt++;
             set({ status: "idle", error: null });
         },
     }));

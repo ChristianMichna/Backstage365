@@ -2,7 +2,7 @@
 import type { ColumnInfo, TableDetail } from "../metadata";
 import { canFindBy } from "../plan";
 import type { DataverseClient } from "../ports";
-import { literal } from "../run";
+import { contains } from "../run";
 
 /** The most records listed at once; the user types to see others. */
 export const MAX_FOUND_RECORDS = 50;
@@ -33,10 +33,9 @@ export async function findRecords(client: DataverseClient, detail: TableDetail, 
     const name = detail.columns.find((c) => c.isPrimaryName)?.logicalName ?? column;
     const changed = detail.columns.some((c) => c.logicalName === "modifiedon") ? "modifiedon" : null;
     const select = [...new Set([primaryIdColumn, name, column, ...(changed ? [changed] : [])])];
-    const filter = text === "" ? `${column} ne null` : `contains(${column},${literal(text)})`;
     const order = changed ? `${changed} desc` : column;
     const answer = (await client.getJson(
-        `${entitySetName}?$select=${select.join(",")}&$filter=${filter}&$orderby=${order}&$top=${String(MAX_FOUND_RECORDS)}`,
+        `${entitySetName}?$select=${select.join(",")}&$filter=${contains(column, text)}&$orderby=${order}&$top=${String(MAX_FOUND_RECORDS)}`,
     )) as { value?: Array<Record<string, unknown>> };
     const rows = answer.value ?? [];
     const textOf = (value: unknown) => (typeof value === "string" ? value : null);

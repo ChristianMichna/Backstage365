@@ -181,6 +181,6 @@ describe("the search for the record", () => {
 
     it("names the record and what matched when another column is searched", async () => {
         const found = await findRecords(env, await loadTableDetail(env, "contact"), "emailaddress1", "erika@");
-        expect(found.records).toEqual([{ id: ERIKA, name: "Erika Beispiel", match: "erika@example.invalid", changed: null }]);
+        expect(found.records).toEqual([{ id: ERIKA, name: "Erika Beispiel", match: "erika@example.invalid", changed: new Date("2026-12-14T09:30:00Z") }]);
     });
 });

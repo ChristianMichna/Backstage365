@@ -36,7 +36,7 @@ const copiedColumns = (detail: TableDetail): ColumnInfo[] => detail.columns.filt
 
 /**
  * A date as a card takes it: the day, or the minute in UTC. A day that Dataverse keeps as midnight in the time zone of the user
- * comes in UTC, up to half a day before or after midnight, so the nearest midnight tells the day.
+ * comes in UTC, up to half a day before or after midnight, so the nearest midnight tells the day (not for the few zones 13 and 14 hours ahead).
  */
 function dateValue(value: string, dateOnly: boolean): string {
     if (!dateOnly) return value.slice(0, 16);

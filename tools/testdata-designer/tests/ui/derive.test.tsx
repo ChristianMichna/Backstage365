@@ -5,18 +5,19 @@ import { describe, expect, it } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
+import type { DataverseClient } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 import { pick } from "../support/pick";
 
-async function openDialog() {
+async function openDialog(client: DataverseClient = createFakeDataverseClient()) {
     const user = userEvent.setup();
     render(
         <App
             invocation={createNoInvocation()}
-            client={createFakeDataverseClient()}
+            client={client}
             writer={createFakeDataverseWriter()}
             hostMode="light"
             locale="de"
@@ -30,8 +31,8 @@ async function openDialog() {
     return { user, dialog: screen.getByRole("dialog", { name: "Vorhandenen Datensatz kopieren" }) };
 }
 
-async function openRequests() {
-    const { user, dialog } = await openDialog();
+async function openRequests(client?: DataverseClient) {
+    const { user, dialog } = await openDialog(client);
     await user.type(within(dialog).getByRole("searchbox", { name: "Tabellen durchsuchen" }), "anfrage");
     await user.click(within(dialog).getByRole("button", { name: "Anfrage new_anfrage" }));
     return { user, dialog, search: within(dialog).getByRole("searchbox", { name: "In Anfrage suchen" }) };
@@ -82,12 +83,45 @@ describe("a plan from an existing record", () => {
 
         await pick(user, column, "in E-Mail");
         await user.type(within(dialog).getByRole("searchbox", { name: "In Kontakt suchen" }), "erika@");
-        expect(await within(dialog).findByRole("radio", { name: "Erika Beispiel erika@example.invalid" })).toBeTruthy();
+        expect(await within(dialog).findByRole("radio", { name: /^Erika Beispiel erika@example.invalid/ })).toBeTruthy();
     });
 
     it("goes back to the tables", async () => {
         const { user, dialog } = await openRequests();
         await user.click(within(dialog).getByRole("button", { name: "Andere Tabelle" }));
         expect(within(dialog).getByRole("searchbox", { name: "Tabellen durchsuchen" })).toBeTruthy();
+    });
+
+    it("moves through the tables with the arrow keys", async () => {
+        const { user, dialog } = await openDialog();
+        await user.tab();
+        await user.keyboard("{End}");
+        const tables = within(within(dialog).getByRole("list", { name: "Tabellen" })).getAllByRole("button");
+        expect(document.activeElement).toBe(tables.at(-1));
+        await user.tab();
+        expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Abbrechen" }));
+    });
+
+    it.each(["Andere Tabelle", "Abbrechen"])("leaves the canvas alone when the user leaves with “%s” while the record is read", async (way) => {
+        const fake = createFakeDataverseClient();
+        let answer = () => {};
+        const late = new Promise<undefined>((resolve) => {
+            answer = () => resolve(undefined);
+        });
+        const byId = "$filter=new_anfrageid eq";
+        const { user, dialog } = await openRequests({
+            ...fake,
+            getJson: async (url) => {
+                if (url.includes(byId)) await late;
+                return fake.getJson(url);
+            },
+        });
+        await user.click(await within(dialog).findByRole("radio", { name: /^Anfrage Beispiel/ }));
+        await user.click(within(dialog).getByRole("button", { name: "Plan erstellen" }));
+        await user.click(within(dialog).getByRole("button", { name: way }));
+        answer();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(within(screen.getByRole("main", { name: "Plan" })).queryByRole("group", { name: "Karte Anfrage" })).toBeNull();
+        expect(dialog.hasAttribute("open")).toBe(way === "Andere Tabelle");
     });
 });
