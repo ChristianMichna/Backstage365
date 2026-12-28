@@ -3088,6 +3088,12 @@
         margin: 6px 14px 0;
     }
 
+    .cleanup-hint {
+        max-width: 80ch;
+        margin: 0;
+        color: var(--muted);
+    }
+
     .cleanup-help {
         margin: 6px 14px 10px;
         padding-left: 20px;

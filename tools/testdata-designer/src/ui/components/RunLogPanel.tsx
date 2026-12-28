@@ -106,7 +106,7 @@ function DeleteRun({
                     type="button"
                     className="btn"
                     disabled={busy}
-                    onClick={() => ask(deletionQuestion(m, entry, left.count, () => void cleanup.getState().deleteRun(entry.runId, records)))}
+                    onClick={() => ask(deletionQuestion(m, entry, records, () => void cleanup.getState().deleteRun(entry.runId, records)))}
                 >
                     {m.deleteThisRun(left.count)}
                 </button>

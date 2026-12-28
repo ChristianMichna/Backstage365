@@ -1,7 +1,7 @@
 /**
  * Cleanup queries for D365 bulk-delete jobs: one FetchXML per table that finds the records of a
  * run (or of every run) by the prefix in the table's prefix column, and the BulkDelete request that creates
- * one job for them all. The jobs run in Dataverse; the tool deletes only what the user confirms in the cleanup tab.
+ * one job for them all. The jobs run in Dataverse; the tool deletes only what the user confirms in the window.
  */
 import type { ActionRequest } from "../ports";
 import type { TableDetail } from "../metadata";

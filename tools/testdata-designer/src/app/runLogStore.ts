@@ -6,7 +6,7 @@
  * The log is read once and saved whole, so two tool windows open at once overwrite each other's runs.
  */
 import { createStore } from "zustand/vanilla";
-import { addRunLogEntry, buildRunLogEntry, parseRunLog, RUN_LOG_LIMIT, type RunLogEntry } from "../core/run";
+import { addRunLogEntry, buildRunLogEntry, parseRunLog, RUN_LOG_LIMIT, withoutDeleted, type DeleteResult, type RunLogEntry } from "../core/run";
 import type { DataverseClient, EnvironmentInfo, Preferences } from "../core/ports";
 import type { CleanupStore } from "./cleanupStore";
 import type { RunState, RunStore } from "./runStore";
@@ -113,12 +113,9 @@ export function createRunLogStore({ preferences, client, run, cleanup }: RunLogD
             }
         }
 
-        async function markDeleted(runId: string, left: number, ids: readonly string[]) {
-            // The ids matter only while others are still there: then the rest can be deleted later, after a restart too.
-            const mark = ({ gone = [], ...entry }: RunLogEntry): RunLogEntry =>
-                left === 0 ? { ...entry, deleted: "all" } : { ...entry, deleted: "some", gone: [...new Set([...gone, ...ids])] };
+        async function markDeleted(runId: string, total: number, { gone }: DeleteResult) {
             try {
-                await update((entries) => entries.map((e) => (e.runId === runId ? mark(e) : e)));
+                await update((entries) => entries.map((e) => (e.runId === runId ? withoutDeleted(e, gone, total - gone.length) : e)));
             } catch (reason) {
                 set({ saveError: errorText(reason) });
             }
@@ -133,9 +130,9 @@ export function createRunLogStore({ preferences, client, run, cleanup }: RunLogD
         });
 
         cleanup?.subscribe(({ deleting }, previous) => {
-            if (deleting === previous.deleting || deleting.status !== "finished" || deleting.result.deletedIds.length === 0) return;
+            if (deleting === previous.deleting || deleting.status !== "finished" || deleting.result.gone.length === 0) return;
             const { runId, total, result } = deleting;
-            queue = queue.then(() => markDeleted(runId, total - result.deletedIds.length, result.deletedIds));
+            queue = queue.then(() => markDeleted(runId, total, result));
         });
 
         return {

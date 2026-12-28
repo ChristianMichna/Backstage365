@@ -861,6 +861,13 @@ export const en = {
         ],
         which: "Which run do you want to delete?",
         records: (n: number) => `${n} ${plural(n, "record", "records")}`,
+        /** In place of a number, for a run of which only records can be left that the tool does not know. */
+        perhapsSome: "maybe some left",
+        perhapsSomeWhy:
+            "The tool knows of no record that is still there. A record whose answer from Dataverse was lost, or an invoice made from an order, can still exist: the bulk-delete job finds it by its name.",
+        /** `reason` is what Dataverse answered for the first of them. */
+        unread: (tables: string, reason: string) => `No bulk-delete job yet, because the columns of ${tables} could not be read: ${reason}`,
+        readAgain: "Try again",
         /** Together with `fromColleagues` and the prefix one sentence: the choice that reaches beyond the user's own runs. */
         allOfTables: "All test data of these tables",
         fromColleagues: ", from colleagues too: every name that starts with",
@@ -883,7 +890,8 @@ export const en = {
         deleteThisRun: (n: number) => `Delete the ${n === 1 ? "record" : `${n} records`} of this run`,
         deleteTitle: "Delete records?",
         deleteBody: (runId: string, n: number) =>
-            `${n} ${plural(n, "record", "records")} of run ${runId} will be deleted, children first. Deleted records cannot be restored, and Dataverse may also delete what is attached to them, such as notes and activities. Invoices that an order created while it was invoiced are not included: the bulk-delete job finds them.`,
+            `${n} ${plural(n, "record", "records")} of run ${runId} will be deleted, children first. Deleted records cannot be restored, and Dataverse may also delete what is attached to them, such as notes and activities.`,
+        invoices: "Invoices that an order created while it was invoiced are not included: the bulk-delete job finds them.",
         deleteConfirm: "Delete",
         cancel: "Cancel",
         environmentIs: "Environment",

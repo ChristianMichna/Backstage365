@@ -48,13 +48,24 @@ for that: the ids of the records, the table of each card and the level of the pl
 flowchart TB
     entry["A run of the log"] --> env{"Of this environment?"}
     env -- no --> not["Not offered"]
-    env -- yes --> ids{"Is the id of every<br/>record in the log?"}
+    env -- yes --> left{"Known records left?"}
+    left -- yes --> ids{"Is the id of every<br/>record in the log?"}
     ids -- yes --> direct["Delete by id,<br/>or a job"]
     ids -- "no: over 100 on a card" --> job["Only a job"]
+    left -- no --> unknown{"Can there be others<br/>nobody told the tool about?"}
+    unknown -- "yes: an invoice,<br/>or a lost answer" --> job
+    unknown -- no --> not
 ```
 
 The window that made the run still knows all ids, so it can delete a larger one by id too. When Dataverse refuses some records, the log keeps the ids of those
 that are gone, and the next try asks only for the rest. A record somebody has deleted in the meantime counts as gone: Dataverse names it in its answer.
+
+Two kinds of records can stay behind although everything known is gone: an invoice that Dataverse made when an order was invoiced, and a record that counts as
+failed although Dataverse created it, because the answer was lost. Only their names tell them, so such a run stays in the list for a job. A record whose answer
+was lost and that "Continue run" then created a second time is not noted: only the job for all test data of the table finds the first one.
+
+A job looks at the tables the run wrote to, not at the ones it took existing records from. When the columns of one of them cannot be read, there is no job until
+they can, because it would leave records behind without saying so.
 
 Runs that were logged before the log knew the level are deleted from the last card to the first. When that order is wrong, Dataverse refuses the records others
 still point to, and a second try gets them.

@@ -98,7 +98,7 @@ export function createCleanupStore(writer: DataverseWriter, client: DataverseCli
                 });
                 set((s) => ({
                     deleting: { status: "finished", runId, total, result, refusal: movedReason(work.signal) },
-                    gone: { ...s.gone, [runId]: [...(s.gone[runId] ?? []), ...result.deletedIds] },
+                    gone: { ...s.gone, [runId]: [...(s.gone[runId] ?? []), ...result.gone.map((r) => r.id)] },
                 }));
             } catch (error) {
                 set({ deleting: { status: "failed", runId, error: messageOf(error) } });

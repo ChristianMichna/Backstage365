@@ -1,7 +1,7 @@
 /**
  * The "Letzte Läufe" tab: what each run created, kept across restarts of the tool.
  */
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
@@ -14,14 +14,20 @@ import { memoryLinks } from "../support/memoryLinks";
 import { memoryPreferences } from "../support/memoryPreferences";
 import { editCard } from "../support/inspector";
 
-async function setup(preferences = memoryPreferences().preferences, writer = createFakeDataverseWriter(), board = memoryClipboard(), browser = memoryLinks()) {
+async function setup(
+    preferences = memoryPreferences().preferences,
+    writer = createFakeDataverseWriter(),
+    board = memoryClipboard(),
+    browser = memoryLinks(),
+    client = createFakeDataverseClient(),
+) {
     const user = userEvent.setup();
     const { clipboard, copied } = board;
     const { links, opened } = browser;
     const view = render(
         <App
             invocation={createNoInvocation()}
-            client={createFakeDataverseClient()}
+            client={client}
             writer={writer}
             hostMode="light"
             locale="de"
@@ -326,6 +332,60 @@ describe("run log tab", () => {
         expect([...writer.records.values()]).toHaveLength(2);
         expect(screen.getByRole("radio", { name: new RegExp(`^${newest}`) })).toHaveProperty("checked", false);
         expect(screen.queryByRole("button", { name: /löschen$/ })).toBeNull();
+    });
+
+    it("still offers a job for a run whose known records are gone while others may be left", async () => {
+        const { preferences } = memoryPreferences();
+        const writer = createFakeDataverseWriter();
+        writer.failNext("contact", "Die Antwort ging verloren");
+        const { user, addContacts, run } = await setup(preferences, writer);
+        await addContacts(2);
+        const runId = await run();
+        await user.click(screen.getByRole("tab", { name: /^Aufräumen/ }));
+        await user.click(screen.getByRole("button", { name: `1 Datensatz von ${runId} löschen` }));
+        await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
+        expect(await screen.findByText(new RegExp(`^1 Datensatz von Lauf ${runId} gelöscht`))).toBeTruthy();
+        expect(screen.getByRole("radio", { name: new RegExp(`^${runId}.*vielleicht noch welche`) })).toHaveProperty("checked", true);
+        expect(screen.queryByRole("button", { name: /löschen$/ })).toBeNull();
+        await user.click(screen.getByRole("button", { name: "Massenlöschauftrag anlegen" }));
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Auftrag anlegen" }));
+        expect(await screen.findByText(new RegExp(`Testdata cleanup ${runId}`))).toBeTruthy();
+    });
+
+    it("offers no job while the columns of a table cannot be read, says so and tries again", async () => {
+        const { preferences } = memoryPreferences();
+        const first = await setup(preferences);
+        await first.addContacts(1);
+        await first.run();
+        first.view.unmount();
+
+        const client = createFakeDataverseClient();
+        let refused = true;
+        const { user } = await setup(preferences, undefined, undefined, undefined, {
+            ...client,
+            getJson: (url) => (refused && url.includes("LogicalName='contact'") ? Promise.reject(new Error("Zu viele Anfragen")) : client.getJson(url)),
+        });
+        await user.click(screen.getByRole("tab", { name: /^Aufräumen/ }));
+        expect((await screen.findByRole("alert")).textContent).toMatch(/Spalten von Kontakt nicht lesen ließen: .*Zu viele Anfragen/);
+        const job = screen.getByRole<HTMLButtonElement>("button", { name: /Massenlöschauftrag anlegen/ });
+        expect(job.disabled).toBe(true);
+        refused = false;
+        await user.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+        await waitFor(() => expect(job.disabled).toBe(false));
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("recognises its environment when the address is written differently", async () => {
+        const { preferences, saved } = memoryPreferences();
+        const first = await setup(preferences);
+        await first.addContacts(1);
+        await first.run();
+        first.view.unmount();
+        const [entry] = saved.get("runLog") as [{ environment: { name: string; url: string } }];
+        saved.set("runLog", [{ ...entry, environment: { ...entry.environment, url: `${entry.environment.url.toUpperCase().replace("HTTPS", "https")}/` } }]);
+        const { user } = await setup(preferences);
+        await user.click(screen.getByRole("tab", { name: /^Aufräumen/ }));
+        expect(await screen.findByRole("radio")).toHaveProperty("checked", true);
     });
 
     it("does not offer to delete a run of another environment", async () => {

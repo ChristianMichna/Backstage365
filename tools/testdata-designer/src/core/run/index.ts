@@ -16,4 +16,16 @@ export { withCorrections } from "./corrections";
 export { computedColumnsOf, hasComputedColumns, readBack, READ_BACK_RECORDS, type ReadBackResult } from "./readBack";
 export { failureKind } from "./explain";
 export { executeRun, recordKey, type CreatedEvent, type FailureEvent, type ResumeState, type RunEvent, type RunResult } from "./executeRun";
-export { addRunLogEntry, buildRunLogEntry, loggedRecords, loggedTables, parseRunLog, recordLink, RUN_LOG_LIMIT, type RunLogEntry } from "./log";
+export {
+    addRunLogEntry,
+    buildRunLogEntry,
+    leftOfCard,
+    loggedRecords,
+    loggedTables,
+    mayHoldUnknown,
+    parseRunLog,
+    recordLink,
+    RUN_LOG_LIMIT,
+    withoutDeleted,
+    type RunLogEntry,
+} from "./log";

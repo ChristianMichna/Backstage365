@@ -828,6 +828,11 @@ export const de: Messages = {
         ],
         which: "Welchen Lauf willst du löschen?",
         records: (n) => `${n} ${plural(n, "Datensatz", "Datensätze")}`,
+        perhapsSome: "vielleicht noch welche",
+        perhapsSomeWhy:
+            "Das Tool kennt keinen Datensatz mehr, der noch da ist. Ein Datensatz, dessen Antwort von Dataverse verloren ging, oder eine Rechnung aus einem Auftrag kann trotzdem noch da sein: der Massenlöschauftrag findet ihn am Namen.",
+        unread: (tables, reason) => `Noch kein Massenlöschauftrag möglich, weil sich die Spalten von ${tables} nicht lesen ließen: ${reason}`,
+        readAgain: "Erneut versuchen",
         allOfTables: "Alle Testdaten dieser Tabellen",
         fromColleagues: ", auch die von Kollegen: jeder Name, der beginnt mit",
         noRuns: "In dieser Umgebung gibt es keinen Lauf zu löschen. Nach einem Lauf kannst du seine Datensätze hier löschen.",
@@ -849,7 +854,8 @@ export const de: Messages = {
         deleteThisRun: (n) => (n === 1 ? "Den Datensatz dieses Laufs löschen" : `Die ${n} Datensätze dieses Laufs löschen`),
         deleteTitle: "Datensätze löschen?",
         deleteBody: (runId, n) =>
-            `${n} ${plural(n, "Datensatz", "Datensätze")} von Lauf ${runId} ${plural(n, "wird", "werden")} gelöscht, Kinder zuerst. Gelöschte Datensätze lassen sich nicht wiederherstellen, und Dataverse löscht eventuell auch mit, was an ihnen hängt, zum Beispiel Notizen und Aktivitäten. Rechnungen, die ein Auftrag beim Fakturieren selbst angelegt hat, sind nicht dabei: der Massenlöschauftrag findet sie.`,
+            `${n} ${plural(n, "Datensatz", "Datensätze")} von Lauf ${runId} ${plural(n, "wird", "werden")} gelöscht, Kinder zuerst. Gelöschte Datensätze lassen sich nicht wiederherstellen, und Dataverse löscht eventuell auch mit, was an ihnen hängt, zum Beispiel Notizen und Aktivitäten.`,
+        invoices: "Rechnungen, die ein Auftrag beim Fakturieren selbst angelegt hat, sind nicht dabei: der Massenlöschauftrag findet sie.",
         deleteConfirm: "Löschen",
         cancel: "Abbrechen",
         environmentIs: "Umgebung",

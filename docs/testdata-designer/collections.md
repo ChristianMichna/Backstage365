@@ -54,7 +54,7 @@ It contains the names of tables and columns and what the user has typed. It cont
 The last 20 runs are kept with the names and ids of their records, up to 100 for each card, the names and messages of refused ones, and the full name of the
 user a run acted as. With the level each card was created on,
 that is enough to open a record again after a restart and to [delete a run](cleanup.md#which-run). Other values are not kept. A run that was deleted is marked
-and stays in the list.
+and stays in the list. After a deletion that Dataverse refused in part it also keeps which of the listed records are gone, and how many of each card.
 
 A link to a record uses the address of the environment the run belongs to, not of the one that is connected now.
 

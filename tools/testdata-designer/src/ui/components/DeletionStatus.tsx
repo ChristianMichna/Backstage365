@@ -31,7 +31,7 @@ export function DeletionStatus({ cleanup, runId, tableName }: { cleanup: Cleanup
             </p>
         );
     const { result, total, refusal } = deleting;
-    const left = total - result.deletedIds.length;
+    const left = total - result.gone.length;
     const outcome = [
         ...(result.aborted ? [m.deleteAborted(left)] : []),
         m.deleted(deleting.runId, result.deleted, result.failed.length),

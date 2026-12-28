@@ -5,7 +5,7 @@ import type { PlanStore } from "../../app/planStore";
 import type { RunLogStore } from "../../app/runLogStore";
 import type { RunStore } from "../../app/runStore";
 import type { TableDetails } from "../../app/tableDetails";
-import { cleanupQueries, runPrefixPattern, tableQueries, type CleanupQuery } from "../../core/plan";
+import { cleanupQueries, RUN_PREFIX_START, runPrefixPattern, tableQueries, type CleanupQuery } from "../../core/plan";
 import type { Clipboard, EnvironmentInfo } from "../../core/ports";
 import { loggedTables, type DeleteSteps, type RunLogEntry } from "../../core/run";
 import { runCards } from "../runCards";
@@ -54,11 +54,18 @@ export function CleanupPanel({ plan, run, cleanup, log, details, environment, cl
     });
     const all = picked === ALL;
     const chosen = runs.find(({ entry }) => entry.runId === (picked ?? runs[0]?.entry.runId));
-    const runTables = useRunTables(details, chosen ? loggedTables(chosen.entry) : []);
+    const tables = chosen ? loggedTables(chosen.entry) : [];
+    const runTables = useRunTables(
+        details,
+        // The query for invoices needs no metadata.
+        tables.filter((t) => t !== "invoice"),
+    );
+    // A job without one of the tables would leave records behind and not say so.
+    const unread = all ? null : runTables.unread;
     const queries = all
         ? cleanupQueries(scenario, planTables, null)
-        : chosen && runTables
-          ? tableQueries(loggedTables(chosen.entry), runTables, chosen.entry.runId)
+        : chosen && runTables.tables && !unread
+          ? tableQueries(tables, runTables.tables, chosen.entry.runId)
           : [];
     if (runs.length === 0 && scenario.nodes.length === 0 && deleting === "idle") return <p className="dock-note">{m.noCards}</p>;
 
@@ -67,15 +74,15 @@ export function CleanupPanel({ plan, run, cleanup, log, details, environment, cl
         ask.current?.({
             title: m.createJobTitle,
             body: m.createJobBody(runPrefixPattern(runId), queries.length),
-            businessUnits: queries.some((q) => q.table === "businessunit"),
+            notes: queries.some((q) => q.table === "businessunit") ? [m.businessUnits] : [],
             confirm: m.createJobConfirm,
             onConfirm: () => void cleanup.getState().createBulkDeleteJob(queries, runId),
         });
     };
-    const askToDelete = (entry: RunLogEntry, records: DeleteSteps, count: number) => {
+    const askToDelete = (entry: RunLogEntry, records: DeleteSteps) => {
         // The run stays the choice when it is gone, so that nothing else is chosen under the pointer.
         setPicked(entry.runId);
-        ask.current?.(deletionQuestion(m, entry, count, () => void cleanup.getState().deleteRun(entry.runId, records)));
+        ask.current?.(deletionQuestion(m, entry, records, () => void cleanup.getState().deleteRun(entry.runId, records)));
     };
     const records = chosen?.left.records;
 
@@ -91,7 +98,7 @@ export function CleanupPanel({ plan, run, cleanup, log, details, environment, cl
                                 <input type="radio" name="cleanup-run" checked={chosen?.entry === entry} onChange={() => setPicked(entry.runId)} />
                                 <span className="runlog-id">{entry.runId}</span>
                                 <span>{messages.runLog.when(new Date(entry.at), new Date())}</span>
-                                <strong>{m.records(left.count)}</strong>
+                                <strong>{left.count > 0 ? m.records(left.count) : m.perhapsSome}</strong>
                                 <Cards text={runCards(entry, left.records, tableName)} />
                             </label>
                         ))}
@@ -100,14 +107,23 @@ export function CleanupPanel({ plan, run, cleanup, log, details, environment, cl
                                 <input type="radio" name="cleanup-run" checked={all} onChange={() => setPicked(ALL)} />
                                 <span>
                                     <strong>{m.allOfTables}</strong>
-                                    {m.fromColleagues} <code>TDG-</code>
+                                    {m.fromColleagues} <code>{RUN_PREFIX_START}</code>
                                 </span>
                             </label>
                         )}
                     </div>
+                    {!all && chosen?.left.count === 0 && <p className="cleanup-hint">{m.perhapsSomeWhy}</p>}
+                    {unread && (
+                        <Refusal role="alert">
+                            {m.unread(unread.tables.map(tableName).join(", "), unread.reason)}{" "}
+                            <button type="button" className="link-btn" onClick={runTables.retry}>
+                                {m.readAgain}
+                            </button>
+                        </Refusal>
+                    )}
                     <div className="cleanup-direct">
                         {records && (
-                            <button type="button" className="btn primary" onClick={() => askToDelete(chosen.entry, records, chosen.left.count)} disabled={busy}>
+                            <button type="button" className="btn primary" onClick={() => askToDelete(chosen.entry, records)} disabled={busy}>
                                 {m.deleteRun(chosen.left.count, chosen.entry.runId)}
                             </button>
                         )}

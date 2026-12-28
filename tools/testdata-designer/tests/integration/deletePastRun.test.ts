@@ -7,7 +7,7 @@ import { createPlanStore } from "../../src/app/planStore";
 import { createRunLogStore } from "../../src/app/runLogStore";
 import { createRunStore } from "../../src/app/runStore";
 import { createTableDetails } from "../../src/app/tableDetails";
-import { loggedTables, type RunLogEntry } from "../../src/core/run";
+import { leftOfCard, loggedTables, mayHoldUnknown, type RunLogEntry } from "../../src/core/run";
 import { en } from "../../src/ui/i18n/en";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryPreferences } from "../support/memoryPreferences";
@@ -36,7 +36,7 @@ function environment() {
             await log.getState().flush();
             return cleanup.getState().deleting;
         };
-        return { plan, start, remove, left, entryOf };
+        return { plan, run, log, start, remove, left, entryOf };
     };
     const tables = () => [...writer.records.values()].map((r) => r.table).sort();
     return { writer, saved, open, tables };
@@ -105,7 +105,7 @@ describe("deleting a run of the log", () => {
         const window = await open();
         await window.plan.getState().addTable("salesorder");
         await window.plan.getState().addTable("account");
-        window.plan.getState().setStatus("n1", { state: 3, reason: 100001 });
+        window.plan.getState().setStatus("n1", { state: 4, reason: 100003 });
         window.plan.getState().connect("n1", "customerid", "n2");
         window.plan.getState().setCount("n2", 101);
         const runId = await window.start();
@@ -114,5 +114,70 @@ describe("deleting a run of the log", () => {
         const later = await open();
         expect(later.left(runId)).toBeNull();
         expect(loggedTables(later.entryOf(runId))).toEqual(["invoice", "salesorder", "account"]);
+    });
+
+    it("keeps the log small and still knows how much is left when a large run could not be deleted as a whole", async () => {
+        const { writer, open } = environment();
+        const window = await open();
+        await window.plan.getState().addTable("contact");
+        window.plan.getState().setCount("n1", 150);
+        const runId = await window.start();
+        writer.failNext("contact", "Locked by a plug-in", "delete");
+        await window.remove(runId);
+        const entry = (await open()).entryOf(runId);
+        expect(entry.gone?.length).toBeLessThanOrEqual(100);
+        expect(entry.cards.map(leftOfCard)).toEqual([1]);
+    });
+});
+
+describe("what a run may have left without the tool knowing", () => {
+    const INVOICED = { state: 4, reason: 100003 };
+
+    it("is an invoice of its orders, also when their status was corrected before the run went on", async () => {
+        const { writer, open } = environment();
+        const window = await open();
+        await window.plan.getState().addTable("salesorder");
+        await window.plan.getState().addTable("account");
+        window.plan.getState().connect("n1", "customerid", "n2");
+        // An order needs one to be invoiced.
+        await window.plan.getState().addTable("pricelevel");
+        window.plan.getState().connect("n1", "pricelevelid", "n3");
+        window.plan.getState().setCount("n1", 2);
+        writer.failNext("salesorder", "Refused once");
+        await window.start();
+        window.plan.getState().setStatus("n1", INVOICED);
+        await window.run.getState().resume();
+        await window.log.getState().flush();
+        const runId = window.run.getState().runId ?? "";
+        await window.remove(runId);
+        expect(window.entryOf(runId).deleted).toBe("all");
+        expect(mayHoldUnknown(window.entryOf(runId))).toBe(true);
+        expect(loggedTables(window.entryOf(runId))).toEqual(["invoice", "salesorder", "pricelevel", "account"]);
+    });
+
+    it("is a record that failed without an id", async () => {
+        const { writer, open } = environment();
+        const window = await open();
+        await window.plan.getState().addTable("contact");
+        window.plan.getState().setCount("n1", 2);
+        writer.failNext("contact", "The answer was lost");
+        const runId = await window.start();
+        await window.remove(runId);
+        expect(mayHoldUnknown(window.entryOf(runId))).toBe(true);
+    });
+
+    it("is nothing after a run without orders and failures", async () => {
+        const { first, older } = await withTwoRuns();
+        expect(mayHoldUnknown(first.entryOf(older))).toBe(false);
+    });
+
+    it("is never a record that was there before the run", async () => {
+        const { open } = environment();
+        const window = await open();
+        await window.plan.getState().addTable("contact");
+        await window.plan.getState().addTable("businessunit");
+        const runId = await window.start();
+        expect(window.entryOf(runId).cards.map((c) => c.table)).toEqual(["contact", "businessunit"]);
+        expect(loggedTables(window.entryOf(runId))).toEqual(["contact"]);
     });
 });

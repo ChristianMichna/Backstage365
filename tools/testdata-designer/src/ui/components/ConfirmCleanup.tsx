@@ -7,8 +7,8 @@ import { useMessages } from "../i18n/useMessages";
 export interface CleanupQuestion {
     title: string;
     body: string;
-    /** Business units have to be disabled first, which the user should know. */
-    businessUnits: boolean;
+    /** What else the user should know, a paragraph each. */
+    notes: string[];
     confirm: string;
     onConfirm: () => void;
 }
@@ -43,7 +43,9 @@ export function ConfirmCleanup({ askRef, environment }: { askRef: RefObject<AskC
                 <>
                     <h1 id="cleanup-confirm-title">{question.title}</h1>
                     <p>{question.body}</p>
-                    {question.businessUnits && <p>{m.businessUnits}</p>}
+                    {question.notes.map((note) => (
+                        <p key={note}>{note}</p>
+                    ))}
                     <p className="confirm-env">
                         <span className="label">{m.environmentIs}</span> <strong>{environment?.name}</strong>
                         {environment?.stage && <span className="env-stage">{environment.stage}</span>}
