@@ -9,6 +9,7 @@
         <AssemblyOriginatorKeyFile>../../Helper/PluginToolkit.snk</AssemblyOriginatorKeyFile>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="System.ServiceModel.Primitives" Version="10.1.0" />
         <Compile Include="../Sales/PluginBase.cs" />
         <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="9.0.2.56" />
         <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
