@@ -13,6 +13,7 @@ import {
     recordTotals,
     type ExistingRecord,
     linkMode,
+    hasLinkModes,
     matchPath,
     type PlanEdge,
 } from "../../core/plan";
@@ -152,6 +153,8 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
         const mode = linkMode(scenario, edge);
         const via = mode === "match" && matchPath(scenario, edge)?.[0]?.to;
         if (via) return m.helpMatch(labels[edge.from] ?? "", parent, labels[via] ?? "");
+        const pool = scenario.nodes.find((n) => n.id === edge.to)?.existing?.pool;
+        if (pool) return pool.order === "random" ? m.helpChance(parent, pool.size) : m.helpSpread(parent, pool.size);
         return mode === "perParent" ? m.helpEach(node?.count ?? 1, parent, multipliers.length > 1) : m.helpSpread(parent, totals.get(edge.to) ?? 0);
     };
     const perParents = multipliers.map((e) => labels[e.to] ?? "");
@@ -304,8 +307,7 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                             const name = row.lookup?.displayName ?? row.column;
                                             const unknown = table?.lookups !== undefined && row.lookup === null;
                                             const edge = row.current;
-                                            // A lookup to an existing record has no "for each": there is only one record to point to.
-                                            const choosable = edge !== null && !scenario.nodes.find((n) => n.id === edge.to)?.existing;
+                                            const choosable = edge !== null && hasLinkModes(scenario, edge);
                                             return (
                                                 <li key={row.column} data-lookup={row.column} className="inspector-item">
                                                     <span className="inspector-name" title={name}>

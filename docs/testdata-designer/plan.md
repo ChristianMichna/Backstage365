@@ -91,13 +91,16 @@ flowchart LR
     order -. "matching" .-> customer
 ```
 
-- It is chosen by itself as soon as such a way exists, also when the link that closes it is made further up. It never changes a count. A lookup that is "for
-  each" stays so, and a user who has chosen "in turn" where the way was there keeps it.
-- With several ways the shortest counts, then the one that begins with "for each".
+- It is chosen by itself as soon as such a way exists, also when the link that closes it is made further up. Chosen by itself it never changes a count: a
+  lookup that is "for each" stays so, and a user who has chosen "in turn" where the way was there keeps it.
+- When a user matches the only "for each" lookup of a card, the first link of the way becomes "for each" instead, so the card is still counted per record of
+  something. Its count can change with that: one order per customer becomes one order per request.
+- With several ways the one that begins with "for each" counts, because the records are made for what it points to, then the shortest.
+- A pool of existing records matches, too, in turn or by chance. A card for one existing record has nothing to choose.
 - Two lookups straight to the same card do not match: the customer and the broker of a request may well be two different contacts.
 - While nothing leads there any more, a matching lookup hands out its parents in turn. The file keeps the choice.
-- For the plans in which two records do differ, the tab "Problems" says so and offers to match them. It looks at the records of the plan, so a plan with one
-  customer gets no warning. The warning stops no run.
+- For the plans in which two records do differ, the tab "Problems" says so and offers to match them, with the new count where it changes. It looks at the
+  records of the plan, so a plan with one customer gets no warning. The warning stops no run.
 
 ## Chance that repeats
 

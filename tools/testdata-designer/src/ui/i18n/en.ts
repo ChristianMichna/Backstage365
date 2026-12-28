@@ -148,6 +148,7 @@ export const en = {
             total === 1
                 ? `All records use the one record of ${parent}.`
                 : `Records take turns using the ${total.toLocaleString("en-US")} records of ${parent}.`,
+        helpChance: (parent: string, total: number) => `Each gets one of the ${total.toLocaleString("en-US")} records of ${parent} by chance.`,
         helpMatch: (child: string, parent: string, via: string) => `Each ${child} gets the ${parent} of its ${via}.`,
         legendLabel: "Lookup links",
         legendEach: "For each",
@@ -321,6 +322,7 @@ export const en = {
             removeParty: "Remove link",
             sharedAncestor: (cards: readonly string[]) => `Only combinations whose records belong to the same ${listOf(cards)} record are created.`,
             question: (child: string, parent: string) => `How many ${child} per ${parent}?`,
+            questionPool: (child: string, parent: string) => `Which ${parent} for each ${child}?`,
             /** `via` is the first card of the way that leads to the parent. */
             matchTitle: (parent: string, via: string) => `The ${parent} of its ${via}`,
             matchDetail: (child: string, parent: string, via: string) => `Every ${child} gets the ${parent} that its ${via} belongs to:`,
@@ -331,6 +333,7 @@ export const en = {
                 `${count.toLocaleString("en-US")} × ${child} for each ${parent} record, in every combination with the other “for each” links.`,
             spreadTitle: (count: number, child: string, parent: string) => `${count.toLocaleString("en-US")} × ${child} in total, ${parent} in turn`,
             spreadTitleOpen: (parent: string) => `${parent} in turn`,
+            chanceTitle: (parent: string) => `${parent} by chance`,
             spreadDetail: (parent: string, parents: number) =>
                 parents === 1
                     ? `They all use the one record of ${parent}.`
@@ -538,6 +541,7 @@ export const en = {
             `This plan creates ${records.toLocaleString("en-US")} records, more than ${limit.toLocaleString("en-US")}. The run takes a while: check the counts and the “for each” lookups. It can still start.`,
         /** `to` is the card a lookup points to, `via` the other linked card whose own `to` would be the fitting one. */
         canDiffer: (to: string, via: string) => `${to} can differ from the ${to} of its ${via}.`,
+        countOnceMatched: (records: number, card: string) => `Matching them makes it ${records.toLocaleString("en-US")} × ${card}.`,
         match: "Match them",
         matchTitle: "Every record then gets the one that its other links lead to.",
         issues: {

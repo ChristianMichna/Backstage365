@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import type { LinkRef, PlanStore } from "../../app/planStore";
-import { partyColumnsOf, type PlanAssociation, type PlanEdge, type PlanParty } from "../../core/plan";
+import { hasLinkModes, partyColumnsOf, type PlanAssociation, type PlanEdge, type PlanParty } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 import { Icon } from "./Icon";
 import { LinkModeChoice } from "./LinkModeChoice";
@@ -39,8 +39,7 @@ function LookupLink({ plan, edge, labels }: { plan: PlanStore; edge: PlanEdge; l
     const parent = labels[edge.to] ?? to?.table ?? "";
     return (
         <LinkBody plan={plan} name={t.lookup(child, parent)} detail={lookup} remove={t.removeLookup}>
-            {/* A lookup to an existing record has no "for each": there is only one record to point to. */}
-            {!to?.existing && <LinkModeChoice plan={plan} scenario={scenario} edge={edge} child={child} parent={parent} labels={labels} />}
+            {hasLinkModes(scenario, edge) && <LinkModeChoice plan={plan} scenario={scenario} edge={edge} child={child} parent={parent} labels={labels} />}
         </LinkBody>
     );
 }

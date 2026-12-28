@@ -2,6 +2,7 @@
  * Things worth a second look that do not stop a run: the plan is valid, the user is just told. Unlike an issue
  * (validation.ts) a warning never disables "Start run".
  */
+import { setLinkMode } from "./commands";
 import { linkMode, matchPath } from "./matching";
 import type { PlanEdge, Scenario } from "./model";
 import { totalRecords } from "./planner";
@@ -25,6 +26,8 @@ export type PlanWarning =
           nodeId: string;
           to: string;
           via: string;
+          /** How many records the card creates once they match; null when that is as many as now. */
+          records: number | null;
       };
 
 export const createsManyRecords = (scenario: Scenario): boolean => totalRecords(scenario) > MANY_RECORDS_WARNING_THRESHOLD;
@@ -37,10 +40,16 @@ export function planWarnings(scenario: Scenario): PlanWarning[] {
             const path = linkMode(scenario, edge) === "match" ? null : matchPath(scenario, edge);
             const via = path?.[0]?.to;
             return path && via && differs(scenario, edge, path)
-                ? [{ kind: "warning", code: "no-match", edgeId: edge.id, nodeId: edge.from, to: edge.to, via }]
+                ? [{ kind: "warning", code: "no-match", edgeId: edge.id, nodeId: edge.from, to: edge.to, via, records: countOnceMatched(scenario, edge) }]
                 : [];
         }),
     ];
+}
+
+function countOnceMatched(scenario: Scenario, edge: PlanEdge): number | null {
+    const matched = setLinkMode(scenario, edge.id, "match");
+    const records = matched.ok ? planStructure(matched.scenario).totals.get(edge.from) : undefined;
+    return records === undefined || records === planStructure(scenario).totals.get(edge.from) ? null : records;
 }
 
 /** Whether a record of the edge's card points to another record than the one the path leads to. */

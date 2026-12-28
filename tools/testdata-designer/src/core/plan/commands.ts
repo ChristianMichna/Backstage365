@@ -4,7 +4,7 @@
  */
 import { isLookupRequired, ownRecordOf, type ColumnInfo, type LookupInfo, type OwnRecord, type TableDetail } from "../metadata";
 import { canFindBy, editableKind, fitsColumn, fitsSearchValue, statusChoices } from "./fields";
-import { matchNewWays, matchPath } from "./matching";
+import { linkMode, matchNewWays, matchPath } from "./matching";
 import { canTakePart, holdsOneParty, partyColumnsOf } from "./parties";
 import {
     DATA_LOCALES,
@@ -54,28 +54,25 @@ export function addNode(scenario: Scenario, table: string, position: Position, b
 
 /**
  * After edges were removed: a card that lost its last "for each" lookup but still has others lets the first remaining
- * one take over, so "count per parent" never silently turns into "count in total". A card that had none to begin with
- * (the user chose "none") stays as it is.
+ * one take over, so "count per parent" never silently turns into "count in total"; one that matches only when there is no
+ * other, because it would stop matching. A card that had none to begin with (the user chose "none") stays as it is.
  */
-function keepPerParent(before: readonly PlanEdge[], after: readonly PlanEdge[], nodes: readonly PlanNode[]): PlanEdge[] {
-    const existing = new Set(nodes.filter((n) => n.existing).map((n) => n.id));
-    const multiplies = (edges: readonly PlanEdge[], from: string) => edges.some((e) => e.from === from && e.mode === "perParent" && !existing.has(e.to));
-    return after.map((e) => {
-        if (e.mode === "perParent" || existing.has(e.to) || !multiplies(before, e.from) || multiplies(after, e.from)) return e;
-        return after.find((o) => o.from === e.from && !existing.has(o.to)) === e ? { ...e, mode: "perParent" } : e;
+function keepPerParent(before: Scenario, after: Scenario): Scenario {
+    const edges = after.edges.map((e): PlanEdge => {
+        if (multipliersOf(before, e.from).length === 0 || multipliersOf(after, e.from).length > 0) return e;
+        const left = after.edges.filter((o) => o.from === e.from && !isExisting(after, o.to));
+        const next = left.find((o) => linkMode(after, o) !== "match") ?? left[0];
+        return next === e ? { ...e, mode: "perParent" } : e;
     });
+    return { ...after, edges };
 }
 
 export function removeNode(scenario: Scenario, nodeId: string): Scenario {
-    const next: Scenario = {
+    const next = keepPerParent(scenario, {
         ...scenario,
         nodes: scenario.nodes.filter((n) => n.id !== nodeId),
-        edges: keepPerParent(
-            scenario.edges,
-            scenario.edges.filter((e) => e.from !== nodeId && e.to !== nodeId),
-            scenario.nodes,
-        ),
-    };
+        edges: scenario.edges.filter((e) => e.from !== nodeId && e.to !== nodeId),
+    });
     return withParties(
         withAssociations(
             next,
@@ -220,7 +217,7 @@ export function markExisting(scenario: Scenario, nodeId: string, on: boolean, co
     }
     const plain = { ...node };
     delete plain.existing;
-    return { ok: true, scenario: { ...scenario, nodes: scenario.nodes.map((n) => (n.id === nodeId ? plain : n)) } };
+    return { ok: true, scenario: matchNewWays(scenario, { ...scenario, nodes: scenario.nodes.map((n) => (n.id === nodeId ? plain : n)) }) };
 }
 
 /** Names the column and value that find the existing record; a column without a value is a choice not finished yet. Only text, number, yes/no and choice columns can. */
@@ -240,7 +237,8 @@ export function setPool(scenario: Scenario, nodeId: string, size: number, order:
     if (!node.existing) return { ok: false, error: "not-existing-record" };
     const single = { column: node.existing.column, value: node.existing.value };
     const whole = Math.min(MAX_POOL, Math.round(Number.isFinite(size) ? size : 1));
-    return { ok: true, scenario: updateNode(scenario, nodeId, { existing: whole >= 2 ? { ...single, pool: { size: whole, order } } : single }) };
+    const next = updateNode(scenario, nodeId, { existing: whole >= 2 ? { ...single, pool: { size: whole, order } } : single });
+    return { ok: true, scenario: matchNewWays(scenario, next) };
 }
 
 /** The count a typed number stands for: a whole number from MIN_COUNT to MAX_COUNT; anything that is not a number becomes MIN_COUNT. */
@@ -496,14 +494,10 @@ export function linkRefusal(scenario: Scenario, first: string, second: string, t
 /** Empties a column that points to other cards: the lookup is unbound, a list of participants loses all its cards. */
 export function disconnect(scenario: Scenario, from: string, column: string): Scenario {
     const parties = (scenario.parties ?? []).filter((p) => !(p.from === from && p.column === column));
-    return {
+    return keepPerParent(scenario, {
         ...withParties(scenario, parties),
-        edges: keepPerParent(
-            scenario.edges,
-            scenario.edges.filter((e) => !(e.from === from && e.column === column)),
-            scenario.nodes,
-        ),
-    };
+        edges: scenario.edges.filter((e) => !(e.from === from && e.column === column)),
+    });
 }
 
 /**
@@ -647,6 +641,6 @@ export function pasteCards(scenario: Scenario, clip: CardClip, offset: Position)
         if (from === undefined || !survives(link.to, toTable)) continue;
         parties.push({ ...link, id: nextId("p", parties), from, to: renamed.get(link.to) ?? link.to });
     }
-    const pasted: Scenario = { ...scenario, nodes: allNodes, edges: keepPerParent(wished, edges, allNodes) };
+    const pasted = keepPerParent({ ...scenario, nodes: allNodes, edges: wished }, { ...scenario, nodes: allNodes, edges });
     return { scenario: withParties(withAssociations(pasted, associations), parties), copies };
 }

@@ -137,6 +137,7 @@ export const de: Messages = {
             total === 1
                 ? `Alle nutzen den einen Datensatz von ${parent}.`
                 : `Die Datensätze nutzen abwechselnd die ${total.toLocaleString("de-DE")} Datensätze von ${parent}.`,
+        helpChance: (parent, total) => `Jeder bekommt zufällig einen der ${total.toLocaleString("de-DE")} Datensätze von ${parent}.`,
         helpMatch: (child, parent, via) => `Jeder Datensatz von ${child} bekommt ${parent} von ${via}.`,
         legendLabel: "Verweislinien",
         legendEach: "Je",
@@ -299,6 +300,7 @@ export const de: Messages = {
             removeParty: "Verknüpfung entfernen",
             sharedAncestor: (cards) => `Es werden nur Kombinationen angelegt, deren Datensätze zum selben Datensatz von ${listOf(cards)} gehören.`,
             question: (child, parent) => `Wie viele ${child} pro ${parent}?`,
+            questionPool: (child, parent) => `Welcher Datensatz von ${parent} für jeden von ${child}?`,
             matchTitle: (parent, via) => `${parent} von ${via}`,
             matchDetail: (child, parent, via) => `Jeder Datensatz von ${child} bekommt den Datensatz von ${parent}, zu dem ${via} gehört:`,
             eachTitle: (parent, count, child) => `Je ${parent}: ${count.toLocaleString("de-DE")} × ${child}`,
@@ -308,6 +310,7 @@ export const de: Messages = {
                 `${count.toLocaleString("de-DE")} × ${child} für jeden Datensatz von ${parent}, in jeder Kombination mit den anderen „je“-Verweisen.`,
             spreadTitle: (count, child, parent) => `${count.toLocaleString("de-DE")} × ${child} insgesamt, ${parent} abwechselnd`,
             spreadTitleOpen: (parent) => `${parent} abwechselnd`,
+            chanceTitle: (parent) => `${parent} zufällig`,
             spreadDetail: (parent, parents) =>
                 parents === 1
                     ? `Alle nutzen den einen Datensatz von ${parent}.`
@@ -504,6 +507,7 @@ export const de: Messages = {
         manyRecords: (records, limit) =>
             `Dieser Plan legt ${records.toLocaleString("de-DE")} Datensätze an, mehr als ${limit.toLocaleString("de-DE")}. Der Lauf dauert eine Weile: prüfe die Anzahlen und die „je“-Verweise. Er kann trotzdem starten.`,
         canDiffer: (to, via) => `${to} kann ein anderer Datensatz sein als bei ${via}.`,
+        countOnceMatched: (records, card) => `Passend sind es dann ${records.toLocaleString("de-DE")} × ${card}.`,
         match: "Passend machen",
         matchTitle: "Jeder Datensatz bekommt dann den, zu dem seine anderen Verweise führen.",
         issues: {

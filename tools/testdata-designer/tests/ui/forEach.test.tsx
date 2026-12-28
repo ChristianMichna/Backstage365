@@ -181,6 +181,28 @@ describe("the lookup a card is created for each record of", () => {
 });
 
 describe("a lookup whose parent the card reaches through another link, too", () => {
+    it("matches for a pool of records that exist already, with no choice to multiply them", async () => {
+        const { user, add, addCard, card, pickLink } = await setup();
+        await add("Firma");
+        const inspector = within(await editCard(user, "Firma"));
+        await user.click(await inspector.findByRole("checkbox", { name: "Vorhandenen Datensatz verwenden" }));
+        const size = await inspector.findByRole("spinbutton", { name: "Datensätze" });
+        await user.clear(size);
+        await user.type(size, "3{Enter}");
+        await addCard("Kontakt", 4, "Ansprechpartner");
+        await bindLookup(user, await editCard(user, "Ansprechpartner"), "Firmenname", "Firma");
+        await addCard("Anfrage", 1, "Anfrage");
+        await bindLookup(user, await editCard(user, "Anfrage"), "Kunde", "Ansprechpartner");
+        await add("Auftrag");
+        await bindLookup(user, await editCard(user, "Auftrag"), "Anfrage", "Anfrage");
+        await bindLookup(user, await editCard(user, "Auftrag"), "Potenzieller Kunde", "Firma");
+        expect(within(await card("Auftrag")).getByText("passend")).toBeTruthy();
+        const panel = await pickLink("Auftrag", "Firma", "Potenzieller Kunde");
+        expect(within(panel).getByRole("group", { name: "Welcher Datensatz von Firma für jeden von Auftrag?" })).toBeTruthy();
+        expect(within(panel).getAllByRole("radio")).toHaveLength(2);
+        expect(radio(panel, "Firma von Anfrage").checked).toBe(true);
+    });
+
     /** Three companies, a contact each, two requests per contact, and an order that points to a request and to a company. */
     async function orders(first: "Anfrage" | "Kunde") {
         const s = await setup();
@@ -224,10 +246,13 @@ describe("a lookup whose parent the card reaches through another link, too", () 
         const problems = within(screen.getByRole("list", { name: "Probleme" }));
         const warning = problems.getByText(/Kunde kann ein anderer Datensatz sein als bei Anfrage\./).closest("li") as HTMLElement;
         expect(warning.textContent).toContain("Warnung: Auftrag:");
+        // Matching counts the orders per request, so the button says what it makes of the plan.
+        expect(warning.textContent).toContain("Passend sind es dann 6 × Auftrag.");
         await user.click(within(warning).getByRole("button", { name: "Passend machen" }));
         expect(problems.queryByText(/kann ein anderer Datensatz sein/)).toBeNull();
         expect(document.activeElement).toBe(screen.getByRole("tab", { name: /^Probleme/ }));
         expect(within(await card("Auftrag")).getByText("passend")).toBeTruthy();
+        expect(planSize()).toContain("18 Datensätze");
     });
 });
 

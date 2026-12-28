@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { readAgentPlan } from "../../src/core/agent";
 import { previewRun } from "../../src/core/generate";
-import { loadTableDetail, type TableDetail } from "../../src/core/metadata";
+import { loadTableDetail, type ColumnInfo, type TableDetail } from "../../src/core/metadata";
 import {
     addNode,
     connect,
@@ -14,13 +14,16 @@ import {
     disconnect,
     emptyScenario,
     linkMode,
+    markExisting,
     parseCollection,
     planWarnings,
     recordTotals,
     removeNode,
     serializeCollection,
     setCount,
+    setExistingFilter,
     setLinkMode,
+    setPool,
     type CommandResult,
     type PlanEdge,
     type Scenario,
@@ -55,8 +58,8 @@ const orders = () => link(link(cards(), "n4", "new_anfrageid", "n3"), "n4", "cus
 
 const edgeOf = (s: Scenario, column: string) => s.edges.find((e) => e.column === column) as PlanEdge;
 /** For each order: the account it points to, and the account of its request. */
-function accounts(s: Scenario) {
-    const { records } = previewRun(s, tables, { seed: 1, now: new Date("2026-12-16T09:00:00Z") });
+function accounts(s: Scenario, seed = 1) {
+    const { records } = previewRun(s, tables, { seed, now: new Date("2026-12-16T09:00:00Z") });
     const find = (nodeId: string, number: number | undefined) => records.find((r) => r.nodeId === nodeId && r.number === number);
     return records
         .filter((r) => r.nodeId === "n4")
@@ -88,14 +91,16 @@ describe("a lookup that matches the other links of its card", () => {
         const more = link(add(inTurn, "contact", 1), "n5", "parentcustomerid", "n1");
         expect(edgeOf(more, "customerid").mode).toBe("assign");
         expect(accounts(more)).toContainEqual([2, 1]);
-        expect(planWarnings(more)).toEqual([{ kind: "warning", code: "no-match", edgeId: edgeOf(more, "customerid").id, nodeId: "n4", to: "n1", via: "n3" }]);
+        expect(planWarnings(more)).toEqual([
+            { kind: "warning", code: "no-match", edgeId: edgeOf(more, "customerid").id, nodeId: "n4", to: "n1", via: "n3", records: null },
+        ]);
     });
 
     it("never changes the count of a card that was linked the other way round, but warns and offers to match", () => {
         // First the customer: one order per account. Then the request, which is handed out in turn.
         const s = link(link(cards(), "n4", "customerid", "n1"), "n4", "new_anfrageid", "n3");
         expect(recordTotals(s).get("n4")).toBe(3);
-        expect(planWarnings(s)).toMatchObject([{ code: "no-match", to: "n1", via: "n3" }]);
+        expect(planWarnings(s)).toMatchObject([{ code: "no-match", to: "n1", via: "n3", records: 6 }]);
         const matched = ok(setLinkMode(s, edgeOf(s, "customerid").id, "match"));
         // The order was counted per account; now it is counted per request, not as a plain total.
         expect(edgeOf(matched, "new_anfrageid").mode).toBe("perParent");
@@ -121,6 +126,55 @@ describe("a lookup that matches the other links of its card", () => {
         expect(setLinkMode(s, edgeOf(s, "customerid").id, "match")).toEqual({ ok: false, error: "no-match" });
     });
 
+    it("follows the card its records are made for, also when another way is shorter", () => {
+        // A request for each contact n3, which leads to n1 over n2. Its other contact n4 belongs to n1 directly.
+        let s = add(add(add(add(add(emptyScenario(), "contact", 3), "contact", 1), "contact", 1), "contact", 2), "new_anfrage", 1);
+        s = link(link(link(s, "n2", "parentcustomerid", "n1"), "n3", "parentcustomerid", "n2"), "n4", "parentcustomerid", "n1");
+        s = link(link(link(s, "n5", "new_kundeid", "n3"), "n5", "new_ansprechpartnerid", "n4"), "n5", "new_vermittlerid", "n1");
+        const { records } = previewRun(s, tables, { seed: 1, now: new Date("2026-12-16T09:00:00Z") });
+        expect(records.filter((r) => r.nodeId === "n5").map((r) => r.links.new_vermittlerid?.number)).toEqual([1, 2, 3]);
+        expect(planWarnings(s)).toEqual([]);
+    });
+
+    it("stays when an unrelated link goes: another lookup decides the count", () => {
+        // A request for each contact n3; its broker n1 is the one its customer n2 belongs to.
+        let s = add(add(add(add(emptyScenario(), "contact", 3), "contact", 2), "contact", 4), "new_anfrage", 1);
+        s = link(link(s, "n2", "parentcustomerid", "n1"), "n4", "new_ansprechpartnerid", "n3");
+        s = link(link(s, "n4", "new_vermittlerid", "n1"), "n4", "new_kundeid", "n2");
+        const modes = (scenario: Scenario) => scenario.edges.filter((e) => e.from === "n4").map((e) => e.mode);
+        expect(modes(s)).toEqual(["perParent", "match", "assign"]);
+        expect(modes(disconnect(s, "n4", "new_ansprechpartnerid"))).toEqual(["match", "perParent"]);
+    });
+
+    describe("with accounts that exist already", () => {
+        const name = () => tables.account?.columns.find((c) => c.logicalName === "name") as ColumnInfo;
+        /** The three accounts are the first three that match, not new ones. */
+        const pool = (order: "turn" | "random") => {
+            const pooled = ok(setPool(ok(markExisting(add(emptyScenario(), "account", 1), "n1", true, "name")), "n1", 3, order));
+            const s = add(add(add(ok(setExistingFilter(pooled, "n1", name(), "Contoso")), "contact", 4), "new_anfrage", 2), "salesorder", 1);
+            return link(link(link(link(s, "n2", "parentcustomerid", "n1"), "n3", "new_kundeid", "n2"), "n4", "new_anfrageid", "n3"), "n4", "customerid", "n1");
+        };
+
+        it.each(["turn", "random"] as const)("gives the order the account of its request from a pool, drawn %s", (order) => {
+            const s = pool(order);
+            expect(edgeOf(s, "customerid").mode).toBe("match");
+            for (const seed of [1, 2, 3]) {
+                expect(accounts(s, seed)).toHaveLength(8);
+                expect(accounts(s, seed).every(([own, ofRequest]) => own === ofRequest)).toBe(true);
+            }
+            expect(planWarnings(s)).toEqual([]);
+            const apart = ok(setLinkMode(s, edgeOf(s, "customerid").id, "assign"));
+            expect(planWarnings(apart)).toMatchObject([{ code: "no-match", to: "n1", via: "n3", records: null }]);
+        });
+
+        it("matches from the moment one existing record becomes several", () => {
+            const one = ok(setPool(pool("turn"), "n1", 1, "turn"));
+            const inTurn = { ...one, edges: one.edges.map((e): PlanEdge => (e.column === "customerid" ? { ...e, mode: "assign" } : e)) };
+            expect(planWarnings(inTurn)).toEqual([]);
+            expect(edgeOf(ok(setPool(inTurn, "n1", 3, "turn")), "customerid").mode).toBe("match");
+        });
+    });
+
     it("does not count another lookup to the same card as a way", () => {
         const s = link(link(add(add(emptyScenario(), "contact", 2), "new_anfrage", 1), "n2", "new_kundeid", "n1"), "n2", "new_vermittlerid", "n1");
         expect(edgeOf(s, "new_vermittlerid").mode).toBe("assign");
@@ -134,10 +188,10 @@ describe("a lookup that matches the other links of its card", () => {
 });
 
 describe("a plan from an AI", () => {
-    const plan = (customer: object) =>
+    const plan = (customer: object, account: object = { count: 3 }) =>
         readAgentPlan({
             nodes: [
-                { id: "account", table: "account", count: 3 },
+                { id: "account", table: "account", ...account },
                 { id: "request", table: "contact", count: 2 },
                 { id: "order", table: "salesorder" },
             ],
@@ -147,8 +201,8 @@ describe("a plan from an AI", () => {
                 { from: "order", to: "account", column: "customerid", ...customer },
             ],
         });
-    const mode = (customer: object) => {
-        const read = plan(customer);
+    const mode = (customer: object, account?: object) => {
+        const read = plan(customer, account);
         return read.ok ? read.scenario.edges[2]?.mode : read.error;
     };
 
@@ -157,6 +211,9 @@ describe("a plan from an AI", () => {
         expect(mode({ mode: "match" })).toBe("match");
         expect(mode({ mode: "assign" })).toBe("assign");
         expect(mode({ mode: "perParent" })).toBe("perParent");
+        const pool = { existing: { column: "name", value: "Contoso", pool: { size: 3, order: "turn" } } };
+        expect(mode({}, pool)).toBe("match");
+        expect(mode({ mode: "match" }, pool)).toBe("match");
     });
 
     it("says so when it asks for a match that no other edge leads to", () => {

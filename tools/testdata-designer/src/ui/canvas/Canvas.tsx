@@ -259,11 +259,10 @@ function Flow({
         const listName = (p: PlanParty) => partyColumnsOf(tables[tableOf(p.from)]).find((c) => c.column === p.column)?.displayName ?? p.column;
         const lookupName = (e: PlanEdge) => tables[tableOf(e.from)]?.lookups.find((l) => l.column === e.column)?.displayName ?? e.column;
         const edgeLabel = (e: PlanEdge) => {
-            const lookup = lookupName(e);
-            // A lookup to an existing record is neither of the two kinds.
-            if (existing.has(e.to)) return lookup;
             const mode = linkMode(scenario, e);
             if (mode === "match") return card.edgeMatch;
+            // Any other lookup to existing records is none of the kinds.
+            if (existing.has(e.to)) return lookupName(e);
             if (mode === "assign") return card.edgeSpread;
             return card.edgeEach(multipliersOf(scenario, e.from).length === 1 ? (scenario.nodes.find((n) => n.id === e.from)?.count ?? 1) : null);
         };
@@ -520,9 +519,9 @@ function Flow({
 function LinkLegend({ scenario }: { scenario: Scenario }) {
     const m = useMessages().card;
     const { nodes, edges, associations = [], parties = [] } = scenario;
-    // A lookup to an existing record is none of the kinds; its label names the lookup.
+    // A lookup to existing records is none of the kinds unless it matches; its label names the lookup.
     const existing = new Set(nodes.filter((n) => n.existing).map((n) => n.id));
-    const modes = new Set(edges.filter((e) => !existing.has(e.to)).map((e) => linkMode(scenario, e)));
+    const modes = new Set(edges.filter((e) => !existing.has(e.to) || linkMode(scenario, e) === "match").map((e) => linkMode(scenario, e)));
     if (modes.size + associations.length + parties.length === 0) return null;
     const item = (kind: "each" | "spread" | "match" | "association" | "party", word: string, text: string) => (
         <div title={text}>

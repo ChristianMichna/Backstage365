@@ -59,7 +59,7 @@ export {
     statusPath,
     type PatternReference,
 } from "./fields";
-export { linkMode, matchPath } from "./matching";
+export { hasLinkModes, linkMode, matchPath } from "./matching";
 export { ownLookups } from "./ownLookups";
 export { CREATE_BUSINESS_UNITS_KEY, DEFAULT_RULES, onlyExisting, rulesFrom, type PlanRules } from "./rules";
 export { fileType, sampleFile, sampleFileLength } from "./sampleFile";

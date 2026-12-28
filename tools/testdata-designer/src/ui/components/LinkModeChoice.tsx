@@ -62,7 +62,8 @@ function Picture({ shares: boxes, parent, parents, ghost }: { shares: readonly n
  * so the words and pictures fall back to what holds regardless (the result line always shows the real total).
  */
 export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: LinkModeChoiceProps) {
-    const m = useMessages().inspector.link;
+    const messages = useMessages();
+    const m = messages.inspector.link;
     const name = useId();
     const node = scenario.nodes.find((n) => n.id === edge.from);
     if (!node) return null;
@@ -70,7 +71,9 @@ export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: 
     const mode = linkMode(scenario, edge);
     const path = matchPath(scenario, edge);
     const structure = planStructure(scenario);
-    const parents = structure.totals.get(edge.to) ?? 1;
+    // Existing records are taken as they are: they match, or the pool hands them out.
+    const pool = scenario.nodes.find((n) => n.id === edge.to)?.existing?.pool;
+    const parents = pool?.size ?? structure.totals.get(edge.to) ?? 1;
     const total = structure.totals.get(edge.from) ?? 0;
     const truncated = structure.truncated.has(edge.from);
     const chosen = multipliersOf(scenario, edge.from).map((e) => e.column);
@@ -98,22 +101,28 @@ export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: 
                   },
               ]
             : []),
-        {
-            mode: "perParent",
-            title: m.eachTitle(parent, node.count, child),
-            detail: combined ? m.eachDetailCombined(parent, node.count, child) : m.eachDetail(parent, node.count, child, parents),
-            boxes: combined ? null : shares(node.count, parents, true),
-        },
-        {
-            mode: "assign",
-            title: combined ? m.spreadTitleOpen(parent) : m.spreadTitle(inTotal, child, parent),
-            detail: m.spreadDetail(parent, parents),
-            boxes: combined ? null : shares(inTotal, parents, false),
-        },
+        ...(pool
+            ? []
+            : [
+                  {
+                      mode: "perParent" as const,
+                      title: m.eachTitle(parent, node.count, child),
+                      detail: combined ? m.eachDetailCombined(parent, node.count, child) : m.eachDetail(parent, node.count, child, parents),
+                      boxes: combined ? null : shares(node.count, parents, true),
+                  },
+              ]),
+        pool?.order === "random"
+            ? { mode: "assign", title: m.chanceTitle(parent), detail: messages.card.helpChance(parent, parents), boxes: null }
+            : {
+                  mode: "assign",
+                  title: combined ? m.spreadTitleOpen(parent) : m.spreadTitle(inTotal, child, parent),
+                  detail: m.spreadDetail(parent, parents),
+                  boxes: combined ? null : shares(inTotal, parents, false),
+              },
     ];
     return (
         <fieldset className="mode-choice">
-            <legend>{m.question(child, parent)}</legend>
+            <legend>{pool ? m.questionPool(child, parent) : m.question(child, parent)}</legend>
             {choices.map((c) => (
                 <label key={c.mode} className={c.mode === mode ? "mode-option on" : "mode-option"}>
                     <input

@@ -56,6 +56,7 @@ export function ProblemsPanel({ issues, warnings, labels, columnName, onSelect, 
                             <span className="visually-hidden">{m.problems.warningTag}: </span>
                             <span className="problem-card">{labels[warning.nodeId]}:</span>{" "}
                             {m.problems.canDiffer(labels[warning.to] ?? "", labels[warning.via] ?? "")}
+                            {warning.records !== null && ` ${m.problems.countOnceMatched(warning.records, labels[warning.nodeId] ?? "")}`}
                         </span>
                         <button
                             type="button"
