@@ -93,6 +93,8 @@ flowchart TB
 ```
 
 - **New fields are optional.** Either side ignores a field it does not know, and has to get along when one is missing.
+- **One thing older helpers lack is not mentioned in the window: the page of a query**, which came with 1.0.0.15. An older recording does not tell whether a
+  query asked for a page, so the hint would have to stand at every query.
 - **The first number of the version is the protocol.** A helper with another one is not asked at all.
 - After an update some servers still answer with the old helper. The window tries up to eight times with a pause of 1.5 seconds.
 

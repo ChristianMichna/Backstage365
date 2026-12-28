@@ -1,4 +1,4 @@
-/** What a step gets from Dataverse, and what a trial of it leaves out. */
+/** What a registered step gets from Dataverse, and what a trial of it leaves out. */
 import { isChangeStep } from "../../core/change";
 import { changesRecord, imagesOf, lacksOf, namesRecord, runsAsSystem, STAGES, type PluginStep } from "../../core/steps";
 import type { Draft } from "../../app/draft";
@@ -20,9 +20,9 @@ export function StepFacts({ step, draft }: { step: PluginStep; draft: Draft }) {
     const inputs = isChange ? [["Target", message === "Delete" ? m.reference : columns] as const] : named.map(({ name, type }) => [name, types[type]] as const);
     const imageFacts = images.map(({ alias, moment, columns, isMissing }) => [`${moment} "${alias}"`, isMissing ? m.missing : namesOf(columns)] as const);
     const facts = [
-        ...(step.id === null ? [] : [[m.registered, step.name] as const]),
+        [m.registered, step.name],
         ["Message", message],
-        ...(message === "Update" && step.id !== null ? [[m.listens, step.filter.join(", ") || m.everyChange] as const] : []),
+        ...(message === "Update" ? [[m.listens, step.filter.join(", ") || m.everyChange] as const] : []),
         ["Stage", `${STAGES[stage]}, ${stage}`],
         ...(isReal ? [] : [...inputs, ...imageFacts, [m.user, runsAsSystem(step) ? m.system : userId ? m.otherUser : m.me] as const]),
     ] as const;
@@ -40,7 +40,7 @@ export function StepFacts({ step, draft }: { step: PluginStep; draft: Draft }) {
         [m.alone, m.aloneHint],
     ];
     return (
-        <>
+        <div className="when-details">
             <section className="stack">
                 <h2>{m.gets}</h2>
                 <dl className="facts">
@@ -65,6 +65,6 @@ export function StepFacts({ step, draft }: { step: PluginStep; draft: Draft }) {
                     </div>
                 ))}
             </section>
-        </>
+        </div>
     );
 }

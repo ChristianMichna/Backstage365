@@ -12,7 +12,6 @@ async function openClass(change?: (world: FakeWorld) => void) {
     const opened = await openProject(change);
     await opened.choose(/^CleanPhone/);
     const pickTable = async (name: string) => {
-        if (!screen.queryByRole("button", { name: /^Tabelle: / })) await opened.click(/^Läuft bei/);
         await opened.click(/^Tabelle: /);
         await opened.user.type(screen.getByRole("searchbox", { name: /^Tabelle/ }), name);
         await opened.click(new RegExp(`^${name}`));
@@ -27,7 +26,7 @@ test("asks what a class without a step is for, and runs it as if it were registe
     await click("Starten");
     expect(screen.getByText("Wähle die Tabelle, für die dein Plugin gedacht ist.")).toBeVisible();
     await pickTable("Account");
-    expect(bar().getByRole("button", { name: "Läuft bei Update von account, vor dem Speichern (PreOperation)" })).toBeVisible();
+    expect(screen.queryByText("Wähle die Tabelle, für die dein Plugin gedacht ist.")).toBeNull();
     await click("Starten");
     expect(screen.getByText(NO_RECORD)).toBeVisible();
     expect(world.asked).toEqual([]);
@@ -50,7 +49,26 @@ test("asks what a class without a step is for, and runs it as if it were registe
     expect(world.asked[1]).toEqual(world.asked[0]);
     // What came of these inputs is known here, too.
     await click("Diese merken");
-    expect(screen.getByRole("checkbox", { name: /telephone1 = "\+491769"/ })).toBeVisible();
+    expect(screen.getByText(/^telephone1 = "\+491769"/)).toBeVisible();
+});
+
+test("message, table and stage stay in view, and the list of tables goes when the user looks elsewhere", async () => {
+    const { click, user, pickTable } = await openClass();
+    const when = () => within(bar().getByRole("group", { name: "Wann läuft dein Plugin?" }));
+    await click(/^Tabelle: /);
+    await user.click(screen.getByRole("heading", { name: "Noch nicht gelaufen" }));
+    expect(screen.queryByRole("searchbox", { name: /^Tabelle/ })).toBeNull();
+    await click(/^Tabelle: /);
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(screen.queryByRole("searchbox", { name: /^Tabelle/ })).toBeNull();
+    expect(when().getByRole("combobox", { name: "Bei" })).toHaveFocus();
+    await pickTable("Account");
+    expect(when().getByRole("combobox", { name: "Bei" })).toHaveValue("Update");
+    expect(when().getByRole("button", { name: "Tabelle: Account (account)" })).toHaveFocus();
+    expect(when().getByRole("combobox", { name: "Zeitpunkt" })).toHaveDisplayValue("vor dem Speichern (PreOperation)");
+    await user.selectOptions(when().getByRole("combobox", { name: "Bei" }), "Custom API oder andere Nachricht");
+    expect(when().queryByRole("button", { name: /^Tabelle: / })).toBeNull();
 });
 
 test("the user says for which change and when it runs, and another table starts anew", async () => {
@@ -61,7 +79,7 @@ test("the user says for which change and when it runs, and another table starts 
     expect(screen.getByRole("button", { name: "Datensatz: Datensatz wählen" })).toBeVisible();
     await user.selectOptions(screen.getByRole("combobox", { name: "Bei" }), "Create");
     expect(screen.queryByRole("button", { name: /^Datensatz: / })).toBeNull();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Zeitpunkt" }), "Nach dem Speichern (PostOperation)");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Zeitpunkt" }), "nach dem Speichern (PostOperation)");
     await change("lastname", "Lang");
     await run();
     expect(world.asked).toMatchObject([
@@ -132,12 +150,11 @@ test("saved inputs of a class go on after its step is registered, and so does wh
 });
 
 test("what was entered for a change of a record does not go into a new one, nor into deleting it", async () => {
-    const { change, click, run, user, world, pickTable, pickRecord } = await openClass();
+    const { change, run, user, world, pickTable, pickRecord } = await openClass();
     const setMessage = async (message: string) => user.selectOptions(await screen.findByRole("combobox", { name: "Bei" }), message);
     await pickTable("Account");
     await pickRecord("Datensatz", "Contoso ?6f");
     await change("revenue", "viel");
-    await click(/^Läuft bei/);
     await setMessage("Delete");
     // Its columns do not matter any more, so nothing can be wrong with them.
     expect(screen.getByRole("button", { name: "Diese merken" })).toBeVisible();

@@ -33,7 +33,7 @@ of the user itself writes sets off all plug-ins, like in reality.
 ## Limits
 
 - For a Create, Target does not hold everything Dataverse would have put there. Default values of columns are missing in every stage, and in PreOperation also
-  owner, status, users and times. The window says so.
+  owner, status, users and times. The window says so for a registered step.
 - For messages other than Create, Update and Delete the operation itself is not made. The code runs with the parameters it is given.
 - Elastic and virtual tables have no transaction, so the helper refuses to make the change of a PostOperation step there.
 - Every run is one transaction, also for an asynchronous step, which Dataverse would run without one.

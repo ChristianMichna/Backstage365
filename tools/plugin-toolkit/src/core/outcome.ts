@@ -2,6 +2,8 @@
 import { createdBy, GUID, naming } from "./compare";
 import { isSameText } from "./matching";
 import { callName, isWrite, type Recording } from "./recording";
+import { ANY_DATE, NEW_RECORD } from "./standIns";
+import { differencesFrom, type Wanted } from "./wanted";
 
 /** Something that came of a run. */
 export interface Fact {
@@ -9,23 +11,29 @@ export interface Fact {
     type: string | null;
     /** Null for a column that was removed. */
     text: string | null;
+    /** With its ids and dates, where names stand for some. */
+    exact?: string;
 }
 
 /** What a run comes to. Ids of new records and dates are other ones in every run, so names stand for them. */
 export interface Outcome {
     /** What Dataverse would show, or null without an error. */
     error: string | null;
+    exactError?: string;
     /** The outputs, and the columns of the Target a step has changed. */
     values: Fact[];
     /** Calls that do more than read, such as "Create task", each with its request. */
     calls: Fact[];
 }
 
-const ANY_DATE = "<date>";
+/** What the user expects: the same as in another run, or what they have entered. */
+export type Expected = Outcome | Wanted;
+export const isEntered = (expected: Expected): expected is Wanted => "counts" in expected;
+
 /** The way the helper writes them, and the one of ISO 8601. */
 const DATE = /(?<![\w-])\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[ T]\d\d:\d\d(?::\d\d(?:\.\d+)?)?)?(?:Z| UTC|[+-]\d\d:\d\d)?(?![\w-])/g;
 
-const CREATED = /<new record(?:: (.*?))?>/g;
+const CREATED = new RegExp(`${NEW_RECORD}(?:: (.*?))?>`, "g");
 
 /** Turns the names that stand for ids and dates into words. @param record For what a new record was created with, if that is known. */
 export const inWords = (text: string, record: (what: string | undefined) => string, date: string): string =>
@@ -91,13 +99,13 @@ export function otherLines(one: string, other: string): [one: string[], other: s
 
 /** Names every record a run has created after its table and the first text it was created with, so that a link to another one of them shows. */
 function nameRecords({ calls, newId }: Recording) {
-    const names = new Map(newId ? [[newId.toLowerCase(), "<new record>"]] : []);
+    const names = new Map(newId ? [[newId.toLowerCase(), `${NEW_RECORD}>`]] : []);
     for (const call of calls) {
         const text = /"(.*?)"/.exec(sorted(call.request))?.[1]?.replace(GUID, "").replace(DATE, "").replace(/[<>]/g, "").trim();
         const ids = createdBy(call);
         ids.forEach((id, index) => {
             const what = [call.table, text && `"${text}"`, ids.length > 1 && index + 1].filter(Boolean).join(" ");
-            names.set(id.toLowerCase(), `<new record: ${what}>`);
+            names.set(id.toLowerCase(), `${NEW_RECORD}: ${what}>`);
         });
     }
     return naming(names);
@@ -108,12 +116,19 @@ export function outcomeOf(recording: Recording): Outcome {
     const named = nameRecords(recording);
     const plain = (text: string) => named(text).replace(DATE, ANY_DATE);
     /** Only a text of its own has lines that are no columns. */
-    const inOrder = (type: string | null, text: string) => (type === "string" ? plain(text) : sorted(plain(text)));
+    const inOrder = (type: string | null, text: string) => (type === "string" ? text : sorted(text));
+    const valueOf = (name: string, type: string | null, text: string): Fact => {
+        const [named, exact] = [inOrder(type, plain(text)), inOrder(type, text)];
+        return { name, type, text: named, ...(exact !== named && { exact }) };
+    };
     // Dataverse takes back what the run has written, and the caller gets nothing but the error.
-    if (crash) return { error: plain(crash.message), values: [], calls: [] };
+    if (crash) {
+        const error = plain(crash.message);
+        return { error, ...(error !== crash.message && { exactError: crash.message }), values: [], calls: [] };
+    }
     return {
         error: null,
-        values: [...outputs, ...target].map(({ name, type, text }) => ({ name, type, text: text === null ? null : inOrder(type, text) })),
+        values: [...outputs, ...target].map(({ name, type, text }) => (text === null ? { name, type, text } : valueOf(name, type, text))),
         calls: calls
             .filter((call) => !call.error && isWrite(call))
             .map((call) => {
@@ -148,11 +163,11 @@ function lacksSomething({ name, text }: Fact): boolean {
 }
 
 /** Whether the code has written something that the recording is known to lack. Records that are saved along with another one do not show at all. */
-export const isIncomplete = ({ values, calls }: Outcome): boolean => [...values, ...calls].some(lacksSomething);
+export const isIncomplete = (expected: Expected): boolean => !isEntered(expected) && [...expected.values, ...expected.calls].some(lacksSomething);
 
 /** Something that did not come out as expected. Null on the side that does not have it. */
 export interface Difference {
-    kind: "error" | "value" | "call";
+    kind: "error" | "value" | "call" | "count";
     expected: Fact | null;
     got: Fact | null;
 }
@@ -160,7 +175,8 @@ export interface Difference {
 const isSame = (one: Fact, other: Fact) => one.name === other.name && one.type === other.type && isSameText(one.text, other.text);
 
 /** @param expected Null when there only has to be no error. */
-export function differencesOf(expected: Outcome | null, outcome: Outcome): Difference[] {
+export function differencesOf(expected: Expected | null, outcome: Outcome): Difference[] {
+    if (expected && isEntered(expected)) return differencesFrom(expected, outcome);
     const errorIn = ({ error }: Outcome): Fact[] => (error === null ? [] : [{ name: "", type: null, text: error }]);
     /** Those that are the same belong together, and of the others those with the same name. */
     const compare = (kind: Difference["kind"], wanted: Fact[], all: Fact[]): Difference[] => {
