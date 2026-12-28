@@ -1,5 +1,6 @@
 /** The right side: how the last run has ended, the code with what each line has done, and what came of it. */
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { FailedStart, Run } from "../../app/runStore";
 import { callName, refusedOf } from "../../core/recording";
 import type { Source } from "../../core/run";
@@ -121,6 +122,7 @@ interface Props extends FinishedProps, Omit<RecordedProps, "run"> {
 export function RunPanel({ className, run, untried, onShowCode, code, failure, children, ...rest }: Props) {
     const { breakpoints, onBreakpoint, onOpenRecord, onSeeCallers, ...finished } = rest;
     const m = useMessages();
+    const title = useRef<HTMLHeadingElement>(null);
     const { isRunning, actions } = finished;
     return (
         <main className="panel run">
@@ -130,7 +132,14 @@ export function RunPanel({ className, run, untried, onShowCode, code, failure, c
             {run && untried !== null && !isRunning && (
                 <p className="notice line wrap">
                     {m.result.newerBuild(m.time(untried))}
-                    <button type="button" className="link" onClick={onShowCode}>
+                    <button
+                        type="button"
+                        className="link"
+                        onClick={() => {
+                            flushSync(onShowCode);
+                            title.current?.focus();
+                        }}
+                    >
                         {m.result.showCode}
                     </button>
                 </p>
@@ -147,6 +156,7 @@ export function RunPanel({ className, run, untried, onShowCode, code, failure, c
             ) : (
                 <>
                     <Outcome
+                        titleRef={title}
                         tone={isRunning ? "busy" : "idle"}
                         title={isRunning ? m.form.running : untried === null ? m.result.none : m.result.untried(m.time(untried))}
                         actions={actions}

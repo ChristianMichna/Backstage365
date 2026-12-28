@@ -16,7 +16,7 @@ const problems: Record<Problem, string> = {
     busy: "Dataverse is installing another solution right now. Try again in a minute.",
     switching: "The helper was updated a moment ago, and Dataverse still answers with the old one. Try again in a minute.",
     moved: "PPTB has given this window another connection, so nothing was done.",
-    noBuild: "This project has no build yet. Build it, then try again. The tool looked here:",
+    noBuild: "This project has no build. Build it, then try again. The tool looked here:",
     noTable: "This environment has no such table:",
     noStep: "This step is not in the environment any more.",
     managed: "This step belongs to a managed solution. Recording its calls would leave a change on top of that solution, so the tool does not do it.",

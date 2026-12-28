@@ -46,7 +46,7 @@ export function Header({ environment, build, found, changed, onRefresh, onChange
                     </span>
                 </>
             )}
-            <span className="space" />
+            {!build && <span className="space" />}
             {environment && (
                 // Where people look for the way to take the helper out again. Without a build they are there already.
                 <button type="button" className="tile environment" title={m.header.setup} disabled={!build} onClick={onChangeProject}>

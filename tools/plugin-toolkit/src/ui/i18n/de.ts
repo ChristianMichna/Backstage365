@@ -16,7 +16,7 @@ export const de: Messages = {
         busy: "Dataverse installiert gerade eine andere Solution. Versuche es in einer Minute noch einmal.",
         switching: "Der Helfer wurde gerade aktualisiert, und Dataverse antwortet noch mit dem alten. Versuche es in einer Minute noch einmal.",
         moved: "PPTB hat diesem Fenster eine andere Verbindung gegeben, deshalb ist nichts passiert.",
-        noBuild: "Dieses Projekt hat noch keinen Build. Baue es und versuche es dann noch einmal. Hier hat das Tool gesucht:",
+        noBuild: "Dieses Projekt hat keinen Build. Baue es und versuche es dann noch einmal. Hier hat das Tool gesucht:",
         noTable: "Diese Tabelle gibt es in der Umgebung nicht:",
         noStep: "Diesen Step gibt es in der Umgebung nicht mehr.",
         managed:

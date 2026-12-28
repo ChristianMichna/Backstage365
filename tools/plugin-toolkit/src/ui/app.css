@@ -368,6 +368,7 @@ textarea.field {
 .app > header {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
@@ -414,10 +415,8 @@ textarea.field {
 /* What a look for a new build has found, beside the button for it. */
 .looked {
     display: -webkit-box;
-    flex: 0 999 auto;
+    flex: 1 1 200px;
     align-self: center;
-    min-width: 0;
-    max-width: 240px;
     overflow: hidden;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
@@ -528,6 +527,8 @@ textarea.field {
 }
 
 .wanted-row .field {
+    /* Leaves the way to add another one in sight, above `.form-foot`. */
+    scroll-margin-bottom: 110px;
     min-height: 34px;
     padding: 5px 10px;
 }
@@ -541,6 +542,7 @@ textarea.field {
     position: sticky;
     bottom: -12px;
     padding: 8px 0 12px;
+    border-top: 1px solid var(--border-soft);
     background: var(--surface);
 }
 
@@ -1538,10 +1540,6 @@ button.breakpoint[aria-pressed="true"]::before {
     .app {
         height: auto;
         min-height: 100vh;
-    }
-
-    .app > header {
-        flex-wrap: wrap;
     }
 
     .workspace {

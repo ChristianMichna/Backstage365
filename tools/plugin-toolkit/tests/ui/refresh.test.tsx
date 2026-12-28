@@ -41,6 +41,8 @@ test("a new build that the window finds by itself is announced above the old run
     await click("Neuen Code zeigen");
     expect(await screen.findByText(CORRECTED)).toBeVisible();
     expect(screen.queryByText(/^Es gibt einen neuen Build/)).toBeNull();
+    // The button is gone, so who uses the keyboard goes on at the title.
+    expect(result().getByRole("heading", { name: /^Noch kein Lauf mit dem Build/ })).toHaveFocus();
 
     // The run is still there, and there is a way back from it.
     await click("Frühere Läufe");
@@ -80,12 +82,12 @@ test("keeps what is in view while there is no build to load", async () => {
     const built = [...world.files].filter(([path]) => path.includes("\\bin\\"));
     for (const [path] of built) world.files.delete(path);
     await click("Aktualisieren");
-    expect(await screen.findByText(/^Dieses Projekt hat noch keinen Build/)).toBeVisible();
+    expect(await screen.findByText(/^Dieses Projekt hat keinen Build/)).toBeVisible();
     expect(result().getByRole("heading", { name: /^Absturz in Zeile 16/ })).toBeVisible();
 
     for (const [path, file] of built) world.files.set(path, file);
     correct(world);
     await click("Aktualisieren");
     expect(await screen.findByText(CORRECTED)).toBeVisible();
-    await waitFor(() => expect(screen.queryByText(/^Dieses Projekt hat noch keinen Build/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/^Dieses Projekt hat keinen Build/)).toBeNull());
 });
