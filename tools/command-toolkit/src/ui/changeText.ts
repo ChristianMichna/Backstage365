@@ -15,12 +15,13 @@ function factText(fact: ButtonFact, m: Messages): string {
     switch (fact.kind) {
         case "added": {
             const { modern, list } = fact.button;
-            if (modern?.app) return m.changes.addedInApp(modern.app.name);
             // An entry shows where its menu does, which may belong to somebody else.
-            return modern && isModernGroup(list ?? "") ? m.changes.addedInEveryApp : m.changes.added;
+            return modern && !modern.app && isModernGroup(list ?? "") ? m.changes.addedInEveryApp : m.changes.added;
         }
         case "app":
             return fact.button.modern?.app ? m.changes.onlyInApp(fact.button.modern.app.name) : m.changes.inEveryApp;
+        case "ofTable":
+            return m.apps.of[fact.button.menu ? "menu" : "button"].isOfTableAgain;
         case "deleted":
         case "moved":
         case "version":
@@ -66,7 +67,10 @@ function restyledIn({ button, changes: [change] }: ChangeGroup): string | null {
 }
 
 /** Only the bar knows how a text of Microsoft reads. */
-const nameOf = ({ id, label }: OwnButton) => (isReference(label) ? shortId(id) : label);
+const labelOf = ({ id, label }: OwnButton) => (isReference(label) ? shortId(id) : label);
+
+/** The versions of a button may all have the same label, so one for a single app comes with its name. */
+export const nameOf = (button: OwnButton): string => (button.modern?.app ? `${labelOf(button)} (${button.modern.app.name})` : labelOf(button));
 
 /** A group as a title and what has happened. The facts about entries of a menu name the entry. */
 export function groupText(group: ChangeGroup, m: Messages): { title: string; facts: string[] } {
@@ -81,7 +85,9 @@ export function groupText(group: ChangeGroup, m: Messages): { title: string; fac
         const fact = !first?.before ? m.changes.added : !first.after ? m.changes.deleted : m.changes.changed;
         return { title: `${m.list.kinds[kind] ?? kind}: ${id}`, facts: [fact] };
     }
-    const texts = facts.map((fact) => (fact.button.id === button.id ? factText(fact, m) : `${nameOf(fact.button)}: ${factText(fact, m)}`));
+    // The title has already named the app.
+    const nameInside = (entry: OwnButton) => (entry.modern?.app?.id === button.modern?.app?.id ? labelOf(entry) : nameOf(entry));
+    const texts = facts.map((fact) => (fact.button.id === button.id ? factText(fact, m) : `${nameInside(fact.button)}: ${factText(fact, m)}`));
     return { title: nameOf(button), facts: texts.length ? texts : [m.changes.onlyInXml] };
 }
 

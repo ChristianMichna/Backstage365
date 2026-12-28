@@ -1,4 +1,5 @@
 /** The changes of a draft the way a user thinks of them: by button, and in terms of what the button is and does. */
+import { isOfTableAgain, roleOf } from "./appVersions";
 import { hasCopiedCommand } from "./commandEditing";
 import { conditionKey, type Condition } from "./conditions";
 import { textsOf, type TextAttribute } from "./editing";
@@ -21,6 +22,8 @@ export type ButtonFact = { button: OwnButton } &
         | { kind: "added" | "deleted" | "moved" | "version" | "command" | "icon" | "app" | "entryOrder" }
         /** What becomes of a button of Microsoft without the own version of it: nobody sees it, or it is as Microsoft made it. */
         | { kind: "hidden" | "original" }
+        /** The version of one app is gone, which shows the button of the table again. */
+        | { kind: "ofTable" }
         /** `language` is null when the text has only one, or none. Texts that have changed in the same way are one fact. */
         | { kind: "text"; attributes: TextAttribute[]; language: string | null; before: string; after: string }
         | { kind: "conditionAdded" | "conditionRemoved" | "conditionChanged"; condition: Condition }
@@ -106,6 +109,8 @@ function hasNewOrder(menu: OwnButton, before: OwnButton[], after: OwnButton[]): 
     });
 }
 
+const buttonsIn = (chains: Chain[]) => chains.map(({ button }) => button);
+
 export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[] {
     const changes = changesBetween(before, after);
     if (!changes.length) return [];
@@ -178,6 +183,10 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
         if (!is) {
             if (!was) return [];
             const { button } = was;
+            if (isOfTableAgain(button, buttonsIn(current))) {
+                // The entries of a menu come and go with it.
+                return roleOf(button, null, buttonsIn(old)) === "withMenu" ? [] : [{ button, kind: "ofTable" }];
+            }
             const wasAlong = isAlong(was, old, wasVersion);
             if (!wasAlong && !wasVersion(button)) return [{ button, kind: "deleted" }];
             if (hidden.has(button.id) && belongsTo(button.id, button.location)) return [{ button, kind: "hidden" }];
@@ -190,11 +199,7 @@ export function groupChanges(before: OwnRibbon, after: OwnRibbon): ChangeGroup[]
             const place: ButtonFact[] = isOriginal ? [{ button, kind: button.list === null ? "version" : "moved" }] : [];
             return hasCopiedCommand(button) ? [...place, { button, kind: "command" }] : place;
         }
-        const order = hasNewOrder(
-            button,
-            old.map((chain) => chain.button),
-            current.map((chain) => chain.button),
-        );
+        const order = hasNewOrder(button, buttonsIn(old), buttonsIn(current));
         return [
             ...textFacts([was.button, before], [button, after]),
             ...factsBetween(was, is, changedRules),

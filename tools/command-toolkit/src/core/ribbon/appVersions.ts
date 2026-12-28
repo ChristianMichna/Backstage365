@@ -49,8 +49,9 @@ const menuAround = ({ list, location }: OwnButton, own: OwnButton[]) =>
 
 /** The own buttons one app shows, or those all apps share, in every bar. */
 export function ownIn(app: App | null, own: OwnButton[]): OwnButton[] {
-    const tests = new Map(
-        own.map(({ location }) => [
+    const locations = [...new Set(own.map(({ location }) => location))];
+    const shownAt = new Map(
+        locations.map((location) => [
             location,
             shownBy(
                 app,
@@ -60,7 +61,7 @@ export function ownIn(app: App | null, own: OwnButton[]): OwnButton[] {
     );
     const isShown = (button: OwnButton): boolean => {
         const menu = menuAround(button, own);
-        return tests.get(button.location)?.(button) === true && (menu === undefined || isShown(menu));
+        return shownAt.get(button.location)?.(button) === true && (menu === undefined || isShown(menu));
     };
     return own.filter(isShown);
 }
@@ -88,15 +89,23 @@ export const versionsOf = (button: OwnButton, own: OwnButton[]): OwnButton[] => 
 export const counterpartOf = ({ modern, location }: OwnButton, among: OwnButton[]): OwnButton | undefined =>
     modern && among.find((each) => each.location === location && each.modern?.nameInApp === modern.nameInApp);
 
+const appsIn = (own: OwnButton[]): App[] => [...new Map(own.flatMap(({ modern }) => (modern?.app ? [[modern.app.id, modern.app]] : []))).values()];
+
 /**
  * The apps that show something else in the place of a button of the table: a version of it, or a version of a menu around it.
  * @returns With what they show there. Undefined where their menu has no such entry.
  */
 export function replacedIn(button: OwnButton, own: OwnButton[]): Array<{ app: App; by: OwnButton | undefined }> {
-    const menu = menuAround(button, own);
-    const direct = versionsOf(button, own).flatMap(({ modern }) => (modern?.app && !modern.isDisabled ? [modern.app] : []));
-    const apps = new Map([...direct, ...(menu ? replacedIn(menu, own).map(({ app }) => app) : [])].map((app) => [app.id, app]));
-    return [...apps.values()].map((app) => ({ app, by: counterpartOf(button, ownIn(app, own)) }));
+    return appsIn(own).flatMap((app) => {
+        const shown = ownIn(app, own);
+        return shown.includes(button) ? [] : [{ app, by: counterpartOf(button, shown) }];
+    });
+}
+
+/** Whether the app of a button that is gone shows the one of the table in its place now. */
+export function isOfTableAgain(button: OwnButton, own: OwnButton[]): boolean {
+    const app = button.modern?.app;
+    return app ? counterpartOf(button, ownIn(app, own))?.modern?.app === null : false;
 }
 
 /**
@@ -122,11 +131,13 @@ export function onlyInVersion(menu: OwnButton, own: OwnButton[]): OwnButton[] {
     return own.filter((each) => menuAround(each, own) === menu && !counterpartOf(each, ofTable));
 }
 
+/** What single apps have of their own in a menu of the table. */
+export const ofAppsIn = (menu: OwnButton, own: OwnButton[]): OwnButton[] => own.filter((each) => each.modern?.app && menuAround(each, own) === menu);
+
 /** The apps that have buttons of their own, and those buttons without what only comes along with its menu. */
 export function appsWithOwn(ribbon: OwnRibbon): Array<{ app: App; buttons: OwnButton[] }> {
     const own = ownButtons(ribbon);
-    const apps = new Map(own.flatMap(({ modern }) => (modern?.app ? [[modern.app.id, modern.app]] : [])));
-    return [...apps.values()].map((app) => ({
+    return appsIn(own).map((app) => ({
         app,
         buttons: own.filter((button) => button.modern?.app?.id === app.id && !comesWithMenu(button, own)),
     }));

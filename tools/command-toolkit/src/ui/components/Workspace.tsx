@@ -11,7 +11,7 @@ import type { Environment } from "../../core/ports";
 import { namesCondition, type ConditionName, type NewButton } from "../../core/ribbon/commandEditing";
 import { demandIn, isOthersToo, type ConditionChange, type Demand, type SingleDemand } from "../../core/ribbon/conditionEditing";
 import { conditionKey, scriptsIn, type Condition } from "../../core/ribbon/conditions";
-import { appsWithOwn, barIn, counterpartOf, originalOf, ownIn, replacedIn, roleOf, versionsOf, type Role } from "../../core/ribbon/appVersions";
+import { appsWithOwn, barIn, counterpartOf, originalOf, ownIn, replacedIn, roleOf, versionsOf } from "../../core/ribbon/appVersions";
 import { draftBar } from "../../core/ribbon/draftBar";
 import { imageOf, replacesAnother, textsOf } from "../../core/ribbon/editing";
 import { hiddenPlace, hiddenPlaces } from "../../core/ribbon/hiding";
@@ -31,6 +31,7 @@ import { barsOf } from "../../core/ribbon/wholeApp";
 import { valuesIn } from "../../core/records";
 import { privilegesIn } from "../../core/rights";
 import type { Table } from "../../core/solutions";
+import { nameOf } from "../changeText";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
 import { useIsClosed, useLayout } from "../layout";
@@ -67,7 +68,7 @@ import { EmptyBar } from "./EmptyBar";
 import { IconPicker } from "./IconPicker";
 import { LoadState } from "./LoadState";
 import { PreviewDock, situationsAt } from "./PreviewDock";
-import { AboutApps, functionsOf } from "./AppVersions";
+import { AboutApps, appNoteOf, functionsOf } from "./AppVersions";
 import { PanelToggle } from "./PanelToggle";
 import { SideList } from "./SideList";
 import { Splitter } from "./Splitter";
@@ -368,21 +369,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         if (id !== null) open({ button: id, condition: selection?.condition });
     };
     const inOneApp = !app && ribbon ? appsWithOwn(ribbon) : [];
-    /** What the user reads about a button because of the apps. */
-    const appNote = (button: OwnButton): string => {
-        const names = versionsOf(button, allButtons).flatMap(({ modern }) => (modern?.app && !modern.isDisabled ? [modern.app.name] : []));
-        const isEntry = button.list !== null && !isModernGroup(button.list);
-        const notes: Record<Role, string> = {
-            classic: "",
-            shared: names.length ? m.apps.haveVersion(names) : "",
-            // An entry comes with its menu.
-            ofTable: isEntry ? "" : m.apps.fromTable,
-            withMenu: "",
-            version: m.apps.ownVersion,
-            onlyHere: m.apps.onlyHere,
-        };
-        return notes[roleOf(button, app, allButtons)];
-    };
+    const appNote = (button: OwnButton) => appNoteOf(button, app, allButtons, m);
     /** An entry may have to wait for the original of its menu. */
     const canShowAgain = (id: string) => state.withShown(id) !== null;
     /** The user goes on with the button of Microsoft. */
@@ -747,7 +734,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 state={condition}
                 findings={findingsOn(name, findings)}
                 isForExperts={isForExperts}
-                sharedWith={usedBy.map(({ label, modern }) => (modern?.app ? `${label} (${modern.app.name})` : label))}
+                sharedWith={usedBy.map(nameOf)}
                 onAnswer={(met) => setAnsweredNo(withAnswer(answeredNo, condition.condition, met))}
                 onRemove={
                     !isLocked && state.surroundings && canRemove(chain.chain, condition.condition) ? () => removeCondition(button, condition.condition) : null

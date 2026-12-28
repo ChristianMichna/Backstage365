@@ -139,6 +139,7 @@ export const de: Messages = {
                 isVersion: (app) =>
                     `Nur ${app} benutzt diese Version. Die anderen Apps zeigen den Button der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
                 useOriginal: "Wieder den Button der Tabelle nehmen",
+                isOfTableAgain: "Wieder der Button der Tabelle",
             },
             menu: {
                 belongsToTable: (app) => `Dieses Menü gehört zur Tabelle. ${app} zeigt dasselbe wie jede andere App.`,
@@ -148,10 +149,12 @@ export const de: Messages = {
                 isVersion: (app) =>
                     `Nur ${app} benutzt diese Version. Die anderen Apps zeigen das Menü der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
                 useOriginal: "Wieder das Menü der Tabelle nehmen",
+                isOfTableAgain: "Wieder das Menü der Tabelle",
             },
         },
         menuGoes: (app, others) =>
             `„Wieder das Menü der Tabelle nehmen“ löscht diese Version mit allen Einträgen${others.length ? `, auch ${others.map((each) => `„${each}“`).join(", ")} (nur in ${app})` : ""}.`,
+        menuHolds: (entries) => `Wer dieses Menü löscht, löscht auch ${entries.map((each) => `„${each}“`).join(", ")}.`,
         isOfTableAgain: (label) => `„${label}“ kommt in deinem Entwurf wieder von der Tabelle.`,
         elsewhere: "Funktion in den anderen Apps",
         classic: "Ein klassischer Button. Er ist in jeder App gleich, und jede Änderung gilt für alle.",
@@ -583,7 +586,6 @@ export const de: Messages = {
             "Der Entwurf hat keine Änderungen. Der letzte Versuch ist aber nicht bestätigt, und was er gesendet hat, kann aktiv sein. Veröffentliche nochmal, um diesen Stand sicher herzustellen.",
         added: "Neu",
         addedInEveryApp: "Neu, in jeder App",
-        addedInApp: (app) => `Neu, nur in ${app}`,
         inEveryApp: "Jetzt in jeder App zu sehen",
         onlyInApp: (app) => `Jetzt nur in ${app} zu sehen`,
         deleted: "Gelöscht",

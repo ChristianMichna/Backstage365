@@ -76,6 +76,7 @@ What was measured about it:
 
 - It works for a button, a whole menu, a group in a menu and a single entry. The place does not matter, but upper and lower case of the name do.
 - A version that is `hidden` still takes the place, so the app shows neither. One that is `isdisabled` does not count, and the one of the table comes back.
+  The entries of a disabled menu still count, though: they take the place of those of the table, and the app shows neither.
 - The version of a menu does not get the entries of the original. Without entries of its own it is empty.
 
 **What the tool makes of it.** The user chooses an app beside the table. The bar, the list and the preview are then the ones of this app, and "Every app" shows
@@ -86,6 +87,9 @@ the two they mean:
   what the app already had of its own in there moves along. Conditions and texts are shared parts until somebody changes one of them.
 - **"Use the button of the table again"** deletes the copy. With a menu all of its entries go, also what this app had of its own in there before. The window
   says so and names the entries no other app has.
+
+The changes of a draft name the app of a version, because all versions may have the same label. A version that goes away reads as "The button of the table
+again" and not as deleted. Deleting a menu of the table also deletes what single apps have in there, and its details name those entries.
 
 A button that finds no free number next to its new neighbours still gives them new ones, whichever app is open. The tool looks at the buttons of all apps then, so
 the order stays the same in each of them. Two apps can have the same name, so the tool tells them apart by their ids.

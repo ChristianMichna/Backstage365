@@ -2,11 +2,14 @@
 import { useEffect } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
 import type { App } from "../../core/apps";
-import { appsToChoose, onlyInVersion, replacedIn, roleOf } from "../../core/ribbon/appVersions";
+import { appsToChoose, ofAppsIn, onlyInVersion, replacedIn, roleOf, versionsOf, type Role } from "../../core/ribbon/appVersions";
 import type { Chain } from "../../core/ribbon/ownChains";
+import { isModernGroup } from "../../core/ribbon/location";
+import type { OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
+import { nameOf } from "../changeText";
 import { focusAround } from "../focusAround";
-import { useMessages } from "../i18n";
+import { useMessages, type Messages } from "../i18n";
 import { shortFunction } from "../ribbonText";
 import { onlyAppOf } from "../workspace";
 import { Icon } from "./Icon";
@@ -14,6 +17,22 @@ import { LoadState } from "./LoadState";
 
 /** The functions a click calls. */
 export const functionsOf = ({ actions }: Chain): string[] => actions.flatMap((action) => (action.kind === "javascript" ? [action.functionName] : []));
+
+/** What the user reads about a button in a list because of the apps. */
+export function appNoteOf(button: OwnButton, app: App | null, own: OwnButton[], { apps: m }: Messages): string {
+    const names = versionsOf(button, own).flatMap(({ modern }) => (modern?.app && !modern.isDisabled ? [modern.app.name] : []));
+    const isEntry = button.list !== null && !isModernGroup(button.list);
+    const notes: Record<Role, string> = {
+        classic: "",
+        shared: names.length ? m.haveVersion(names) : "",
+        // An entry comes with its menu.
+        ofTable: isEntry ? "" : m.fromTable,
+        withMenu: "",
+        version: m.ownVersion,
+        onlyHere: m.onlyHere,
+    };
+    return notes[roleOf(button, app, own)];
+}
 
 interface Props {
     chain: Chain;
@@ -61,14 +80,13 @@ function Versions({ chain: { button }, chains, state: { apps, loadApps, selectAp
     const { apps: m } = useMessages();
     useEffect(() => void loadApps(), [loadApps]);
     const title = m.of[button.menu ? "menu" : "button"].versions;
-    const replaced = replacedIn(
-        button,
-        chains.map((each) => each.button),
-    );
+    const own = chains.map((each) => each.button);
+    const replaced = replacedIn(button, own);
+    const ofApps = ofAppsIn(button, own).map(nameOf);
     const hintOf = ({ id }: App) => {
-        const own = replaced.find(({ app }) => app.id === id);
-        if (!own) return m.same;
-        const version = chains.find((each) => each.button === own.by);
+        const other = replaced.find(({ app }) => app.id === id);
+        if (!other) return m.same;
+        const version = chains.find((each) => each.button === other.by);
         if (!version) return m.lacks;
         const [called] = functionsOf(version);
         return called === undefined ? m.differs : m.calls(shortFunction(called));
@@ -76,6 +94,7 @@ function Versions({ chain: { button }, chains, state: { apps, loadApps, selectAp
     return (
         <>
             <p className="hint">{replaced.length ? m.sharedByOthers : m.shared}</p>
+            {ofApps.length > 0 && <p className="hint">{m.menuHolds(ofApps)}</p>}
             <div className="app-versions" role="group" aria-label={title}>
                 <span className="label">{title}</span>
                 {apps.status === "ready" &&

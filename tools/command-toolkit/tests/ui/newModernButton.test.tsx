@@ -52,7 +52,7 @@ describe("a new button", () => {
         await calls(user, "Freigeben");
         await click(user, screen, /^Prüfen und veröffentlichen/);
         // Nobody can change it afterwards, so the last look before names it.
-        expect(await screen.findByText(`Neu, nur in ${SALES}`)).toBeVisible();
+        expect(await screen.findByRole("button", { name: `Zurücknehmen: Freigeben (${SALES})` })).toBeVisible();
         await click(user, screen, "Zurück zum Entwurf");
         await publishes(user);
         expect(rowIn(world, "Freigeben").AppModuleId).toMatchObject({ name: SALES });
@@ -126,7 +126,7 @@ describe("a new button", () => {
         await user.keyboard("Vertrag{Enter}");
         expect(details().getByText(`Ein moderner Button. Nur die App „${LAB_APP}“ zeigt ihn.`)).toBeVisible();
         await click(user, screen, /^Prüfen und veröffentlichen/);
-        expect(await screen.findByText(`Neu, nur in ${LAB_APP}`)).toBeVisible();
+        expect(await screen.findByRole("button", { name: `Zurücknehmen: Vertrag (${LAB_APP})` })).toBeVisible();
         expect(screen.queryByText(/jeder App/)).toBeNull();
     });
 

@@ -97,6 +97,24 @@ describe("the choice of an app", () => {
         expect(rowIn(world, "Freigeben").AppModuleId).toMatchObject({ name: SALES });
     });
 
+    it("leaves the focus where the user has gone while the apps were loading", async () => {
+        let release = () => {};
+        const { user } = await openWindow(/^Formular/, (world, hold) => {
+            inBothApps(world);
+            rowIn(world, "Modern M2 scli837").AppModuleId = world.tables.appmodules![1];
+            release = hold("appmodules");
+        });
+        await click(user, screen, /^App: /);
+        const menu = within(screen.getByRole("group", { name: "App" }));
+        expect(menu.getByRole("button", { name: /^Jede App/ })).toHaveFocus();
+        await user.tab();
+        const focused = document.activeElement;
+        release();
+        expect(await menu.findByRole("button", { name: new RegExp(`^${LAB_APP}`) })).toBeVisible();
+        expect(document.activeElement).toBe(focused);
+        expect(focused).toHaveTextContent(new RegExp(`^(${SALES}|${SETTINGS})`));
+    });
+
     it("is not there for the bar that is the same in every app", async () => {
         const { user } = await openWindow(/^Formular/);
         expect(screen.getByRole("button", { name: /^App: / })).toBeVisible();
@@ -156,6 +174,50 @@ describe("a button of the table", () => {
         expect(board()).toContain("Nur hier");
     });
 
+    it("names the app of every change before the publish", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => {
+            inBothApps(world);
+            giveVersion(world, "M1", 1);
+        });
+        await click(user, own(), /^Modern M1/);
+        await type(user, "Beschriftung", "Alle{Enter}");
+        await goTo(user, SALES);
+        await click(user, own(), /^Modern M1/);
+        await type(user, "Beschriftung", "Alle{Enter}");
+        await click(user, screen, /^Prüfen und veröffentlichen/);
+        expect(await screen.findByRole("button", { name: "Zurücknehmen: Alle" })).toBeVisible();
+        expect(screen.getByRole("button", { name: `Zurücknehmen: Alle (${SALES})` })).toBeVisible();
+    });
+
+    it("does not read as deleted when the version of an app goes", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => {
+            inBothApps(world);
+            for (const key of ["M1", "D1", "G1", "K1"]) giveVersion(world, key, 1);
+        });
+        await goTo(user, SALES);
+        await click(user, own(), /^Modern M1/);
+        await click(user, details(), "Wieder den Button der Tabelle nehmen");
+        await click(user, own(), /^Modern D1/);
+        await click(user, details(), "Wieder das Menü der Tabelle nehmen");
+        await click(user, screen, /^Prüfen und veröffentlichen/);
+        expect(await screen.findByRole("button", { name: `Zurücknehmen: ${M1} (${SALES})` })).toBeVisible();
+        expect(screen.getByText("Wieder der Button der Tabelle")).toBeVisible();
+        expect(screen.getByText("Wieder das Menü der Tabelle")).toBeVisible();
+        expect(screen.queryByText(/Gelöscht/)).toBeNull();
+    });
+
+    it("tells what single apps have in a menu before it is deleted for all", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => {
+            inBothApps(world);
+            giveVersion(world, "K1", 1, { ParentAppActionId: { uniquename: "cmdkit_mod.G1!cmdkit_lab!0" } });
+        });
+        await click(user, own(), /^Modern D1/);
+        expect(details().getByText(`Wer dieses Menü löscht, löscht auch „Modern K1 (${SALES})“.`)).toBeVisible();
+        await click(user, details(), "Menü mit Einträgen löschen");
+        await click(user, screen, /^Prüfen und veröffentlichen/);
+        expect(await screen.findByText(`Modern K1 (${SALES}): Gelöscht`)).toBeVisible();
+    });
+
     it("may be a menu, whose entries come with it", async () => {
         const { user } = await openWindow(/^Formular/, inBothApps);
         await goTo(user, SALES);
@@ -211,6 +273,16 @@ describe("a button of the table", () => {
         await openDesigner(user, "Modern K1");
         // Without a question, because only one app is left.
         await expect.poll(() => opened).toEqual([expect.stringContaining(String(world.tables.appmodules![0]!.appmoduleid))]);
+    });
+
+    it("in a menu does not show in an app that has only disabled its version of the menu", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => {
+            inBothApps(world);
+            giveVersion(world, "D1", 1, { isdisabled: true });
+            for (const key of ["G1", "K1"]) giveVersion(world, key, 1);
+        });
+        await click(user, own(), /^Modern K1/);
+        expect(details().getByRole("button", { name: new RegExp(`^${SALES}`) })).not.toHaveTextContent("Wie in jeder App");
     });
 
     it("cannot be opened in an app that has its own version until that is gone there, too", async () => {

@@ -134,10 +134,14 @@ export interface Messages {
                 versions: string;
                 isVersion: (app: string) => string;
                 useOriginal: string;
+                /** The same as a change of the draft. */
+                isOfTableAgain: string;
             }
         >;
         /** What goes with the version of a menu. `others` are the entries that no other app has. */
         menuGoes: (app: string, others: string[]) => string;
+        /** What else goes with a menu of the table: the entries of single apps, which do not show here. */
+        menuHolds: (entries: string[]) => string;
         /** After the user has gone back to the one of the table. */
         isOfTableAgain: (label: string) => string;
         elsewhere: string;
@@ -509,7 +513,6 @@ export interface Messages {
         inDoubt: string;
         added: string;
         addedInEveryApp: string;
-        addedInApp: (app: string) => string;
         inEveryApp: string;
         onlyInApp: (app: string) => string;
         deleted: string;
@@ -901,6 +904,7 @@ export const en: Messages = {
                 versions: "Versions of this button",
                 isVersion: (app) => `Only ${app} uses this version. The other apps show the button of the table, and later changes there do not arrive here.`,
                 useOriginal: "Use the button of the table again",
+                isOfTableAgain: "The button of the table again",
             },
             menu: {
                 belongsToTable: (app) => `This menu belongs to the table. ${app} shows the same one as every other app.`,
@@ -909,10 +913,12 @@ export const en: Messages = {
                 versions: "Versions of this menu",
                 isVersion: (app) => `Only ${app} uses this version. The other apps show the menu of the table, and later changes there do not arrive here.`,
                 useOriginal: "Use the menu of the table again",
+                isOfTableAgain: "The menu of the table again",
             },
         },
         menuGoes: (app, others) =>
             `“Use the menu of the table again” deletes this version with all its entries${others.length ? `, also ${others.map((each) => `“${each}”`).join(", ")}, which only ${app} has` : ""}.`,
+        menuHolds: (entries) => `Deleting this menu also deletes ${entries.map((each) => `“${each}”`).join(", ")}.`,
         isOfTableAgain: (label) => `“${label}” is the one of the table again in your draft.`,
         elsewhere: "Function in the other apps",
         classic: "A classic button. It is the same in every app, and so is every change to it.",
@@ -1341,7 +1347,6 @@ export const en: Messages = {
             "The draft has no changes. But the last publish was not confirmed, and what it sent may be live. Publish once more to bring this state back for sure.",
         added: "New",
         addedInEveryApp: "New, in every app",
-        addedInApp: (app) => `New, only in ${app}`,
         inEveryApp: "Now shows in every app",
         onlyInApp: (app) => `Now only shows in ${app}`,
         deleted: "Deleted",

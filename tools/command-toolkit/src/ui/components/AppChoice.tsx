@@ -60,8 +60,9 @@ function Offers({ app, apps, loadApps, ribbon, onChoose, onLeave }: Omit<Props, 
     const { apps: m } = useMessages();
     const menu = useRef<HTMLDivElement>(null);
     useEffect(() => void loadApps(), [loadApps]);
+    // Only once: the user may have gone on from there when the apps arrive.
+    useEffect(() => menu.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus(), []);
     useEffect(() => {
-        menu.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
         const leave = ({ target }: PointerEvent) => {
             if (target instanceof Node && !menu.current?.parentElement?.contains(target)) onLeave();
         };
