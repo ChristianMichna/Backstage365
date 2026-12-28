@@ -14,7 +14,7 @@ export interface UnresolvedRecord {
 }
 
 /** An OData literal: text in single quotes with quotes doubled and special characters encoded, others as they are. */
-function literal(value: string | number | boolean): string {
+export function literal(value: string | number | boolean): string {
     return typeof value === "string" ? `'${encodeURIComponent(value.replaceAll("'", "''"))}'` : String(value);
 }
 

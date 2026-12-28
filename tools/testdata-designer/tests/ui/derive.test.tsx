@@ -27,16 +27,21 @@ async function openDialog() {
     );
     await screen.findByRole("list", { name: "Tabellen" });
     await user.click(screen.getByRole("button", { name: "Aus Datensatz" }));
-    const dialog = screen.getByRole("dialog", { name: "Plan aus einem Datensatz ableiten" });
-    await pick(user, within(dialog).getByRole("combobox", { name: "Tabelle" }), "Anfrage (new_anfrage)");
-    return { user, dialog };
+    return { user, dialog: screen.getByRole("dialog", { name: "Vorhandenen Datensatz kopieren" }) };
 }
 
-describe("derive a plan from a record", () => {
-    it("puts the record and the record its lookup points to on the canvas", async () => {
-        const { user, dialog } = await openDialog();
-        await user.type(within(dialog).getByRole("textbox", { name: "Wert" }), "Anfrage Beispiel");
-        await user.click(within(dialog).getByRole("button", { name: "Plan ableiten" }));
+async function openRequests() {
+    const { user, dialog } = await openDialog();
+    await user.type(within(dialog).getByRole("searchbox", { name: "Tabellen durchsuchen" }), "anfrage");
+    await user.click(within(dialog).getByRole("button", { name: "Anfrage new_anfrage" }));
+    return { user, dialog, search: within(dialog).getByRole("searchbox", { name: "In Anfrage suchen" }) };
+}
+
+describe("a plan from an existing record", () => {
+    it("lists the records of the table and puts the chosen one and the record it is linked to on the canvas", async () => {
+        const { user, dialog } = await openRequests();
+        await user.click(await within(dialog).findByRole("radio", { name: /^Anfrage Beispiel/ }));
+        await user.click(within(dialog).getByRole("button", { name: "Plan erstellen" }));
 
         const canvas = within(screen.getByRole("main", { name: "Plan" }));
         expect(await canvas.findByRole("group", { name: "Karte Anfrage" })).toBeTruthy();
@@ -46,42 +51,43 @@ describe("derive a plan from a record", () => {
         expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name der Sammlung" }).value).toBe("Anfrage: Anfrage Beispiel");
     });
 
-    it("says what is wrong and leaves the canvas alone when no record has the value", async () => {
-        const { user, dialog } = await openDialog();
-        await user.type(within(dialog).getByRole("textbox", { name: "Wert" }), "Gibt es nicht");
-        await user.click(within(dialog).getByRole("button", { name: "Plan ableiten" }));
-        expect(await within(dialog).findByText("Kein Datensatz in new_anfrage hat new_name = Gibt es nicht.")).toBeTruthy();
-        expect(within(screen.getByRole("main", { name: "Plan" })).queryByRole("group", { name: "Karte Anfrage" })).toBeNull();
+    it("searches while the user types and says when nothing is found", async () => {
+        const { user, dialog, search } = await openRequests();
+        await user.type(search, "Gibt es nicht");
+        expect(await within(dialog).findByText("Kein Datensatz hat „Gibt es nicht“ in Name.")).toBeTruthy();
+        expect(within(dialog).queryByRole("radio", { name: /^Anfrage Beispiel/ })).toBeNull();
+
+        await user.clear(search);
+        await user.type(search, "beispiel");
+        expect(await within(dialog).findByRole("radio", { name: /^Anfrage Beispiel/ })).toBeTruthy();
     });
 
-    it("lets a choice column be picked from its options instead of typed", async () => {
-        const { user, dialog } = await openDialog();
-        await pick(user, within(dialog).getByRole("combobox", { name: "Datensatz finden über" }), "Kanal (new_kanal)");
-        expect(within(dialog).queryByRole("textbox", { name: "Wert" })).toBeNull();
-        await pick(user, within(dialog).getByRole("combobox", { name: "Wert" }), "Messe");
-        await user.click(within(dialog).getByRole("button", { name: "Plan ableiten" }));
-        expect(await within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: "Karte Anfrage" })).toBeTruthy();
+    it("creates nothing until a record is chosen", async () => {
+        const { user, dialog } = await openRequests();
+        const create = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Plan erstellen" });
+        expect(create.disabled).toBe(true);
+        await user.click(await within(dialog).findByRole("radio", { name: /^Anfrage Beispiel/ }));
+        expect(create.disabled).toBe(false);
     });
 
     // A modal dialog is drawn in the top layer, above everything else on the page: a list drawn outside it opens behind it, unseen.
-    it("opens a dropdown list inside the dialog, so it is not hidden behind it, and Escape closes only the list", async () => {
+    it("searches in another column, chosen from a list inside the dialog", async () => {
         const { user, dialog } = await openDialog();
-        const table = within(dialog).getByRole("combobox", { name: "Tabelle" });
-        await user.click(table);
-        const list = screen.getByRole("listbox", { name: "Tabelle" });
-        expect(dialog.contains(list)).toBe(true);
-
+        await user.click(within(dialog).getByRole("button", { name: "Kontakt contact" }));
+        const column = await within(dialog).findByRole("combobox", { name: "Suchen in" });
+        await user.click(column);
+        expect(dialog.contains(screen.getByRole("listbox", { name: "Suchen in" }))).toBe(true);
         await user.keyboard("{Escape}");
-        expect(screen.queryByRole("listbox")).toBeNull();
         expect(dialog.hasAttribute("open")).toBe(true);
-        expect(document.activeElement).toBe(table);
+
+        await pick(user, column, "in E-Mail");
+        await user.type(within(dialog).getByRole("searchbox", { name: "In Kontakt suchen" }), "erika@");
+        expect(await within(dialog).findByRole("radio", { name: "Erika Beispiel erika@example.invalid" })).toBeTruthy();
     });
 
-    it("says a typed value does not fit the column and does not read until it does", async () => {
-        const { user, dialog } = await openDialog();
-        await pick(user, within(dialog).getByRole("combobox", { name: "Datensatz finden über" }), "Wahrscheinlichkeit (new_wahrscheinlichkeit)");
-        await user.type(within(dialog).getByRole("textbox", { name: "Wert" }), "viel");
-        expect(within(dialog).getByText("Dieser Wert passt nicht zur Spalte.")).toBeTruthy();
-        expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Plan ableiten" }).getAttribute("aria-disabled")).toBe("true");
+    it("goes back to the tables", async () => {
+        const { user, dialog } = await openRequests();
+        await user.click(within(dialog).getByRole("button", { name: "Andere Tabelle" }));
+        expect(within(dialog).getByRole("searchbox", { name: "Tabellen durchsuchen" })).toBeTruthy();
     });
 });

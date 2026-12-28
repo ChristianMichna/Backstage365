@@ -98,7 +98,11 @@ run, and the AI is told that only the user can change that.
 ## From a record that exists
 
 "From a record" turns one record into a plan: its values become fixed ones, its lookups become cards for existing records, found by their name, or copies on
-request. Dates are left out, because dates from last year seldom make a good test. It goes one level up, not through the whole environment.
+request. It goes one level up, not through the whole environment.
+
+The user searches for the record in its table, by the name or another text column, and sees the ones changed last first. The plan is made from the id of the chosen
+one, so two records with the same name are no problem. Dates are copied as they are, because the case somebody wants to repeat may hang on them. A day without a
+time comes from Dataverse as midnight of the user's time zone in UTC, which can be the day before. The nearest midnight tells the right day.
 
 ## What must not break
 
@@ -118,5 +122,5 @@ request. Dates are left out, because dates from last year seldom make a good tes
 | Participants             | [parties.ts](../../tools/testdata-designer/src/core/plan/parties.ts)                                                                                                                                  |
 | Layout                   | [layout.ts](../../tools/testdata-designer/src/core/plan/layout.ts)                                                                                                                                    |
 | Lines on the canvas      | [linkRoute.ts](../../tools/testdata-designer/src/ui/canvas/linkRoute.ts)                                                                                                                              |
-| Plan from a record       | [deriveFromRecord.ts](../../tools/testdata-designer/src/core/derive/deriveFromRecord.ts)                                                                                                              |
+| Plan from a record       | [findRecords.ts](../../tools/testdata-designer/src/core/derive/findRecords.ts), [deriveFromRecord.ts](../../tools/testdata-designer/src/core/derive/deriveFromRecord.ts)                              |
 | Tests                    | [linkOptions.test.ts](../../tools/testdata-designer/tests/integration/linkOptions.test.ts), [tidyLayout.property.test.ts](../../tools/testdata-designer/tests/properties/tidyLayout.property.test.ts) |
