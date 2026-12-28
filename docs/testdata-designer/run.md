@@ -56,6 +56,25 @@ stateDiagram-v2
 - Without `Retry-After` the pause grows from about 1 to 16 seconds. After six tries a request has failed.
 - A read is also repeated when the server is unavailable. A write is repeated only after 429, because then Dataverse has not begun with it.
 
+## Only in its own environment
+
+PPTB can give an open window another connection at any time. The plan, the ids and the confirmation of the user all belong to the environment the window was
+opened for, so nothing may reach another one.
+
+```mermaid
+flowchart LR
+    core["Run, cleanup,<br/>tables"] --> gov["Governor<br/>may wait for minutes"]
+    gov --> bound{"Still the same<br/>address?"}
+    bound -- yes --> host["PPTB"]
+    bound -- no --> stop["Refused.<br/>A run or a deletion<br/>stops at the first one"]
+```
+
+- The check stands below the governor. A request that has waited there is checked when it is sent, not when it was asked for.
+- It is made for every request, reads too. It asks PPTB and not Dataverse, so it costs nothing of the limits above.
+- It compares the address. A connection with a new name or stage is still the same environment.
+- A run that is stopped in the middle knows what it has created and can go on once the environment is connected again.
+- A window that was opened without a connection belongs to the first one it gets.
+
 ## Reaching a status
 
 New records are active. "Won" or "Resolved" cannot be written into a column. There are three ways, and the tool picks the right one by itself:
@@ -88,6 +107,7 @@ window says so before.
 
 ## Limits
 
+- Between the check of the connection and the request a moment remains. PPTB offers no way to send a request to a named environment.
 - When the answer is uncertain, the record may exist although the tool shows it as failed. The [cleanup](cleanup.md) finds it by its prefix.
 - For activities PPTB answers a create without an id. The adapter looks up the right column. Without an id a record counts as failed, because no child could
   point to it.
@@ -100,6 +120,7 @@ window says so before.
 | The run           | [executeRun.ts](../../tools/testdata-designer/src/core/run/executeRun.ts)                                                                                                                                                                                         |
 | Batches           | [batching.ts](../../tools/testdata-designer/src/core/run/batching.ts)                                                                                                                                                                                             |
 | Governor          | [governor.ts](../../tools/testdata-designer/src/core/governor.ts)                                                                                                                                                                                                 |
+| Connection        | [boundEnvironment.ts](../../tools/testdata-designer/src/core/boundEnvironment.ts), [boundEnvironment.test.ts](../../tools/testdata-designer/tests/integration/boundEnvironment.test.ts)                                                                           |
 | Status            | [statusSteps.ts](../../tools/testdata-designer/src/core/run/statusSteps.ts), [moveToStatus.ts](../../tools/testdata-designer/src/core/run/moveToStatus.ts), [fields.ts](../../tools/testdata-designer/src/core/plan/fields.ts)                                    |
 | Stop and go on    | [runStore.ts](../../tools/testdata-designer/src/app/runStore.ts)                                                                                                                                                                                                  |
 | Ids of activities | [pptbDataverseClient.ts](../../tools/testdata-designer/src/adapters/pptb/pptbDataverseClient.ts)                                                                                                                                                                  |

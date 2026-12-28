@@ -44,7 +44,7 @@ for invoices too.
 
 ## What must not break
 
-- The tool never deletes without the user confirming it.
+- The tool never deletes without the user confirming it, and only [in the environment of the window](run.md#only-in-its-own-environment).
 - The prefix stays at the beginning, also with a fixed value or a pattern. A column too short for it does not count as a place for it.
 - Every run has a new run ID.
 

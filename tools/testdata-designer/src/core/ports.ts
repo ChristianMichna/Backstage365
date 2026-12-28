@@ -23,7 +23,7 @@ export interface EnvironmentInfo {
  * contract suite can prove they answer alike.
  */
 export interface DataverseClient {
-    /** The environment this client talks to, or null when nothing is connected. */
+    /** The environment this client talks to, or null when nothing is connected. In a window it rejects when that is another one than at the start. */
     getEnvironment(): Promise<EnvironmentInfo | null>;
     getJson(relativeUrl: string): Promise<unknown>;
 }

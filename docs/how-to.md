@@ -18,8 +18,8 @@ the environment, limit it or load it in pages.
 As above, and in addition:
 
 - It needs a door for writing in `core/ports.ts`. Code that only reads does not get it.
-- PPTB can give the window another connection. The Plugin Toolkit looks before each write whether it is still the same one, the Command Toolkit before it
-  begins, such as at the start of a publish. Use the way that is there.
+- PPTB can give the window another connection. The Plugin Toolkit and the Testdata Designer look before each request whether it is still the same one,
+  the Command Toolkit before it begins, such as at the start of a publish. Use the way that is there.
 - Think of the answer that never comes. The write may have happened, and the window has to say so.
 - Write down on [Security and data](security.md#what-is-changed-in-an-environment) what it leaves.
 

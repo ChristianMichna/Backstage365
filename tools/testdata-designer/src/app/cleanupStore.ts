@@ -3,9 +3,11 @@
  * the last run created, and create a Dataverse bulk-delete job that finds records by the run prefix.
  */
 import { createStore } from "zustand/vanilla";
+import { abortWhenMoved } from "../core/boundEnvironment";
+import { messageOf } from "../core/errors";
 import type { TableDetail } from "../core/metadata";
 import { bulkDeleteAction, cleanupQueries, type Scenario } from "../core/plan";
-import type { DataverseWriter } from "../core/ports";
+import type { DataverseClient, DataverseWriter } from "../core/ports";
 import { createdRecordsOf, deleteCreatedRecords, type DeleteResult } from "../core/run";
 import type { RunStore } from "./runStore";
 
@@ -32,12 +34,11 @@ export interface CleanupState {
 
 export type CleanupStore = ReturnType<typeof createCleanupStore>;
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 /** The ids deleted so far for this run; a new run starts with none. */
 const goneOf = (deleting: DeletingState, runId: string): readonly string[] => (deleting.status !== "idle" && deleting.runId === runId ? deleting.gone : []);
 
-export function createCleanupStore(writer: DataverseWriter, run: RunStore, now: () => Date = () => new Date()) {
+/** `client` tells whether the window still has its connection before anything is deleted. */
+export function createCleanupStore(writer: DataverseWriter, run: RunStore, now: () => Date = () => new Date(), client?: DataverseClient) {
     let controller: AbortController | null = null;
 
     return createStore<CleanupState>()((set, get) => ({
@@ -49,18 +50,21 @@ export function createCleanupStore(writer: DataverseWriter, run: RunStore, now: 
             const gone = goneOf(get().deleting, runId);
             const remaining = createdRecordsOf(ran.scenario, records, failures).filter((r) => !gone.includes(r.id));
             if (remaining.length === 0) return;
-            // The records a run would build on are going away (and a continuation would add records the list above does not know).
-            run.getState().recordsDeleted();
-            controller = new AbortController();
+            const work = new AbortController();
+            controller = work;
             set({ deleting: { status: "running", runId, total: remaining.length, deleted: 0, failed: 0, gone } });
             try {
-                const result = await deleteCreatedRecords(ran.scenario, remaining, writer, {
-                    signal: controller.signal,
+                // A refusal here has deleted nothing, so the run can still be continued.
+                await client?.getEnvironment();
+                // The records a run would build on are going away (and a continuation would add records the list above does not know).
+                run.getState().recordsDeleted();
+                const result = await deleteCreatedRecords(ran.scenario, remaining, abortWhenMoved(writer, work), {
+                    signal: work.signal,
                     onProgress: (deleted, failed) => set((s) => (s.deleting.status === "running" ? { deleting: { ...s.deleting, deleted, failed } } : s)),
                 });
                 set({ deleting: { status: "finished", runId, result, gone: [...gone, ...result.deletedIds] } });
             } catch (error) {
-                set({ deleting: { status: "failed", runId, error: message(error), gone } });
+                set({ deleting: { status: "failed", runId, error: messageOf(error), gone } });
             } finally {
                 controller = null;
             }
@@ -76,7 +80,7 @@ export function createCleanupStore(writer: DataverseWriter, run: RunStore, now: 
                 await writer.execute(bulkDeleteAction(cleanupQueries(scenario, tables, runId), name, now()));
                 set({ job: { status: "created", name } });
             } catch (error) {
-                set({ job: { status: "failed", name, error: message(error) } });
+                set({ job: { status: "failed", name, error: messageOf(error) } });
             }
         },
     }));

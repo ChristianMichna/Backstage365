@@ -4,6 +4,8 @@
  * new seed, so the next run gets a new run id and the preview shows the next run.
  */
 import { createStore } from "zustand/vanilla";
+import { abortWhenMoved, movedReason } from "../core/boundEnvironment";
+import { messageOf } from "../core/errors";
 import { createRunId } from "../core/generate";
 import type { TableDetail } from "../core/metadata";
 import { totalRecords, type Scenario } from "../core/plan";
@@ -77,7 +79,7 @@ export interface RunState {
     /** Every created record: the answer to an AI, the run log and the cleanup read it once the run is finished. */
     records: CreatedEvent[];
     result: RunResult | null;
-    /** Set when the run stopped on an unexpected error rather than a failed record. */
+    /** Set when the run stopped on an unexpected error rather than a failed record, or because the window has another connection now. */
     error: string | null;
     /** The environment the run was started for; null when the start did not say. */
     environmentUrl: string | null;
@@ -99,7 +101,8 @@ export interface RunState {
     /**
      * Continues the run that finished without everything created: the same run id, values and headers; only what is missing is
      * created (records that failed or were never sent, status steps that failed, links not made). Failed records are tried again.
-     * Does nothing in another environment than the run started in (`environmentUrl` is where the tool is connected now).
+     * Does nothing in another environment than the run started in (`environmentUrl` is the one the window shows), and only says so in
+     * `error` when the ToolBox has given the window another connection since.
      */
     resume(environmentUrl: string | undefined): Promise<void>;
     /** The read-back of the last run (see `readComputed`); starts again when the run is continued or a new one begins. */
@@ -116,6 +119,8 @@ export interface RunState {
 
 /** The extra headers of a run: the plug-in bypass and the user to act as (found first; a user that is asked for but cannot be looked up stops the run). */
 async function runHeaders(client: DataverseClient | undefined, options?: StartOptions): Promise<RequestHeaders | undefined> {
+    // Rejects when the window has another connection now: then the run ends before anything is tried.
+    await client?.getEnvironment();
     if (options?.runAs && !client) throw new Error("This host cannot look up users, so the run cannot act as one and nothing was created.");
     const asUser = options?.runAs && client ? await impersonationHeaders(client, options.runAs) : {};
     const headers = { ...(options?.skipPlugins ? BYPASS_PLUGINS_HEADERS : {}), ...asUser };
@@ -165,12 +170,13 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
             current: Session,
             headers: Promise<RequestHeaders | undefined> | RequestHeaders | undefined,
             again?: ResumeState,
+            work = new AbortController(),
         ) {
-            controller = new AbortController();
+            controller = work;
             waiting = [];
-            const signal = controller.signal;
+            const { signal } = work;
             const running = Promise.resolve(headers).then((h) =>
-                executeRun(scenario, tables, writer, {
+                executeRun(scenario, tables, abortWhenMoved(writer, work), {
                     client,
                     ...(h ? { headers: h } : {}),
                     seed: current.seed,
@@ -191,10 +197,10 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                 const result = await running;
                 applyEvents();
                 // A continued run reports the links of the part before it too, and everything created so far.
-                set((s) => ({ result: { ...result, created: s.created, associated: current.linked.size } }));
+                set((s) => ({ result: { ...result, created: s.created, associated: current.linked.size }, error: movedReason(signal) }));
             } catch (error) {
                 applyEvents();
-                set({ error: error instanceof Error ? error.message : String(error) });
+                set({ error: messageOf(error) });
             } finally {
                 controller = null;
                 const { result, error, failures } = get();
@@ -301,15 +307,24 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                 // A run is continued only where it started: the records it built on are in that environment.
                 if (session.environmentUrl !== null && environmentUrl !== session.environmentUrl) return;
                 const current = session;
+                // From here on an abort counts, also while the check is on its way.
+                const work = new AbortController();
+                controller = work;
+                try {
+                    // Before anything of the last part is cleared: a refusal must leave the run as it is.
+                    await client?.getEnvironment();
+                } catch (error) {
+                    set({ error: messageOf(error) });
+                    return;
+                }
+                if (get().status === "running" || !get().resumable) return;
                 // Everything that failed is tried again, so the list starts empty, except records that exist but are not in their status:
                 // only their failure knows their id (cleanup and the run log need it) until a part of the run takes them there.
                 const keep = failures.filter((f) => f.outcome === "failed" && f.id && !f.link);
                 reads++;
                 set({ status: "running", failures: keep, result: null, error: null, resumable: false, readBack: { status: "idle" } });
-                await runIt(ran.scenario, ran.tables, current, current.headers, {
-                    done: new Map(records.map((e) => [recordKey(e), e.id])),
-                    statusOnly: current.statusOnly,
-                });
+                const again = { done: new Map(records.map((e) => [recordKey(e), e.id])), statusOnly: current.statusOnly };
+                await runIt(ran.scenario, ran.tables, current, current.headers, again, work);
             },
             abort() {
                 controller?.abort();

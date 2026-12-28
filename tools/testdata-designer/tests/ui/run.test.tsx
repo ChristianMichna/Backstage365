@@ -6,23 +6,23 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
-import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
 import { App } from "../../src/ui/App";
+import { CATALOGS } from "../../src/ui/i18n";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { editCard } from "../support/inspector";
+import { PROD, switchableHost } from "../support/switchableHost";
 
 async function setup() {
     const user = userEvent.setup();
-    const writer = createFakeDataverseWriter();
+    const { client, writer: bound, written: writer, connect } = switchableHost({ message: CATALOGS.de.otherEnvironment });
     const { clipboard, copied } = memoryClipboard();
     render(
         <App
             invocation={createNoInvocation()}
-            client={createFakeDataverseClient()}
-            writer={writer}
+            client={client}
+            writer={bound}
             hostMode="light"
             locale="de"
             files={memoryFiles().files}
@@ -42,7 +42,7 @@ async function setup() {
         await user.type(input, `${String(count)}{Enter}`);
         await within(await editCard(user, "Kontakt")).findByRole("combobox", { name: "Status" });
     };
-    return { user, writer, add, card, startButton, addContacts, copied };
+    return { user, writer, add, card, startButton, addContacts, copied, connect };
 }
 
 describe("run", () => {
@@ -279,6 +279,18 @@ describe("run", () => {
         await user.click(screen.getByRole("button", { name: "Anlegen" }));
         const failures = await screen.findByRole("list", { name: "Fehler" });
         expect(within(failures).getByRole("listitem").textContent).toBe("Kontakt 1: Der Datensatz ist gesperrt.Karte zeigen");
+    });
+
+    it("writes nothing once the ToolBox has given the window another connection, and says what to do", async () => {
+        const { user, writer, startButton, addContacts, connect } = await setup();
+        await addContacts();
+        connect(PROD);
+        await user.click(startButton());
+        await user.click(screen.getByRole("button", { name: "Anlegen" }));
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).toContain("Dieses Fenster gehört zu Contoso DEV (Demo). Die ToolBox hat es inzwischen mit Contoso PROD verbunden.");
+        expect(alert.textContent).toContain("Verbinde es wieder mit Contoso DEV (Demo)");
+        expect(writer.requests).toEqual([]);
     });
 
     it("aborts a running run: the requests in flight finish, no new ones start", async () => {

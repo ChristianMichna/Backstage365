@@ -15,8 +15,9 @@
  *    Dataverse refused it before running anything. What a run does with a batch that failed for another reason
  *    (see run/batching) is its own rule.
  */
+import { aroundWriter } from "./aroundWriter";
 import { isRecord, messageOf, statusOf, THROTTLE_MESSAGE, UNAVAILABLE_MESSAGE } from "./errors";
-import type { DataverseClient, DataverseWriter, RequestHeaders } from "./ports";
+import type { DataverseClient, DataverseWriter } from "./ports";
 
 /** What the governor needs from the outside world, so tests run on a virtual clock. `random()` is in [0, 1). */
 export interface GovernorClock {
@@ -159,7 +160,6 @@ export function createGovernor({ now, sleep, random }: GovernorClock): Governor 
 
     const READ_FAULTS: ReadonlySet<Fault> = new Set(["throttle", "unavailable"]);
     const WRITE_FAULTS: ReadonlySet<Fault> = new Set(["throttle"]);
-    const write = <T>(request: () => Promise<T>) => govern(writes, WRITE_FAULTS, request);
 
     return {
         client(client) {
@@ -176,25 +176,6 @@ export function createGovernor({ now, sleep, random }: GovernorClock): Governor 
                 },
             };
         },
-        writer(host) {
-            const createMany = host.createMany?.bind(host);
-            const updateMany = host.updateMany?.bind(host);
-            return {
-                create: (table, record, headers) => write(() => host.create(table, record, headers)),
-                update: (table, id, record, headers) => write(() => host.update(table, id, record, headers)),
-                delete: (table, id, headers) => write(() => host.delete(table, id, headers)),
-                execute: (action, headers) => write(() => host.execute(action, headers)),
-                associate: (link) => write(() => host.associate(link)),
-                // A host without batches has none to govern, and the run knows it by their absence.
-                ...(createMany && {
-                    createMany: (table: string, records: Array<Record<string, unknown>>, headers?: RequestHeaders) =>
-                        write(() => createMany(table, records, headers)),
-                }),
-                ...(updateMany && {
-                    updateMany: (table: string, records: Array<Record<string, unknown>>, headers?: RequestHeaders) =>
-                        write(() => updateMany(table, records, headers)),
-                }),
-            };
-        },
+        writer: (host) => aroundWriter(host, (send) => govern(writes, WRITE_FAULTS, send)),
     };
 }

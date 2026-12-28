@@ -26,6 +26,8 @@ export const de: Messages = {
     },
     defaults: { collection: "Neue Sammlung", scenario: "Szenario 1", copyOf: (name: string) => `${name} (Kopie)` },
 
+    otherEnvironment: (opened, now) =>
+        `Dieses Fenster gehört zu ${opened}. Die ToolBox hat es inzwischen ${now === null ? "getrennt" : `mit ${now} verbunden`}. Deshalb hat das Tool dort nichts gelesen und nichts geändert. Verbinde es wieder mit ${opened}, oder speichere deinen Plan und öffne das Tool neu.`,
     fileDialogs: { collectionType: "Testdata-Sammlung", importTitle: "Sammlung importieren" },
     explorer: {
         label: "Tabellen-Explorer",

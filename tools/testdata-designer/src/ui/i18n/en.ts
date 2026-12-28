@@ -35,6 +35,9 @@ export const en = {
     },
     /** Names of what a new plan is called until the user renames it. */
     defaults: { collection: "New collection", scenario: "Scenario 1", copyOf: (name: string) => `${name} (copy)` },
+    /** The ToolBox has given the open window another connection; `now` is null when it has none any more. */
+    otherEnvironment: (opened: string, now: string | null) =>
+        `This window belongs to ${opened}. The ToolBox ${now === null ? "has disconnected it" : `has connected it to ${now}`} since, so nothing was read or changed there. Connect it to ${opened} again, or save your plan and open the tool anew.`,
     fileDialogs: { collectionType: "Testdata collection", importTitle: "Import collection" },
     explorer: {
         label: "Table explorer",
