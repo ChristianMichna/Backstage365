@@ -109,7 +109,7 @@ export function fillPattern(pattern: string, number: number, valueOf: (reference
 const MAX_LIST_ITEMS = 500;
 
 /** A real calendar date and time: Date.parse alone accepts 30 February and rolls it over. */
-function isRealDate(value: string): boolean {
+export function isRealDate(value: string): boolean {
     const time = Date.parse(value.length === 10 ? `${value}T00:00Z` : `${value}Z`);
     return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
 }

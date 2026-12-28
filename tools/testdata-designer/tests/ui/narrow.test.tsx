@@ -17,6 +17,7 @@ import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 import { memoryPreferences } from "../support/memoryPreferences";
+import { pick } from "../support/pick";
 import { installViewport, restoreViewport } from "../support/viewport";
 
 afterEach(() => {
@@ -229,6 +230,26 @@ describe("a window under 1100 px", () => {
         }
         expect(countField()).toBeNull();
         expect(document.activeElement).not.toBe(document.body);
+    });
+
+    it("keeps the drawer open while a calendar or a list to tick that belongs to it is used with the keyboard", async () => {
+        const { user, addCard } = await setup({ width: 1000 });
+        await addCard("Anfrage");
+        clickCard("Anfrage");
+        const drawer = within(inspectorPanel()!);
+        for (const column of ["Eingang (new_eingang)", "Interessen (new_interessen)"])
+            await pick(user, await drawer.findByRole("combobox", { name: "Spalte hinzufügen" }), column);
+
+        await user.click(drawer.getByRole("textbox", { name: "Wert für Eingang" }));
+        await user.keyboard("{Alt>}{ArrowDown}{/Alt}{ArrowRight}");
+        expect(screen.getByRole("dialog", { name: "Kalender für Eingang" }).contains(document.activeElement)).toBe(true);
+        await user.keyboard("{Escape}");
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(inspectorPanel()?.contains(document.activeElement)).toBe(true);
+
+        await user.click(drawer.getByRole("button", { name: /^Wert für Interessen/ }));
+        await user.keyboard("{ArrowDown}");
+        expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Wartung" }));
     });
 
     it("keeps the drawer open when Escape closes a dialog and the focus returns to what opened it", async () => {

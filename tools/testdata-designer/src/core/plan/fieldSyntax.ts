@@ -9,6 +9,7 @@
  *   range(10, 99)                a random number from 10 to 99 (number columns)
  *   range(today-30d, today)      a random date between two dates (date columns)
  *   range(a, b, spread, weekdays) dates handed out evenly over the records, kept to working days (either word, or both)
+ *   12,5                         12.5 (number columns)
  *   faker(city)                  a kind of fake text (text columns)
  *   file(png)                    a small sample file as base64 (image columns; text columns for attachments: png, txt, csv, pdf)
  *
@@ -24,23 +25,21 @@ import { isFakerCategory, isFileFormat, type FieldSetting, type FixedValue } fro
 const FUNCTION = /^(seq|range|faker|file)\((.*)\)$/s;
 const WEIGHTED = /^(.*?)\s*\*\s*(\d+(?:\.\d+)?)$/s;
 
-/** A decimal number with a point, optionally signed: no hex, no exponent, no decimal comma (the comma separates arguments). */
+/** A decimal number with a point, optionally signed: no hex, no exponent, no decimal comma (in seq and range the comma separates the arguments). */
 const isNumber = (text: string) => /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text.trim());
-const argumentsOf = (text: string) => text.split(",").map((part) => part.trim());
+/** A decimal comma, as people type it in many countries. */
+const DECIMAL_COMMA = /^[+-]?\d+,\d+$/;
+/** The comma could separate thousands. It stays unread, because a value a thousand times too small is worse than a question. */
+const MAYBE_THOUSANDS = /^[+-]?[1-9]\d{0,2},\d{3}$/;
 
-/** The values of the options a text names by label or by value, separated by ; or ,; null when one of them is no option. */
-function optionValues(options: readonly ChoiceOption[], text: string): string | null {
-    const values: number[] = [];
-    for (const part of text
-        .split(/[;,]/)
-        .map((p) => p.trim())
-        .filter((p) => p !== "")) {
-        const option = options.find((o) => o.label.toLowerCase() === part.toLowerCase() || String(o.value) === part);
-        if (!option) return null;
-        values.push(option.value);
-    }
-    return values.length > 0 ? values.join(",") : null;
+/** The number a text stands for; null when it is none, or not clearly one. */
+function numberFrom(text: string): number | null {
+    const typed = text.trim();
+    if (DECIMAL_COMMA.test(typed) && !MAYBE_THOUSANDS.test(typed)) return Number(typed.replace(",", "."));
+    return isNumber(typed) ? Number(typed) : null;
 }
+
+const argumentsOf = (text: string) => text.split(",").map((part) => part.trim());
 
 /** The setting a typed text stands for; null for an empty box, which goes back to the default. */
 export function parseSetting(column: ColumnInfo, text: string): FieldSetting | null {
@@ -73,7 +72,6 @@ export function parseSetting(column: ColumnInfo, text: string): FieldSetting | n
         if (name === "faker" && kind === "text" && isFakerCategory(category)) return { kind: "faker", category };
         if (name === "file" && (kind === "text" || kind === "image") && isFileFormat(category)) return { kind: "file", format: category };
     }
-    if (kind === "choices" && column.type === "choices") return { kind: "fixed", value: optionValues(column.options, text) ?? text };
     const pattern = kind === "text" && isPattern(text);
     // A text with something to fill in is a pattern even when it has a pipe: the pipe is part of the text.
     if ((kind === "text" || kind === "number" || kind === "date") && text.includes("|") && !pattern) {
@@ -84,14 +82,14 @@ export function parseSetting(column: ColumnInfo, text: string): FieldSetting | n
             .map((part) => {
                 const weighted = WEIGHTED.exec(part);
                 const [raw = part, weight = "1"] = weighted ? [weighted[1], weighted[2]] : [part];
-                const value: FixedValue = kind === "number" && isNumber(raw) ? Number(raw) : raw;
+                const value: FixedValue = kind === "number" ? (numberFrom(raw) ?? raw) : raw;
                 return { value, weight: Number(weight) };
             });
         if (items.length >= 2) return { kind: "list", items };
     }
     if (kind === "text") return pattern ? { kind: "pattern", pattern: text } : { kind: "fixed", value: text };
     // Text that is no number stays as typed: the plan flags it, and the box and a saved file keep what was typed.
-    return { kind: "fixed", value: kind === "number" && isNumber(text) ? Number(text) : text };
+    return { kind: "fixed", value: kind === "number" ? (numberFrom(text) ?? text) : text };
 }
 
 /** The labels of the options a value lists, joined with "; "; a value that is no option is shown as it is. */
@@ -102,11 +100,11 @@ export function optionLabels(options: readonly ChoiceOption[], value: FixedValue
 }
 
 /** The text that shows a setting in the value box; `parseSetting` reads it back for everything the box can type. */
-export function formatSetting(setting: FieldSetting | undefined, column?: ColumnInfo): string {
+export function formatSetting(setting: FieldSetting | undefined): string {
     if (setting === undefined || setting.kind === "generated") return "";
     switch (setting.kind) {
         case "fixed":
-            return column?.type === "choices" ? optionLabels(column.options, setting.value) : String(setting.value);
+            return String(setting.value);
         case "pattern":
             return setting.pattern;
         case "list":

@@ -112,6 +112,7 @@ export function settingText(column: ColumnInfo, setting: FieldSetting | undefine
     if (setting === undefined || setting.kind === "generated") return m.fieldValue.automatic;
     if (setting.kind === "fixed") return valueText(column, setting.value);
     if (setting.kind === "list") return setting.items.map((i) => valueText(column, i.value) + (i.weight === 1 ? "" : `*${String(i.weight)}`)).join(" | ");
+    if (setting.kind === "file" && column.type === "image") return m.fieldValue.samplePicture;
     return formatSetting(setting);
 }
 

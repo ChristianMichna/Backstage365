@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "onKeyDown"> {
     /** Called when the input loses the focus, after a commit. */
@@ -9,6 +9,8 @@ interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "v
      * the plan refuses the commit.
      */
     commitOnUnmount?: boolean;
+    /** A box that grows with its text and takes line breaks, so Enter commits only in the other boxes. */
+    multiline?: boolean;
     /** What the plan holds now. */
     value: string;
     /**
@@ -25,48 +27,73 @@ const PAUSE_MS = 400;
 
 /**
  * An input that edits a draft and commits on blur or Enter (or after a pause, see `commitWhile`), so typing "12" never passes through 1.
+ * Enter keeps the focus: without one, the next Backspace would delete the selected card.
  * A number is selected when the focus arrives, so typing replaces it.
  * After a commit it always shows what the plan holds, so a refused or corrected value cannot linger.
  */
-export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, commitWhile, ...rest }: DraftInputProps) {
+export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, commitWhile, multiline = false, ...rest }: DraftInputProps) {
     const [draft, setDraft] = useState(value);
+    /** True while the user is at the text. Before and after that Ctrl+Z is for the plan (see `useUndoShortcuts`). */
+    const [typing, setTyping] = useState(false);
     const [shown, setShown] = useState(value);
     if (shown !== value) {
         setShown(value);
         setDraft(value);
     }
-    const latest = useRef({ draft, value, onCommit, commitOnUnmount, commitWhile });
+    /** Line breaks at the end are left over from finishing with Enter. */
+    const commit = (text: string) => onCommit(multiline ? text.replace(/\n+$/, "") : text);
+    const latest = useRef({ draft, value, commit, commitOnUnmount, commitWhile });
     useEffect(() => {
-        latest.current = { draft, value, onCommit, commitOnUnmount, commitWhile };
+        latest.current = { draft, value, commit, commitOnUnmount, commitWhile };
     });
     useEffect(() => {
         if (draft === value || !latest.current.commitWhile?.(draft)) return;
-        const timer = setTimeout(() => latest.current.onCommit(draft), PAUSE_MS);
+        const timer = setTimeout(() => latest.current.commit(draft), PAUSE_MS);
         return () => clearTimeout(timer);
     }, [draft, value]);
     useEffect(
         () => () => {
-            const { draft: unfinished, value: current, onCommit: commit, commitOnUnmount: wanted } = latest.current;
-            if (wanted && unfinished !== current) commit(unfinished);
+            const { draft: unfinished, value: current, commit: commitLatest, commitOnUnmount: wanted } = latest.current;
+            if (wanted && unfinished !== current) commitLatest(unfinished);
         },
         [],
     );
+    const finish = () => {
+        if (draft !== value) commit(draft);
+        // A changed value arrives as a new `value` and replaces this on the next render.
+        setDraft(value);
+        setTyping(false);
+    };
+    const change = (text: string) => {
+        setDraft(text);
+        setTyping(true);
+    };
+    const box = {
+        "data-untouched": typing ? undefined : "",
+        value: draft,
+        onBlur: (e: FocusEvent<HTMLElement>) => {
+            // At rest a long text shows how it begins, not where the user stopped typing.
+            e.currentTarget.scrollTop = 0;
+            finish();
+            onLeave?.();
+        },
+    };
+    if (multiline) {
+        // Only attributes both kinds of box have are used with `multiline`.
+        const shared = rest as TextareaHTMLAttributes<HTMLTextAreaElement>;
+        return <textarea {...shared} {...box} rows={1} onChange={(e) => change(e.target.value)} />;
+    }
     return (
         <input
             {...rest}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onFocus={(e) => {
-                if (rest.type === "number") e.currentTarget.select();
-            }}
-            onBlur={() => {
-                if (draft !== value) onCommit(draft);
-                // A changed value arrives as a new `value` and replaces this on the next render.
-                setDraft(value);
-                onLeave?.();
-            }}
+            {...box}
+            onChange={(e) => change(e.target.value)}
             onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Enter") finish();
+            }}
+            onFocus={(e) => {
+                rest.onFocus?.(e);
+                if (rest.type === "number") e.currentTarget.select();
             }}
         />
     );

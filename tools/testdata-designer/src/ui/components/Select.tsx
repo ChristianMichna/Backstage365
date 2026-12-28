@@ -143,7 +143,7 @@ export function Select({ label, value, options, onChange, className = "" }: Sele
                 onKeyDown={onKeyDown}
                 onBlur={close}
             >
-                <span className="select-value">{options[selectedIndex]?.label ?? ""}</span>
+                <span className={value === "" ? "select-value unset" : "select-value"}>{options[selectedIndex]?.label ?? ""}</span>
                 <span className="select-chevron">
                     <Icon name="chevron" size={12} />
                 </span>

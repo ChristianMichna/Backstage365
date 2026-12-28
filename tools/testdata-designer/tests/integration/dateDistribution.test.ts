@@ -99,7 +99,7 @@ describe("dates over time", () => {
         const text = "range(today-12m, today, spread, weekdays)";
         const setting = parseSetting(column("overriddencreatedon"), text);
         expect(setting).toEqual({ kind: "range", min: "today-12m", max: "today", spread: true, weekdays: true });
-        expect(formatSetting(setting ?? undefined, column("overriddencreatedon"))).toBe(text);
+        expect(formatSetting(setting ?? undefined)).toBe(text);
         const file = serializeCollection({ format: "tdg-collection", version: 1, name: "x", scenarios: [planWith(text, 3)] });
         const back = parseCollection(file);
         expect(back.ok && back.collection.scenarios[0]?.nodes[0]?.fields.overriddencreatedon).toEqual(setting);
