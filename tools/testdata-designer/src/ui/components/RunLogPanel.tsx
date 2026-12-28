@@ -6,6 +6,7 @@ import type { RunLogEntry } from "../../core/run";
 import { cardLabels } from "../cardLabels";
 import { useMessages } from "../i18n/useMessages";
 import { failureHint } from "../failureHint";
+import { recordTitle } from "../recordTitle";
 import { CreatedRecord } from "./CreatedRecord";
 import { Icon } from "./Icon";
 
@@ -57,13 +58,15 @@ export function RunLogPanel({ log, clipboard, links, tableName }: RunLogPanelPro
 }
 
 function RunLogHead({ entry, open, onToggle }: { entry: RunLogEntry; open: boolean; onToggle: () => void }) {
-    const m = useMessages().runLog;
+    const messages = useMessages();
+    const m = messages.runLog;
     const problems = [...(entry.failed > 0 ? [m.failed(entry.failed)] : []), ...(entry.skipped > 0 ? [m.skipped(entry.skipped)] : [])];
     return (
         <button type="button" className="runlog-head" aria-expanded={open} onClick={onToggle}>
             <span className="runlog-id">{m.title(entry.runId)}</span>
             <span>{m.time(new Date(entry.at))}</span>
             <span>{entry.environment?.name ?? m.unknownEnvironment}</span>
+            {entry.runAs && <span>{messages.run.asUser(entry.runAs)}</span>}
             <span>{m.created(entry.created)}</span>
             {entry.deleted && <span>{m.deleted[entry.deleted]}</span>}
             {(problems.length > 0 || entry.outcome !== "done") && (
@@ -81,7 +84,11 @@ function RunLogBody({ entry, clipboard, links, tableName }: Omit<RunLogPanelProp
     const m = messages.runLog;
     const labels = cardLabels({ nodes: entry.cards.map((c) => ({ id: c.nodeId, table: c.table, alias: c.alias })) }, tableName);
     const failures = entry.cards.flatMap((card) =>
-        card.failed.map((f) => ({ key: `${card.nodeId}#${String(f.number)}`, text: `${labels[card.nodeId] ?? card.table} ${String(f.number)}: `, failure: f })),
+        card.failed.map((f) => ({
+            key: `${card.nodeId}#${String(f.number)}`,
+            text: `${recordTitle(labels[card.nodeId] ?? card.table, f.number, f.name, entry.runId)}: `,
+            failure: f,
+        })),
     );
     return (
         <div className="runlog-body">

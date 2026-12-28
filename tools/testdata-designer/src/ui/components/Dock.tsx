@@ -234,6 +234,7 @@ export function Dock({ store, plan, run, cleanup, environment, log, library, cli
                             labels={labels}
                             onOpenCleanup={() => onTab("cleanup")}
                             onSelect={(nodeId) => plan.getState().select(nodeId)}
+                            columnName={columnName}
                             environment={environment}
                             clipboard={clipboard}
                             links={links}

@@ -50,6 +50,6 @@ export async function resolveOwnRecords(
         }
         return { ids, unresolved: [] };
     } catch (error) {
-        return { ids, unresolved: cards.map((node) => ({ nodeId: node.id, message: messageOf(error) })) };
+        return { ids, unresolved: cards.map((node) => ({ nodeId: node.id, message: messageOf(error), notFound: false })) };
     }
 }
