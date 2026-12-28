@@ -26,6 +26,8 @@ interface MenuListProps {
     host: Element;
     /** Focus the first command (default) or the last one. */
     focusOn?: "first" | "last";
+    /** A menu that would get taller scrolls. */
+    tallest?: number;
     /** Closes the menu; `restoreFocus` says the focus goes back to where it came from (Escape, Tab and running a command). */
     onClose: (restoreFocus: boolean) => void;
 }
@@ -52,7 +54,7 @@ interface Placement {
  * `onClose`). It is drawn in `host` and placed once from its anchor, so a scrolled or clipped area cannot cut it off. A press
  * outside it and a window that changes size close it.
  */
-export function MenuList({ id, label, items, anchor, host, focusOn = "first", onClose }: MenuListProps) {
+export function MenuList({ id, label, items, anchor, host, focusOn = "first", tallest = Infinity, onClose }: MenuListProps) {
     const list = useRef<HTMLUListElement>(null);
     const [placement, setPlacement] = useState<Placement | null>(null);
 
@@ -75,9 +77,9 @@ export function MenuList({ id, label, items, anchor, host, focusOn = "first", on
         setPlacement({
             left: clampLeft(anchor.align === "end" ? rect.right - width : rect.left),
             ...(below ? { top: rect.bottom + 2 } : { bottom: window.innerHeight - rect.top + 2 }),
-            maxHeight: Math.max(80, below ? room.below : room.above),
+            maxHeight: Math.min(tallest, Math.max(80, below ? room.below : room.above)),
         });
-    }, [anchor]);
+    }, [anchor, tallest]);
 
     // A menu that is not placed yet is invisible and cannot take the focus; once it is drawn the first (or last) command does.
     const placed = placement !== null;

@@ -319,7 +319,7 @@ pill label ("for each ×2", "in turn") at the middle.
   date, a chevron with suggestions for a text or number. The button is no tab stop, so Tab goes from value to value; Alt+Down opens it from the field. Suggestions show only what the
   column takes and land as text in the field, where they can be changed. A field for text with several lines grows with it (Enter takes the value, Shift+Enter starts a line).
 - **Calendar:** the tool's own, never that of the browser (it ignores the theme, and typed forms such as `today+14d` would be lost). A panel at the field with the month, "Counted from the day of the run"
-  (today, +7, +30, −30 days) and, for a column with a time, the time with "UTC" beside it. Arrows go by day, Page up and down by month, Enter takes the day.
+  (today, +7, +30, −30 days) and, for a column with a time, the time with "UTC" beside it. While the value is counted from the run the time is off, because setting it would make a fixed date. In a low window the panel covers the field rather than scroll. Arrows go by day, Page up and down by month, Enter takes the day.
 - **Several choices:** a dropdown whose list has a tick per option and stays open while ticking.
 - **Dropdown:** the tool's own, never the native menu (it ignores the theme). Closed it looks like a field with a
   chevron, the list uses `surface`, the panel shadow, an accent tint on the active entry and a bar on the chosen one.

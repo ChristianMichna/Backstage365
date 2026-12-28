@@ -70,7 +70,19 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
     if (multiline) {
         // Only attributes both kinds of box have are used with `multiline`.
         const shared = rest as TextareaHTMLAttributes<HTMLTextAreaElement>;
-        return <textarea {...shared} {...box} rows={1} onChange={(e) => setDraft(e.target.value)} />;
+        return (
+            <textarea
+                {...shared}
+                {...box}
+                rows={1}
+                onChange={(e) => setDraft(e.target.value)}
+                onBlur={(e) => {
+                    // At rest it shows how the text begins, not where the user stopped typing.
+                    e.currentTarget.scrollTop = 0;
+                    box.onBlur();
+                }}
+            />
+        );
     }
     return (
         <input

@@ -73,6 +73,18 @@ describe("a date column", () => {
         await user.type(time, "14:30{Enter}");
         expect(await fields()).toEqual({ scheduledend: { kind: "fixed", value: "2027-01-14T14:30" } });
     });
+
+    it("has no time to set while the day is counted from the run, so that this is not lost", async () => {
+        const { user, inspector, fields } = await withColumn("Aufgabe", "Fälligkeitsdatum (scheduledend)");
+        await user.type(inspector.getByRole("textbox", { name: "Wert für Fälligkeitsdatum" }), "today+7d{Enter}");
+        await user.click(inspector.getByRole("button", { name: "Kalender für Fälligkeitsdatum" }));
+        const time = screen.getByLabelText<HTMLInputElement>("Uhrzeit (UTC)");
+        expect(time.disabled).toBe(true);
+        const day = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        await user.click(screen.getByRole("button", { pressed: true, name: /\d{4}$/ }));
+        expect(time.disabled).toBe(false);
+        expect(await fields()).toEqual({ scheduledend: { kind: "fixed", value: `${day}T12:00` } });
+    });
 });
 
 describe("a column with several choices", () => {
@@ -132,8 +144,11 @@ describe("suggestions", () => {
 
 describe("the other columns", () => {
     it("takes a sample picture from a list", async () => {
-        const { user, inspector, fields } = await withColumn("Kontakt", "Bild (entityimage)");
+        const { user, inspector, card, fields } = await withColumn("Kontakt", "Bild (entityimage)");
         await pick(user, inspector.getByRole("combobox", { name: "Wert für Bild" }), "Beispielbild");
+        // The overview of the card says it in the same words.
+        await user.click(screen.getByRole("button", { name: "Anfrage zur Fläche hinzufügen" }));
+        expect(within(card("Kontakt")).getByText("Beispielbild")).toBeTruthy();
         expect(await fields()).toEqual({ entityimage: { kind: "file", format: "png" } });
     });
 

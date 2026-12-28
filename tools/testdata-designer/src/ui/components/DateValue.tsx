@@ -113,9 +113,10 @@ interface CalendarProps {
 function Calendar({ value, dateOnly, ready, onPick }: CalendarProps) {
     const m = useMessages().fieldValue.calendar;
     const [today] = useState(() => dayOf(new Date()));
-    const moment = isRelativeDate(value) ? resolveRelativeDate(value, new Date(), dateOnly) : /^\d{4}-\d{2}-\d{2}(T|$)/.test(value) ? value : null;
+    const relative = isRelativeDate(value);
+    const moment = relative ? resolveRelativeDate(value, new Date(), dateOnly) : /^\d{4}-\d{2}-\d{2}(T|$)/.test(value) ? value : null;
     const picked = moment?.slice(0, 10) ?? null;
-    const time = moment?.slice(11) || NOON;
+    const time = (!relative && moment?.slice(11)) || NOON;
     /** The day the keyboard is on; the calendar shows its month. */
     const [active, setActive] = useState(picked ?? today);
     /** Only the keys move the focus along: the buttons for the months keep it. */
@@ -208,7 +209,14 @@ function Calendar({ value, dateOnly, ready, onPick }: CalendarProps) {
             {!dateOnly && (
                 <label className="calendar-time">
                     <span>{m.time}</span>
-                    <DraftInput type="time" className="field-input" value={time} onCommit={(text) => text && onPick(`${picked ?? active}T${text}`, false)} />
+                    {/* With a time, a day counted from the run would become a fixed one. */}
+                    <DraftInput
+                        type="time"
+                        className="field-input"
+                        disabled={relative}
+                        value={relative ? "" : time}
+                        onCommit={(text) => text && onPick(`${picked ?? active}T${text}`, false)}
+                    />
                 </label>
             )}
             <div className="calendar-relative" role="group" aria-label={m.relative}>

@@ -59,7 +59,7 @@ export function TextValue({ column, className, label, hint, placeholder, value, 
                 items={items}
                 className="value-more down"
                 align="end"
-                tabStop={false}
+                inField
             >
                 <Icon name="chevron" size={12} />
             </MenuButton>

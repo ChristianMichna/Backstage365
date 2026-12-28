@@ -18,7 +18,7 @@ const LIST = { most: 320, enough: 220 };
  * Where the open list of a dropdown or a search box is drawn: over the window, positioned from the control, so canvas zoom and
  * clipping areas do not distort or cut it. It follows a control on a card while the canvas moves the card into view; scrolling and
  * zooming close it. `placement` is null until it is placed. `whole` is for a panel that is not a list and should not scroll (a
- * calendar): it goes where all of it fits.
+ * calendar): it goes where all of it fits, over the control when neither side has the room.
  */
 export function useFloatingList<Control extends HTMLElement, List extends HTMLElement>(open: boolean, close: () => void, whole = false) {
     const control = useRef<Control>(null);
@@ -41,7 +41,17 @@ export function useFloatingList<Control extends HTMLElement, List extends HTMLEl
         const width = Math.max(rect.width, drawn?.width ?? 0);
         const left = Math.max(MARGIN, Math.min(rect.left, window.innerWidth - MARGIN - width));
         const room = { below: window.innerHeight - rect.bottom - MARGIN, above: rect.top - MARGIN };
-        const below = room.below >= Math.min(whole ? (drawn?.height ?? 0) : LIST.enough, room.above) || room.below >= room.above;
+        const height = drawn?.height ?? 0;
+        const below = room.below >= Math.min(whole ? height : LIST.enough, room.above) || room.below >= room.above;
+        if (whole && height > Math.max(room.below, room.above)) {
+            setPlacement({
+                left,
+                minWidth: rect.width,
+                top: Math.max(MARGIN, window.innerHeight - MARGIN - height),
+                maxHeight: window.innerHeight - 2 * MARGIN,
+            });
+            return;
+        }
         const most = whole ? Infinity : LIST.most;
         setPlacement(
             below

@@ -1638,7 +1638,7 @@
         display: grid;
         flex: none;
         place-items: center;
-        width: 22px;
+        width: 20px;
         height: 24px;
         padding: 0;
         border: 0;
@@ -1787,7 +1787,7 @@
     }
 
     .field-name {
-        flex: 0 1 102px;
+        flex: 0 1 108px;
         min-width: 0;
         padding: 5px 0;
         color: var(--muted);
@@ -1822,7 +1822,7 @@
     .card-value {
         flex: 1;
         min-width: 0;
-        padding: 4px 6px;
+        padding: 4px 5px;
         border: 1px solid transparent;
         border-radius: var(--radius);
         font-family: var(--font-mono);
@@ -1837,6 +1837,7 @@
 
         /* Looks like the field it becomes when it is clicked. */
         &.editable {
+            margin-right: 21px;
             background: transparent;
             font-size: inherit;
             text-align: left;
@@ -1854,7 +1855,8 @@
         flex: 1;
         width: 0;
         min-width: 0;
-        margin-right: 22px;
+        margin-right: 21px;
+        padding-left: 5px;
         font-family: var(--font-mono);
         font-size: 12px;
 
@@ -1863,6 +1865,12 @@
             color: var(--muted);
             font-family: var(--font-sans);
             font-style: italic;
+        }
+
+        /* Several choices wrap, like the text of the overview. */
+        & .select-value {
+            overflow-wrap: anywhere;
+            white-space: normal;
         }
     }
 
@@ -4125,6 +4133,8 @@
         /* Every row has the same height, so a value with several lines scrolls here instead of growing. */
         & .value-box > textarea {
             max-height: 24px;
+            padding: 0;
+            line-height: 24px;
         }
 
         & .field-none {
