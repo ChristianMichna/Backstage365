@@ -614,7 +614,7 @@ export function pasteCards(scenario: Scenario, clip: CardClip, offset: Position)
         id: copies[i]?.to ?? n.id,
         fields: { ...n.fields },
         position: { x: n.position.x + offset.x, y: n.position.y + offset.y },
-        // A copy lands where the user pastes it (at the mouse or beside the original), so it is placed by hand.
+        // A copy lands where the user pastes it (at the mouse or below the original), so it is placed by hand.
         placedByHand: true as const,
     }));
     const edges: PlanEdge[] = [...scenario.edges];

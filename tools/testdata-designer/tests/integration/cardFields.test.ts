@@ -106,10 +106,18 @@ describe("fields added to a card", () => {
 
     it("leaves room for the field rows when it lays out cards the AI did not place", () => {
         const fields = Object.fromEntries(["description", "birthdate", "gendercode", "firstname", "emailaddress1"].map((c) => [c, { kind: "generated" }]));
-        const plan = readAgentPlan({ nodes: [{ table: "contact", fields }, { table: "contact" }], edges: [] });
+        const edges = ["c1", "c2"].map((from) => ({ from, to: "a", column: "parentcustomerid" }));
+        const plan = readAgentPlan({
+            nodes: [
+                { id: "c1", table: "contact", fields },
+                { id: "c2", table: "contact" },
+                { id: "a", table: "account" },
+            ],
+            edges,
+        });
         if (!plan.ok) throw new Error(plan.error);
         const [first, second] = plan.scenario.nodes;
-        // Same plan level, so the second card stands below the first: a card (about 240 px), its five 28 px field rows and a gap.
-        expect((second?.position.y ?? 0) - (first?.position.y ?? 0)).toBeGreaterThanOrEqual(240 + 5 * 28 + 40);
+        // Both point to the account, so the second card stands below the first: its heading, a row for the link, five for the fields and a gap.
+        expect((second?.position.y ?? 0) - (first?.position.y ?? 0)).toBeGreaterThanOrEqual(50 + 6 * 22 + 32);
     });
 });

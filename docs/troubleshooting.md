@@ -28,7 +28,7 @@ is a better idea to improve the message than to add a line here.
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
 | "Start run" does nothing                                   | A sentence beside it says why, mostly a problem in the plan                          | The tab "Problems" selects the card                        |
 | Records are skipped                                        | The record they point to was not created                                             | Look at the first refused one, then "Continue run"         |
-| Many refusals with extreme values                          | That is what they are for: a plug-in or rule does not take such a value              | Set a value for this column, or correct the plug-in        |
+| Many refusals with "Test limits" on                        | That is what they are for: a plug-in or rule does not take such a value              | Set a value for this column, or correct the plug-in        |
 | More records than expected                                 | Several links with "for each" [multiply](testdata-designer/plan.md#how-many-records) | Change a link to "in turn"                                 |
 | "The table has no writable text column for the run prefix" | Without a prefix nobody finds the records again                                      | [Which column?](testdata-designer/cleanup.md#which-column) |
 | A new column is missing                                    | The saved metadata is shown until the new one has arrived                            | Wait a moment, or open the tool again                      |
