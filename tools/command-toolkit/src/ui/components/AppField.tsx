@@ -7,8 +7,8 @@ import { Choices } from "./Choices";
 import { LoadState } from "./LoadState";
 
 export interface AppChoice {
-    /** The name of the only app that shows the button. Null for every app. */
-    app: string | null;
+    /** The only app that shows the button. Null for every app. */
+    app: App | null;
     isInSubgrid: boolean;
     /** The apps with the table. */
     apps: Loadable<App[]>;
@@ -29,7 +29,7 @@ export function AppField({ app, isInSubgrid, apps, load, fits, onChange }: AppCh
                 look="vertical"
                 of={[
                     { text: m.inEveryApp, isChosen: app === null, choose: () => onChange(null) },
-                    ...offered.map((each) => ({ text: m.inOneApp(each.name), isChosen: each.name === app, choose: () => onChange(each) })),
+                    ...offered.map((each) => ({ text: m.inOneApp(each.name), isChosen: each.id === app?.id, choose: () => onChange(each) })),
                 ]}
             />
             <LoadState of={apps} onRetry={() => void load()} />

@@ -33,7 +33,7 @@ export interface Chain {
     /** `usedBy` holds the other own buttons with the same condition. */
     conditions: Array<Condition & { usedBy: OwnButton[] }>;
     actions: Action[];
-    /** The menus of the bar around the button, the outermost first. */
+    /** The menus of the bar around the button, the outermost first. One for a single app makes the button one for this app, too. */
     menus: BarControl[];
     /** The same button as the bar has it. Null when the bar does not have it, or is not there yet. */
     control: BarControl | null;
@@ -160,7 +160,14 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     const chains = inOrder(own, positionOf).map((stored) => {
         const place = placeOf.get(stored.id);
         const label = bar?.texts[stored.label] ?? stored.label;
-        const button = { ...stored, label, location: stored.location ?? (place && bar ? bar.location : null) };
+        const menus = place?.menus ?? [];
+        const app = stored.modern && (stored.modern.app ?? menus.find(({ modern }) => modern?.app)?.modern?.app ?? null);
+        const button = {
+            ...stored,
+            label,
+            location: stored.location ?? (place && bar ? bar.location : null),
+            ...(stored.modern && app && { modern: { ...stored.modern, app } }),
+        };
         const command = commands.get(button.command ?? "");
         // Dataverse keeps a button without a command, or with one nobody defines, out of the app. So only finding it there explains it.
         const found = command ?? (button.command === null ? place?.control : controls.find((control) => control.command === button.command));
@@ -174,7 +181,7 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
             explained: found !== undefined && !onlyNamed,
             conditions,
             actions: command?.actions ?? (foreign ? actionsOf(foreign) : []),
-            menus: place?.menus ?? [],
+            menus,
             control: place?.control ?? null,
         };
     });

@@ -5,7 +5,7 @@ import { GROUP_AT_TOP } from "./appBar";
 import { contextOf, firstModernGroup, sameBar, type BarLocation } from "./location";
 import { ownButtons, type OwnButton } from "./ownButtons";
 import type { OwnRibbon } from "./ownRibbon";
-import { BUTTONS_IN_GROUP, isModernPart, MODERN, PARAMETERS } from "./modernParts";
+import { BUTTONS_IN_GROUP, isModernPart, MODERN, PARAMETERS, rowNameOf } from "./modernParts";
 import { FORMULA } from "./ownChains";
 import { withParameters, type Parameter } from "./parameters";
 import { commandsOf, referenceKey, referencesIn } from "./references";
@@ -50,8 +50,11 @@ function addModern(
     const { table } = ribbon;
     const idOf = (name: string) => `${prefix}_${table}.${name}!${table}!${contextOf(location)}`;
     const start = kind === "menu" ? "Menu" : "Button";
+    // A version for one app keeps the name when the button of the table is gone.
+    const names = new Set([ribbon, published].flatMap((each) => ownButtons(each)).flatMap(({ modern }) => modern?.nameInApp ?? []));
+    const isUnused = (id: string) => !names.has(rowNameOf(id)) && [ribbon, published].every((each) => isFree(each, id, surroundings));
     let count = 1;
-    while (![ribbon, published].every((each) => isFree(each, idOf(`${start}${count}`), surroundings))) count++;
+    while (!isUnused(idOf(`${start}${count}`))) count++;
     const [id, group] = [idOf(`${start}${count}`), idOf(`${start}${count}.Group`)];
     const marks = { [MODERN]: "true" };
     const says = { Id: id, Command: id, LabelText: label, Sequence: String(Math.min(nextNumber(ribbon, location), BUTTONS_IN_GROUP - 1)) };

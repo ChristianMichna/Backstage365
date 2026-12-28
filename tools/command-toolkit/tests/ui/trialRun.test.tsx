@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { details, openWindow, type } from "../support/openWindow";
@@ -73,11 +73,14 @@ describe("the trial run", () => {
                 rowIn(world, "M1").AppModuleId = world.tables.appmodules![2];
             },
         });
-        await user.click(screen.getAllByRole("button", { name: /^Modern M2/ })[0]!);
+        const pick = (name: RegExp) => user.click(within(screen.getByRole("region", { name: "Nur in einer App" })).getByRole("button", { name }));
+        await pick(/^Modern M2/);
         await tryIt();
         await vi.waitFor(() => expect(opened).toHaveLength(1));
         expect(handedOver(opened[0])).toMatchObject({ app: APP });
-        await user.click(screen.getAllByRole("button", { name: /^Modern M1/ })[0]!);
+        await user.click(screen.getByRole("button", { name: /^App: / }));
+        await user.click(within(screen.getByRole("group", { name: "App" })).getByRole("button", { name: /^Jede App/ }));
+        await pick(/^Modern M1/);
         await press("Ausprobieren");
         await press(START);
         expect(await screen.findByText(/^Nur die App „Power Platform Environment Settings“ zeigt diesen Button/)).toBeVisible();

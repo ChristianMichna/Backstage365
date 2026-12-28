@@ -1,5 +1,6 @@
 /** The places of the table and the buttons of the open one. */
 import { Fragment, type CSSProperties, type ReactNode } from "react";
+import type { App } from "../../core/apps";
 import type { Finding } from "../../core/ribbon/check";
 import { belongsTo, type BarLocation } from "../../core/ribbon/location";
 import type { OwnButton } from "../../core/ribbon/ownButtons";
@@ -22,6 +23,13 @@ interface OtherChange extends RibbonPart {
 }
 
 interface Props extends Adding {
+    /** The name of the app the user works on. Null for what all apps share. */
+    app: string | null;
+    /** What the user reads about a button because of the apps. */
+    appNote: (button: OwnButton) => string;
+    /** The buttons only one app has. They are not in the bar of all apps. */
+    inOneApp: Array<{ app: App; button: OwnButton }>;
+    onOpenIn: (app: App, button: string) => void;
     /** The bars of the table. */
     bars: readonly BarLocation[];
     location: BarLocation;
@@ -53,6 +61,7 @@ function Row({
     isNew = false,
     isTaken = false,
     isModern = false,
+    ofApps = "",
     problems = 0,
     ...props
 }: {
@@ -64,11 +73,12 @@ function Row({
     isNew?: boolean;
     isTaken?: boolean;
     isModern?: boolean;
+    ofApps?: string;
     problems?: number;
 } & Pick<Props, "selection" | "onSelect">) {
     const m = useMessages();
     // Below the name, which needs the whole width.
-    const notes = [note, isNew && m.list.isNew, isTaken && m.list.ofMicrosoft, isModern && m.list.modern].filter(Boolean);
+    const notes = [note, isNew && m.list.isNew, isTaken && m.list.ofMicrosoft, isModern && m.list.modern, ofApps].filter(Boolean);
     return (
         <button
             type="button"
@@ -122,6 +132,10 @@ export function SideList({ bars, location, own, onLocation, ...props }: Props) {
 }
 
 function Lists({
+    app,
+    appNote,
+    inOneApp,
+    onOpenIn,
     bars,
     buttons,
     chains,
@@ -170,7 +184,7 @@ function Lists({
     return (
         <>
             <section aria-label={m.list.own}>
-                <h2 className="list-title">{m.list.own}</h2>
+                <h2 className="list-title">{app === null ? m.list.own : m.apps.ownIn(app)}</h2>
                 {(["button", "menu"] as const).map((kind) => (
                     <AddButton key={kind} kind={kind} addable={addable} onAdd={onAdd} />
                 ))}
@@ -181,6 +195,7 @@ function Lists({
                     const { chain, status } = row.chain;
                     const depth = row.rails.length - (row.root === null ? 1 : 0);
                     const menu = depth ? undefined : chain.menus.at(-1);
+                    const note = appNote(chain.button);
                     return (
                         <Row
                             key={chain.button.id}
@@ -189,7 +204,8 @@ function Lists({
                             note={chain.button.isOff ? m.chain.isOff : menu ? m.chain.inMenu(menu.label) : chain.button.menu ? m.list.menu : ""}
                             isNew={added.has(chain.button.id)}
                             isTaken={isTaken(chain.button)}
-                            isModern={chain.button.modern !== undefined}
+                            isModern={app === null && chain.button.modern !== undefined && !note}
+                            ofApps={note}
                             problems={findingsOf(chain, findings).length}
                             off={status === "hidden" || status === "missing"}
                             selection={selection}
@@ -198,6 +214,21 @@ function Lists({
                     );
                 })}
             </section>
+            {inOneApp.length > 0 && (
+                <section aria-label={m.apps.onlyInOne}>
+                    <h2 className="list-title">{m.apps.onlyInOne}</h2>
+                    {inOneApp.map(({ app: only, button }) => (
+                        <Row
+                            key={button.id}
+                            button={button}
+                            ofApps={only.name}
+                            off={false}
+                            selection={null}
+                            onSelect={({ button: id }) => onOpenIn(only, id)}
+                        />
+                    ))}
+                </section>
+            )}
             {elsewhere.length > 0 && (
                 <section aria-label={elsewhereTitle}>
                     <h2 className="list-title">{elsewhereTitle}</h2>

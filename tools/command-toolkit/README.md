@@ -138,6 +138,8 @@ reads those rows as if the ribbon had them, so everything that works for a butto
 - Buttons of both kinds cannot stand in the same menu, and a modern one cannot stand in a group somebody has made in the ribbon.
 - Which app shows it, and in which bar it stands, can only be chosen for a new one. The app shows an entry of a menu only where it shows the menu, so the menu
   of one app takes no button that is only for another one.
+- A button for every app can get a version for one app (`src/core/ribbon/appVersions.ts`). The app then shows this one in its place, because both rows have
+  the same name. The choice of an app in the header decides whose bar the window shows, and a button of the table only changes under "Every app".
 - A new one in the bar of a subgrid does not show in the lists on the "Related" tab, where one of the ribbon does.
 - A group inside of a menu can have conditions of its own. The tool keeps them but does not show them.
 - Where a language has no text, the app shows the one of the language the environment was made in, so the tool shows that one too

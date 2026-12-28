@@ -100,6 +100,55 @@ export interface Messages {
         /** Marks a button that is hidden for everybody. */
         off: string;
     };
+    /** The choice of an app, and versions of a button for one. */
+    apps: {
+        choose: string;
+        every: string;
+        everyHint: string;
+        /** What an app has of its own. */
+        has: (versions: number, others: number) => string;
+        ownIn: (app: string) => string;
+        previewIn: (app: string) => string;
+        onlyInOne: string;
+        fromTable: string;
+        ownVersion: string;
+        onlyHere: string;
+        haveVersion: (apps: string[]) => string;
+        shared: string;
+        /** The same, when some apps show something else. */
+        sharedByOthers: string;
+        calls: (functionName: string) => string;
+        differs: string;
+        /** The app has a version of the menu that lacks this entry. */
+        lacks: string;
+        same: string;
+        changeHere: (app: string) => string;
+        changeEverywhere: string;
+        of: Record<
+            "button" | "menu",
+            {
+                /** While an app is open that shows the one of the table. */
+                belongsToTable: (app: string) => string;
+                /** Says what a version of its own is. */
+                copyHint: (app: string) => string;
+                versions: string;
+                isVersion: (app: string) => string;
+                /** The same for a version that somebody has switched off outside of the tool. */
+                isOff: (app: string) => string;
+                useOriginal: string;
+                /** The same as a change of the draft. */
+                isOfTableAgain: string;
+            }
+        >;
+        /** What goes with the version of a menu. `others` are the entries that no other app has. */
+        menuGoes: (app: string, others: string[]) => string;
+        /** What else goes with a menu of the table: the entries of single apps, which do not show here. */
+        menuHolds: (entries: string[]) => string;
+        /** After the user has gone back to the one of the table. */
+        isOfTableAgain: (label: string) => string;
+        elsewhere: string;
+        classic: string;
+    };
     /** How the user arranges the window. */
     layout: {
         resize: string;
@@ -466,7 +515,6 @@ export interface Messages {
         inDoubt: string;
         added: string;
         addedInEveryApp: string;
-        addedInApp: (app: string) => string;
         inEveryApp: string;
         onlyInApp: (app: string) => string;
         deleted: string;
@@ -615,6 +663,9 @@ export interface Messages {
         ownRights: (user: string) => string;
         publishFirst: string;
         notInItsApp: (app: string) => string;
+        /** While the user works on that app. */
+        notInThisApp: (app: string) => string;
+        everyAppHasOwn: string;
         onlyDev: string;
         pageTitle: (environment: string) => string;
         page: string;
@@ -821,6 +872,60 @@ export const en: Messages = {
         atTop: { title: "Microsoft’s buttons", hint: "Search, New, Filter, Settings and Help. They cannot be changed or hidden." },
         hiddenToo: (count) => `${count} not visible`,
         off: "off",
+    },
+    apps: {
+        choose: "App",
+        every: "Every app",
+        everyHint: "What the table gives to all of them",
+        has: (versions, others) =>
+            [
+                versions && (versions === 1 ? "1 own version" : `${versions} own versions`),
+                others && (others === 1 ? "1 button only here" : `${others} buttons only here`),
+            ]
+                .filter(Boolean)
+                .join(", ") || "Nothing of its own",
+        ownIn: (app) => `Custom buttons in ${app}`,
+        previewIn: (app) => `Preview in ${app}`,
+        onlyInOne: "Only in one app",
+        fromTable: "from the table",
+        ownVersion: "own version",
+        onlyHere: "only in this app",
+        haveVersion: (apps) => `own version in ${apps.length === 1 ? apps[0] : `${apps.length} apps`}`,
+        shared: "Shows in every app with this table.",
+        sharedByOthers: "Shows in every app that has no version of its own.",
+        calls: (name) => `Own version, calls ${name}`,
+        differs: "Own version",
+        lacks: "Own version of the menu, without this entry",
+        same: "Same as in every app",
+        changeHere: (app) => `Change it only for ${app}`,
+        changeEverywhere: "Change it for every app",
+        of: {
+            button: {
+                belongsToTable: (app) => `This button belongs to the table. ${app} shows the same one as every other app.`,
+                copyHint: (app) => `“Only for ${app}” makes a copy with its own function, conditions, label and icon. The other apps keep the button as it is.`,
+                versions: "Versions of this button",
+                isVersion: (app) => `Only ${app} uses this version. The other apps show the button of the table, and later changes there do not arrive here.`,
+                isOff: (app) => `This version is only for ${app}. While it is switched off, ${app} shows the button of the table.`,
+                useOriginal: "Use the button of the table again",
+                isOfTableAgain: "The button of the table again",
+            },
+            menu: {
+                belongsToTable: (app) => `This menu belongs to the table. ${app} shows the same one as every other app.`,
+                copyHint: (app) =>
+                    `“Only for ${app}” makes a copy of the menu with all its entries. The other apps keep the menu as it is. For another entry you need no copy.`,
+                versions: "Versions of this menu",
+                isVersion: (app) => `Only ${app} uses this version. The other apps show the menu of the table, and later changes there do not arrive here.`,
+                isOff: (app) => `This version is only for ${app}. While it is switched off, ${app} shows the menu of the table.`,
+                useOriginal: "Use the menu of the table again",
+                isOfTableAgain: "The menu of the table again",
+            },
+        },
+        menuGoes: (app, others) =>
+            `“Use the menu of the table again” deletes this version with all its entries${others.length ? `, also ${others.map((each) => `“${each}”`).join(", ")}, which only ${app} has` : ""}.`,
+        menuHolds: (entries) => `Deleting this menu also deletes ${entries.map((each) => `“${each}”`).join(", ")}.`,
+        isOfTableAgain: (label) => `“${label}” is the one of the table again in your draft.`,
+        elsewhere: "Function in the other apps",
+        classic: "A classic button. It is the same in every app, and so is every change to it.",
     },
     layout: {
         resize: "Drag to change the size, double-click for the usual one",
@@ -1246,7 +1351,6 @@ export const en: Messages = {
             "The draft has no changes. But the last publish was not confirmed, and what it sent may be live. Publish once more to bring this state back for sure.",
         added: "New",
         addedInEveryApp: "New, in every app",
-        addedInApp: (app) => `New, only in ${app}`,
         inEveryApp: "Now shows in every app",
         onlyInApp: (app) => `Now only shows in ${app}`,
         deleted: "Deleted",
@@ -1438,6 +1542,8 @@ export const en: Messages = {
         ownRights: (user) => `You try it with your own privileges, not with those of ${user}.`,
         publishFirst: "The app does not have this button yet. Publish it first, then you can try it here.",
         notInItsApp: (app) => `Only the app “${app}” shows this button, and the table is not part of it.`,
+        notInThisApp: (app) => `“${app}” does not show this button at the moment. Choose another app at the top.`,
+        everyAppHasOwn: "Every app has its own version of this button. Choose an app at the top to look at the one it shows.",
         onlyDev: "You can only do this in a development environment, because it needs a helper page there.",
         pageTitle: (environment) => `Add a helper page to ${environment}?`,
         page: "The app runs inside this page. It blocks everything that would save something, and shows you step by step what the button does.",

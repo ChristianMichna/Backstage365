@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { OpenAppState } from "../../app/openAppStore";
 import type { Environment } from "../../core/ports";
+import type { ShownIn } from "../../core/openApp";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
@@ -14,8 +15,7 @@ interface Props {
     place: BarLocation;
     /** What the user is looking at, and would write a formula for. */
     about: "click" | "visibility";
-    /** The name of the only app that shows the button. */
-    onlyInApp: string | null;
+    shownIn: ShownIn;
     /** Whether the draft of the table has changes that are not published. */
     isChanged: boolean;
     openApp: OpenAppState;
@@ -23,7 +23,7 @@ interface Props {
     onReload: () => void;
 }
 
-export function CommandDesigner({ table, environment, place, about, onlyInApp, isChanged, openApp, onReload }: Props) {
+export function CommandDesigner({ table, environment, place, about, shownIn, isChanged, openApp, onReload }: Props) {
     const { designer: m } = useMessages();
     const { question, close } = openApp;
     const [hasLooked, setHasLooked] = useState(false);
@@ -41,7 +41,7 @@ export function CommandDesigner({ table, environment, place, about, onlyInApp, i
                 disabled={isOnItsWay}
                 onClick={() => {
                     setHasLooked(true);
-                    void openApp.look(table, environment, { kind: "designer", place, onlyInApp });
+                    void openApp.look(table, environment, { kind: "designer", place, ...shownIn });
                 }}
             >
                 <Icon name="open" />

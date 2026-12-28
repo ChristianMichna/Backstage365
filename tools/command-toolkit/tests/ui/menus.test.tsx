@@ -95,8 +95,7 @@ describe("the board", () => {
         await click(user, takeIn(), "V1");
         await click(user, screen, "Nur ausgewählten Button");
         expect(document.activeElement).not.toBe(document.body);
-        const fromMenu = () => board().slice(board().indexOf("Dokumente"), -1);
-        expect(board().at(-1)).toBe("Modern A1");
+        const fromMenu = () => board().slice(board().indexOf("Dokumente"));
         expect(fromMenu()).toEqual(["Dokumente", "V1"]);
         await click(user, screen, "Vorhandener Button");
         expect(document.activeElement).not.toBe(document.body);
@@ -251,7 +250,7 @@ describe("a new button", () => {
         await click(user, screen, "Eintrag");
         await addClassic(user, "Neuer Button");
         await user.keyboard("Freigeben{Enter}");
-        expect(board().slice(board().indexOf("Neues Menü"), -1)).toEqual(["Neues Menü", "Neuer Eintrag", "Freigeben"]);
+        expect(board().slice(board().indexOf("Neues Menü"))).toEqual(["Neues Menü", "Neuer Eintrag", "Freigeben"]);
         expect(chain("Neues Menü").getByText("1 Eintrag")).toBeVisible();
     });
 
