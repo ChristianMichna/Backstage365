@@ -47,5 +47,10 @@ export async function openLab(
             .groups.find(({ id }) => id.endsWith(`.${group}`))!
             .list.controls.filter(({ isHidden, modern }) => !isHidden && !modern)
             .map(({ id }) => id.replace(/^Mscrm\.\w+\.cmdkit_lab\.|^cmdkit\.lab\.|\.Button$/g, ""));
-    return { ...gated, world, run, state, own, draft, changes, xmlOf, shown, orderIn };
+    /** Makes an own version of a button of Microsoft before anything of it changes, as earlier drafts may have one. */
+    const customize = (id: string) => {
+        const version = state().withCustomized(id);
+        if (version) state().replaceDraft(version);
+    };
+    return { ...gated, world, run, state, own, draft, changes, xmlOf, shown, orderIn, customize };
 }

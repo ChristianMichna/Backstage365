@@ -280,10 +280,10 @@ describe("a draft with several changes", () => {
     });
 
     it("never loses an entry of Microsoft that has left a menu with an own version", async () => {
-        const { state, shown } = await openLab(undefined, "view");
+        const { state, shown, customize } = await openLab(undefined, "view");
         const [send, entry] = ["Mscrm.HomepageGrid.cmdkit_lab.Send", "Mscrm.HomepageGrid.cmdkit_lab.Send.Selected"];
         state().moveButton({ id: entry, action: null }, { beside: send, side: "before" });
-        state().customize(send);
+        customize(send);
         await state().takeBack(real(state()).find(({ button }) => button?.id === entry)!);
         expect(everyControl(shown()).filter(({ id, isHidden }) => id === entry && !isHidden)).toHaveLength(1);
     });
@@ -472,10 +472,10 @@ describe("a draft with several changes", () => {
     });
 
     it("leaves the others alone when a button is that of Microsoft again whose name does not tell the bar", async () => {
-        const { state, orderIn } = await openLab(undefined, "view");
+        const { state, orderIn, customize } = await openLab(undefined, "view");
         const [before, dummy] = ["Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar.Flows", "AIBuilder.cmdkit_lab.Flyout.Dummy"];
         state().moveButton(buttonOf("V3"), { beside: before, side: "after" });
-        state().customize(dummy);
+        customize(dummy);
         const order = orderIn("Workflow");
         const changed = real(state()).find(({ facts }) => facts.some(({ button }) => button.id === dummy))!;
         expect(await state().takeBack(changed)).toEqual([]);

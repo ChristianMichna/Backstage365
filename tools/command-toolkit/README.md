@@ -33,8 +33,8 @@ and takes proposals of an AI.
   shows the bar the way the app will have it, which the contract suite compares with a real environment. The bar is ordered by the numbers of the buttons
   (`barOrder.ts`). Where two of Microsoft's buttons leave no number between them, a button goes on to the next free place. The preview cannot show a button
   that comes back because the own one in its place is deleted, unless every table has it,
-- editing buttons, menus and menu entries of Microsoft and of installed solutions where they stand: their texts, conditions, click and icon. "Edit" makes an own
-  version (`src/core/ribbon/movingOriginals.ts`) that takes the place of the original. A command of Microsoft becomes an own one with the first change of a
+- editing buttons, menus and menu entries of Microsoft and of installed solutions where they stand: their texts, conditions, click and icon. A click
+  opens one as a chain, and the first change makes an own version (`src/core/ribbon/movingOriginals.ts`) that takes the place of the original. A command of Microsoft becomes an own one with the first change of a
   condition or a click (`withCommandChanged`), for this button only. It is written from what the app tells, so a command the app does not tell everything about
   cannot change,
 - moving them. The ribbon hides the original and

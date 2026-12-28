@@ -47,11 +47,13 @@ describe("the details in a narrow window", () => {
         expect(drawer()).toBeNull();
     });
 
-    it("come with a second click in the list", async () => {
+    it.each(["Zwei", "Deactivate"])("come with a second click on %s in the list", async (name) => {
         const { user } = await openWindow(/^Formular/);
-        await user.click(own(/^Zwei/));
-        await user.click(own(/^Zwei/));
-        expect(field("Beschriftung")).toHaveValue("Zwei");
+        await user.click(own(new RegExp(`^${name}`)));
+        expect(card(name)).toHaveAttribute("aria-pressed", "true");
+        expect(drawer()).toBeNull();
+        await user.click(own(new RegExp(`^${name}`)));
+        expect(field("Beschriftung")).toHaveValue(name);
     });
 
     it("go together with their button, and stay away until the user wants them", async () => {
@@ -83,8 +85,8 @@ describe("the details in a narrow window", () => {
         await user.click(screen.getByRole("button", { name: "Neuer Button" }));
         expect(field("Beschriftung")).toHaveFocus();
         await user.keyboard("{Escape}");
-        await user.click(within(screen.getByRole("group", { name: "Leiste" })).getByRole("button", { name: "Save" }));
-        expect(within(drawer()!).getByRole("heading", { name: "Save" })).toBeVisible();
+        await user.click(own(/^Save & Close/));
+        expect(within(drawer()!).getByRole("heading", { name: "Save & Close" })).toBeVisible();
     });
 });
 

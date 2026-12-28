@@ -138,13 +138,16 @@ export interface RibbonState extends Slots {
      * @param replaces The icon the button had when they chose the picture.
      */
     takePicture: (name: string, table: Table, button: IconOwner, replaces: string | null) => Promise<void>;
+    /** What the ribbon calls the icon of a button. Null for none, and for one of Microsoft as long as it has its own. */
+    imageNow: (button: IconOwner) => string | null;
     /** To another place of the open bar or of a menu in it. One of Microsoft has no action. */
     moveButton(button: Pick<Movable, "id" | "action">, place: Place): void;
     /** The ribbon with a button at another place, or as it is when it cannot stand there. Null while the ribbon is not there. */
     withMoved(button: Pick<Movable, "id" | "action">, place: Place): OwnRibbon | null;
-    /** Lets the texts, the conditions and the click of a button of Microsoft change. From then on it is an own version. */
-    customize: (id: string) => void;
-    /** The ribbon after that. Null when the tool cannot write the button, and while the ribbon is not there. */
+    /**
+     * The ribbon with an own version of a button of Microsoft, which its first change makes of it: every edit here takes the name the button has in
+     * there. Null when the tool cannot write the button, and while the ribbon is not there.
+     */
     withCustomized: (id: string) => OwnRibbon | null;
     /** Brings a button of Microsoft back of which this ribbon has an own version, or hides it for everybody. */
     leaveOwnVersion(button: ButtonName, isShown: boolean): void;
@@ -496,11 +499,21 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             void showPictures();
         }
 
-        function edit(change: (draft: OwnRibbon) => OwnRibbon) {
+        /** The draft a change of a button starts from. One of Microsoft is an own version in there. */
+        function startFor(draft: OwnRibbon, button: Omit<IconOwner, "written">): OwnRibbon {
+            const base = basis();
+            const isIn = (ribbon: OwnRibbon) => ownButtons(ribbon).some(({ id, action }) => id === button.id && action === button.action);
+            const version = base && !isIn(draft) ? withOwnVersion(draft, button.id, base) : null;
+            return version && isIn(version) ? version : draft;
+        }
+
+        /** @param button The one that changes, if it may be one of Microsoft. */
+        function edit(change: (draft: OwnRibbon) => OwnRibbon, button?: IconOwner) {
             const before = draftOf(get());
-            const changed = before && change(before);
-            // One that changes nothing leaves a state from the history as it is, too.
-            if (changed && changesBetween(before, changed).length) takeDraft(settled(changed));
+            const from = before && button ? startFor(before, button) : before;
+            const changed = from && change(from);
+            // One that changes nothing leaves a state from the history as it is, too, and a button of Microsoft theirs.
+            if (changed && changesBetween(from, changed).length) takeDraft(settled(changed));
             else void showPictures();
         }
 
@@ -520,8 +533,9 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             const { own, bar, edits, surroundings } = get();
             const name = [button.action, button.id, field.attribute, field.language].join("|");
             const before = typing?.field === name && typing.after === edits ? typing.before : edits;
-            const from = draftOf({ own, edits: before });
-            if (!from) return;
+            const start = draftOf({ own, edits: before });
+            if (!start) return;
+            const from = startFor(start, button);
             // The first name of a new button is for every language. Otherwise the one from the tool would stay in the others.
             const [label] = textsOf(from, button, "LabelText");
             const isUnnamed = field.attribute === "LabelText" && label?.language === null && label.text === givenNames.get(button.id);
@@ -533,15 +547,15 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             const isBack = bar.status === "ready" && bar.value.texts[old] === value;
             const typed = isEmptied || isBack ? from : setText(from, button, target, value, surroundings, languages);
             const draft = isTyping ? typed : settled(typed);
-            const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), from] } : before;
+            const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), start] } : before;
             if (after !== edits) showDraft(after, isTyping);
             typing = isTyping ? { field: name, before, after } : null;
         }
 
         /** For changes that depend on what others need. */
-        function editKnowing(change: (draft: OwnRibbon, surroundings: Surroundings) => OwnRibbon) {
+        function editKnowing(change: (draft: OwnRibbon, surroundings: Surroundings) => OwnRibbon, button?: ButtonName) {
             const { surroundings } = get();
-            if (surroundings) edit((draft) => change(draft, surroundings));
+            if (surroundings) edit((draft) => change(draft, surroundings), button);
         }
 
         /** For changes of what the command of a button says. */
@@ -549,8 +563,9 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             const { bar, solution } = get();
             const known = bar.status === "ready" ? bar.value.commands : {};
             const prefix = solution?.prefix ?? "";
-            editKnowing((from, surroundings) =>
-                withCommandChanged(from, button, { known, prefix, surroundings }, (draft) => change(draft, prefix, surroundings)),
+            editKnowing(
+                (from, surroundings) => withCommandChanged(from, button, { known, prefix, surroundings }, (draft) => change(draft, prefix, surroundings)),
+                button,
             );
         }
 
@@ -691,7 +706,11 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 return added.button.id;
             },
             setImage(button, image) {
-                edit((draft) => withImage(draft, button, image));
+                edit((draft) => withImage(draft, button, image), button);
+            },
+            imageNow(button) {
+                const draft = draftOf(get());
+                return draft && givenImage(startFor(draft, button), button);
             },
             async takePicture(name, table, button, replaces) {
                 // The ribbon may have named it before, when it was missing, and in another case.
@@ -702,7 +721,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 if (get().table?.name !== table.name) return;
                 const wasLookedUp = lookedUp.delete(referenceKey({ what: "webResource", id: name }));
                 const { edits, findings } = get();
-                edit((draft) => (givenImage(draft, button) === replaces ? withImage(draft, button, webResourceImage(name)) : draft));
+                edit((draft) => (givenImage(draft, button) === replaces ? withImage(draft, button, webResourceImage(name)) : draft), button);
                 // A check that is on its way may have asked for the picture too early. Otherwise an edit has started a new one.
                 if (findings.status === "loading" || (wasLookedUp && get().edits === edits)) void checkOwn();
             },
@@ -713,7 +732,6 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const [draft, base] = [draftOf(get()), basis()];
                 return draft && base && moveAny(draft, button, place, base);
             },
-            customize: (id) => edit((draft) => get().withCustomized(id) ?? draft),
             withCustomized(id) {
                 const [draft, base] = [draftOf(get()), basis()];
                 return draft && base && withOwnVersion(draft, id, base);

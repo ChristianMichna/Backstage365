@@ -24,7 +24,7 @@ import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
 import { previewBar, previewOf, situationWith, visibilityWithin, type Situation } from "../../core/ribbon/preview";
 import { fitsApp, type Place } from "../../core/ribbon/placing";
-import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
+import { givenImage, restyledBy } from "../../core/ribbon/restyling";
 import { BUILT_IN } from "../../core/ribbon/surroundings";
 import { barsOf } from "../../core/ribbon/wholeApp";
 import { valuesIn } from "../../core/records";
@@ -36,6 +36,7 @@ import { useMessages } from "../i18n";
 import { useIsClosed, useLayout } from "../layout";
 import { useDeleteKey } from "../useDeleteKey";
 import { useUndoKey } from "../useUndoKey";
+import { useOpened } from "../useOpened";
 import { useIsNarrow } from "../useIsNarrow";
 import { usePanelKeys } from "../usePanelKeys";
 import {
@@ -56,7 +57,7 @@ import {
 import { ActionPicker } from "./ActionPicker";
 import type { Adding } from "./AddButton";
 import { CommandDesigner } from "./CommandDesigner";
-import { ButtonEditor, IconField, PlaceField } from "./ButtonEditor";
+import { ButtonEditor } from "./ButtonEditor";
 import { TEXT_ATTRIBUTES } from "./TextsField";
 import { ChainBoard, type Removal } from "./ChainBoard";
 import { ConditionEditor, isCombined, isOpposite } from "./ConditionEditor";
@@ -183,7 +184,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const hidden = useMemo(() => (ribbon ? hiddenPlaces(ribbon, location) : NONE), [ribbon, location]);
     const findings = state.findings.status === "ready" ? state.findings.value : [];
     const assumptions = { table, situation, answeredNo };
-    const chains = chainStates(
+    const ownStates = chainStates(
         everyChain.filter(({ button }) => button.location === location && buttons?.includes(button)),
         bar,
         assumptions,
@@ -199,9 +200,9 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
 
     const barLoading = bar.status === "loading" || (bar.status === "ready" && Boolean(bar.outdated));
     /** Those of the open bar. Another one may have a button with the same id. */
-    const ownIds = buttons && new Set(chains.map(({ chain }) => chain.button.id));
+    const ownIds = buttons && new Set(ownStates.map(({ chain }) => chain.button.id));
     // Until the user picks something, the first own button is open.
-    const first = chains[0]?.chain.button.id;
+    const first = ownStates[0]?.chain.button.id;
     const isThere = picked && (buttons?.some(({ id }) => id === picked.button) || (appBar && everyControl(appBar).some(({ id }) => id === picked.button)));
     // In another app it may have another version.
     const elsewhere = picked && !isThere ? allButtons.find(({ id }) => id === picked.button) : undefined;
@@ -218,6 +219,20 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const selection = isConditionGone || cannotChoose ? { button: chosen.button } : chosen;
 
     const { surroundings } = state;
+    /** Whether a button of Microsoft opens as a chain. Until the surroundings are known, nothing about a command can change. */
+    const canOpen = (id: string) => surroundings !== null && !ownIds?.has(id) && movable.has(id);
+    const toOpen = selection && canOpen(selection.button) ? selection.button : null;
+    const opened = useOpened(state, toOpen, everyChain);
+    /** What the board shows: the own ones, and the one of Microsoft the user has open. */
+    const chains = opened
+        ? chainStates(
+              opened.all.filter((chain) => chain === opened.chain || ownStates.some((each) => each.chain === chain)),
+              bar,
+              assumptions,
+          ).map((each) => (each.chain === opened.chain ? { ...each, isOriginal: true as const } : each))
+        : ownStates;
+    /** What the user sees of the open button is written in here. */
+    const drawn = opened?.ribbon ?? ribbon;
     const isTaken = useMemo(() => (ribbon ? takenOriginals(ribbon, surroundings) : () => false), [ribbon, surroundings]);
     const added = useMemo(() => {
         const old = new Set(base && ownButtons(base).map(({ id }) => id));
@@ -281,7 +296,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     }, [aboutUser, loadRights]);
 
     const selected = chains.find((each) => each.chain.button.id === selection?.button);
-    const offers = selected && ribbon ? offersFor(selected.chain, everyChain, ribbon, appBar) : { own: [], microsofts: [] };
+    const offers = selected && drawn ? offersFor(selected.chain, everyChain, drawn, appBar) : { own: [], microsofts: [] };
     const take = (condition: Condition) => selected && state.addCondition(selected.chain.button, condition);
     /** Shows the condition the button has then, which another one may have come for. */
     const setCondition = (button: OwnButton, demand: Demand, change?: ConditionChange) => {
@@ -297,7 +312,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const addNew = ({ button, conditions }: Chain, demand: SingleDemand) => {
         const subject = subjectOf(demand);
         const isSame = (each: Condition) => {
-            const has = ribbon && demandIn(ribbon, each);
+            const has = drawn && demandIn(drawn, each);
             return subject !== null && has && subjectOf(has) === subject;
         };
         const same = demand.kind === "javascript" ? undefined : conditions.find(isSame);
@@ -328,7 +343,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     };
     /** From outside of the board. The first click shows the chain, as far as the button has one, and the second one the details. */
     const find = (next: Selection) => {
-        const hasChain = chains.some(({ chain }) => chain.button.id === next.button);
+        const hasChain = ownIds?.has(next.button) || canOpen(next.button);
         setPicked(next);
         setIsOpen(isDrawerOpen || !hasChain || next.button === selection?.button);
     };
@@ -404,7 +419,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         setPicked({ button: button.id });
     };
     const canRemove = (chain: Chain, condition: ConditionName) =>
-        ribbon !== null && canChangeCommand(chain) && namesCondition(ribbon, chain.button, appBar?.commands ?? {}, condition);
+        drawn !== null && canChangeCommand(chain) && namesCondition(drawn, chain.button, appBar?.commands ?? {}, condition);
     const removalOf = (): Removal | null => {
         if (!ribbon) return null;
         if (!selected) {
@@ -420,6 +435,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const condition = selected.conditions.find((each) => conditionKey(each.condition) === selection?.condition)?.condition;
         if (condition) return canRemove(chain, condition) ? { text: m.details.removeCondition, run: () => removeCondition(button, condition) } : null;
         if (isBound(button)) return null;
+        if (selected.isOriginal) return { text: m.details.hide, icon: "hidden", run: () => state.hide(button.id) };
         const original = originalOf(button, allButtons);
         if (original) return { text: m.apps.of[button.menu ? "menu" : "button"].useOriginal, icon: null, run: () => leaveVersion(button, original) };
         if (isTaken(button)) return { text: m.details.hide, icon: "hidden", run: () => leaveOwnVersion(button, false) };
@@ -455,7 +471,9 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const before = base && ownButtons(base).find(({ id, location: place }) => id === button.id && place === button.location);
         return before ? textsOf(base, before, "LabelText") : [];
     };
-    const editor = (draft: OwnRibbon, chain: Chain) => {
+    /** A button of Microsoft that has only got another icon is still theirs. */
+    const restoreIcon = (id: string) => (ribbon && givenImage(ribbon, { id, action: null }) !== null ? () => state.setImage({ id, action: null }, null) : null);
+    const editor = (draft: OwnRibbon, { chain, isOriginal = false }: { chain: Chain; isOriginal?: boolean }) => {
         const { button } = chain;
         const original = originalOf(button, allButtons);
         const moving = movable.get(button.id);
@@ -491,22 +509,23 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
                 isNew={added.has(button.id)}
                 isFresh={selection?.isNew ?? false}
-                replaces={replacesAnother(draft, button) && !isVersion(button)}
+                replaces={!isOriginal && replacesAnother(draft, button) && !isVersion(button)}
                 onText={(...change) => state.setText(button, ...change)}
                 image={imageOf(draft, button)}
                 onChangeIcon={() => setPicked({ button: button.id, choosing: "icon" })}
-                movedTo={selection?.movedTo}
                 onMove={(place) => moving && move(moving, place)}
-                onRestore={isVersion(button) && state.surroundings ? () => leaveOwnVersion(button, true) : null}
+                isOriginal={isOriginal}
+                onRestore={isOriginal ? restoreIcon(button.id) : isVersion(button) && state.surroundings ? () => leaveOwnVersion(button, true) : null}
                 keepsChanges={isVersion(button) && state.keepsChanges(button)}
-                isTaken={isTaken(button)}
+                isTaken={isOriginal || isTaken(button)}
                 isAppVersion={original !== undefined}
                 home={isBound(button) ? homeOf(button.id) : null}
                 onDelete={
                     // Until then nobody knows what else needs the command of the button.
                     state.surroundings && !isBound(button)
                         ? () => {
-                              if (original) leaveVersion(button, original);
+                              if (isOriginal) state.hide(button.id);
+                              else if (original) leaveVersion(button, original);
                               else if (isTaken(button)) leaveOwnVersion(button, false);
                               else deleteOwn(button);
                               if (isDrawerOpen) center.current?.focus();
@@ -568,45 +587,24 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         );
     };
 
-    const iconPicker = (draft: OwnRibbon, button: IconOwner & Pick<OwnButton, "label" | "modern">, original?: BarControl) => {
-        const given = givenImage(draft, button);
-        return (
-            <IconPicker
-                key={button.id}
-                button={button.label}
-                isAtTop={location === "top"}
-                isModern={button.modern !== undefined}
-                current={given ?? original?.written?.attributes.ModernImage ?? null}
-                isOriginal={original && given === null}
-                icons={state.icons}
-                loadIcons={state.loadIcons}
-                loadPictures={state.loadPictures}
-                upload={uploads.upload}
-                solution={state.solution?.displayName ?? ""}
-                onUpload={(file) => void uploads.uploadIcon(button, file, environment)}
-                isLikely={(name) => name.startsWith(`${state.solution?.prefix}_`)}
-                onPick={(image) => state.setImage(button, image)}
-                onDone={() => setPicked({ button: button.id })}
-            />
-        );
-    };
-
-    /** The icon of a button of Microsoft. One the app fills or that belongs to another bar can only be looked at. */
-    const iconOfOther = (draft: OwnRibbon, control: BarControl) => {
-        const given = givenImage(draft, { id: control.id, action: null });
-        if (hidden.has(control.id)) return null;
-        if (!belongsTo(control.id, location)) return null;
-        const isKnown = control.written !== undefined || given !== null || (base !== null && givenImage(base, { id: control.id, action: null }) !== null);
-        // The one of a menu can only change in an own version.
-        if (control.menu || !isKnown) return null;
-        return (
-            <IconField
-                icon={control.icon}
-                name={given ?? control.written?.attributes.ModernImage ?? m.iconPicker.original}
-                onChange={() => setPicked({ button: control.id, choosing: "icon" })}
-            />
-        );
-    };
+    const iconPicker = (draft: OwnRibbon, button: OwnButton) => (
+        <IconPicker
+            key={button.id}
+            button={button.label}
+            isAtTop={location === "top"}
+            isModern={button.modern !== undefined}
+            current={imageOf(draft, button)}
+            icons={state.icons}
+            loadIcons={state.loadIcons}
+            loadPictures={state.loadPictures}
+            upload={uploads.upload}
+            solution={state.solution?.displayName ?? ""}
+            onUpload={(file) => void uploads.uploadIcon(button, file, environment)}
+            isLikely={(name) => name.startsWith(`${state.solution?.prefix}_`)}
+            onPick={(image) => state.setImage(button, image)}
+            onDone={() => setPicked({ button: button.id })}
+        />
+    );
 
     /** The name of the bar a button belongs to, if that is another one: then a ribbon cannot do anything to it here. */
     const homeOf = (id: string) => {
@@ -614,30 +612,12 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         return home && !belongsTo(id, location) ? m.places[home].name : null;
     };
 
-    /** Where a button of Microsoft stands. Moving it makes it one this ribbon writes. */
-    const placeOfOther = ({ id }: BarControl) => {
-        const moving = movable.get(id);
-        const place = moving && appBar && placeIn(appBar, id, assumptions);
-        // For the others the user already reads why.
-        if (hidden.has(id) || !belongsTo(id, location)) return null;
+    /** Why a button of Microsoft does not open. For the others the user already reads why. */
+    const whyClosed = (id: string) => {
+        if (hidden.has(id) || !belongsTo(id, location) || movable.has(id)) return null;
         // How Microsoft writes a button that has just come back only the app will tell.
         const isBack = base !== null && (hiddenPlaces(base, location).has(id) || ownButtons(base).some((button) => button.id === id));
-        if (!place) return <p className="hint">{isBack ? m.details.later : m.details.cannotMove}</p>;
-        return (
-            <PlaceField
-                place={place}
-                onMove={(next) => {
-                    move(moving, next);
-                    if ("side" in next) setPicked({ button: id, movedTo: next.side });
-                }}
-            />
-        );
-    };
-
-    /** The user goes on with their own version of a button of Microsoft, at its name. */
-    const customize = (id: string) => {
-        state.customize(id);
-        open({ button: id, isNew: true });
+        return <p className="hint">{isBack ? m.details.later : m.details.cannotMove}</p>;
     };
 
     /** What a click on a button of Microsoft does, as far as the app tells. */
@@ -654,12 +634,6 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         if (!chain) {
             const button = [...preview, ...looks.flatMap(({ entries }) => entries)].find((each) => each.control.id === selection?.button);
             const list = button?.control.menu?.at(-1)?.id;
-            if (button && ribbon && selection?.choosing === "icon")
-                return iconPicker(
-                    ribbon,
-                    { id: button.control.id, action: null, written: button.control.written, label: button.control.label },
-                    button.control,
-                );
             return (
                 button && (
                     <OtherButtonDetails
@@ -671,12 +645,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         isWaiting={hidden.has(button.control.id) && !canShowAgain(button.control.id)}
                         home={homeOf(button.control.id)}
                         onToggle={ribbon && (() => (hidden.has(button.control.id) ? state.showAgain : state.hide)(button.control.id))}
-                        onCustomize={state.surroundings && movable.has(button.control.id) ? () => customize(button.control.id) : null}
                         onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
                         actions={actionsIn(button.control)}
                     >
-                        {ribbon && iconOfOther(ribbon, button.control)}
-                        {placeOfOther(button.control)}
+                        {whyClosed(button.control.id)}
                     </OtherButtonDetails>
                 )
             );
@@ -686,7 +658,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const original = originalOf(button, allButtons);
         const inOtherApps = original ? everyChain.flatMap((each) => (each.button === original ? functionsOf(each) : [])) : [];
         if (selection?.choosing === "action") return actionPicker(chain.chain, <Findings of={findingsOf(chain.chain, findings)} />);
-        if (selection?.choosing === "icon" && ribbon) return iconPicker(ribbon, button);
+        if (selection?.choosing === "icon" && drawn) return iconPicker(drawn, button);
         if (selection?.choosing === "trial" && environment && base)
             return (
                 <Panel kicker={button.label} title={m.trial.title} icon={button.icon}>
@@ -706,7 +678,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
             return (
                 <ConditionPicker
                     button={button.label}
-                    canJoin={chain.chain.conditions.some((each) => ribbon && demandIn(ribbon, each))}
+                    canJoin={chain.chain.conditions.some((each) => drawn && demandIn(drawn, each))}
                     offers={offers}
                     sources={sources}
                     onNew={(demand) => addNew(chain.chain, demand)}
@@ -731,11 +703,11 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                             : null
                     }
                 >
-                    {ribbon && !isLocked && editor(ribbon, chain.chain)}
+                    {drawn && !isLocked && editor(drawn, chain)}
                 </OwnButtonDetails>
             );
         const name = condition.condition;
-        const demand = ribbon && !isLocked && state.surroundings && canChangeCommand(chain.chain) ? demandIn(ribbon, name) : null;
+        const demand = drawn && !isLocked && state.surroundings && canChangeCommand(chain.chain) ? demandIn(drawn, name) : null;
         const isForExperts = demand !== null && isCombined(demand) && !canCombine;
         const usedBy = chain.chain.conditions.find((each) => conditionKey(each) === selection?.condition)?.usedBy ?? [];
         return (
@@ -757,7 +729,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     ? aboutApps(chain.chain)
                     : name.checks.some(({ kind }) => kind === "formula")
                       ? designerFor(chain.chain, "visibility")
-                      : ribbon &&
+                      : drawn &&
                         demand &&
                         state.surroundings &&
                         !isForExperts && (
@@ -765,7 +737,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                                 key={`${button.id}|${selection?.openedAs ?? conditionKey(name)}`}
                                 demand={demand}
                                 sources={sources}
-                                others={isOthersToo(ribbon, name, state.surroundings) ? 0 : usedBy.length}
+                                others={isOthersToo(drawn, name, state.surroundings) ? 0 : usedBy.length}
                                 onChange={(next, change) => setCondition(button, next, { name, ...change })}
                             />
                         )}
@@ -796,7 +768,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     state.selectApp(app);
                     setPicked({ button });
                 }}
-                own={buttons && { buttons, chains, changes, others: preview.filter((button) => !ownIds?.has(button.control.id)) }}
+                own={buttons && { buttons, chains: ownStates, changes, others: preview.filter((button) => !ownIds?.has(button.control.id)) }}
                 entries={new Map(looks.map(({ menu, entries }) => [menu.id, entries]))}
                 checking={state.findings.status === "loading"}
                 findings={findings}
@@ -888,7 +860,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     loading={bar}
                     buttons={preview}
                     menus={openedMenus}
-                    chains={buttons && chains}
+                    chains={buttons && ownStates}
                     situation={situation}
                     selection={selection}
                     record={

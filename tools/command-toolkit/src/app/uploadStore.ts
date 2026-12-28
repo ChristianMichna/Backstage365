@@ -1,10 +1,10 @@
 /** Bringing a picture from the user's computer into the environment, as the icon of a button. It is there at once and does not wait for a publish. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { DataverseClient, DataverseWriter, Environment } from "../core/ports";
-import { givenImage, type IconOwner } from "../core/ribbon/restyling";
+import type { IconOwner } from "../core/ribbon/restyling";
 import { uploadIcon } from "../core/webResources";
 import { checkConnection } from "./connection";
-import { draftOf, failureOf, type Loadable, type RibbonState } from "./ribbonStore";
+import { failureOf, type Loadable, type RibbonState } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
 type LabelledButton = IconOwner & { label: string };
@@ -38,15 +38,15 @@ export function createUploadStore(host: UploadHost, ribbons: Pick<StoreApi<Ribbo
         async uploadIcon(button, file, environment) {
             const state = ribbons.getState();
             const { solution, table } = state;
-            const draft = draftOf(state);
-            if (!solution || !table || !draft || get().upload?.result.status === "loading") return;
+            if (!solution || !table || state.own.status !== "ready" || get().upload?.result.status === "loading") return;
             const finish = (result: Loadable<string>) => set({ upload: { file: file.name, button, result } });
             finish({ status: "loading" });
+            const replaces = state.imageNow(button);
             try {
                 const content = new Uint8Array(await file.arrayBuffer());
                 await checkConnection(host, timeLimitMs, environment);
                 const name = await uploadIcon(client, actions, solution, { name: file.name, content });
-                await ribbons.getState().takePicture(name, table, button, givenImage(draft, button));
+                await ribbons.getState().takePicture(name, table, button, replaces);
                 finish({ status: "ready", value: name });
             } catch (error) {
                 finish(failureOf(error));
