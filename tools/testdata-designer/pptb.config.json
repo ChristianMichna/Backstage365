@@ -26,7 +26,7 @@
                         "type": "string"
                     },
                     "title": "Tables",
-                    "description": "describe: logical names of tables to describe, at most 8. The description lists the columns a card can be filled with (type, required, limits, options), the lookups with their target tables and the statuses. At most 60 columns per table are listed, required ones first (columnCount and columnsTruncated tell if more exist), and a choice lists its first 25 options (optionCount gives the total); narrow the columns with columns."
+                    "description": "describe: logical names of tables to describe, at most 8. The description lists the columns a card can be filled with (type, required, limits, options), the lookups with their target tables (whenEmpty says what the run fills in when a plan has no edge for a lookup) and the statuses. At most 60 columns per table are listed, required ones first (columnCount and columnsTruncated tell if more exist), and a choice lists its first 25 options (optionCount gives the total); narrow the columns with columns."
                 },
                 "columns": {
                     "type": "string",

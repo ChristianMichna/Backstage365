@@ -1,5 +1,5 @@
 export { loadTableCatalog } from "./catalog";
-export { isLookupRequired, isRequired } from "./columns";
+export { isLookupRequired, isRequired, ownRecordOf, type OwnRecord } from "./columns";
 export { loadTableDetail } from "./detail";
 export { isLogicalName } from "./names";
 export { searchByName, searchColumns, searchTables } from "./search";

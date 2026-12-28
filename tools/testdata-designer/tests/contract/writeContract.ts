@@ -10,6 +10,7 @@
  */
 import { afterEach, describe, expect, it, type TestContext } from "vitest";
 import type { DataverseClient, DataverseWriter } from "../../src/core/ports";
+import { ownRecordsUrl } from "../../src/core/run/ownRecords";
 import { readBackUrl, rollupUrl } from "../../src/core/run/readBack";
 
 export interface WriteTarget {
@@ -75,6 +76,21 @@ export function describeWriteContract(name: string, createTarget: () => Promise<
                     .filter((k) => !k.startsWith("@"))
                     .sort(),
             ).toEqual(["accountid", "name"]);
+        });
+
+        it("refuses a business unit without the unit above it and a user without a business unit, which the form of Dynamics would fill in", async () => {
+            const target = await createTarget();
+            await expect(target.writer.create("businessunit", { name: "TDG-CONTR-Einheit" })).rejects.toThrow(/one root business/);
+            await expect(target.writer.create("systemuser", {})).rejects.toThrow(/businessunitid/);
+
+            const own = (await target.client.getJson(ownRecordsUrl())) as { value: Array<{ _businessunitid_value: string }> };
+            const id = await create(target, "businessunit", {
+                name: "TDG-CONTR-Einheit",
+                "parentbusinessunitid@odata.bind": `/businessunits(${String(own.value[0]?._businessunitid_value)})`,
+            });
+            expect(id).toMatch(GUID);
+            // Dataverse deletes a business unit only when it is disabled.
+            await target.writer.update("businessunit", id, { isdisabled: true });
         });
 
         it("tells which columns are calculated or rollup (SourceType) and recalculates a rollup column of a created record", async (context) => {

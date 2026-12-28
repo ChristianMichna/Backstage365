@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import { previewRun, type GeneratedValue } from "../../core/generate";
 import type { ColumnInfo } from "../../core/metadata";
-import { recordTotals } from "../../core/plan";
+import { ownLookups, recordTotals } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 
 /** Large cards show only their first records; the run creates all of them. */
@@ -17,7 +17,8 @@ interface PreviewPanelProps {
 
 /** The data preview tab: the records the selected card would create, computed without Dataverse. */
 export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
-    const m = useMessages().preview;
+    const messages = useMessages();
+    const m = messages.preview;
     const scenario = useStore(plan, (s) => s.scenario);
     const tables = useStore(plan, (s) => s.tables);
     const seed = useStore(plan, (s) => s.seed);
@@ -33,7 +34,9 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
     const records = preview.records.filter((r) => r.nodeId === node.id);
     const total = recordTotals(scenario).get(node.id) ?? 0;
     const valueColumns = detail.columns.filter((c) => records.some((r) => c.logicalName in r.values));
-    const lookups = detail.lookups.filter((l) => records.some((r) => l.column in r.links));
+    // The run fills these in with the user or the business unit, the same for every record.
+    const own = new Map(ownLookups(scenario, node, detail).map((o) => [o.lookup.column, messages.card.lookupOwn[o.own]]));
+    const lookups = detail.lookups.filter((l) => own.has(l.column) || records.some((r) => l.column in r.links));
     const label = labels[node.id] ?? node.table;
 
     return (
@@ -73,7 +76,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                                 ))}
                                 {lookups.map((l) => {
                                     const link = r.links[l.column];
-                                    return <td key={l.column}>{link ? `${labels[link.nodeId] ?? ""} ${link.number}` : ""}</td>;
+                                    return <td key={l.column}>{link ? `${labels[link.nodeId] ?? ""} ${link.number}` : own.get(l.column)}</td>;
                                 })}
                             </tr>
                         ))}

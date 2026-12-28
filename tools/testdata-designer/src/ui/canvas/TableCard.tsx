@@ -185,8 +185,11 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                                     <span className="name-text">{name}</span>
                                     {row.required && <RequiredMark label={m.requiredTag} />}
                                 </span>
-                                <span className={`card-value${edge ? "" : " muted"}`} title={edge ? `→ ${labels[edge.to] ?? ""}` : undefined}>
-                                    {edge ? `→ ${labels[edge.to]}` : m.lookupOpen}
+                                <span
+                                    className={`card-value${edge ? "" : " muted"}`}
+                                    title={edge ? `→ ${labels[edge.to] ?? ""}` : row.own ? m.lookupOwnTitle : undefined}
+                                >
+                                    {edge ? `→ ${labels[edge.to]}` : row.own ? m.lookupOwn[row.own] : m.lookupOpen}
                                     {edge && !existingIds.has(edge.to) && (
                                         <span
                                             className={`lookup-mode ${forEach.some((e) => e.id === edge.id) ? "each" : "spread"}`}

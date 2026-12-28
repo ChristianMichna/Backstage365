@@ -58,6 +58,7 @@ export {
     statusPath,
     type PatternReference,
 } from "./fields";
+export { ownLookups } from "./ownLookups";
 export { fileType, sampleFile, sampleFileLength } from "./sampleFile";
 export { formatSetting, optionLabels, parseSetting } from "./fieldSyntax";
 export { DATA_LOCALES, DEFAULT_LOCALE, FILE_FORMATS, MAX_POOL } from "./model";

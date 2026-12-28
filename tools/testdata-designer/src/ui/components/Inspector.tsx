@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
-import type { TableDetail } from "../../core/metadata";
+import type { OwnRecord, TableDetail } from "../../core/metadata";
 import { cardCount, clampCount, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, recordTotals, type ExistingRecord } from "../../core/plan";
 import { addColumn, cardModel, columnChoices, findableColumns, MAX_NEW_CARDS } from "../cardModel";
 import { useMessages } from "../i18n/useMessages";
@@ -269,7 +269,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                             label={m.pickTarget(name)}
                                                             value=""
                                                             options={[
-                                                                { value: "", label: m.pickTargetPlaceholder },
+                                                                { value: "", label: row.own ? m.lookupOwn[row.own] : m.pickTargetPlaceholder },
                                                                 ...row.candidates.map((target) => ({
                                                                     value: target.id,
                                                                     label: labels[target.id] ?? target.table,
@@ -283,6 +283,7 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
                                                         />
                                                     ) : (
                                                         <NewTargets
+                                                            own={row.own}
                                                             tables={row.lookup?.targets.map((target) => target.table) ?? []}
                                                             lookup={name}
                                                             displayName={displayName}
@@ -414,6 +415,8 @@ export function Inspector({ plan, labels, displayName, open, drawer = false, onT
 }
 
 interface NewTargetsProps {
+    /** What the run fills in when no card is linked. */
+    own: OwnRecord | null;
     /** The tables the lookup can point to. */
     tables: readonly string[];
     lookup: string;
@@ -422,11 +425,16 @@ interface NewTargetsProps {
 }
 
 /** For a lookup no card of the plan fits yet: buttons that add the card it needs and link it, or its tables in words when there are many. */
-function NewTargets({ tables, lookup, displayName, onAdd }: NewTargetsProps) {
+function NewTargets({ own, tables, lookup, displayName, onAdd }: NewTargetsProps) {
     const m = useMessages();
     if (tables.length === 0 || tables.length > MAX_NEW_CARDS) return <span className="lookup-hint">{m.card.needCard(tables.map(displayName).join(", "))}</span>;
     return (
         <span className="new-targets">
+            {own && (
+                <span className="lookup-hint" title={m.card.lookupOwnTitle}>
+                    {m.card.lookupOwn[own]}
+                </span>
+            )}
             {tables.map((table) => (
                 <button
                     key={table}

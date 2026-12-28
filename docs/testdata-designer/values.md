@@ -19,8 +19,22 @@ flowchart TB
     r -- no --> empty["Left out"]
 ```
 
-A sensible value fits the type, the length, the range and the options. The name of a column helps with texts: something with "city" gets a city. No table is
-treated in a special way, so the tables of a customer work as well as those of Microsoft.
+A sensible value fits the type, the length, the range and the options. The name of a column helps with texts: something with "city" gets a city. The name
+of a table never counts here, so the tables of a customer work as well as those of Microsoft.
+
+## A lookup that is left empty
+
+An optional lookup stays empty. A required one needs a card, or the plan has a problem, with these two exceptions. The owner is never asked for, because
+Dataverse fills it in.
+
+| Required lookup that can only point to | Is filled with                                             |
+| -------------------------------------- | ---------------------------------------------------------- |
+| a business unit                        | The business unit of the user of the run                   |
+| a user                                 | The user of the run, such as for "Administrator" of a team |
+
+The forms of Dynamics fill in the business unit too, so nobody expects to be asked. The Web API does not: it [refuses](../dataverse.md#records) a business unit without the unit
+above it. So the run asks Dataverse once who the user is, before it creates anything, and writes the lookup itself. When the run acts as another
+user, it is that one. A linked card always wins, and the [code export](code-export.md) looks the user up when the code runs.
 
 ## The box
 
@@ -79,5 +93,6 @@ everything that is not in its own list there.
 | Order of the sources  | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts)                                                                                                                                      |
 | Settings and defaults | [setting.ts](../../tools/testdata-designer/src/core/generate/setting.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts)                                                              |
 | Extreme values        | [edgeValues.ts](../../tools/testdata-designer/src/core/generate/edgeValues.ts)                                                                                                                                |
+| Empty lookups         | [columns.ts](../../tools/testdata-designer/src/core/metadata/columns.ts), [ownRecords.ts](../../tools/testdata-designer/src/core/run/ownRecords.ts)                                                           |
 | Files                 | [sampleFile.ts](../../tools/testdata-designer/src/core/plan/sampleFile.ts)                                                                                                                                    |
 | Tests                 | [fieldGenerators.test.ts](../../tools/testdata-designer/tests/integration/fieldGenerators.test.ts), [generators.property.test.ts](../../tools/testdata-designer/tests/properties/generators.property.test.ts) |

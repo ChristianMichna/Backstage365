@@ -51,6 +51,7 @@ for invoices too.
 ## Limits
 
 - What plug-ins and flows create because of the test data does not carry the prefix.
+- Dataverse [deletes a business unit only when it is disabled](../dataverse.md#records), and the tool does not disable it. Until somebody does, it stays.
 - A user who renames a test record takes it out of the reach of the cleanup.
 
 ## In the code

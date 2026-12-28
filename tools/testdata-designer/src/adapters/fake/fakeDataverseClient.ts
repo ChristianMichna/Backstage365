@@ -279,7 +279,11 @@ export function createFakeDataverseClient(env: RawEnvironment = demoEnvironment,
         const attributes = env.attributes[table] ?? [];
         // A lookup is read as `_<column>_value`, the id of the record it points to.
         const columns = new Set(attributes.flatMap((a) => [String(a.LogicalName), ...("Targets" in a ? [`_${String(a.LogicalName)}_value`] : [])]));
-        return ordinaryTable(env.records?.[table] ?? [], columns, query);
+        const rows = env.records?.[table] ?? [];
+        // The signed-in user is the first one.
+        if (table === "systemuser" && query.filter === "Microsoft.Dynamics.CRM.EqualUserId(PropertyName='systemuserid')")
+            return ordinaryTable(rows.slice(0, 1), columns, { ...query, filter: null });
+        return ordinaryTable(rows, columns, query);
     }
 
     /** One record by its id, as a retrieve with $select answers: the selected columns and the id. */

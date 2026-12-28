@@ -50,6 +50,7 @@ const tables = [
     entityDefinition({ logicalName: "lead", displayName: "Lead", entitySetName: "leads", primaryName: "fullname", objectTypeCode: 4 }),
     entityDefinition({ logicalName: "systemuser", displayName: "Benutzer", entitySetName: "systemusers", primaryName: "fullname", objectTypeCode: 8 }),
     entityDefinition({ logicalName: "team", displayName: "Team", entitySetName: "teams", objectTypeCode: 9 }),
+    entityDefinition({ logicalName: "businessunit", displayName: "Unternehmenseinheit", entitySetName: "businessunits", objectTypeCode: 10 }),
     entityDefinition({
         logicalName: "transactioncurrency",
         displayName: "Währung",
@@ -292,8 +293,21 @@ const attributes: Record<string, Raw[]> = {
             [100002, "Inaktiv", 1],
         ]),
     ],
-    systemuser: [...minimal("systemuserid", null, "Benutzer"), A.text("fullname", "Vollständiger Name", 200, { primaryName: true, create: false })],
-    team: minimal("teamid", "name", "Team"),
+    systemuser: [
+        ...minimal("systemuserid", null, "Benutzer"),
+        A.text("fullname", "Vollständiger Name", 200, { primaryName: true, create: false }),
+        A.lookup("businessunitid", "Unternehmenseinheit", ["businessunit"], { required: "SystemRequired" }),
+    ],
+    team: [
+        ...minimal("teamid", "name", "Team"),
+        A.lookup("administratorid", "Administrator", ["systemuser"], { required: "SystemRequired" }),
+        A.lookup("businessunitid", "Unternehmenseinheit", ["businessunit"], { required: "SystemRequired" }),
+    ],
+    businessunit: [
+        ...minimal("businessunitid", "name", "Unternehmenseinheit"),
+        A.lookup("parentbusinessunitid", "Übergeordnete Einheit", ["businessunit"], { required: "ApplicationRequired" }),
+        A.boolean("isdisabled", "Ist deaktiviert", "Ja", "Nein", { create: false }),
+    ],
     transactioncurrency: [
         A.id("transactioncurrencyid", "Währung"),
         A.text("currencyname", "Währungsname", 100, { primaryName: true, required: "ApplicationRequired" }),
@@ -480,6 +494,24 @@ const relationships: Raw[] = [
         referencingNav: "createdby",
         referencedNav: "lk_contact_createdby",
     }),
+    ...(
+        [
+            ["systemuser", "businessunitid", "businessunit"],
+            ["team", "businessunitid", "businessunit"],
+            ["team", "administratorid", "systemuser"],
+            ["businessunit", "parentbusinessunitid", "businessunit"],
+        ] as const
+    ).map(([table, column, target]) =>
+        rel({
+            schemaName: `${target}_${table}_${column}`,
+            referencingEntity: table,
+            referencingAttribute: column,
+            referencedEntity: target,
+            referencedAttribute: `${target}id`,
+            referencingNav: column,
+            referencedNav: `${target}_${table}_${column}`,
+        }),
+    ),
     // The parties of an activity: a row of activityparty points to the activity and to the record that takes part.
     rel({
         schemaName: "email_activity_parties",
@@ -698,7 +730,15 @@ export const demoEnvironment: RawEnvironment = {
             },
         ],
         product: [{ productid: "00000000-0000-4000-8000-0000000000e1", name: "Standardprodukt" }],
-        systemuser: [{ systemuserid: "00000000-0000-4000-8000-0000000000b1", fullname: "Anna Admin" }],
+        // The first user is the one who is signed in.
+        systemuser: [
+            {
+                systemuserid: "00000000-0000-4000-8000-0000000000b1",
+                fullname: "Anna Admin",
+                _businessunitid_value: "00000000-0000-4000-8000-0000000000a9",
+            },
+        ],
+        businessunit: [{ businessunitid: "00000000-0000-4000-8000-0000000000a9", name: "Contoso" }],
         team: [{ teamid: "00000000-0000-4000-8000-0000000000c1", name: "Vertrieb" }],
         transactioncurrency: [{ transactioncurrencyid: "00000000-0000-4000-8000-0000000000d1", currencyname: "Euro", isocurrencycode: "EUR" }],
         pricelevel: [

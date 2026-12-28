@@ -73,6 +73,12 @@ const CLOSE_MESSAGES: Record<string, { table: string; parameter: string; state: 
     CloseIncident: { table: "incident", parameter: "IncidentResolution", state: 1, from: 0 },
 };
 
+/** Lookups Dataverse refuses to leave empty, with its message. The forms of Dynamics fill them in, the Web API does not. */
+const NEVER_EMPTY: Record<string, { lookup: string; message: string }> = {
+    businessunit: { lookup: "parentbusinessunitid", message: "Only one organization and one root business are allowed." },
+    systemuser: { lookup: "businessunitid", message: "Unable to retrieve attribute=businessunitid for entityLogicalName=systemuser." },
+};
+
 /** States an update cannot set; only their message reaches them. */
 const MESSAGE_ONLY_STATES: Record<string, number[]> = { salesorder: [2, 3, 4], quote: [2, 3], opportunity: [1, 2], incident: [1] };
 
@@ -224,6 +230,8 @@ export function createFakeDataverseWriter(env: RawEnvironment = demoEnvironment)
     /** Checks the values of a record to create and returns its state. */
     function checkNew(table: string, values: Json): number {
         checkValues(table, values);
+        const needed = NEVER_EMPTY[table];
+        if (needed && !(`${needed.lookup}${BIND}` in values)) throw new Error(needed.message);
         const state = typeof values.statecode === "number" ? values.statecode : INITIAL_STATE;
         checkStatus(table, state, values.statuscode);
         return state;
