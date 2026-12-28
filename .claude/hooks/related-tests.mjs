@@ -34,7 +34,7 @@ for (const [folder, files] of Map.groupBy(changed, toolFolder)) {
     try {
         run(tool, "npx", ["vitest", "related", "--run", "--project", "core", "--project", "ui", "--passWithNoTests", ...related]);
     } catch (error) {
-        console.error(`Related tests of ${folder} fail:\n${String(error.stdout || error.stderr).slice(-6000)}`);
+        console.error(`Related tests of ${folder} fail:\n${`${error.stdout}${error.stderr}`.slice(-6000)}`);
         process.exit(2);
     }
 }
