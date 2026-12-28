@@ -190,6 +190,8 @@ export interface Messages {
         filledByApp: string;
         /** Marks a menu that comes from Microsoft or an installed solution. */
         otherMenu: string;
+        /** On a button of Microsoft the user has opened. */
+        original: string;
         otherMenuHint: string;
         otherEntries: string;
         hiddenForAll: string;
@@ -339,8 +341,6 @@ export interface Messages {
         none: string;
         noneHint: string;
         noneHintModern: string;
-        /** The own icon of a button of Microsoft. */
-        original: string;
         upload: string;
         uploading: string;
         uploadFailed: (file: string, button: string) => string;
@@ -407,9 +407,8 @@ export interface Messages {
         later: string;
         elsewhere: (place: string) => string;
         cannotMove: string;
-        customize: string;
-        /** Before the user edits or moves a button of Microsoft. */
-        customizeHint: string;
+        /** At an open button of Microsoft, before the user changes it. */
+        original: string;
         /** At a button of Microsoft this ribbon has an own version of. */
         ownVersion: string;
         /** At an entry that has to stay in its menu. */
@@ -1023,6 +1022,7 @@ export const en: Messages = {
         entries: (count) => (count === 0 ? "no entries yet" : count === 1 ? "1 entry" : `${count} entries`),
         filledByApp: "The app looks up the entries",
         otherMenu: "Menu of the app",
+        original: "Microsoft’s original",
         otherMenuHint: "The menu itself stays as it is. You can hide entries and add your own.",
         otherEntries: "Entries of the app",
         hiddenForAll: "hidden",
@@ -1224,7 +1224,6 @@ export const en: Messages = {
         none: "No icon",
         noneHint: "The app then shows a puzzle piece.",
         noneHintModern: "The app then shows only the label.",
-        original: "Original from Microsoft",
         upload: "Upload an SVG",
         uploading: "Creating …",
         uploadFailed: (file, button) => `${file} did not become the icon of “${button}”.`,
@@ -1291,9 +1290,8 @@ export const en: Messages = {
         later: "It can only change again once it is back after publishing.",
         cannotMove: "This button can neither be edited nor moved, because the app does not tell everything about it.",
         elsewhere: (place) => `This button belongs to “${place}” and can neither change nor be hidden here.`,
-        customize: "Edit",
-        customizeHint:
-            "Once you edit or move this button, you have your own version of it. Changes Microsoft makes to it later no longer arrive. You can always go back to the original.",
+        original:
+            "This is Microsoft’s original. Your first change makes it your own version. Changes Microsoft makes to it later no longer arrive then. You can always go back to the original.",
         bound: (place) => `This entry belongs to “${place}”. It can neither move nor be hidden here.`,
         waits: "Only comes back once its menu is the original again.",
         ownVersion: "Your own version of a button of Microsoft. Changes Microsoft makes to it later do not arrive here.",

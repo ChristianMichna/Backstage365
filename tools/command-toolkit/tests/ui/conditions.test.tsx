@@ -223,7 +223,7 @@ describe("a new condition", () => {
         expect(passed()).toEqual(["primaryformContext"]);
         await click(user, "Parameter 1 entfernen: formContext");
         await pickRow(user, "Funktion", /^cmdkit\.hello/);
-        expect(passed()).toEqual([expect.stringMatching(/^primaryBekommt noch nichts/)]);
+        expect(passed()).toEqual([expect.stringMatching(/^primaryKann leer bleiben/)]);
         expect(
             conditions("Zwei")
                 .getAllByRole("button", { name: /JavaScript/ })

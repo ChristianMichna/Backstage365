@@ -68,7 +68,7 @@ describe("the bar at the very top", () => {
         await user.click(await details().findByRole("button", { name: "cmdkit_/lab.js" }));
         await user.click(await details().findByRole("button", { name: "cmdkit.hello" }));
         // There is no form and no list to hand over.
-        expect(within(details().getByRole("region", { name: "Parameter" })).getByRole("listitem")).toHaveTextContent(/Bekommt noch nichts/);
+        expect(within(details().getByRole("region", { name: "Parameter" })).getByRole("listitem")).toHaveTextContent(/Kann leer bleiben/);
         await user.click(details().getByRole("button", { name: "Fertig" }));
 
         await click(/^Prüfen und veröffentlichen/);

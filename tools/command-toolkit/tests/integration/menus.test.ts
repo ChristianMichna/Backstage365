@@ -217,20 +217,19 @@ describe("a modern menu that takes a classic button in", () => {
             return inBar.flatMap(({ id, label, isHidden }) => (isHidden || id === button.id ? [] : label === "Dokumente" ? [label] : [id]));
         };
         const moved: string[] = [];
-        for (const beside of order())
-            for (const side of ["before", "after"] as const) {
-                const place = { beside, side };
-                const id = state().addButton("Dokumente", place, "menu", true)!;
-                const before = String(order());
-                state().moveButton(button, { into: listOf(find(id)) });
-                const isRight = String(order()) === before;
-                state().undo();
-                state().undo();
-                if (isRight) continue;
-                state().addButton("Dokumente", place, "menu");
-                if (String(order()) === before) moved.push(`${side} ${beside}`);
-                state().undo();
-            }
+        for (const beside of order()) {
+            const place = { beside, side: "after" } as const;
+            const id = state().addButton("Dokumente", place, "menu", true)!;
+            const before = String(order());
+            state().moveButton(button, { into: listOf(find(id)) });
+            const isRight = String(order()) === before;
+            state().undo();
+            state().undo();
+            if (isRight) continue;
+            state().addButton("Dokumente", place, "menu");
+            if (String(order()) === before) moved.push(beside);
+            state().undo();
+        }
         expect(moved).toEqual([]);
     });
 

@@ -1,5 +1,5 @@
 /** The places of the table and the buttons of the open one. */
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { App } from "../../core/apps";
 import type { Finding } from "../../core/ribbon/check";
 import { belongsTo, type BarLocation } from "../../core/ribbon/location";
@@ -77,14 +77,21 @@ function Row({
     problems?: number;
 } & Pick<Props, "selection" | "onSelect">) {
     const m = useMessages();
+    const isSelected = props.selection?.button === id;
+    const row = useRef<HTMLButtonElement>(null);
+    // The user may have picked it somewhere else, and a button of Microsoft goes to the own ones with its first change.
+    useEffect(() => {
+        if (isSelected) row.current?.scrollIntoView({ block: "nearest" });
+    }, [isSelected]);
     // Below the name, which needs the whole width.
     const notes = [note, isNew && m.list.isNew, isTaken && m.list.ofMicrosoft, isModern && m.list.modern, ofApps].filter(Boolean);
     return (
         <button
+            ref={row}
             type="button"
             className={`row${off ? " off" : ""}${depth ? " sub" : ""}`}
             style={{ "--depth": depth } as CSSProperties}
-            aria-pressed={props.selection?.button === id}
+            aria-pressed={isSelected}
             onClick={() => props.onSelect({ button: id })}
         >
             {!depth && <ButtonIcon icon={icon} />}

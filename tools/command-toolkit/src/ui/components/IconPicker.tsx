@@ -26,8 +26,6 @@ interface Props {
     isModern: boolean;
     /** What the button has now. Null for no icon, or one nobody knows. */
     current: string | null;
-    /** Whether a button of Microsoft has its own icon. Missing for own buttons. */
-    isOriginal?: boolean;
     icons: RibbonState["icons"];
     loadIcons: RibbonState["loadIcons"];
     loadPictures: RibbonState["loadPictures"];
@@ -47,7 +45,6 @@ export function IconPicker({
     isAtTop,
     isModern,
     current,
-    isOriginal,
     icons,
     loadIcons,
     loadPictures,
@@ -184,10 +181,10 @@ export function IconPicker({
                     <span className="secondary">{m.uploadHint(solution)}</span>
                 </span>
             </button>
-            <button type="button" className="button two-lines" aria-pressed={isOriginal ?? current === null} onClick={() => onPick(null)}>
+            <button type="button" className="button two-lines" aria-pressed={current === null} onClick={() => onPick(null)}>
                 <span className="row-text wrap">
-                    <span>{isOriginal === undefined ? m.none : m.original}</span>
-                    {isOriginal === undefined && <span className="secondary">{isModern ? m.noneHintModern : m.noneHint}</span>}
+                    <span>{m.none}</span>
+                    <span className="secondary">{isModern ? m.noneHintModern : m.noneHint}</span>
                 </span>
             </button>
             <DoneButton onDone={onDone} />

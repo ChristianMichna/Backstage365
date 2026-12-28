@@ -331,7 +331,6 @@ export function OtherButtonDetails({
     isWaiting,
     home,
     onToggle,
-    onCustomize,
     onAddEntry,
     actions,
     children,
@@ -348,8 +347,6 @@ export function OtherButtonDetails({
     home: string | null;
     /** Hides it, or shows it again. Null until the own ribbon is there. */
     onToggle: (() => void) | null;
-    /** Makes it an own version the user can edit. Null while nobody can. */
-    onCustomize: (() => void) | null;
     /** Null for a button without a menu, and while nothing can be added. */
     onAddEntry: (() => void) | null;
     /** What a click does, as far as it is known. */
@@ -369,14 +366,7 @@ export function OtherButtonDetails({
             ) : (
                 <HiddenNotice visibility={visibility} />
             )}
-            {onCustomize && (
-                <button type="button" className="button primary" onClick={onCustomize}>
-                    <Icon name="edit" />
-                    {m.details.customize}
-                </button>
-            )}
             {onToggle && !modern && !isWaiting && !home && <HideButton isHidden={isHidden} onToggle={onToggle} />}
-            {onCustomize && <p className="hint">{m.details.customizeHint}</p>}
             {modern ? <p className="hint">{m.details.modernHint}</p> : children}
             {home && <p className="hint">{m.details.elsewhere(home)}</p>}
             {isWaiting && <p className="hint">{m.details.waits}</p>}

@@ -25,9 +25,15 @@ A classic command never gets a rule of a modern one, nor the other way round.
 Microsoft's buttons cannot be changed. But the ribbon can write a button once more with the same id, and then the new one counts. The tool copies the original
 as the app has it, and from then on it can be edited like an own one.
 
+A click on such a button in the list or in the preview opens it as a chain among the own ones. The window already draws the copy, but the draft knows nothing
+about it: nothing is there to publish, and the chain goes when the user picks another button. Every edit names the button as it is called in the copy. When the
+draft does not have that button yet, the edit starts from the draft with the copy in it, so that the copy and the first change are one step to undo. A change
+that leaves everything as it is leaves no copy behind.
+
 ```mermaid
 flowchart TB
-    o["Deactivate, by Microsoft"] --> where{"What does<br/>the user do?"}
+    o["Deactivate, by Microsoft"] -- "click" --> open["Open chain<br/>only in the window"]
+    open -- "first change" --> where{"What does<br/>the user do?"}
     where -- "edits it where it is" --> inplace["CustomAction with<br/>Location = id of the button.<br/>It takes the place of the original."]
     where -- "moves it" --> moved["CustomAction at the new place<br/>+ HideCustomAction for the old one"]
     inplace --> own["Own version<br/>same id, everything can change"]
@@ -35,8 +41,8 @@ flowchart TB
     own -- "back to the original" --> gone["The parts are removed.<br/>Microsoft's button is there again."]
 ```
 
-The price is told to the user: later changes of Microsoft to the original do not arrive in the copy. The same trick, limited to the picture, gives a button
-another icon.
+The price is told to the user: later changes of Microsoft to the original do not arrive in the copy. A part that only
+gives a button another icon, as earlier versions of the tool and the AI write it, does not count as an own version.
 
 ## Whose change is it?
 

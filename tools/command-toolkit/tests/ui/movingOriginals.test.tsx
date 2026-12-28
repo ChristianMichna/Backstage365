@@ -12,7 +12,7 @@ async function openMoved() {
     const { user } = await openWindow(/^Formular/);
     const before = bar();
     await user.click(others().getByRole("button", { name: "Deactivate" }));
-    expect(details().getByText(/^Bearbeitest oder verschiebst du diesen Button, entsteht deine eigene Version/)).toBeVisible();
+    expect(details().getByText(/Mit deiner ersten Änderung entsteht deine eigene Version/)).toBeVisible();
     await user.click(press("Nach links"));
     return { user, before };
 }

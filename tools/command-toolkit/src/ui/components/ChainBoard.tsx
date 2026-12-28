@@ -490,6 +490,8 @@ export function ChainBoard({
     const conditionCount = selected[0]?.conditions.length;
     useEffect(() => {
         openChain.current?.scrollIntoView({ block: "nearest" });
+        // A chain may be taller than the board, and its button stands in the middle of it.
+        openChain.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
     }, [openId, conditionCount]);
     const isFocused = onlySelected && selected.length > 0;
     /** The chain alone. A menu keeps the place for its next entry. */
@@ -499,7 +501,7 @@ export function ChainBoard({
     };
     const shown = isFocused ? rows.flatMap(focused) : rows;
     const everyChain = chains.map(({ chain }) => chain);
-    const lack = selected[0] ? lackOf(selected[0].chain, everyChain) : null;
+    const lack = selected[0] && !selected[0].isOriginal ? lackOf(selected[0].chain, everyChain) : null;
     /** The buttons of the bar that can go into a menu. */
     const inBar = rows.flatMap((row) => {
         if (row.kind !== "chain" || row.rails.length) return [];
@@ -541,7 +543,7 @@ export function ChainBoard({
                             {m.chain.onlySelected}
                         </button>
                     )}
-                    {canTry && openButton && !openButton.menu && (
+                    {canTry && openButton && !openButton.menu && !selected[0]?.isOriginal && (
                         <button
                             type="button"
                             className="button"
@@ -559,7 +561,7 @@ export function ChainBoard({
                     )}
                 </div>
             )}
-            {!chains.length && empty}
+            {!chains.length && !openMenu && empty}
             <div className="chains">
                 {chains.length > 0 && (
                     <div className="chain-heads" aria-hidden="true">
@@ -636,7 +638,13 @@ export function ChainBoard({
                     const off = button.isOff || each.status === "hidden" || each.status === "missing";
                     const status = button.isOff ? m.chain.isOff : statusText(each, barLoading, m.chain);
                     const canChange = canEdit && !isLocked(button);
-                    const normal = [!off && status, appNote(button) || (button.modern && !isLocked(button) && m.list.modern)].filter(Boolean).join(", ");
+                    const normal = [
+                        !off && status,
+                        each.isOriginal && m.chain.original,
+                        appNote(button) || (button.modern && !isLocked(button) && m.list.modern),
+                    ]
+                        .filter(Boolean)
+                        .join(", ");
                     return (
                         <article
                             key={button.id}

@@ -28,8 +28,6 @@ export interface Selection {
     choosing?: "condition" | "action" | "icon" | "trial";
     /** The user has just added the button. */
     isNew?: true;
-    /** The arrow the user has just moved a button of Microsoft with, which has made it an own one. */
-    movedTo?: "before" | "after";
 }
 
 /** Whether it is known what the command of a button says, so that its conditions can change. One of Microsoft becomes an own one for that. */
@@ -76,6 +74,8 @@ export interface ChainState {
     visibility: Visibility;
     /** "missing": saved in Dataverse, but the app does not have the button. "unknown": it depends on something the tool does not know, or not before the bar is there. */
     status: "visible" | "hidden" | "missing" | "unknown";
+    /** One of Microsoft the user has opened. Nothing of it has changed. */
+    isOriginal?: true;
 }
 
 export interface Assumptions {
@@ -152,7 +152,7 @@ export type BoardRow = {
     /** `root` is the button of the bar it stands under. Null in a menu that is not an own one. */
     (
         | { kind: "chain"; chain: ChainState; entries: number; root: string | null }
-        /** A menu that is not an own one. `isOpen`: the entries of the app follow. */
+        /** A menu that is not an own one and cannot be opened, or has an open entry. `isOpen`: the entries of the app follow. */
         | { kind: "menu"; menu: BarControl; isOpen: boolean }
         | { kind: "appEntries"; menu: BarControl; entries: BarControl[] }
         /** The place for the next entry. A menu the app does not have, or will not have any more, takes no button in: nobody would see it any more. */
@@ -170,14 +170,26 @@ interface AddingTo {
  * @param open The menu of the app the user is working with, if any. The board shows it even without own entries.
  */
 export function boardRows(chains: ChainState[], canEdit: boolean, open: BarControl | null = null): BoardRow[] {
-    const chainsIn = (lists: string[]) => chains.filter(({ chain: { button } }) => button.list !== null && lists.includes(button.list));
+    /** The chain of the menu an entry stands in. One of Microsoft's is known by the bar only. */
+    const menuOf = ({ chain: { button, menus } }: ChainState) =>
+        chains.find(({ chain, isOriginal }) =>
+            isOriginal ? chain.button.id === menus.at(-1)?.id : button.list !== null && chain.button.menu?.includes(button.list),
+        );
 
     function withEntries(chain: ChainState, rails: boolean[], root: string | null): BoardRow[] {
         const { menu, label } = chain.chain.button;
-        const entries = chainsIn(menu ?? []);
+        const entries = chains.filter((each) => menuOf(each) === chain);
         const list = menu?.at(-1);
         const to = list === undefined ? null : { label, list, takesIn: chain.status !== "missing" };
-        return [{ kind: "chain", chain, entries: entries.length, root, rails }, ...below(entries, to, rails, root)];
+        const rest = below(entries, to, rails, root);
+        const ofApp = chain.chain.button.id === open?.id ? entriesOfApp(open, [...rails, rest.length > 0]) : [];
+        const count = entries.length + ofApp.reduce((sum, row) => sum + row.entries.length, 0);
+        return [{ kind: "chain", chain, entries: count, root, rails }, ...ofApp, ...rest];
+    }
+    /** What the app has in a menu. The one the user has opened keeps its place there. */
+    function entriesOfApp(menu: BarControl, rails: boolean[]): Array<Extract<BoardRow, { kind: "appEntries" }>> {
+        const entries = entriesIn(menu).filter(({ id }) => !ownIds.has(id));
+        return entries.length ? [{ kind: "appEntries", menu, entries, rails }] : [];
     }
     function below(entries: ChainState[], to: AddingTo | null, rails: boolean[], root: string | null): BoardRow[] {
         const add: BoardRow[] = canEdit && to ? [{ kind: "add", ...to, isEmpty: !entries.length, root, rails: [...rails, false] }] : [];
@@ -185,17 +197,15 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
         return [...entries.flatMap((entry, index) => withEntries(entry, [...rails, goesOn(index)], root)), ...add];
     }
 
-    const isInOwnMenu = ({ chain: { button } }: ChainState) => chains.some(({ chain }) => button.list !== null && chain.button.menu?.includes(button.list));
-    const outside = chains.filter((chain) => !isInOwnMenu(chain));
-    const ownIds = new Set(chains.map(({ chain }) => chain.button.id));
+    const outside = chains.filter((chain) => !menuOf(chain));
+    const ownIds = new Set(chains.flatMap(({ chain, isOriginal }) => (isOriginal ? [] : [chain.button.id])));
 
     function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {
         const isOpen = menu.id === open?.id;
-        const entries = isOpen ? entriesIn(menu).filter(({ id }) => !ownIds.has(id)) : [];
         const list = menu.menu?.at(-1)?.id;
         const to = list === undefined ? null : { label: menu.label, list, takesIn: !menu.isHidden };
         const rest = below(own, to, [], null);
-        const ofApp: BoardRow[] = entries.length ? [{ kind: "appEntries", menu, entries, rails: [rest.length > 0] }] : [];
+        const ofApp = isOpen ? entriesOfApp(menu, [rest.length > 0]) : [];
         return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];
     }
     const withOwn = outside.flatMap((chain, index) => {
@@ -205,7 +215,7 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
         if (outside.findIndex(isIn) !== index) return [];
         return menuOfApp(menu, outside.filter(isIn));
     });
-    const isShown = withOwn.some((row) => row.kind === "menu" && row.isOpen);
+    const isShown = withOwn.some((row) => (row.kind === "menu" && row.isOpen) || (row.kind === "chain" && row.chain.chain.button.id === open?.id));
     return open && !isShown ? [...menuOfApp(open, []), ...withOwn] : withOwn;
 }
 
