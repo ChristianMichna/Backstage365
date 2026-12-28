@@ -33,6 +33,8 @@ interface Props extends TextsProps {
     keepsChanges: boolean;
     /** One of Microsoft, also an entry that has come along with its menu. It can only be hidden. */
     isTaken: boolean;
+    /** Without this version the app shows the button of the table again. */
+    isAppVersion: boolean;
     /** The name of the bar an entry belongs to that has to stay in its menu. */
     home: string | null;
     /** Null while it cannot be deleted. */
@@ -53,11 +55,12 @@ export function ButtonEditor({
     onRestore,
     keepsChanges,
     isTaken,
+    isAppVersion,
     home,
     onDelete,
     ...texts
 }: Props) {
-    const { details: m, chain } = useMessages();
+    const { details: m, chain, apps } = useMessages();
     return (
         <>
             {onAddEntry && (
@@ -113,8 +116,8 @@ export function ButtonEditor({
                     onDelete?.();
                 }}
             >
-                <Icon name={isTaken ? "hidden" : "trash"} />
-                {isTaken ? m.hide : isMenu ? m.deleteMenu : place?.inMenu ? m.deleteEntry : m.delete}
+                <Icon name={isAppVersion ? "undo" : isTaken ? "hidden" : "trash"} />
+                {isAppVersion ? apps.useOriginal : isTaken ? m.hide : isMenu ? m.deleteMenu : place?.inMenu ? m.deleteEntry : m.delete}
             </button>
         </>
     );

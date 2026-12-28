@@ -139,10 +139,13 @@ const NEW_COMMAND = {
 
 /** What the app gets besides the ribbon when its request names an app. */
 export function modernMetadata(world: FakeWorld, table: string, context: string, app: string): ModernMetadata {
-    const here = (world.tables.appactions ?? []).filter((row) => {
-        const { appmoduleid = app } = (row.AppModuleId ?? {}) as { appmoduleid?: string };
-        return row.contextvalue === table && row.location === ROW_CONTEXTS.indexOf(context) && !row.isdisabled && appmoduleid === app;
-    });
+    const appOf = (row: Row) => ((row.AppModuleId ?? {}) as { appmoduleid?: string }).appmoduleid;
+    const all = (world.tables.appactions ?? []).filter(
+        (row) => row.contextvalue === table && row.location === ROW_CONTEXTS.indexOf(context) && !row.isdisabled && (appOf(row) ?? app) === app,
+    );
+    // One for the app takes the place of the one with the same name that every app has.
+    const versions = new Set(all.flatMap((row) => (appOf(row) ? [row.name] : [])));
+    const here = all.filter((row) => appOf(row) || !versions.has(row.name));
     const definitions: Record<"DisplayRules" | "EnableRules", Record<string, string>> = { DisplayRules: {}, EnableRules: {} };
     const written = (row: Row): RawAppAction => {
         const rules = row.visibilitytype === 2 ? rulesOf(row) : [];

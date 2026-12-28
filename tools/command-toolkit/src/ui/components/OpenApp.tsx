@@ -11,7 +11,7 @@ function Asking({ question, look, install, open }: OpenAppState & { question: No
     const { openApp: m, trial: t, designer, load } = useMessages();
     const section = useRef<HTMLElement>(null);
     const { table, environment, goal, apps, page, isOpening, failure } = question;
-    const onlyInApp = goal.kind === "app" ? null : goal.onlyInApp;
+    const { onlyInApp } = goal;
     const isInstalling = page === "installing";
     const isAboutPage = page === "missing" || isInstalling;
     // The button that led here is out of use now.

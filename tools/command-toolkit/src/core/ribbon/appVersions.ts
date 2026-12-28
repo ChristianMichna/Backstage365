@@ -1,0 +1,176 @@
+/**
+ * Versions of a modern button for one app. Dataverse has no word for them: a command for one app takes the place of the one of the table that has
+ * the same name, and every other app goes on with that one. Nothing else ties the two together, so a later change of one does not reach the
+ * other. All of it was measured on a real environment.
+ */
+import type { App } from "../apps";
+import { elementsOf, withDescendants, type XmlElement, type XmlNode } from "../xml/xml";
+import { everyControl, type AppBar, type BarControl, type BarList } from "./appBar";
+import { isModernGroup, sameBar } from "./location";
+import { APP, ROW_NAME, rowNameOf } from "./modernParts";
+import { CONTROLS, ownButtons, type OwnButton } from "./ownButtons";
+import type { OwnRibbon, RibbonPart } from "./ownRibbon";
+import { isActionOf, mapInside, newId, type ButtonName } from "./ribbonEdits";
+import type { Surroundings } from "./surroundings";
+
+type Versioned = Pick<BarControl, "modern">;
+
+/**
+ * Tells which buttons of a bar an app shows.
+ * @param app Its name, or null for what all apps share.
+ * @param all The buttons of the bar.
+ */
+function shownBy(app: string | null, all: Versioned[]): (button: Versioned) => boolean {
+    // A version that is only hidden counts: then the app shows neither of the two.
+    const versions = new Set(all.flatMap(({ modern }) => (app !== null && modern?.app === app && !modern.isDisabled ? [modern.nameInApp] : [])));
+    return ({ modern }) => !modern || modern.app === app || (modern.app === null && !versions.has(modern.nameInApp));
+}
+
+const inBar = (own: OwnButton[], { location }: Pick<AppBar, "location">) => own.filter((button) => sameBar(button.location, location));
+
+/**
+ * The bar the way one app shows it, or with what all apps share.
+ * @param own Knows also what is switched off, which the bar does not have.
+ */
+export function barIn(app: string | null, bar: AppBar, own: OwnButton[]): AppBar {
+    const isShown = shownBy(app, [...everyControl(bar), ...inBar(own, bar)]);
+    const inList = ({ controls, ...list }: BarList): BarList => ({
+        ...list,
+        controls: controls.filter(isShown).map((control) => (control.menu ? { ...control, menu: control.menu.map(inList) } : control)),
+    });
+    const groups = bar.groups.map((group) => ({ ...group, list: inList(group.list) }));
+    // The app has no group without buttons.
+    return { ...bar, groups: groups.filter(({ id, list }) => !isModernGroup(id) || list.controls.length) };
+}
+
+const menuAround = ({ list, location }: OwnButton, own: OwnButton[]) =>
+    list === null ? undefined : own.find((each) => sameBar(each.location, location) && each.menu?.includes(list));
+
+/** The own buttons one app shows, or those all apps share, in every bar. */
+export function ownIn(app: string | null, own: OwnButton[]): OwnButton[] {
+    const tests = new Map(
+        own.map(({ location }) => [
+            location,
+            shownBy(
+                app,
+                own.filter((each) => each.location === location),
+            ),
+        ]),
+    );
+    const isShown = (button: OwnButton): boolean => {
+        const menu = menuAround(button, own);
+        return tests.get(button.location)?.(button) === true && (menu === undefined || isShown(menu));
+    };
+    return own.filter(isShown);
+}
+
+/** Whether a button is for one app because its menu is. */
+const comesWithMenu = (button: OwnButton, own: OwnButton[]) => {
+    const app = button.modern?.app;
+    return Boolean(app) && menuAround(button, own)?.modern?.app === app;
+};
+
+/**
+ * The button of the table that one for a single app takes the place of. Undefined for one that only this app has, and for an entry that has come
+ * along with its menu: without it, the menu of the app would have no such entry.
+ */
+export function originalOf(button: OwnButton, own: OwnButton[]): OwnButton | undefined {
+    const { modern, location } = button;
+    if (!modern?.app || comesWithMenu(button, own)) return undefined;
+    return own.find((each) => each.location === location && each.modern?.app === null && each.modern.nameInApp === modern.nameInApp);
+}
+
+/** The versions single apps have of a button of the table. */
+export const versionsOf = (button: OwnButton, own: OwnButton[]): OwnButton[] => own.filter((each) => originalOf(each, own) === button);
+
+/** The button that has the place of another one among the buttons of an app: the original, or its version. */
+export const counterpartOf = ({ modern, location }: OwnButton, among: OwnButton[]): OwnButton | undefined =>
+    modern && among.find((each) => each.location === location && each.modern?.nameInApp === modern.nameInApp);
+
+/** The apps that have buttons of their own, and those buttons without what only comes along with its menu. */
+export function appsWithOwn(ribbon: OwnRibbon): Array<{ app: App; buttons: OwnButton[] }> {
+    const own = ownButtons(ribbon);
+    const ids = new Map(
+        ribbon.parts
+            .flatMap(({ xml }) => withDescendants(xml))
+            .flatMap(({ attributes: { [APP.name]: name, [APP.id]: id } }) => (name !== undefined && id !== undefined ? [[name, id]] : [])),
+    );
+    return [...ids].map(([name, id]) => ({
+        app: { id, name },
+        buttons: own.filter((button) => button.modern?.app === name && !comesWithMenu(button, own)),
+    }));
+}
+
+/** The row a control or a group of a menu stands for. The one of a group has the id of its list. */
+const rowOf = (element: XmlElement): string | undefined =>
+    element.name === "MenuSection" ? elementsOf(element)[0]?.attributes.Id : CONTROLS.has(element.name) ? element.attributes.Id : undefined;
+const nameOfRow = (element: XmlElement) => element.attributes[ROW_NAME] ?? rowNameOf(rowOf(element) ?? "");
+
+/** What an app has of its own in a menu of the table, by the rows, and the menu as only this app shows it. */
+function menuOf(app: App, menu: XmlElement): { own: Set<string>; asShown: XmlElement } {
+    const isOwn = ({ attributes }: XmlElement) => attributes[APP.name] === app.name && !attributes.isdisabled;
+    const all = elementsOf(menu).flatMap(withDescendants);
+    const own = all.filter(isOwn);
+    const replaced = new Set(own.map(nameOfRow));
+    const isShown = (each: XmlElement) =>
+        rowOf(each) === undefined || isOwn(each) || (each.attributes[APP.name] === undefined && !replaced.has(nameOfRow(each)));
+    return { own: new Set(own.flatMap((each) => rowOf(each) ?? [])), asShown: mapInside(menu, (each) => (isShown(each) ? each : null)) };
+}
+
+/**
+ * Gives one app its own version of a button of the table: a copy that does the same until the user changes it. A menu comes with its groups
+ * and entries; those the app already has of its own move there. The conditions and the texts are the same parts; whoever changes one for a single button gets a copy of that part then.
+ * @returns Null for a button that is not of the table, or not part of this ribbon.
+ */
+export function withAppVersion(ribbon: OwnRibbon, button: ButtonName, app: App, surroundings: Surroundings): { ribbon: OwnRibbon; button: ButtonName } | null {
+    const part = ribbon.parts.find(isActionOf(button));
+    const control = part && withDescendants(part.xml).find(({ name, attributes }) => CONTROLS.has(name) && attributes.Id === button.id);
+    if (!control || ownButtons(ribbon).find(({ id, action }) => id === button.id && action === button.action)?.modern?.app !== null) return null;
+
+    const { own, asShown } = menuOf(app, control);
+    const rows = withDescendants(asShown)
+        .flatMap((each) => rowOf(each) ?? [])
+        .filter((id) => !own.has(id));
+    // Microsoft puts the app into the same place of the name.
+    const ids = new Map(rows.map((id) => [id, newId(ribbon, id.replace(/^[^!]*/, `$&!${app.id}`), surroundings)]));
+
+    const named = (value: string) => {
+        const id = rows.find((each) => [each, `${each}.Menu`, `${each}.Section`].includes(value));
+        return id === undefined ? value : value.replace(id, ids.get(id) ?? id);
+    };
+    function copied(element: XmlElement): XmlElement {
+        const { attributes } = element;
+        const { Id, Command, [ROW_NAME]: givenName, ...others } = attributes;
+        const row = rowOf(element);
+        if (row !== undefined && own.has(row)) return element;
+        const rowName = givenName ?? rowNameOf(row ?? "");
+        const says = {
+            ...(Id !== undefined && { Id: named(Id) }),
+            ...(Command !== undefined && { Command: named(Command) }),
+            ...others,
+            ...(row !== undefined && { [APP.name]: app.name, [APP.id]: app.id }),
+            ...(row !== undefined && rowName !== rowNameOf(ids.get(row) ?? "") && { [ROW_NAME]: rowName }),
+        };
+        return { ...element, attributes: says, children: element.children.map((child) => (child.kind === "element" ? copied(child) : child)) };
+    }
+
+    const copy = copied(asShown);
+    const id = copy.attributes.Id ?? "";
+    const commands = ribbon.parts.flatMap(({ id: old, xml }): RibbonPart[] => {
+        const own = xml.name === "CommandDefinition" ? ids.get(old) : undefined;
+        return own === undefined ? [] : [{ id: own, xml: { ...xml, attributes: { ...xml.attributes, Id: own } } }];
+    });
+    const isAlone = elementsOf(part.xml).some((definition) => elementsOf(definition).includes(control));
+    const isOriginal = (child: XmlNode) => child.kind === "element" && child.attributes.Id === button.id;
+    const left = mapInside(part.xml, (each) => {
+        if (own.has(rowOf(each) ?? "")) return null;
+        // An entry stands in the action of its menu, and so does the copy.
+        if (isAlone || each.name !== "Controls") return each;
+        return { ...each, children: each.children.flatMap((child) => (isOriginal(child) ? [child, copy] : [child])) };
+    });
+    const parts = [...ribbon.parts.map((each) => (each === part ? { ...part, xml: left } : each)), ...commands];
+    if (!isAlone) return { ribbon: { ...ribbon, parts }, button: { id, action: button.action } };
+    const definitions = elementsOf(part.xml).map((definition) => ({ ...definition, children: [copy] }));
+    const action = { id, xml: { ...part.xml, attributes: { ...part.xml.attributes, Id: id }, children: definitions } };
+    return { ribbon: { ...ribbon, parts: [...parts, action] }, button: { id, action: id } };
+}

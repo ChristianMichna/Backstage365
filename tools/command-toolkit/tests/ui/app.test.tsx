@@ -106,7 +106,7 @@ describe("the own buttons as chains", () => {
         );
         await open(/^Formular/, client);
         expect(await screen.findByRole("button", { name: /Formular\s*29 eigene/ })).toBeVisible();
-        expect(screen.getByRole("button", { name: /Hauptansicht\s*10 eigene/ })).toBeVisible();
+        expect(screen.getByRole("button", { name: /Hauptansicht\s*9 eigene/ })).toBeVisible();
         expect(region("Ort nicht bekannt").getByText("Verirrt")).toBeVisible();
     });
 
@@ -464,7 +464,7 @@ describe("a button in a group of an installed solution", () => {
         await open(/^Hauptansicht/, installed);
         await findBar();
         expect(chain("V1").getByText("gerade zu sehen")).toBeVisible();
-        expect(screen.getByRole("button", { name: /Hauptansicht\s*10 eigene/ })).toBeVisible();
+        expect(screen.getByRole("button", { name: /Hauptansicht\s*9 eigene/ })).toBeVisible();
         expect(screen.queryByRole("region", { name: "Ort nicht bekannt" })).toBeNull();
     });
 

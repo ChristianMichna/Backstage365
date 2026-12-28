@@ -11,15 +11,21 @@ import { isWholeApp } from "./ribbon/wholeApp";
 import type { Table } from "./solutions";
 import { collectionUrl, getRows, getWith, textLiteral } from "./webApi";
 
+/** The apps that show a button. */
+export interface ShownIn {
+    /** The name of the only one, or null. */
+    onlyInApp: string | null;
+    /** The names of those that show a version of their own instead. */
+    notInApps: string[];
+}
+
 /** A button to try in the app, as it is published. */
-export interface Trial {
+export interface Trial extends ShownIn {
     /** What the app calls it on the page. */
     button: string;
     label: string;
     /** The bar it sits in. */
     place: BarLocation;
-    /** The name of the only app that shows it. */
-    onlyInApp: string | null;
     /** Null for the list of the table. */
     record: string | null;
     /** The functions its conditions ask, and those its click runs. */
@@ -31,10 +37,10 @@ export interface Trial {
 
 /** What the user wants to open in the browser. */
 export type Goal =
-    | { kind: "app" }
+    | { kind: "app"; onlyInApp: string | null }
     | ({ kind: "trial" } & Trial)
     /** Microsoft's command designer, for a bar in one app. */
-    | { kind: "designer"; place: BarLocation; onlyInApp: string | null };
+    | ({ kind: "designer"; place: BarLocation } & ShownIn);
 
 /** To be raised with every change of the page. An environment with a newer one keeps it. */
 const VERSION = 9;

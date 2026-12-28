@@ -78,7 +78,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
 
         return {
             question: null,
-            async look(table, environment, goal = { kind: "app" }) {
+            async look(table, environment, goal = { kind: "app", onlyInApp: null }) {
                 const question: Question = {
                     isAsked: false,
                     isOpening: false,
@@ -93,9 +93,9 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                 const load = async () => {
                     await checkConnection(host, timeLimitMs, environment);
                     const [{ apps, isTableInApp }, isThere] = await Promise.all([loadApps(client, table), goal.kind !== "trial" || hasPage(client)]);
-                    // A button that only one app shows is in no other one.
-                    const onlyIn = goal.kind === "app" ? null : goal.onlyInApp;
-                    return { apps: onlyIn === null ? apps : apps.filter(({ name }) => name === onlyIn), isTableInApp, isThere };
+                    const { onlyInApp } = goal;
+                    const isMeant = ({ name }: App) => (onlyInApp === null || name === onlyInApp) && (goal.kind === "app" || !goal.notInApps.includes(name));
+                    return { apps: apps.filter(isMeant), isTableInApp, isThere };
                 };
                 const apps = await load().then((value) => ({ status: "ready" as const, value }), failureOf);
                 const isReady = apps.status !== "ready" || apps.value.isThere;

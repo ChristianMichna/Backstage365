@@ -15,6 +15,7 @@ const inMenu = (name: string) =>
     within(screen.getByRole("group", { name: `Menü „${name}“` }))
         .getAllByRole("button")
         .map(({ textContent }) => textContent);
+const onlyInOne = () => within(screen.getByRole("region", { name: "Nur in einer App" }));
 const rowIn = ({ tables }: FakeWorld, key: string) => tables.appactions!.find(({ name }) => name === `cmdkit.mod.${key}`)!;
 
 async function publishes(user: User) {
@@ -26,8 +27,10 @@ async function publishes(user: User) {
 describe("an own modern button", () => {
     it("stands among the own buttons, marked and with the only app that has it", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
+        expect(bar()).not.toContain("Modern A1");
+        await click(user, onlyInOne(), /^Modern A1\s*Power Platform Environment Settings$/);
         expect(bar()).toContain("Modern A1");
-        await click(user, own(), /^Modern A1\s*modern$/);
+        expect(own().getByRole("button", { name: /^Modern A1\s*nur in dieser App$/ })).toBeVisible();
         expect(details().getByText("Ein moderner Button. Nur die App „Power Platform Environment Settings“ zeigt ihn.")).toBeVisible();
     });
 
@@ -265,7 +268,7 @@ describe("Power Fx formulas", () => {
 
     it("of a button in only one app need no question", async () => {
         const { user, world, opened } = await openWindow(/^Hauptansicht/, inEveryApp);
-        await click(user, own(), /^Modern A1/);
+        await click(user, onlyInOne(), /^Modern A1/);
         await click(user, chain("Modern A1"), "Bedingung hinzufügen");
         await click(user, details(), "Befehlsdesigner öffnen");
         await expect.poll(() => opened).toEqual([designer(world, 1, 2)]);

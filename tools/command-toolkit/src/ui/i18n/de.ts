@@ -104,6 +104,43 @@ export const de: Messages = {
         hiddenToo: (count) => `${count} nicht zu sehen`,
         off: "aus",
     },
+    apps: {
+        choose: "App",
+        every: "Jede App",
+        everyHint: "Was die Tabelle allen Apps gibt",
+        has: (versions, others) =>
+            [
+                versions && (versions === 1 ? "1 eigene Version" : `${versions} eigene Versionen`),
+                others && (others === 1 ? "1 Button nur hier" : `${others} Buttons nur hier`),
+            ]
+                .filter(Boolean)
+                .join(", ") || "Nichts Eigenes",
+        ownIn: (app) => `Eigene Buttons in ${app}`,
+        previewIn: (app) => `Vorschau in ${app}`,
+        onlyInOne: "Nur in einer App",
+        fromTable: "von der Tabelle",
+        ownVersion: "eigene Version für diese App",
+        ownVersionShort: "eigene Version",
+        onlyHere: "nur in dieser App",
+        haveVersion: (apps) => `eigene Version in ${apps}`,
+        shared: "Jede App mit dieser Tabelle zeigt ihn.",
+        versions: "Versionen dieses Buttons",
+        calls: (name) => `Eigene Version, ruft ${name} auf`,
+        differs: "Eigene Version",
+        same: "Wie in jeder App",
+        belongsToTable: (app) => `Dieser Button gehört zur Tabelle. ${app} zeigt denselben wie jede andere App.`,
+        changeHere: (app) => `Nur für ${app} ändern`,
+        changeEverywhere: "Für jede App ändern",
+        copyHint: (app) =>
+            `„Nur für ${app}“ macht eine Kopie mit eigener Funktion, eigenen Bedingungen, eigener Beschriftung und eigenem Symbol. In den anderen Apps bleibt der Button, wie er ist.`,
+        menuCopyHint: (app) =>
+            `„Nur für ${app}“ macht eine Kopie des Menüs mit allen Einträgen. In den anderen Apps bleibt das Menü, wie es ist. Für einen weiteren Eintrag brauchst du keine Kopie.`,
+        isVersion: (app) =>
+            `Nur ${app} benutzt diese Version. Die anderen Apps zeigen den Button der Tabelle, und spätere Änderungen an ihm kommen hier nicht an.`,
+        elsewhere: "Funktion in den anderen Apps",
+        useOriginal: "Wieder den Button der Tabelle nehmen",
+        classic: "Ein klassischer Button. Er ist in jeder App gleich, und jede Änderung gilt für alle.",
+    },
     layout: {
         resize: "Ziehen ändert die Größe, ein Doppelklick stellt die übliche wieder her",
         sizeOf: {

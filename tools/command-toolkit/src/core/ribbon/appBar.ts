@@ -56,6 +56,10 @@ export interface BarGroup {
 export interface ModernFacts {
     /** The name of the only app that shows it, or null when all do. */
     app: string | null;
+    /** What the running app calls it on the page. A button of the ribbon has its id there. */
+    nameInApp: string;
+    /** Somebody has disabled it, which is more than hiding it: to Dataverse it is not there. */
+    isDisabled?: true;
 }
 
 export interface BarControl {

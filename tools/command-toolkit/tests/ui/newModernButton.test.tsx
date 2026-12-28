@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { demoWorld, inBothApps, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { addClassic, bar, choice, details, field, openWindow, type } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
@@ -14,12 +14,6 @@ const rowIn = ({ tables }: FakeWorld, label: string) => tables.appactions!.find(
 const apps = () => {
     const offered = within(details().getByRole("group", { name: "Zu sehen in" })).getAllByRole("button");
     return { names: offered.map(({ textContent }) => textContent), chosen: offered.find((each) => each.ariaPressed === "true")?.textContent };
-};
-
-/** Two apps have the table. */
-const inBothApps = ({ tables }: FakeWorld) => {
-    const sales = tables.appmodules!.find(({ name }) => name === SALES)!;
-    tables.appmodulecomponents!.push({ ...tables.appmodulecomponents![0], _appmoduleidunique_value: sales.appmoduleidunique });
 };
 
 async function add(user: User, what: "Neuer Button" | "Neues Menü", label: string) {
@@ -94,6 +88,7 @@ describe("a new button", () => {
         await user.keyboard("Vertrag{Enter}");
         await click(user, details(), `Nur ${SALES}`);
         await click(user, own(), /^Dokumente/);
+        await click(user, details(), "Für jede App ändern");
         await details().findByRole("button", { name: `Nur ${SALES}` });
         expect(apps().names).toEqual(["Jeder App", `Nur ${SALES}`]);
         await click(user, details(), `Nur ${SALES}`);
@@ -110,7 +105,7 @@ describe("a new button", () => {
             inBothApps(world);
             Object.assign(rowIn(world, "Modern D1"), { AppModuleId: world.tables.appmodules![0], isdisabled: true });
         });
-        await click(user, own(), /^Modern D1/);
+        await click(user, within(screen.getByRole("region", { name: "Nur in einer App" })), /^Modern D1/);
         await click(user, details(), "Neuer Eintrag");
         await user.keyboard("Vertrag{Enter}");
         expect(details().getByText(`Ein moderner Button. Nur die App „${LAB_APP}“ zeigt ihn.`)).toBeVisible();
@@ -123,13 +118,15 @@ describe("a new button", () => {
             rowIn(world, "Modern D1").AppModuleId = world.tables.appmodules![0];
             for (const label of ["Modern D1", "Modern G1", "Modern K1", "Modern K2"]) rowIn(world, label).ismanaged = true;
         });
+        await click(user, screen, "App: Jede App");
+        await click(user, within(screen.getByRole("group", { name: "App" })), new RegExp(`^${LAB_APP}`));
         await click(user, within(screen.getByRole("group", { name: "Leiste" })), /^Modern D1|weitere/);
         await click(user, within(screen.getByRole("group", { name: "Leiste" })), "Modern D1");
         await click(user, details(), "Neuer Eintrag");
         await user.keyboard("Vertrag{Enter}");
         expect(details().getByText(`Ein moderner Button. Nur die App „${LAB_APP}“ zeigt ihn.`)).toBeVisible();
         await click(user, screen, /^Prüfen und veröffentlichen/);
-        expect(await screen.findByText("Neu")).toBeVisible();
+        expect(await screen.findByText(`Neu, nur in ${LAB_APP}`)).toBeVisible();
         expect(screen.queryByText(/jeder App/)).toBeNull();
     });
 

@@ -31,10 +31,7 @@ export interface OwnButton {
     /** Whether it may stand in a menu. */
     canBeEntry: boolean;
     /** Missing for a button of the ribbon. */
-    modern?: ModernFacts & {
-        /** What the running app calls it on the page. A button of the ribbon has its id there. */
-        nameInApp: string;
-    };
+    modern?: ModernFacts;
     /** A modern command somebody has switched off, so that the app does not show it. */
     isOff?: true;
 }
@@ -155,7 +152,13 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
                 isInline,
                 menu: lists.length || control.name === "FlyoutAnchor" ? lists : null,
                 canBeEntry: ENTRIES.has(control.name),
-                ...(isModern && { modern: { app: attributes[APP.name] ?? null, nameInApp: attributes[ROW_NAME] ?? rowNameOf(attributes.Id ?? "") } }),
+                ...(isModern && {
+                    modern: {
+                        app: attributes[APP.name] ?? null,
+                        nameInApp: attributes[ROW_NAME] ?? rowNameOf(attributes.Id ?? ""),
+                        ...(attributes.isdisabled && { isDisabled: true as const }),
+                    },
+                }),
                 ...(isModern && OFF_COLUMNS.some((column) => attributes[column]) && { isOff: true as const }),
             };
         });

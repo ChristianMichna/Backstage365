@@ -263,7 +263,7 @@ function AppEntries({
 export interface Removal {
     text: string;
     /** A trash can if not given. */
-    icon?: "hidden";
+    icon?: "hidden" | "undo";
     run: () => void;
 }
 
@@ -287,6 +287,10 @@ interface Props {
     removal: Removal | null;
     /** False until it is known what else needs the commands. */
     canEdit: boolean;
+    /** Whether a button can only be looked at, because the user has not said yet for which apps they want to change it. */
+    isLocked?: (button: OwnButton) => boolean;
+    /** What the user reads about a button because of the apps. */
+    appNote?: (button: OwnButton) => string;
     /** The conditions of the other own buttons, for the selected one. */
     offers: Offer[];
     onTake: (condition: Condition) => void;
@@ -389,6 +393,8 @@ export function ChainBoard({
     onUndo,
     removal,
     canEdit,
+    isLocked = () => false,
+    appNote = () => "",
     offers,
     onTake,
     onAddEntry,
@@ -427,7 +433,7 @@ export function ChainBoard({
     const inBar = rows.flatMap((row) => {
         if (row.kind !== "chain" || row.rails.length) return [];
         const { button } = row.chain.chain;
-        return button.canBeEntry && button.list !== null ? [button] : [];
+        return button.canBeEntry && button.list !== null && !isLocked(button) ? [button] : [];
     });
     return (
         <div className="board">
@@ -563,7 +569,8 @@ export function ChainBoard({
                     const problems = findingsOf(each.chain, findings).length;
                     const off = button.isOff || each.status === "hidden" || each.status === "missing";
                     const status = button.isOff ? m.chain.isOff : statusText(each, barLoading, m.chain);
-                    const normal = [!off && status, button.modern && m.list.modern].filter(Boolean).join(", ");
+                    const canChange = canEdit && !isLocked(button);
+                    const normal = [!off && status, appNote(button) || (button.modern && !isLocked(button) && m.list.modern)].filter(Boolean).join(", ");
                     return (
                         <article
                             key={button.id}
@@ -599,7 +606,7 @@ export function ChainBoard({
                                 open={open}
                                 selection={selection}
                                 onSelect={onSelect}
-                                canEdit={canEdit}
+                                canEdit={canChange}
                                 offers={offers}
                                 onTake={onTake}
                             />
@@ -610,7 +617,7 @@ export function ChainBoard({
                                 onAddEntry={canEdit && list !== undefined ? () => onAddEntry(list) : null}
                                 open={open}
                                 choosing={open && selection.choosing === "action"}
-                                onChoose={canEdit && canAct(each.chain) ? () => onSelect({ button: button.id, choosing: "action" }) : null}
+                                onChoose={canChange && canAct(each.chain) ? () => onSelect({ button: button.id, choosing: "action" }) : null}
                             />
                         </article>
                     );

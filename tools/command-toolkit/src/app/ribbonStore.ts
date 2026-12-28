@@ -13,6 +13,7 @@ import { comparePlaces } from "../core/ribbon/pushedAside";
 import { takenBack } from "../core/ribbon/takingBack";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadOriginals, type AppBar, type BarContent } from "../core/ribbon/appBar";
+import { barIn, withAppVersion } from "../core/ribbon/appVersions";
 import { withIcon } from "../core/ribbon/buttonIcons";
 import {
     addButton,
@@ -94,7 +95,9 @@ export interface RibbonState extends Slots {
     solution: Solution | null;
     table: Table | null;
     location: BarLocation;
-    /** The bars of the open table the user has looked at. */
+    /** The app whose bar the user is working on. Null for what all apps share. It stays while the table is open. */
+    app: App | null;
+    /** The bars of the open table the user has looked at, with what every app has. */
     bars: Partial<Record<BarLocation, AppBar>>;
     /** How the buttons look that the published ribbon hides, as far as another table knows. By place, and only once they are needed. */
     originals: Partial<Record<BarLocation, BarContent>>;
@@ -115,6 +118,7 @@ export interface RibbonState extends Slots {
     /** The solution has other tables now. */
     takeTables: (solution: Solution, tables: Table[]) => void;
     selectLocation: (location: BarLocation) => Promise<void>;
+    selectApp: (app: App | null) => void;
     /**
      * @param isTyping The user goes on at this text. All of it is one step, which ends with the first value that is not, or with a publish.
      * @param languages Those the user can choose from.
@@ -122,8 +126,13 @@ export interface RibbonState extends Slots {
     setText(button: ButtonName, field: TextField, value: string, isTyping?: boolean, languages?: string[]): void;
     /** @param image What the ribbon calls the icon. Null for none; a button of Microsoft then has its own one again. */
     setImage(button: IconOwner, image: string | null): void;
-    /** Lets only one app show a new modern button. Null: every app. */
+    /** Lets only one app show a new modern button. Null: every app. The user goes on where the button is. */
     setApp(button: ButtonName, app: App | null): void;
+    /**
+     * Gives the open app its own version of a button of the table.
+     * @returns Its id, or null when that is not possible.
+     */
+    addVersion(button: ButtonName): string | null;
     /**
      * A picture is new in the environment. The button gets it, unless the user has chosen another icon meanwhile.
      * @param replaces The icon the button had when they chose the picture.
@@ -151,7 +160,7 @@ export interface RibbonState extends Slots {
     /** The ribbon with a hidden button again. Null for an entry that waits for the original of its menu, and while the ribbon is not there. */
     withShown(id: string): OwnRibbon | null;
     /**
-     * Adds a button or a menu to the open bar, at the wanted place if that is possible.
+     * Adds a button or a menu to the open bar, at the wanted place if that is possible. A modern one is for the open app only.
      * @returns Its id, or null while it is not known which ids are taken.
      */
     addButton(label: string, place: Place | null, kind?: NewButton["kind"], isModern?: boolean): string | null;
@@ -318,7 +327,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         async function showPictures(ribbon = draftOf(get())): Promise<void> {
             const { bar, location } = get();
             const ownHere = ribbon ? ownButtons(ribbon).filter((button) => (button.location ?? location) === location) : [];
-            const shown = (ribbon && barWith(ribbon)) ?? (bar.status === "ready" ? bar.value : null);
+            const shown = (ribbon && wholeBarWith(ribbon)) ?? (bar.status === "ready" ? bar.value : null);
             const icons = [...ownHere, ...(shown ? everyControl(shown) : [])].map((button) => button.icon);
             await loadPicturesNamed(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])));
         }
@@ -343,10 +352,16 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             }
         }
 
-        /** The bar with the changes of a draft. Null while there is none. */
-        function barWith(draft: OwnRibbon): AppBar | null {
+        /** The bar with the changes of a draft and the buttons of all apps. Null while there is none. */
+        function wholeBarWith(draft: OwnRibbon): AppBar | null {
             const { own, bar, location, originals } = get();
             return own.status === "ready" && bar.status === "ready" ? draftBar(bar.value, own.value, draft, originals[location]) : null;
+        }
+
+        /** The same as the user sees it: in the open app. */
+        function barWith(draft: OwnRibbon): AppBar | null {
+            const bar = wholeBarWith(draft);
+            return bar && barIn(get().app?.name ?? null, bar, ownButtons(draft));
         }
 
         /** What a change of a button of Microsoft goes by. */
@@ -581,6 +596,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             tables: IDLE,
             table: null,
             location: "form",
+            app: null,
             pictures: {},
             bars: {},
             isTakingBack: false,
@@ -612,6 +628,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 latest.delete("screens");
                 const closed = {
                     table: null,
+                    app: null,
                     own: IDLE,
                     findings: IDLE,
                     bar: IDLE,
@@ -652,7 +669,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                     restored: null,
                     surroundings: null,
                 };
-                set({ table, location, bar: seenBar(table, location), edits, ...fresh });
+                const app = get().table?.name === table.name ? get().app : null;
+                set({ table, location, app, bar: seenBar(table, location), edits, ...fresh });
                 await Promise.all([fillOwn(table), fillBar(table, location)]);
             },
             async selectLocation(location) {
@@ -661,7 +679,19 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 if (table) await Promise.all([showPictures(), fillBar(table, location)]);
             },
             setText: (button, field, value, isTyping = false, languages = []) => typeText(button, field, value, isTyping, languages),
-            setApp: (button, app) => edit((draft) => setApp(draft, button, app)),
+            selectApp: (app) => set({ app }),
+            setApp(button, app) {
+                edit((draft) => setApp(draft, button, app));
+                set({ app });
+            },
+            addVersion(button) {
+                const { app, surroundings } = get();
+                const draft = draftOf(get());
+                const added = app && draft && surroundings && withAppVersion(draft, button, app, surroundings);
+                if (!added) return null;
+                edit(() => added.ribbon);
+                return added.button.id;
+            },
             setImage(button, image) {
                 edit((draft) => withImage(draft, button, image));
             },
@@ -713,13 +743,14 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 return draft && base && shownAgain(draft, id, base);
             },
             addButton(label, place, kind = "button", isModern = false) {
-                const { own, location, solution, surroundings } = get();
+                const { own, location, app, solution, surroundings } = get();
                 const draft = draftOf(get());
                 if (own.status !== "ready" || !draft || !surroundings) return null;
                 // An entry is of the kind of its menu.
                 const isInModern = place && "into" in place ? isMenuOfModern(draft, barWith(draft), place.into) : null;
                 const wanted = { kind, location, prefix: solution?.prefix ?? "", label, isModern: isInModern ?? isModern };
-                const { ribbon, button } = addButton(draft, own.value, wanted, surroundings);
+                const { ribbon: added, button } = addButton(draft, own.value, wanted, surroundings);
+                const ribbon = wanted.isModern ? setApp(added, button, app) : added;
                 const placed = place ? moveButton(ribbon, barWith(ribbon), button, place, surroundings, own.value) : ribbon;
                 // A button of the bar may stand anywhere there, but an entry must not end up outside of its menu.
                 if (place && "into" in place && placed === ribbon) return null;
@@ -807,7 +838,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const { own, bar, surroundings, ...now } = get();
                 const isAsBefore = now.table === table && now.location === place && now.edits === edits;
                 if (!isAsBefore || own.status !== "ready" || bar.status !== "ready") return [];
-                const { ribbon, losingMore } = takenBack({ base: own.value, draft: edits.draft, barOf: barWith }, change, surroundings);
+                const { ribbon, losingMore } = takenBack({ base: own.value, draft: edits.draft, barOf: wholeBarWith }, change, surroundings);
                 if (losingMore.length && !withOthers) return losingMore;
                 edit(() => ribbon);
                 return [];

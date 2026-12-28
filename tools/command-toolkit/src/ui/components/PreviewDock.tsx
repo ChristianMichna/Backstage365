@@ -38,6 +38,8 @@ const situationName = (situation: Situation, m: Messages["preview"]) =>
     situation.location === "form" ? m.records[situation.record] : "selectedRows" in situation ? m.rows(situation.selectedRows) : m.bar;
 
 interface Props {
+    /** The name of the app whose bar this is. Null for what all apps share. */
+    app: string | null;
     loading: Loadable<unknown>;
     buttons: PreviewButton[];
     /** The menus that are open, the outermost first, each with its entries. */
@@ -67,17 +69,17 @@ interface Drag {
 }
 
 export function PreviewDock(props: Props) {
-    const { preview: m } = useMessages();
+    const { preview: m, apps } = useMessages();
     if (!useIsClosed("preview")) return <Preview {...props} />;
     return (
         <section className="panel dock closed" aria-label={m.title}>
-            <h2>{m.title}</h2>
+            <h2>{props.app === null ? m.title : apps.previewIn(props.app)}</h2>
             <PanelToggle panel="preview" />
         </section>
     );
 }
 
-function Preview({ loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, movable, onMove, canMove, onRetry }: Props) {
+function Preview({ app, loading, buttons, menus, chains, situation, record, selection, onSituation, onSelect, movable, onMove, canMove, onRetry }: Props) {
     const m = useMessages();
     const isAtTop = situation.location === "top";
     const [expanded, setExpanded] = useState(false);
@@ -149,7 +151,7 @@ function Preview({ loading, buttons, menus, chains, situation, record, selection
     return (
         <section className="panel dock" aria-label={m.preview.title}>
             <div className="dock-head" title={hint}>
-                <h2>{m.preview.title}</h2>
+                <h2>{app === null ? m.preview.title : m.apps.previewIn(app)}</h2>
                 {!isAtTop && (
                     <div className="segments" role="group" aria-label={m.preview.situation}>
                         {situationsAt(situation.location).map((each) => {
