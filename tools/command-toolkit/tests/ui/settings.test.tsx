@@ -118,29 +118,20 @@ it("looks like the ToolBox until the user picks light or dark, and remembers tha
     expect(await openSettings()).not.toBeChecked();
 });
 
+const localStore = (get: () => Promise<unknown>) => ({ get, set: () => Promise.resolve() });
+
 it("opens in light when neither the computer nor the ToolBox tells", async () => {
-    const never = new Promise<never>(() => {});
     const refused = () => Promise.reject(new Error("Disk full"));
-    const store = (get: () => Promise<unknown>) => ({ get, set: () => Promise.resolve() });
+    const silent = () => new Promise<never>(() => {});
     const lacking = () => {
         throw new TypeError("getCurrentTheme is not a function");
     };
-    expect(await startDark(store(refused), refused, 10)).toBe(false);
-    expect(await startDark(store(lacking), lacking, 10)).toBe(false);
-    expect(
-        await startDark(
-            store(() => never),
-            () => never,
-            10,
-        ),
-    ).toBe(false);
-    expect(
-        await startDark(
-            store(() => Promise.resolve("sepia")),
-            () => Promise.resolve("dark"),
-            10,
-        ),
-    ).toBe(true);
+    for (const answer of [refused, silent, lacking]) expect(await startDark(localStore(answer), answer, 10)).toBe(false);
+});
+
+it("looks like the ToolBox when the kept look is none of the tool's", async () => {
+    const kept = () => Promise.resolve("sepia");
+    expect(await startDark(localStore(kept), () => Promise.resolve("dark"))).toBe(true);
 });
 
 it("speaks English when the kept language is none of the tool's, or the computer does not tell", async () => {
