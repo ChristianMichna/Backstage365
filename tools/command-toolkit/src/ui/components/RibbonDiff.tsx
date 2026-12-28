@@ -1,9 +1,9 @@
 /** Two states of a ribbon beside or below each other, with the changes under the name of the button they belong to. */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { groupChanges, type ChangeGroup } from "../../core/ribbon/changeGroups";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import type { RibbonChange } from "../../core/ribbon/ribbonChanges";
-import { ribbonDiff, type DiffLine, type DiffRow } from "../../core/ribbon/ribbonDiff";
+import { blockOf, ribbonDiff, type DiffBlock, type DiffLine, type DiffRow } from "../../core/ribbon/ribbonDiff";
 import { groupText } from "../changeText";
 import { useMessages } from "../i18n";
 
@@ -32,10 +32,12 @@ function changedPiece(text: string, other: string): [from: number, to: number] {
     return [words.slice(0, start).join("").length, text.length - words.slice(words.length - end).join("").length];
 }
 
-function Code({ text, other }: { text: string; other: string | null }) {
+function Code({ text, other, indent }: { text: string; other: string | null; indent: string }) {
     const [from, to] = other === null ? [0, 0] : changedPiece(text, other);
+    const depth = indent.length + text.search(/\S/);
     return (
-        <code>
+        <code style={{ "--depth": `${depth}ch` } as CSSProperties}>
+            {indent}
             {[...text.matchAll(TOKENS)].flatMap(({ 0: token, index, groups = {} }) => {
                 const kind = Object.keys(groups).find((name) => groups[name] !== undefined) ?? "";
                 const cuts = [index, ...[from, to].filter((cut) => cut > index && cut < index + token.length), index + token.length];
@@ -61,7 +63,7 @@ interface SideProps {
     sign: "+" | "−" | null;
 }
 
-function Side({ line, other, sign }: SideProps) {
+function Side({ line, other, sign, indent }: SideProps & { indent: string }) {
     const change = sign === "+" ? " added" : sign ? " removed" : "";
     if (!line)
         return (
@@ -77,7 +79,7 @@ function Side({ line, other, sign }: SideProps) {
                 <span className="sign">{sign}</span>
             </td>
             <td className={change.trim() || undefined}>
-                <Code text={line.text} other={sign && other ? other.text : null} />
+                <Code text={line.text} other={sign && other ? other.text : null} indent={indent} />
             </td>
         </>
     );
@@ -100,6 +102,42 @@ function inlineSides(rows: DiffRow[]): SideProps[] {
     return sides;
 }
 
+function Rows({ rows, isInline, indent = "" }: { rows: DiffRow[]; isInline: boolean; indent?: string }) {
+    if (isInline)
+        return inlineSides(rows).map((side, line) => (
+            <tr key={line}>
+                <Side {...side} indent={indent} />
+            </tr>
+        ));
+    return rows.map((row, line) => (
+        <tr key={line}>
+            <Side line={row.before} other={row.after} sign={row.isChanged ? "−" : null} indent={indent} />
+            <Side line={row.after} other={row.before} sign={row.isChanged ? "+" : null} indent={indent} />
+        </tr>
+    ));
+}
+
+interface WholeProps {
+    blocks: DiffBlock[];
+    isInline: boolean;
+    name: string;
+    /** The ids to jump to. */
+    ids: Map<DiffBlock, string>;
+}
+
+/** Changed and unchanged parts, one below the other as in the file. */
+function Whole({ blocks, isInline, name, ids }: WholeProps) {
+    return (
+        <table className={isInline ? "inline" : undefined} aria-label={name}>
+            {blocks.map((block) => (
+                <tbody key={block.key} id={ids.get(block)} tabIndex={ids.has(block) ? -1 : undefined} className={block.isChanged ? "changed" : undefined}>
+                    <Rows rows={block.rows} isInline={isInline} indent={block.indent} />
+                </tbody>
+            ))}
+        </table>
+    );
+}
+
 /** What a button is comes first, then what it does, then what it says. */
 const KINDS = ["CustomAction", "HideCustomAction", "GroupTemplate", "CommandDefinition", "TabDisplayRule", "DisplayRule", "EnableRule", "LocLabel"];
 const byKind = (a: RibbonChange, b: RibbonChange) => KINDS.indexOf(a.part.kind) - KINDS.indexOf(b.part.kind);
@@ -107,14 +145,25 @@ const byKind = (a: RibbonChange, b: RibbonChange) => KINDS.indexOf(a.part.kind) 
 export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
     const m = useMessages();
     const [isInline, setIsInline] = useState(false);
-    const groups = useMemo(() => {
-        const rowsOf = ribbonDiff(before, after);
-        return (changes ?? groupChanges(before, after)).map((group) => ({
+    const [isWhole, setIsWhole] = useState(false);
+    const body = useRef<HTMLDivElement>(null);
+    const { blocks, groups } = useMemo(() => {
+        const all = ribbonDiff(before, after);
+        const shown = (changes ?? groupChanges(before, after)).map((group) => ({
             group,
-            parts: [...group.changes].sort(byKind).map((change) => ({ change, rows: rowsOf(change) })),
+            parts: [...group.changes].sort(byKind).flatMap((change) => blockOf(all, change) ?? []),
         }));
+        return { blocks: all, groups: shown };
     }, [before, after, changes]);
     const changed = groups.flatMap(({ parts }) => parts.flatMap(({ rows }) => rows.filter((row) => row.isChanged)));
+    const hidden = blocks.reduce((count, block) => (block.isChanged ? count : count + block.rows.length), 0);
+    const ids = new Map(groups.flatMap(({ parts: [first] }, index) => (first && idOf ? [[first, idOf(index)] as const] : [])));
+    const modern = blocks.filter((block) => block.isModern);
+
+    // In a long ribbon the change would be somewhere below.
+    useEffect(() => {
+        if (isWhole) body.current?.querySelector(".changed")?.scrollIntoView({ block: "center" });
+    }, [isWhole]);
 
     return (
         <div className="diff">
@@ -123,6 +172,13 @@ export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
                 <span className="pill visible">+{changed.filter((row) => row.after).length}</span>
                 <span className="pill bad">−{changed.filter((row) => row.before).length}</span>
                 <span className="space" />
+                <div className="segments" role="group" aria-label={m.changes.extent}>
+                    {[false, true].map((whole) => (
+                        <button key={String(whole)} type="button" aria-pressed={whole === isWhole} onClick={() => setIsWhole(whole)}>
+                            {whole ? m.changes.fullXml : m.changes.onlyChanges}
+                        </button>
+                    ))}
+                </div>
                 <div className="segments" role="group" aria-label={m.changes.view}>
                     {[false, true].map((inline) => (
                         <button key={String(inline)} type="button" aria-pressed={inline === isInline} onClick={() => setIsInline(inline)}>
@@ -135,33 +191,35 @@ export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
                 <span>{isInline ? `− ${names.before}` : names.before}</span>
                 <span>{isInline ? `+ ${names.after}` : names.after}</span>
             </div>
-            <div className="diff-body">
-                {groups.map(({ group, parts }, index) => {
-                    const { title } = groupText(group, m);
-                    return (
-                        <section key={index} id={idOf?.(index)} tabIndex={-1} aria-label={title}>
-                            <h2>{title}</h2>
-                            {parts.map(({ change: { part }, rows }) => (
-                                <table key={`${part.kind}|${part.id}`} className={isInline ? "inline" : undefined} aria-label={`${part.kind} ${part.id}`}>
-                                    <tbody>
-                                        {isInline
-                                            ? inlineSides(rows).map((side, line) => (
-                                                  <tr key={line}>
-                                                      <Side {...side} />
-                                                  </tr>
-                                              ))
-                                            : rows.map((row, line) => (
-                                                  <tr key={line}>
-                                                      <Side line={row.before} other={row.after} sign={row.isChanged ? "−" : null} />
-                                                      <Side line={row.after} other={row.before} sign={row.isChanged ? "+" : null} />
-                                                  </tr>
-                                              ))}
-                                    </tbody>
-                                </table>
-                            ))}
-                        </section>
-                    );
-                })}
+            <div className="diff-body" ref={body}>
+                {isWhole ? (
+                    <>
+                        <Whole blocks={blocks.filter((block) => !block.isModern)} isInline={isInline} name="RibbonDiffXml" ids={ids} />
+                        {modern.length > 0 && (
+                            <>
+                                <h2>{m.changes.modern}</h2>
+                                <Whole blocks={modern} isInline={isInline} name={m.changes.modern} ids={ids} />
+                            </>
+                        )}
+                    </>
+                ) : (
+                    groups.map(({ group, parts }, index) => {
+                        const { title } = groupText(group, m);
+                        return (
+                            <section key={index} id={idOf?.(index)} tabIndex={-1} aria-label={title}>
+                                <h2>{title}</h2>
+                                {parts.map(({ key, part, rows }) => (
+                                    <table key={key} className={isInline ? "inline" : undefined} aria-label={`${part?.kind} ${part?.id}`}>
+                                        <tbody>
+                                            <Rows rows={rows} isInline={isInline} />
+                                        </tbody>
+                                    </table>
+                                ))}
+                            </section>
+                        );
+                    })
+                )}
+                {!isWhole && hidden > 0 && <p className="hint hidden-lines">{m.changes.hiddenLines(hidden)}</p>}
             </div>
         </div>
     );

@@ -1,8 +1,8 @@
 /** Two states of a ribbon line by line, both written the same way, so only real changes stand out. */
 import { elementsOf, writeXml, type XmlElement, type XmlNode } from "../xml/xml";
-import { ofRibbon } from "./modernParts";
-import type { OwnRibbon } from "./ownRibbon";
-import type { RibbonChange } from "./ribbonChanges";
+import { ofModern, ofRibbon } from "./modernParts";
+import { partOf, type OwnRibbon, type RibbonPart } from "./ownRibbon";
+import { sameMeaning, type PartName, type RibbonChange } from "./ribbonChanges";
 import { CONTAINERS, ribbonXml } from "./solutionFile";
 
 export interface DiffLine {
@@ -17,6 +17,21 @@ export interface DiffRow {
     after: DiffLine | null;
     isChanged: boolean;
 }
+/** The lines of one part, or of one of the tags around the parts. */
+export interface DiffBlock {
+    /** The same in every state of the ribbon. */
+    key: string;
+    /** Null for a tag around the parts. */
+    part: PartName | null;
+    /** A modern command stands in no file of the ribbon. */
+    isModern: boolean;
+    /** What stands before each line in the whole ribbon. */
+    indent: string;
+    isChanged: boolean;
+    rows: DiffRow[];
+}
+
+const keyOf = ({ kind, id }: PartName) => `${kind}|${id}`;
 
 /** One element per line, indented by its depth. Blank text between elements means nothing and is left out. */
 function linesOf(node: XmlNode, indent = ""): string[] {
@@ -29,32 +44,44 @@ function linesOf(node: XmlNode, indent = ""): string[] {
     return inside.length ? [indent + empty.replace(/ \/>$/, ">"), ...inside, `${indent}</${node.name}>`] : [indent + empty];
 }
 
-/** The whole ribbon as text, written the same way as in a diff. */
-export const ribbonText = (ribbon: OwnRibbon) => `${linesOf(ribbonXml(ribbon)).join("\n")}\n`;
+/** A part of a ribbon, or one of the tags around the parts. */
+interface Piece extends Pick<DiffBlock, "key" | "part" | "isModern" | "indent"> {
+    xml: XmlElement | null;
+    lines: DiffLine[];
+}
 
-const keyOf = (kind: string, id: string) => `${kind}|${id}`;
-
-/** Where each part begins in the whole ribbon. */
-function firstLines(ribbon: OwnRibbon): Map<string, number> {
-    // The parts stand in the file in the same order as in the ribbon, kind by kind.
-    const waiting = new Map<string, string[]>();
-    for (const { id, xml } of ofRibbon(ribbon).parts) waiting.set(xml.name, [...(waiting.get(xml.name) ?? []), id]);
-    const starts = new Map<string, number>();
+/** Everything a ribbon holds, in the order of its file. The modern commands come behind it, with numbers of their own. */
+function piecesOf(ribbon: OwnRibbon): Piece[] {
+    const pieces: Piece[] = [];
     let next = 1;
-    const walk = (element: XmlElement) => {
-        const children = elementsOf(element);
-        if (!CONTAINERS.has(element.name)) {
-            starts.set(keyOf(element.name, waiting.get(element.name)?.shift() ?? ""), next);
-            next += linesOf(element).length;
-            return;
-        }
-        next++;
-        children.forEach(walk);
-        if (children.length) next++;
+    const add = (piece: Omit<Piece, "lines">, lines: string[]) => pieces.push({ ...piece, lines: lines.map((text) => ({ number: next++, text })) });
+    const addPart = ({ id, xml }: RibbonPart, isModern: boolean, indent = "") =>
+        add({ key: keyOf({ kind: xml.name, id }), part: { kind: xml.name, id }, isModern, indent, xml }, linesOf(xml));
+    const addTag = (text: string, indent: string) => add({ key: text, part: null, isModern: false, indent, xml: null }, [text]);
+    const walk = (element: XmlElement, indent = "") => {
+        if (!CONTAINERS.has(element.name)) return void addPart(partOf(element), false, indent);
+        addTag(writeXml({ ...element, children: [] }).replace(/ \/>$/, ">"), indent);
+        for (const child of elementsOf(element)) walk(child, `${indent}  `);
+        addTag(`</${element.name}>`, indent);
     };
     walk(ribbonXml(ribbon));
-    return starts;
+    next = 1;
+    for (const part of ofModern(ribbon).parts) addPart(part, true);
+    // A broken ribbon may hold a part twice. The last one counts, as everywhere, so it is the one that keeps its plain key.
+    const later = new Map<string, number>();
+    for (const piece of [...pieces].reverse()) {
+        const count = later.get(piece.key) ?? 0;
+        later.set(piece.key, count + 1);
+        if (count) piece.key += `|${count}`;
+    }
+    return pieces;
 }
+
+/** The whole ribbon as text, written the same way as in a diff. */
+export const ribbonText = (ribbon: OwnRibbon) =>
+    piecesOf(ofRibbon(ribbon))
+        .flatMap(({ indent, lines }) => lines.map(({ text }) => `${indent}${text}\n`))
+        .join("");
 
 /** The lines both have in common, as pairs of indexes: a longest common subsequence. */
 function commonLines(before: string[], after: string[]): Array<[number, number]> {
@@ -96,12 +123,32 @@ function rowsOf(before: DiffLine[], after: DiffLine[]): DiffRow[] {
     return rows;
 }
 
-/** Gives the lines of each part that differs between two states. */
-export function ribbonDiff(before: OwnRibbon, after: OwnRibbon): (change: RibbonChange) => DiffRow[] {
-    const [starts, currentStarts] = [firstLines(before), firstLines(after)];
-    return ({ part, before: old, after: current }) => {
-        const numbered = (xml: XmlElement | null, first = 1) => (xml ? linesOf(xml).map((text, index) => ({ number: first + index, text })) : []);
-        const key = keyOf(part.kind, part.id);
-        return rowsOf(numbered(old, starts.get(key)), numbered(current, currentStarts.get(key)));
-    };
+/**
+ * Both states as a whole, in the order of the second one. A part that only stands somewhere else is not changed, because the order of the parts
+ * means nothing.
+ */
+export function ribbonDiff(before: OwnRibbon, after: OwnRibbon): DiffBlock[] {
+    const [old, current] = [before, after].map((ribbon) => new Map(piecesOf(ribbon).map((piece) => [piece.key, piece]))) as [
+        Map<string, Piece>,
+        Map<string, Piece>,
+    ];
+    const keys = [...current.keys()];
+    let previous = "";
+    for (const key of old.keys()) {
+        // What is gone stands behind what was before it.
+        if (!current.has(key)) keys.splice(keys.indexOf(previous) + 1, 0, key);
+        previous = key;
+    }
+    return keys.flatMap((key) => {
+        const [was, is] = [old.get(key), current.get(key)];
+        const piece = is ?? was;
+        if (!piece) return [];
+        const { part, isModern, indent } = piece;
+        const isChanged = !was || !is || (was.xml !== null && is.xml !== null && !sameMeaning(was.xml, is.xml));
+        const rows = rowsOf(was?.lines ?? [], is?.lines ?? []);
+        return [{ key, part, isModern, indent, isChanged, rows: isChanged ? rows : rows.map((row) => ({ ...row, isChanged: false })) }];
+    });
 }
+
+/** The block that shows a change. */
+export const blockOf = (blocks: DiffBlock[], { part }: RibbonChange): DiffBlock | undefined => blocks.find(({ key }) => key === keyOf(part));
