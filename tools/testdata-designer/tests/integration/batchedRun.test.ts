@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter, type FakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
 import { loadTableDetail, type TableDetail } from "../../src/core/metadata";
-import { addNode, connect, emptyScenario, setCount, setStatus, type Scenario } from "../../src/core/plan";
+import { addNode, connect, emptyScenario, setCount, setField, setStatus, type Scenario } from "../../src/core/plan";
 import type { DataverseWriter } from "../../src/core/ports";
 import { executeRun, type RunEvent } from "../../src/core/run";
 import { singlesOnly } from "../support/singlesOnly";
@@ -24,7 +24,13 @@ function ok(result: { ok: true; scenario: Scenario } | { ok: false; error: strin
     return result.scenario;
 }
 
-const contacts = (count: number) => setCount(addNode(emptyScenario(), "contact", { x: 0, y: 0 }).scenario, "n1", count);
+/** Contacts with a name of their own each, so that one of them can be picked out by it. */
+const contacts = (count: number) => {
+    const s = setCount(addNode(emptyScenario(), "contact", { x: 0, y: 0 }).scenario, "n1", count);
+    const lastname = tables.contact?.columns.find((c) => c.logicalName === "lastname");
+    if (!lastname) throw new Error("contact.lastname missing");
+    return ok(setField(s, "n1", lastname, { kind: "pattern", pattern: "Meyer {n}" }));
+};
 
 async function run(scenario: Scenario, writer: DataverseWriter) {
     const events: RunEvent[] = [];

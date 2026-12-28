@@ -1,39 +1,22 @@
 /**
  * The value one record gets from the setting the user chose for a column: a fixed value, a pattern, a
  * pick from a list, a step of a sequence, a draw from a range or a kind of fake text. Everything that
- * needs chance draws from the card's seeded Random, so the preview and the run agree.
+ * needs chance draws from the seeded Random of its column, so the preview and the run agree.
  */
-import type { Faker } from "@faker-js/faker";
 import type { ColumnInfo } from "../metadata";
-import {
-    fillReferences,
-    maxLengthOf,
-    PATTERN_NUMBER,
-    resolveRelativeDate,
-    sampleFile,
-    type DataLocale,
-    type FieldSetting,
-    type FixedValue,
-    type PatternReference,
-} from "../plan";
+import { fillPattern, maxLengthOf, resolveRelativeDate, sampleFile, type FieldSetting, type FixedValue, type PatternReference } from "../plan";
 import { integerIn, type Random } from "./random";
-import { fakerValue, type GeneratedValue } from "./values";
+import { cutText, fakerValue, type GeneratedValue, type RecordContext } from "./values";
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 
-export interface SettingContext {
+export interface SettingContext extends RecordContext {
     random: Random;
-    faker: Faker;
     now: Date;
-    locale: DataLocale;
-    /** 1-based number of the record within its card. */
-    number: number;
     /** How many records the card creates. */
     total: number;
-    /** Characters of a text column that are already taken (the run prefix). */
-    room: number;
-    /** The text of a parent value that a pattern refers to; empty when the parent has none. */
+    /** The text of a value that a pattern refers to; empty when there is none. */
     reference: (reference: PatternReference) => string;
 }
 
@@ -122,10 +105,10 @@ export function settingValue(column: ColumnInfo, setting: Exclude<FieldSetting, 
         case "fixed":
             return fixed(column, setting.value, ctx.now);
         case "pattern": {
-            const text = fillReferences(setting.pattern, ctx.reference).replaceAll(PATTERN_NUMBER, String(ctx.number));
-            // A parent's value can be longer than the pattern promised, so the text is cut to the column.
+            const text = fillPattern(setting.pattern, ctx.number, ctx.reference);
+            // A value that is filled in can be longer than the column, so the text is cut.
             const max = maxLengthOf(column);
-            return max === null ? text : text.slice(0, Math.max(0, max - ctx.room));
+            return max === null ? text : cutText(text, Math.max(0, max - ctx.room));
         }
         case "list": {
             const value = pick(setting.items, ctx.random);
@@ -139,7 +122,7 @@ export function settingValue(column: ColumnInfo, setting: Exclude<FieldSetting, 
                 return dateIn(column, { ...setting, min: setting.min, max: setting.max }, ctx.now, ctx.random, ctx);
             return undefined;
         case "faker":
-            return fakerValue(column, setting.category, ctx.faker, ctx.locale, ctx.room);
+            return fakerValue(column, setting.category, ctx);
         case "file":
             return sampleFile(setting.format, ctx.number).content;
     }

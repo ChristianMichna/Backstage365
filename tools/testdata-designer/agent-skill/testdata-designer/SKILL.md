@@ -69,7 +69,7 @@ ask again on your own. There is no way to delete every run through this tool.
   Parents are created first, so edges must not form a cycle. The first edge to a node that creates records means
   `count` records **for each** parent record (3 contacts and 2 requests each give 3 + 6 = 9 records). With
   `mode: "assign"` on the edge `count` stays the total: 2 requests, handed out over the 3 contacts in turn (3 + 2 = 5 records).
-- **Fields** map a column to a fixed value, a `{ "pattern": "Name {n}" }`, a list to pick from (`["Open", "Won"]`),
+- **Fields** map a column to a fixed value, a `{ "pattern": "Name {n}" }` (also `{firstname}` for another column of the record), a list to pick from (`["Open", "Won"]`),
   `{ "kind": "range", "min": 1, "max": 9 }`, `{ "kind": "sequence", "start": 100, "step": 5 }` or
   `{ "kind": "faker", "category": "city" }`. Dates are `2026-12-31` or relative (`today+14d`, `now+2h`). Name only the
   columns that matter; required columns are filled by the generator.

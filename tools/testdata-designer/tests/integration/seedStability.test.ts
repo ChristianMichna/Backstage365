@@ -1,7 +1,7 @@
 /**
  * Plans that use only fixed values, patterns and generated columns get the same values for the same seed as
- * before more ways to fill a column existed (the pinned values were produced by the version without them), so
- * a collection saved earlier previews and runs as it always did.
+ * in the version that pinned them, so a saved collection previews and runs as it always did. Pinned anew when every
+ * column got a seed of its own.
  */
 import { beforeAll, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
@@ -46,8 +46,8 @@ const PINNED = [
         nodeId: "n1",
         number: 1,
         values: {
-            emailaddress1: "vin.dolch@example.invalid",
-            firstname: "Kilian",
+            emailaddress1: "louis.meier-1@example.invalid",
+            firstname: "Louis",
             lastname: "TDG-DXY32-Meier 1",
         },
         links: {},
@@ -56,8 +56,8 @@ const PINNED = [
         nodeId: "n1",
         number: 2,
         values: {
-            emailaddress1: "amon.schmid@example.invalid",
-            firstname: "Lucas",
+            emailaddress1: "riana.meier-2@example.invalid",
+            firstname: "Riana",
             lastname: "TDG-DXY32-Meier 2",
         },
         links: {},
@@ -66,12 +66,12 @@ const PINNED = [
         nodeId: "n2",
         number: 1,
         values: {
-            new_name: "TDG-DXY32-Schäffer UG",
-            new_beschreibung: "Repellendus corrupti suscipit eos impedit consectetur aperiam iste sequi. Debitis quis fuga sequi eaque natus eligendi.",
-            new_eingang: "2026-11-23",
+            new_name: "TDG-DXY32-Anfrage 1",
+            new_beschreibung: "In aliquam corrupti odit aspernatur adipisci eius animi excepturi quas. Quaerat similique laudantium est quo.",
+            new_eingang: "2027-01-09",
             new_kanal: 100000003,
-            new_volumen: 268.94,
-            new_wahrscheinlichkeit: 29.32,
+            new_volumen: 25.48,
+            new_wahrscheinlichkeit: 25.55,
         },
         links: {
             new_kundeid: {
@@ -84,12 +84,12 @@ const PINNED = [
         nodeId: "n2",
         number: 2,
         values: {
-            new_name: "TDG-DXY32-Fahner, Dittmann und Emert",
-            new_beschreibung: "Provident eveniet maxime accusamus vitae explicabo. Fugiat consectetur fugit provident natus adipisci laborum perspiciatis.",
-            new_eingang: "2027-01-07",
+            new_name: "TDG-DXY32-Anfrage 2",
+            new_beschreibung: "Odit aliquid repudiandae animi suscipit adipisci maiores. Assumenda quisquam sint assumenda numquam vero.",
+            new_eingang: "2026-11-22",
             new_kanal: 100000003,
-            new_volumen: 702.58,
-            new_wahrscheinlichkeit: 40.8,
+            new_volumen: 684.16,
+            new_wahrscheinlichkeit: 82.65,
         },
         links: {
             new_kundeid: {
@@ -102,12 +102,13 @@ const PINNED = [
         nodeId: "n2",
         number: 3,
         values: {
-            new_name: "TDG-DXY32-Zeidler, Belz und Esenwein",
-            new_beschreibung: "Illo id ut cum. Beatae itaque quas itaque.",
-            new_eingang: "2026-12-18",
+            new_name: "TDG-DXY32-Anfrage 3",
+            new_beschreibung:
+                "Laboriosam veritatis quidem placeat deserunt error illo est non corporis. Natus deserunt porro ad nemo nulla tempore beatae ad nemo.",
+            new_eingang: "2026-12-25",
             new_kanal: 100000003,
-            new_volumen: 905.12,
-            new_wahrscheinlichkeit: 79.8,
+            new_volumen: 218.22,
+            new_wahrscheinlichkeit: 30.02,
         },
         links: {
             new_kundeid: {
@@ -120,12 +121,12 @@ const PINNED = [
         nodeId: "n2",
         number: 4,
         values: {
-            new_name: "TDG-DXY32-Hoffmann Gruppe",
-            new_beschreibung: "Perferendis libero repudiandae hic numquam vero. Natus ut hic at hic.",
-            new_eingang: "2026-11-18",
+            new_name: "TDG-DXY32-Anfrage 4",
+            new_beschreibung: "Dicta quia sit molestiae. Delectus quae sunt.",
+            new_eingang: "2026-12-13",
             new_kanal: 100000003,
-            new_volumen: 877.12,
-            new_wahrscheinlichkeit: 89.07,
+            new_volumen: 694.65,
+            new_wahrscheinlichkeit: 76.79,
         },
         links: {
             new_kundeid: {

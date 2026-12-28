@@ -77,7 +77,7 @@ function wonQuotes(): Scenario {
 function messages(): Scenario {
     let s = addNode(emptyScenario(), "opportunity", { x: 0, y: 0 }).scenario;
     s = ok(setStatus(s, "n1", { state: 1, reason: 3 }, columns("opportunity")));
-    s = ok(setField(s, "n1", column("opportunity", "name"), { kind: "pattern", pattern: 'Chance \'Ü\' "{n}" `x` ${y} {z} back\\slash \\"quoted\\"' }));
+    s = ok(setField(s, "n1", column("opportunity", "name"), { kind: "pattern", pattern: 'Chance \'Ü\' "{n}" `x` ${{y}} {{z}} back\\slash \\"quoted\\"' }));
     s = addNode(s, "lead", { x: 300, y: 0 }).scenario;
     return ok(setStatus(s, "n2", { state: 1, reason: 3 }, columns("lead")));
 }
