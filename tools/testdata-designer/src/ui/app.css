@@ -1651,10 +1651,6 @@
         &[aria-expanded="true"] {
             color: var(--accent-text);
         }
-
-        &.down svg {
-            transform: rotate(90deg);
-        }
     }
 
     /* A month to pick a day from. */

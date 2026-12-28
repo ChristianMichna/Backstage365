@@ -438,6 +438,7 @@ export const en = {
         numberHint:
             "A number. seq(100, 5) counts 100, 105, 110 …, range(10, 99) picks a random number, 5 | 10*4 picks one of several, a value with *4 four times as often.",
         several: (list: string) => `One of: ${list}`,
+        typeValue: "Type a value",
         automatic: "automatic",
         empty: "empty",
         suggestions: {
@@ -468,6 +469,7 @@ export const en = {
         },
         calendar: {
             open: (column: string) => `Calendar for ${column}`,
+            format: "YYYY-MM-DD",
             previousMonth: "Previous month",
             nextMonth: "Next month",
             /** 0 is Sunday. */

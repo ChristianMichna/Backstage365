@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { DraftInput } from "./DraftInput";
 
 interface ValueBoxProps {
@@ -7,7 +7,10 @@ interface ValueBoxProps {
     label: string;
     /** Says what can be typed besides a plain value. */
     hint: string;
+    /** What happens while the box is empty. */
     placeholder: string;
+    /** Takes its place while the user is in the box: what to type. */
+    typing: string;
     value: string;
     multiline?: boolean;
     /** Brings up the keys for numbers on a touch screen. */
@@ -22,8 +25,9 @@ interface ValueBoxProps {
  * A box to type a value into, with a button that helps with it. The button is no tab stop, so Tab goes from value to value;
  * Alt and the down arrow open it from the box, as in a combo box.
  */
-export function ValueBox({ ref, className, label, hint, placeholder, value, multiline, numeric, onCommit, commitOnUnmount, children }: ValueBoxProps) {
+export function ValueBox({ ref, className, label, hint, placeholder, typing, value, multiline, numeric, onCommit, commitOnUnmount, children }: ValueBoxProps) {
     const hintId = useId();
+    const [entered, setEntered] = useState(false);
     const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
         if (!event.altKey || event.key !== "ArrowDown") return;
         event.preventDefault();
@@ -39,7 +43,9 @@ export function ValueBox({ ref, className, label, hint, placeholder, value, mult
                 aria-label={label}
                 aria-describedby={hintId}
                 title={hint}
-                placeholder={placeholder}
+                placeholder={entered ? typing : placeholder}
+                onFocus={() => setEntered(true)}
+                onLeave={() => setEntered(false)}
                 value={value}
                 onCommit={onCommit}
             />

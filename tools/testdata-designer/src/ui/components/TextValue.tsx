@@ -21,7 +21,7 @@ interface TextValueProps {
 
 /** The value of a text or number column: a box to type into, and suggestions for values that differ from record to record. */
 export function TextValue({ column, className, label, hint, placeholder, value, numeric, onCommit, commitOnUnmount }: TextValueProps) {
-    const { suggestions: m, withShortcut } = useMessages().fieldValue;
+    const { suggestions: m, withShortcut, typeValue } = useMessages().fieldValue;
     const box = useRef<HTMLSpanElement>(null);
     const items = useMemo(
         () =>
@@ -47,6 +47,7 @@ export function TextValue({ column, className, label, hint, placeholder, value, 
             label={label}
             hint={hint}
             placeholder={placeholder}
+            typing={typeValue}
             value={value}
             multiline={column.type === "memo"}
             numeric={numeric}
@@ -57,11 +58,11 @@ export function TextValue({ column, className, label, hint, placeholder, value, 
                 label={m.open(column.displayName)}
                 title={withShortcut(m.open(column.displayName))}
                 items={items}
-                className="value-more down"
+                className="value-more"
                 align="end"
                 inField
             >
-                <Icon name="chevron" size={12} />
+                <Icon name="bulb" size={14} />
             </MenuButton>
         </ValueBox>
     );

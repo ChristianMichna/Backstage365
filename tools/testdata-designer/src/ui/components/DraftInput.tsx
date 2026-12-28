@@ -90,6 +90,7 @@ export function DraftInput({ value, onCommit, onLeave, commitOnUnmount = false, 
             {...box}
             onChange={(e) => setDraft(e.target.value)}
             onFocus={(e) => {
+                rest.onFocus?.(e);
                 if (rest.type === "number") e.currentTarget.select();
             }}
         />

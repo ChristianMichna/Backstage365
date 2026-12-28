@@ -23,6 +23,7 @@ const PATHS = {
     copy: "M7 7h9v10H7zM4 13V3h9v2",
     calendar: "M3.5 5h13v12h-13zM3.5 8.5h13M7 3v3.5M13 3v3.5",
     info: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM10 9v5M10 6.5v.5",
+    bulb: "M7.5 14.5h5M8.5 17h3M7.5 14.5c0-2-2-2.8-2-5.7a4.5 4.5 0 0 1 9 0c0 2.9-2 3.7-2 5.7",
 } as const;
 
 export type IconName = keyof typeof PATHS;

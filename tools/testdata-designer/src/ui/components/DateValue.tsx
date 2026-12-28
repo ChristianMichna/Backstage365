@@ -63,6 +63,7 @@ export function DateValue({ dateOnly, className, column, label, hint, placeholde
             label={label}
             hint={hint}
             placeholder={placeholder}
+            typing={m.format}
             value={value}
             onCommit={onCommit}
             commitOnUnmount={commitOnUnmount}

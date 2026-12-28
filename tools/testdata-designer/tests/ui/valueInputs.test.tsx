@@ -108,6 +108,24 @@ describe("a column with several choices", () => {
     });
 });
 
+describe("a box to type into", () => {
+    it("says so as soon as it is clicked, because empty it looks like a list to choose from", async () => {
+        const { user, inspector } = await withColumn("Kontakt", "Vorname (firstname)");
+        const box = inspector.getByRole<HTMLInputElement>("textbox", { name: "Wert für Vorname" });
+        await user.click(box);
+        expect(box.placeholder).toBe("Wert eingeben");
+        await user.tab();
+        expect(box.placeholder).toBe("automatisch");
+    });
+
+    it("shows how a date is written", async () => {
+        const { user, inspector } = await withColumn("Kontakt", "Geburtstag (birthdate)");
+        const box = inspector.getByRole<HTMLInputElement>("textbox", { name: "Wert für Geburtstag" });
+        await user.click(box);
+        expect(box.placeholder).toBe("JJJJ-MM-TT");
+    });
+});
+
 describe("suggestions", () => {
     it("are no stop on the way from value to value, but open from the box with Alt and the down arrow", async () => {
         const { user, inspector, card, addColumn } = await withColumn("Kontakt", "Vorname (firstname)");

@@ -410,6 +410,7 @@ export const de: Messages = {
         numberHint:
             "Eine Zahl. seq(100, 5) zählt 100, 105, 110 …, range(10, 99) wählt eine zufällige Zahl, 5 | 10*4 eines von mehreren, ein Wert mit *4 viermal so oft.",
         several: (list) => `Eines von: ${list}`,
+        typeValue: "Wert eingeben",
         automatic: "automatisch",
         empty: "leer",
         suggestions: {
@@ -440,6 +441,7 @@ export const de: Messages = {
         },
         calendar: {
             open: (column) => `Kalender für ${column}`,
+            format: "JJJJ-MM-TT",
             previousMonth: "Voriger Monat",
             nextMonth: "Nächster Monat",
             firstWeekday: 1,

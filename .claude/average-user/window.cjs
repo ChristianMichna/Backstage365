@@ -46,7 +46,8 @@ async function main(url) {
             await action(input.split(" ").map(Number), input);
             await page.waitForTimeout(500);
             const path = `${SHOTS}/${++shots}.png`;
-            await page.screenshot({ path });
+            // Playwright hides the text cursor, but a user sees with it where they can type.
+            await page.screenshot({ path, caret: "initial" });
             response.end(`${path}\n`);
         } catch (error) {
             response.end(`${error.message}\n`);
