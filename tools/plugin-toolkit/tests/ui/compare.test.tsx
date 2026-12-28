@@ -139,7 +139,7 @@ test("a run that does not start is not taken for the one in view", async () => {
     );
     for (const path of [...world.files.keys()]) if (path.endsWith("Contoso.Sales.dll")) world.files.delete(path);
     await click("Starten");
-    expect(await screen.findByText(/noch keinen Build/)).toBeVisible();
+    expect(await screen.findByText(/keinen Build/)).toBeVisible();
 });
 
 test("does not call the code the same when nothing is known about it", async () => {

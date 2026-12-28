@@ -1,5 +1,5 @@
-import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { bar, openWindow, type, undo } from "../support/openWindow";
 import { BUSY } from "../support/publishing";
@@ -59,6 +59,68 @@ describe("before the publish", () => {
             "</LocLabel>",
         ]);
         expect(region("Geprüft").getByText("Alle Verweise sind vorhanden")).toBeVisible();
+    });
+
+    it("says how much of the XML has not changed, and shows all of it", async () => {
+        const window = await renamed();
+        await click(window, "Prüfen und veröffentlichen 1");
+        const rows = () =>
+            screen.getAllByRole<HTMLTableElement>("table").map((table) => [...table.rows].map((row) => [...row.cells].map((cell) => cell.textContent)));
+        const hidden = Number.parseInt((await screen.findByText(/^\d+ unveränderte Zeilen ausgeblendet$/)).textContent);
+        const shown = rows().flat().length;
+        const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+        await click(window, "Ganzes XML");
+        expect(scroll.mock.contexts[0]).toHaveTextContent("Uno &amp; &lt;Zwei&gt;");
+        expect(screen.queryByText(/ausgeblendet$/)).toBeNull();
+        expect(rows().flat()).toHaveLength(hidden + shown);
+        const lines = rows()[0]!;
+        expect(lines.map(([number]) => Number.parseInt(number!))).toEqual(lines.map((_, index) => index + 1));
+        // The label and the tooltip.
+        expect(lines.filter(([number]) => number!.endsWith("−"))).toHaveLength(2);
+        expect(lines[0]).toEqual(["1", "<RibbonDiffXml>", "1", "<RibbonDiffXml>"]);
+        // The list of changes still leads to the change.
+        await click(window, /^Uno & <Zwei>/);
+        expect(document.activeElement).toHaveTextContent("Uno &amp; &lt;Zwei&gt;");
+        await click(window, "Nur Änderungen");
+        expect(rowsOf(LABEL_PART)).toHaveLength(5);
+    });
+
+    it("shows both states below each other where two columns do not fit, and offers nothing else", async () => {
+        onTestFinished(() => void vi.unstubAllGlobals());
+        let resizeTo: (width: number) => void = () => {};
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                constructor(onResize: (entries: unknown[]) => void) {
+                    resizeTo = (width) => act(() => onResize([{ contentRect: { width } }]));
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        const window = await renamed();
+        await click(window, "Prüfen und veröffentlichen 1");
+        const isOffered = () => screen.queryByRole("button", { name: "Nebeneinander" }) !== null;
+        expect(isOffered()).toBe(true);
+        resizeTo(590);
+        expect(isOffered()).toBe(false);
+        expect(rowsOf(LABEL_PART)).toHaveLength(6);
+        // The scrollbar that has gone with the second column must not bring it back.
+        resizeTo(605);
+        expect(isOffered()).toBe(false);
+        resizeTo(660);
+        expect(isOffered()).toBe(true);
+    });
+
+    it("shows modern buttons apart from the whole XML, because they are no part of it", async () => {
+        const window = await openWindow(/^Formular/);
+        await click(window, "Neuer Button");
+        await window.user.keyboard("Freigeben{Enter}");
+        await click(window, "Prüfen und veröffentlichen 1");
+        await click(window, "Ganzes XML");
+        expect(screen.getByRole("table", { name: "RibbonDiffXml" })).not.toHaveTextContent("Freigeben");
+        expect(screen.getByRole("heading", { name: "Moderne Buttons (nicht im RibbonDiffXml)" })).toBeVisible();
+        expect(screen.getByRole("table", { name: "Moderne Buttons (nicht im RibbonDiffXml)" })).toHaveTextContent("Freigeben");
     });
 
     it("names a new button that does nothing yet, and lets the user discard everything and take that back", async () => {
