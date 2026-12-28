@@ -1,5 +1,5 @@
 // Runs pptb-validate in the folder of a tool and fails on every error except two:
-// - An unreachable repository or readmeUrl. None can be reached while the repository is private, and a new readmeUrl points at main, so it is not there yet on a branch.
+// - An unreachable repository or readmeUrl. A new readmeUrl points at main, so it is not there yet on a branch.
 // - Our license. The public marketplace of PPTB takes only open source, but our tools are proprietary and reach the team through a private one.
 import { spawnSync } from "node:child_process";
 
