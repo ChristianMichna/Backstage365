@@ -134,6 +134,11 @@ describe("the function of a button", () => {
         await click(user, "Parameter hinzufügen");
         await user.click(within(details().getByRole("region", { name: "Welcher Parameter?" })).getByRole("button", { name }));
     };
+    /** For the next one the function waits for. */
+    const choose = async (user: User, parameter: string, name: RegExp) => {
+        await click(user, "Auswählen");
+        await user.click(within(details().getByRole("region", { name: `Was bekommt „${parameter}“?` })).getByRole("button", { name }));
+    };
 
     it("can be changed, also what it gets", async () => {
         const { user } = await openWindow(/^Formular/);
@@ -142,10 +147,10 @@ describe("the function of a button", () => {
         await user.click(details().getByRole("button", { name: "cmdkit.canRun" }));
         expect(chain("Eins & <Zwei>").getByRole("button", { name: /^canRun.*lab\.js$/ })).toBeVisible();
         await click(user, "Parameter 1 entfernen: formContext");
-        expect(passes().getByText("Keine")).toBeVisible();
+        expect(passes().getByRole("listitem")).toHaveTextContent(/^primary\s*Bekommt noch nichts/);
 
         // A value of the user's own can be typed in right away.
-        await add(user, /^Text/);
+        await choose(user, "primary", /^Text/);
         await user.keyboard("frei");
         // A copied text may bring along what no XML can hold.
         await user.paste("\u000bgeben");
@@ -176,6 +181,72 @@ describe("the function of a button", () => {
         expect(details().getByText('"freigeben", ID des Datensatzes, 1.5, Ja')).toBeVisible();
         await user.click(screen.getByRole("button", { name: /^Prüfen und veröffentlichen/ }));
         expect(await screen.findByText('Ein Klick ruft canRun("freigeben", ID des Datensatzes, 1.5, Ja) auf')).toBeVisible();
+    });
+
+    describe("says what it takes", () => {
+        const slots = () => passes().getAllByRole("listitem");
+        const cardOf = (name: string) => chain(name).getByRole("button", { name: /lab\.js/ });
+        const openWith = (script: string) =>
+            openWindow(/^Formular/, ({ tables }) => {
+                const file = tables.webresourceset!.find(({ name }) => name === "cmdkit_/lab.js")!;
+                file.content = Buffer.from(`var cmdkit = {}; ${script}`).toString("base64");
+            });
+
+        it("and which of it is still missing", async () => {
+            const { user } = await openWith("cmdkit.hello = function (form) {}; cmdkit.create = function (form, sendMail, note = '') {};");
+            await openFunction(user);
+            expect(await passes().findByText("hello(form)")).toBeVisible();
+            expect(slots()).toHaveLength(1);
+            expect(slots()[0]).toHaveTextContent(/^form\s*formContext$/);
+
+            await click(user, "cmdkit.create");
+            expect(passes().getByText("create(form, sendMail, note)")).toBeVisible();
+            expect(passes().getByText(/^Die Werte unten stammen noch von „hello“/)).toBeVisible();
+            expect(slots()[1]).toHaveTextContent(/^sendMail\s*Bekommt noch nichts/);
+            expect(slots()[2]).toHaveTextContent(/^note\s*Kann leer bleiben/);
+            expect(cardOf("Eins & <Zwei>")).toHaveTextContent(/1 Parameter fehlt$/);
+
+            await choose(user, "sendMail", /^Ja\/Nein/);
+            expect(passes().queryByText(/^Die Werte unten/)).toBeNull();
+            expect(cardOf("Eins & <Zwei>")).not.toHaveTextContent(/fehlt/);
+        });
+
+        it("and what it does not use", async () => {
+            const { user } = await openWith("cmdkit.hello = function () {}; cmdkit.all = function (form, ...rest) {};");
+            await openFunction(user);
+            expect(await passes().findByText("Von der Funktion nicht genutzt")).toBeVisible();
+            await click(user, "cmdkit.all");
+            await add(user, /^Text/);
+            expect(passes().getByText("all(form, …)")).toBeVisible();
+            expect(passes().queryByText("Von der Funktion nicht genutzt")).toBeNull();
+        });
+
+        it("without a word about the values that fit the next function as well", async () => {
+            const { user } = await openWindow(/^Formular/);
+            await openFunction(user);
+            await user.click(await details().findByRole("button", { name: "cmdkit.canRun" }));
+            expect(passes().getByText("canRun(primary)")).toBeVisible();
+            expect(passes().queryByText(/^Die Werte unten/)).toBeNull();
+        });
+
+        it("without a word about the values when the user picks the same function again", async () => {
+            const { user } = await openWindow(/^Formular/, ({ tables }) => {
+                const file = tables.webresourceset!.find(({ name }) => name === "cmdkit_/lab.js")!;
+                file.content = Buffer.from("var cmdkit = {};").toString("base64");
+            });
+            await openFunction(user);
+            await user.type(await details().findByRole("textbox", { name: "Name der Funktion" }), " {Enter}");
+            expect(passes().queryByText(/^Die Werte unten/)).toBeNull();
+        });
+
+        it("and gives a new one nothing when it takes nothing", async () => {
+            const { user } = await openWith("cmdkit.refresh = () => {};");
+            await addButton(user);
+            await user.click(chain("Freigeben").getByRole("button", { name: /Aktion wählen/ }));
+            await user.click(await details().findByRole("button", { name: "cmdkit_/lab.js" }));
+            await user.click(await details().findByRole("button", { name: "cmdkit.refresh" }));
+            expect(passes().getByText("Keine")).toBeVisible();
+        });
     });
 
     it("can be picked again when the environment has a file the app does not run", async () => {

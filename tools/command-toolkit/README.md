@@ -45,7 +45,7 @@ and takes proposals of an AI.
 - new buttons (`src/core/ribbon/commandEditing.ts`): label, the script function a click calls and what it gets (`parameters.ts`: values the app fills in and fixed ones, in any order), and conditions taken over from other
   buttons of the same bar. A command other buttons run too is copied first, so they keep theirs. The functions to pick from are read from the script itself
   (`src/core/scriptFunctions.ts`). The ones it declares at the top with `const`, `let` or `class` are left out, because the app does not find them. A name can
-  also be typed. Experts can let a click do several things and open URLs. The app starts them in their order and waits for none, and all URLs open in
+  also be typed. The script also says what a function takes, so the window names every value and marks the ones that are missing. Experts can let a click do several things and open URLs. The app starts them in their order and waits for none, and all URLs open in
   the same new window.
 - texts in several languages (`src/core/languages.ts`): where the environment has more than one, experts choose the language they write in. A text without
   a language shows in all of them until somebody changes it in one. The window tells where a text is missing and what the app
@@ -126,7 +126,8 @@ In the window another icon makes an own version, like any other change. The AI a
 in the subgrid. A ribbon only reaches the one of the view, so the one of the subgrid can neither change nor move nor be hidden by itself.
 
 A new button or menu is a modern one. One of the ribbon is there for users who switch it on in the settings, and in the extension for VS Code, which cannot
-send modern ones. What exists can always be changed, whatever the settings say. An entry is of the kind of its menu.
+send modern ones. What exists can always be changed, whatever the settings say. An entry is of the kind of its menu. A modern menu that is not published
+yet becomes one of the ribbon, with all its entries, when a button of the ribbon comes in (`src/core/ribbon/menuKinds.ts`).
 
 Modern commands stand among the other buttons, marked as such (`src/core/ribbon/modernCommands.ts`). Dataverse keeps each as a row of its own, and the tool
 reads those rows as if the ribbon had them, so everything that works for a button of the ribbon works for an own modern one too. What is different:

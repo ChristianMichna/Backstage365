@@ -2,14 +2,19 @@
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, type BarControl } from "../../src/core/ribbon/appBar";
+import type { NewAction } from "../../src/core/ribbon/commandEditing";
 import type { Place } from "../../src/core/ribbon/placing";
+import { withAttribute } from "../../src/core/ribbon/ribbonEdits";
 import type { BarLocation } from "../../src/core/ribbon/location";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import { entriesOf, ownButtons } from "../../src/core/ribbon/ownButtons";
+import { imageOf, textsOf } from "../../src/core/ribbon/editing";
+import { ofModern } from "../../src/core/ribbon/modernParts";
 import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { previewBar } from "../../src/core/ribbon/preview";
 import { asInApp } from "../support/bars";
+import { element } from "../../src/core/xml/xml";
 import { menu, mixedMenu, mixedOrder, placedIn, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 import { action, EXPORT_MENU, inExportMenu, LAB, PROVEN } from "../support/publishing";
@@ -75,6 +80,218 @@ describe("a new menu", () => {
         expect(inBar.map((id) => xmlOf(id.replace(".Button", ".CustomAction")))).toEqual(inBar.map(() => undefined));
         await arrives();
     });
+});
+
+describe("a new modern menu", () => {
+    const hello: NewAction = {
+        kind: "javascript",
+        library: "cmdkit_/lab.js",
+        functionName: "cmdkit.hello",
+        parameters: [{ element: "StringParameter", value: "Hallo" }],
+    };
+
+    /** Behind the first button, with an entry that has everything the user can give it. */
+    async function withFullEntry() {
+        const lab = await openMenus();
+        const { state, find, nameOf } = lab;
+        const menuId = state().addButton("Dokumente", { beside: R1.id, side: "after" }, "menu", true)!;
+        const into = listOf(find(menuId));
+        const entry = nameOf(state().addButton("Eintrag", { into })!);
+        state().setText(entry, { attribute: "LabelText", language: "1033" }, "Contract", false, ["1033", "1031"]);
+        state().setText(entry, { attribute: "LabelText", language: "1031" }, "Vertrag", false, ["1033", "1031"]);
+        state().setText(entry, { attribute: "ToolTipDescription", language: null }, "Legt einen Vertrag an");
+        state().setImage(entry, "Edit");
+        state().setAction(entry, 0, hello);
+        state().setCondition(entry, { kind: "formState", state: "Existing", inverted: false });
+        return { ...lab, menuId, into, entry };
+    }
+
+    it("becomes a classic one with all that is in it when it takes a classic button in, in one step", async () => {
+        const { state, draft, own, shown, move, menuId, into, arrives } = await withFullEntry();
+        const before = draft();
+        const idsBefore = everyControl(shown()).map(({ id }) => id);
+        expect(state().fitsInto(into)(R2)).toBe("turnsClassic");
+        move(R2.id, { into });
+
+        const all = ownChains(draft(), shown());
+        const menu = all.find(({ button }) => button.label === "Dokumente")!;
+        const [entry, taken, ...others] = all.filter(({ button }) => button.list !== null && menu.button.menu!.includes(button.list));
+        expect(others).toEqual([]);
+        expect([menu, entry!, taken!].map(({ button }) => button.modern)).toEqual([undefined, undefined, undefined]);
+        expect(taken!.button.id).toBe(R2.id);
+        expect(textsOf(draft(), entry!.button, "LabelText")).toEqual([
+            { language: "1033", text: "Contract" },
+            { language: "1031", text: "Vertrag" },
+        ]);
+        expect(textsOf(draft(), entry!.button, "ToolTipDescription")).toEqual([{ language: null, text: "Legt einen Vertrag an" }]);
+        expect(imageOf(draft(), entry!.button)).toBe("Edit");
+        expect(entry!.actions).toEqual([hello]);
+        expect(entry!.conditions.map(({ checks }) => checks)).toEqual([[expect.objectContaining({ kind: "formState", state: "Existing" })]]);
+        // It stands where it was, and nothing modern is left of it.
+        expect(everyControl(shown()).findIndex(({ id }) => id === menu.button.id)).toBe(idsBefore.indexOf(menuId));
+        const known = new Set(own().parts.map(({ id }) => id));
+        expect(ofModern(draft()).parts.filter(({ id }) => !known.has(id))).toEqual([]);
+
+        const after = draft();
+        state().undo();
+        expect(draft()).toBe(before);
+        expect(after).not.toBe(before);
+        move(R2.id, { into });
+        await arrives();
+    });
+
+    it("does so for a button of Microsoft, too, which goes where the user drops it", async () => {
+        const { state, shown, draft, entry } = await withFullEntry();
+        const save = "Mscrm.Form.cmdkit_lab.Save";
+        state().moveButton({ id: save, action: null }, { beside: entry.id, side: "before" });
+        const menu = everyControl(shown()).find(({ label }) => label === "Dokumente")!;
+        expect(menu.modern).toBeUndefined();
+        expect(menu.menu!.flatMap(({ controls }) => controls.map(({ label }) => label))).toEqual([expect.any(String), "Contract"]);
+        expect(ownButtons(draft()).some(({ id, list }) => id === save && list === menu.menu![0]!.id)).toBe(true);
+    });
+
+    it("stays modern when it is for one app only", async () => {
+        const { state, find, into, menuId, nameOf } = await withFullEntry();
+        state().setApp(nameOf(menuId), { id: "11111111-1111-1111-1111-111111111111", name: "Sales" });
+        expect(state().fitsInto(into)(R2)).toBe("forOneApp");
+        state().moveButton(R2, { into });
+        expect(find(menuId)?.modern?.app?.name).toBe("Sales");
+        expect(find(R2.id)?.label).toBe("Zwei");
+    });
+
+    it("stays modern while only modern buttons come, or once it holds a published one", async () => {
+        const { state, shown, changes, move, menuId, into } = await withFullEntry();
+        const published = "cmdkit_mod.C2!cmdkit_lab!0";
+        expect(state().fitsInto(into)({ id: published, action: published })).toBe("fits");
+        move(published, { into });
+        expect(everyControl(shown()).find(({ id }) => id === menuId)?.modern).toBeDefined();
+        const before = changes();
+        expect(state().fitsInto(into)(R2)).toBe("holdsModern");
+        move(R2.id, { into });
+        expect(changes()).toEqual(before);
+    });
+});
+
+describe("a modern menu that takes a classic button in", () => {
+    it.each<[string, Record<string, string | null>]>([
+        ["has an entry that is switched off", { isdisabled: "true" }],
+        ["has an entry without a label", { LabelText: null }],
+    ])("stays as it is when it comes from the history and %s", async (_, says) => {
+        const { state, find, draft, nameOf } = await openMenus();
+        const into = listOf(find(state().addButton("Dokumente", null, "menu", true)!));
+        const entry = nameOf(state().addButton("Vertrag", { into })!);
+        expect(state().fitsInto(into)(R2)).toBe("turnsClassic");
+        state().replaceDraft(Object.entries(says).reduce((ribbon, [name, value]) => withAttribute(ribbon, entry, name, value), draft()));
+        expect(state().fitsInto(into)(R2)).toBe("holdsModern");
+        const before = draft();
+        state().moveButton(R2, { into });
+        expect(draft()).toBe(before);
+        expect(find(R2.id)?.label).toBe("Zwei");
+    });
+
+    it("stays as it is when it has a rule the ribbon cannot have in that place", async () => {
+        const { state, find, own, draft, nameOf } = await openMenus();
+        const id = state().addButton("Dokumente", null, "menu", true)!;
+        state().setCondition(nameOf(id), { kind: "value", column: "cmdkit_kind", value: "3", orUnknown: false, inverted: false });
+        const into = listOf(find(id));
+        expect(state().fitsInto(into)(R2)).toBe("turnsClassic");
+        const forDisplay = element("OrganizationSettingRule", { Setting: "IsSharepointEnabled" });
+        const parts = draft().parts.map((part) =>
+            part.xml.name === "EnableRule" && !own().parts.some(({ id: old }) => old === part.id)
+                ? { ...part, xml: { ...part.xml, children: [forDisplay] } }
+                : part,
+        );
+        state().replaceDraft({ ...draft(), parts });
+        expect(state().fitsInto(into)(R2)).toBe("holdsModern");
+    });
+
+    it.each([
+        ["form", R1],
+        ["view", V1],
+    ] as const)("keeps its place wherever a classic one can stand, on the %s", async (location, button) => {
+        const { state, find, shown } = await openMenus(undefined, location);
+        const order = () => {
+            const inBar = shown().groups.flatMap(({ list }) => list.controls);
+            return inBar.flatMap(({ id, label, isHidden }) => (isHidden || id === button.id ? [] : label === "Dokumente" ? [label] : [id]));
+        };
+        const moved: string[] = [];
+        for (const beside of order()) {
+            const place = { beside, side: "after" } as const;
+            const id = state().addButton("Dokumente", place, "menu", true)!;
+            const before = String(order());
+            state().moveButton(button, { into: listOf(find(id)) });
+            const isRight = String(order()) === before;
+            state().undo();
+            state().undo();
+            if (isRight) continue;
+            state().addButton("Dokumente", place, "menu");
+            if (String(order()) === before) moved.push(beside);
+            state().undo();
+        }
+        expect(moved).toEqual([]);
+    });
+
+    it("goes to the nearest group for classic ones from one only modern ones can stand in", async () => {
+        const { state, find, shown } = await openMenus();
+        const isLast = (id: string) => everyControl(shown()).at(-1)?.id === id;
+        const menuId = state().addButton("Dokumente", { beside: "cmdkit_mod.X2!cmdkit_lab!0", side: "after" }, "menu", true)!;
+        expect(isLast(menuId)).toBe(true);
+        const { groups } = shown();
+        const nearest = groups.filter(({ list }) => !list.modern || /^Mscrm\./.test(list.id)).at(-1);
+        const { id, isElsewhere } = state().moveButton(R2, { into: listOf(find(menuId)) })!;
+        expect(isElsewhere).toBe(true);
+        expect(shown().groups.find(({ list }) => list.controls.some((control) => control.id === id))?.id).toBe(nearest?.id);
+    });
+
+    it("waits for the bar, because nobody knows before where it stands", async () => {
+        const { state, hold, draft } = await openMenus();
+        const release = hold("GetClientMetadata");
+        const opening = state().selectLocation("view");
+        await Promise.resolve();
+        const menuId = state().addButton("Dokumente", null, "menu", true)!;
+        const into = ownButtons(draft()).find(({ id }) => id === menuId)!.menu![0]!;
+        expect(state().fitsInto(into)(V1)).toBe("notLoaded");
+        const before = draft();
+        state().moveButton(V1, { into });
+        expect(draft()).toBe(before);
+        release();
+        await opening;
+        expect(state().fitsInto(into)(V1)).toBe("turnsClassic");
+    });
+
+    it("stays as it is while an app has its own version of it, or that app would show both", async () => {
+        const { state, find, draft } = await openMenus();
+        const id = state().addButton("Dokumente", null, "menu", true)!;
+        const into = listOf(find(id));
+        state().selectApp({ id: "a1a1a1a1-0000-4000-8000-000000000002", name: "Sales" });
+        expect(state().addVersion({ id, action: id })).not.toBeNull();
+        state().selectApp(null);
+        expect(state().fitsInto(into)(R2)).toBe("hasVersion");
+        const before = draft();
+        state().moveButton(R2, { into });
+        expect(draft()).toBe(before);
+    });
+
+    it("takes the new menu around it along", async () => {
+        const { state, find, draft } = await openMenus();
+        const outer = state().addButton("Aussen", null, "menu", true)!;
+        const inner = state().addButton("Innen", { into: listOf(find(outer)) }, "menu")!;
+        const into = listOf(find(inner));
+        expect(state().fitsInto(into)(R2)).toBe("turnsClassic");
+        state().moveButton(R2, { into });
+        const [aussen, innen] = ["Aussen", "Innen"].map((label) => ownButtons(draft()).find((button) => button.label === label)!);
+        expect([aussen!.modern, innen!.modern]).toEqual([undefined, undefined]);
+        expect(aussen!.menu).toContain(innen!.list);
+        expect(ownButtons(draft()).find(({ id }) => id === R2.id)?.list).toBe(innen!.menu![0]);
+    });
+});
+
+it("says why a button does not fit into a menu", async () => {
+    const { state, find } = await openMenus((ribbon) => withParts(ribbon, menu("own.Flyout", "A")));
+    const modern = { id: "cmdkit_mod.C2!cmdkit_lab!0", action: "cmdkit_mod.C2!cmdkit_lab!0" };
+    expect(state().fitsInto(FLYOUT_LIST)(R1)).toBe("fits");
+    expect(state().fitsInto(FLYOUT_LIST)(modern)).toBe("classicMenu");
+    expect(state().fitsInto(listOf(find("cmdkit_mod.D1!cmdkit_lab!0")))(R1)).toBe("publishedModern");
 });
 
 describe("the entries of an own menu", () => {

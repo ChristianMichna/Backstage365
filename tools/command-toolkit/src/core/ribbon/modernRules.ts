@@ -2,10 +2,11 @@
  * The rules of modern commands. Dataverse keeps each as JSON, the way the app gets those of the ribbon. Whatever the tool can write itself
  * becomes the same element as in the ribbon, so that reading and changing conditions works alike for both. The rest is kept word for word.
  */
-import { element, elementsOf, withDescendants, type XmlElement } from "../xml/xml";
+import { element, elementsOf, type XmlElement } from "../xml/xml";
 import type { RawParameter } from "./appBar";
 import { APP_RULE, checksOfApp, DEPTHS, FORM_STATES, isInverted, isOn, PRIVILEGES, type RawRule } from "./conditions";
 import { parameterFrom, parametersOf } from "./parameters";
+import { schemaProblems } from "./schema";
 import { isFitForXml, isSameValue, rawParameter } from "./storedJson";
 
 const TYPES = { OrBlock: 2, Value: 3, JavaScript: 4, SelectionCount: 5, Privilege: 6, FormState: 7 };
@@ -54,7 +55,8 @@ function rawRuleOf(rule: XmlElement): RawRule {
 
 /** Whether a rule can belong to a modern command, or to a button of the ribbon. */
 export function canBeIn(rule: XmlElement, isModern: boolean): boolean {
-    if (!isModern) return !withDescendants(rule).some(({ name }) => name === APP_RULE.name);
+    // A copy only takes over what is inside.
+    if (!isModern) return !schemaProblems(element(rule.name, { Id: "own.Rule" }, elementsOf(rule))).length;
     try {
         return elementsOf(rule).map(rawRuleOf).length > 0;
     } catch {

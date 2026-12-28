@@ -73,7 +73,7 @@ function createLookUp(client: DataverseClient, table: Table, published: OwnRibbo
     const apps = once(async () => (await loadApps(client, table)).apps);
     const functions = new Map<string, Promise<string[]>>();
     const functionsOf = (script: string) => {
-        const loading = functions.get(script) ?? loadFunctions(client, script);
+        const loading = functions.get(script) ?? loadFunctions(client, script).then((all) => all.map(({ name }) => name));
         functions.set(script, loading);
         return loading;
     };

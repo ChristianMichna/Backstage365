@@ -1,16 +1,16 @@
 /** What the workspace shows, worked out from the loaded ribbon, the situation and the user's assumptions. */
-import type { App } from "../core/apps";
 import type { Loadable, RibbonState } from "../app/ribbonStore";
 import { entriesIn, everyControl, everyPlace, type AppBar, type BarControl } from "../core/ribbon/appBar";
 import type { Finding } from "../core/ribbon/check";
 import { conditionKey, type Check, type Condition } from "../core/ribbon/conditions";
 import { draftBar } from "../core/ribbon/draftBar";
 import type { BarLocation } from "../core/ribbon/location";
-import { ownMenusOf, type Chain } from "../core/ribbon/ownChains";
+import { ownMenusOf, type Action, type Chain } from "../core/ribbon/ownChains";
 import type { OwnRibbon } from "../core/ribbon/ownRibbon";
 import { answerTo, visibilityOf, visibilityWithin, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
 import { nextGroup } from "../core/ribbon/placing";
 import type { RecordValues } from "../core/records";
+import { missingIn } from "../core/scriptFunctions";
 import { isNowhere, type Screen } from "../core/screens";
 import type { Table } from "../core/solutions";
 
@@ -127,6 +127,17 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
     });
 }
 
+/** How many parameters the functions of a click still lack. Of a script nobody has looked into yet the tool cannot tell. */
+export function missingParameters(actions: Action[], functions: RibbonState["functions"]): number {
+    const missing = actions.map((action) => {
+        if (action.kind !== "javascript" || action.unread !== undefined) return 0;
+        const inScript = functions[action.library];
+        const called = inScript?.status === "ready" ? inScript.value.find(({ name }) => name === action.functionName) : undefined;
+        return called ? missingIn(called, action.parameters.length) : 0;
+    });
+    return missing.reduce((sum, count) => sum + count, 0);
+}
+
 /** The menu a selected button is or stands in, with the menus around it. The outermost comes first. */
 export function openMenus(bar: AppBar, id: string | undefined): BarControl[] {
     const place = everyPlace(bar).find(({ control }) => control.id === id);
@@ -151,15 +162,8 @@ export type BoardRow = {
 interface AddingTo {
     label: string;
     list: string;
-    isModern: boolean;
-    /** The only app that shows it. */
-    app: App | null;
     takesIn: boolean;
 }
-
-/** Whether the menu can take a button in. */
-export const canStandIn = ({ modern }: Pick<BarControl, "modern">, { isModern, app }: AddingTo): boolean =>
-    Boolean(modern) === isModern && (!app || !modern?.app || modern.app.id === app.id);
 
 /**
  * The chains as the board shows them: every menu is followed by its entries, and after these comes the place for a new one.
@@ -173,10 +177,10 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
         );
 
     function withEntries(chain: ChainState, rails: boolean[], root: string | null): BoardRow[] {
-        const { menu, label, modern } = chain.chain.button;
+        const { menu, label } = chain.chain.button;
         const entries = chains.filter((each) => menuOf(each) === chain);
         const list = menu?.at(-1);
-        const to = list === undefined ? null : { label, list, isModern: Boolean(modern), app: modern?.app ?? null, takesIn: chain.status !== "missing" };
+        const to = list === undefined ? null : { label, list, takesIn: chain.status !== "missing" };
         const rest = below(entries, to, rails, root);
         const ofApp = chain.chain.button.id === open?.id ? entriesOfApp(open, [...rails, rest.length > 0]) : [];
         const count = entries.length + ofApp.reduce((sum, row) => sum + row.entries.length, 0);
@@ -199,10 +203,7 @@ export function boardRows(chains: ChainState[], canEdit: boolean, open: BarContr
     function menuOfApp(menu: BarControl, own: ChainState[]): BoardRow[] {
         const isOpen = menu.id === open?.id;
         const list = menu.menu?.at(-1)?.id;
-        const to =
-            list === undefined
-                ? null
-                : { label: menu.label, list, isModern: menu.modern !== undefined, app: menu.modern?.app ?? null, takesIn: !menu.isHidden };
+        const to = list === undefined ? null : { label: menu.label, list, takesIn: !menu.isHidden };
         const rest = below(own, to, [], null);
         const ofApp = isOpen ? entriesOfApp(menu, [rest.length > 0]) : [];
         return [{ kind: "menu", menu, isOpen, rails: [] }, ...ofApp, ...rest];

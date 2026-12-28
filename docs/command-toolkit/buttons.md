@@ -51,6 +51,33 @@ menu without entries, and none whose entries are all hidden for everybody, and t
 Entries can be written inside of the menu or added to it by actions of their own. The app sorts the first kind by their order and the second by their number.
 When the user moves an entry of an own menu, the tool writes all of them inside, because only then their order is free.
 
+### Classic or modern
+
+A menu and its entries are of one kind. New menus are modern, but most tables have classic buttons, so a menu that is not published yet follows the first
+classic button that comes in:
+
+```mermaid
+flowchart TD
+    q1{"Same kind as<br/>the button?"} -- yes --> fits["The button goes in"]
+    q1 -- "no, the menu is classic" --> no["Stays outside,<br/>and the window says why"]
+    q1 -- "no, the menu is modern" --> q2{"Published, for one app only,<br/>with a version for an app,<br/>or something in it can<br/>only be modern?"}
+    q2 -- yes --> no
+    q2 -- no --> q3{"Is the environment loaded,<br/>so that its place<br/>is known?"}
+    q3 -- no --> no
+    q3 -- yes --> turn["The menu becomes classic,<br/>then the button goes in"]
+```
+
+The tool then writes the menu and its entries once more as buttons of the ribbon, with their texts in all languages, icons, conditions and clicks, and deletes
+the modern ones. The menu keeps its place. Only beside a modern button where no classic one can stand, it goes to the nearest group that takes it. A new menu
+inside another new one takes the outer one along. All of it is one step for "Undo", and a message says what has happened, also when the place is another one. It
+never goes the other way: a classic button can do more than a modern one.
+
+Nothing may get lost on the way. A menu from the history can say more than the tool writes for a classic one, for example that it is switched off. The tool has a
+list of what it can carry over, and a menu with anything else stays modern. One thing does look different afterwards, because the app does it that way: without an
+icon, a modern button shows none, and a classic one a puzzle piece.
+
+The board and the preview ask the same function, `fitsInto`, so that they never say different things about the same button.
+
 ## What a click does
 
 A classic button can do several things. The app starts them one after the other and waits for none, and all URLs open in the same new window. The user picks
@@ -77,6 +104,16 @@ window calls the most important ones by the names developers know: `formContext`
 - The schema allows `1` and `0` for yes and no, but a click then hands over nothing. The tool only writes `true` and `false`.
 - A parameter the tool does not know stays word for word until the user changes the list.
 
+The script also says what a function takes, so the window lists the values under the names the function has for them. It marks those that still get nothing, also
+on the card of the click, and values the function does not use. After a change to another function the values stay, and a note asks the user to check them, unless
+both functions name their parameters the same way.
+
+A wrong mark would be worse than none, so nothing is marked as missing when
+
+- the parameter has a default value, or the function asks anywhere whether it is empty, as in `note || ""` or `void 0 === note`,
+- the function reads `arguments` or takes a rest parameter, or
+- the tool cannot tell which function the name stands for, such as after `C.approve = debounce(save)`.
+
 ## Hiding, moving and editing buttons of Microsoft
 
 These cannot be changed where they are defined. How the tool makes an own version of them, and the way back, is on the page
@@ -96,6 +133,7 @@ that the window can still name it, its text and icon are read from the bar of `c
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | New buttons, commands | [commandEditing.ts](../../tools/command-toolkit/src/core/ribbon/commandEditing.ts)                                                                                                                                                                           |
 | Places and menus      | [placing.ts](../../tools/command-toolkit/src/core/ribbon/placing.ts), [barOrder.ts](../../tools/command-toolkit/src/core/ribbon/barOrder.ts), [pushedAside.ts](../../tools/command-toolkit/src/core/ribbon/pushedAside.ts)                                   |
+| Kinds of menus        | [menuKinds.ts](../../tools/command-toolkit/src/core/ribbon/menuKinds.ts)                                                                                                                                                                                     |
 | Hiding                | [hiding.ts](../../tools/command-toolkit/src/core/ribbon/hiding.ts)                                                                                                                                                                                           |
 | Functions of a script | [scriptFunctions.ts](../../tools/command-toolkit/src/core/scriptFunctions.ts)                                                                                                                                                                                |
 | Parameters            | [parameters.ts](../../tools/command-toolkit/src/core/ribbon/parameters.ts)                                                                                                                                                                                   |

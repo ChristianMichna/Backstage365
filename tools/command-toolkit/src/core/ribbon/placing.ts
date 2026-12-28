@@ -113,7 +113,8 @@ function settled(ribbon: OwnRibbon, name: ButtonName): OwnRibbon {
     return button && button.list !== null && entries.some(({ isInline }) => !isInline) ? writeInto(ribbon, button.list, button.action, entries) : ribbon;
 }
 
-const menuWith = (list: string | undefined, own: OwnButton[], bar: AppBar | null) =>
+/** The menu with a list. Own ones are in the ribbon itself. */
+export const menuWith = (list: string | undefined, own: OwnButton[], bar: AppBar | null) =>
     own.find(({ menu }) => menu?.some((id) => id === list)) ?? (bar ? everyControl(bar) : []).find(({ menu }) => menu?.some(({ id }) => id === list));
 
 /** Whether a list belongs to the menu of a modern command. Only modern ones can stand there. Null for a list of no menu. */

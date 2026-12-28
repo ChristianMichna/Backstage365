@@ -226,6 +226,12 @@ const takesConditions = (ribbon: OwnRibbon, button: ButtonName, surroundings: Su
     return command !== null && !goesByFormula(command.xml);
 };
 
+/** Whether a button of the other kind can get a copy of a rule. */
+export function canHaveCopy({ parts }: OwnRibbon, name: ConditionName, isForModern: boolean): boolean {
+    const part = parts.find(isRule(name));
+    return part !== undefined && canBeIn(part.xml, isForModern);
+}
+
 /**
  * Gives a button a condition another one has. Modern commands and buttons of the ribbon cannot share a rule, so then it gets a copy. Nothing
  * changes when the other kind has no such rule.
@@ -235,7 +241,7 @@ export function addCondition(ribbon: OwnRibbon, button: ButtonName, name: Condit
     const part = ribbon.parts.find(isRule(name));
     const isForModern = isModern(ribbon, button);
     if (part ? isModernPart(part) === isForModern : !isForModern) return nameCondition(ribbon, button, name, surroundings);
-    if (!part || !canBeIn(part.xml, isForModern)) return ribbon;
+    if (!part || !canHaveCopy(ribbon, name, isForModern)) return ribbon;
     const rules = elementsOf(part.xml);
     const body = JSON.stringify(rules);
     const isCopy = (each: RibbonPart) =>

@@ -132,10 +132,29 @@ describe("a picture from the user's computer", () => {
         expect(inOtherBar.icon).toEqual(PICTURE);
         const renamed = await uploadFor(DEACTIVATE, ({ state }, button) => state().setText(button, { attribute: "LabelText", language: null }, "Mine"));
         expect(renamed.icon).toEqual(PICTURE);
-        const moved = await uploadFor(DEACTIVATE, ({ state }) =>
-            state().moveButton({ id: DEACTIVATE, action: null }, { beside: "Mscrm.Form.cmdkit_lab.Delete", side: "after" }),
-        );
+        const moved = await uploadFor(DEACTIVATE, ({ state }) => {
+            state().moveButton({ id: DEACTIVATE, action: null }, { beside: "Mscrm.Form.cmdkit_lab.Delete", side: "after" });
+        });
         expect(moved.icon).toEqual(PICTURE);
+    });
+
+    it("reaches a new entry whose menu has become a classic one meanwhile", async () => {
+        const lab = await openUploads();
+        const { state, draft } = lab;
+        const buttons = () => ownButtons(draft());
+        const menu = state().addButton("Dokumente", null, "menu", true);
+        const into = buttons().find(({ id }) => id === menu)!.menu![0]!;
+        const entry = state().addButton("Vertrag", { into });
+        const release = lab.hold(NAME);
+        const uploading = lab.uploads().uploadIcon(
+            buttons().find(({ id }) => id === entry)!,
+            file(),
+            CONTOSO,
+        );
+        expect(state().moveButton(buttonOf("R2"), { into })).not.toBeNull();
+        release();
+        await uploading;
+        expect(buttons().find(({ label }) => label === "Vertrag")).toMatchObject({ icon: PICTURE });
     });
 
     it("does not bring an own version back the user has given up meanwhile", async () => {

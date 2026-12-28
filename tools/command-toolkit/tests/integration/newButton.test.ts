@@ -286,8 +286,8 @@ describe("the scripts of the environment", () => {
         await state().loadScripts();
         expect(state().scripts).toMatchObject({ status: "ready", value: expect.arrayContaining(["cmdkit_/lab.js", "cmdkit_/more.js"]) as unknown });
         await state().loadFunctions("cmdkit_/lab.js");
-        expect(state().functions).toEqual({ status: "ready", value: ["cmdkit.canRun", "cmdkit.hello"] });
         await state().loadFunctions("cmdkit_/more.js");
-        expect(state().functions).toEqual({ status: "ready", value: ["more.approve"] });
+        const named = (...names: string[]) => ({ status: "ready", value: names.map((name) => expect.objectContaining({ name }) as unknown) });
+        expect(state().functions).toEqual({ "cmdkit_/lab.js": named("cmdkit.canRun", "cmdkit.hello"), "cmdkit_/more.js": named("more.approve") });
     });
 });

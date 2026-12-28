@@ -804,6 +804,7 @@ summary {
 /* It says what is missing at its end, so a long name must not cut it off. */
 .board-tools .chip {
     display: inline-block;
+    max-width: none;
     border-radius: 12px;
     white-space: normal;
 }
@@ -1032,7 +1033,8 @@ summary {
 }
 
 .take-in .offers {
-    max-height: 240px;
+    /* Cuts a row in two, so that everybody sees that there are more. */
+    max-height: 220px;
     overflow: auto;
 }
 
@@ -1347,6 +1349,14 @@ summary {
     pointer-events: none;
 }
 
+/* It covers the chips below, so that nothing moves under the mouse while the user drags. */
+.dock > .refused {
+    position: absolute;
+    inset: auto 14px 12px;
+    margin: 0;
+    pointer-events: none;
+}
+
 .dock .drop-before,
 .dock .drop-after {
     position: relative;
@@ -1628,6 +1638,28 @@ button.chip:hover {
 .parameters li > :first-child {
     flex: 1;
     min-width: 0;
+}
+
+/* The value stands below the name the function has for it. */
+.parameters li.named {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto auto;
+    gap: 2px 6px;
+    margin-bottom: 8px;
+}
+
+.named > .takes {
+    grid-column: 2 / -1;
+}
+
+.named > .takes + * {
+    grid-column: 2;
+}
+
+.parameters .unmet {
+    color: var(--warn);
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .button.bare {
