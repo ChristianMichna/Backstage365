@@ -1,4 +1,4 @@
-# D365 tools
+# Backstage365
 
 Three Power Platform ToolBox (PPTB) tools in one repository: `tools/testdata-designer`, `tools/command-toolkit` and `tools/plugin-toolkit`. Each has its own
 `CLAUDE.md` with its architecture and its product rules. Read it before you change anything in the folder.

@@ -20,7 +20,7 @@ const ACTIONS: [Action, Effect][] = [
 const CLAUDE_CODE_COMMAND = 'claude mcp add --transport http --scope user pptb http://127.0.0.1:7339/mcp --header "X-MCP-Auth-Token: TOKEN"';
 
 /** What PPTB calls this tool in front of an AI. It offers one MCP tool for each tool, so the AI names an action with every call. */
-const TOOL_NAME = "dataverse-testdata-designer";
+const TOOL_NAME = "d365-testdata-designer";
 
 const COPIED_NOTE_MS = 4000;
 
