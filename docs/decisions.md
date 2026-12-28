@@ -19,6 +19,13 @@ then it is replaced here, and the reason for the change is written down.
   the same when we counted. A library would tie them together without saving much.
 - **It costs** doing the same correction three times now and then.
 
+### Proprietary, not open source
+
+- **Instead of** MIT, which the tools had until 2026-12-28.
+- **Because** the code belongs to the owner, and only people the owner gives the tools to may use them. The [license](../LICENSE) says so.
+- **It costs** the public marketplace of PPTB, which takes only open source licenses. `npm run validate` accepts this one complaint of its checker. Versions
+  published under MIT stay under MIT for everybody who has them.
+
 ### A fake that is tested against the real thing
 
 - **Instead of** mocks in each test, or tests against an environment only.

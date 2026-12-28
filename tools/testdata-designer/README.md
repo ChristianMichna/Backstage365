@@ -153,4 +153,4 @@ Contributors using Claude Code: see `CLAUDE.md`. Restore the third-party agent s
 
 ## License
 
-[MIT](LICENSE) © Christian Michna
+[Proprietary](LICENSE) © Christian Michna. All rights reserved.
