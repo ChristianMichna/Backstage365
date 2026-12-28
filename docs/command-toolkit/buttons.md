@@ -1,0 +1,99 @@
+# Buttons and clicks
+
+**The problem.** In the ribbon one button is spread over several parts that point to each other by ids. Other buttons may point to the same ones. A change in
+the wrong part changes buttons nobody was looking at.
+
+```mermaid
+flowchart LR
+    ca["CustomAction<br/>where it stands"] --> bt["Button<br/>texts, icon, number"]
+    bt -- "Command" --> cmd["CommandDefinition"]
+    bt -- "$LocLabels:" --> lab["LocLabel<br/>the text in every language"]
+    cmd --> er["EnableRules"] -- "ids" --> r1["EnableRule"]
+    cmd --> dr["DisplayRules"] -- "ids" --> r2["DisplayRule"]
+    cmd --> act["Actions<br/>functions and URLs"]
+    other["Another button"] -. "may use the same" .-> cmd
+```
+
+**The idea.** The window shows one chain per button: button, conditions, click. The tool keeps the parts behind it apart, by one rule: **a change is for this
+button, unless the user says otherwise.** When a command is used by somebody else, this button first gets a copy of it. Deleting a button takes along everything
+only it has used, and nothing else.
+
+## A new button
+
+The tool makes the action, the button and an empty command. The ids begin with the prefix of the publisher of the solution, and a number in them goes up until
+the id is free in the ribbon, in the published one and around it. New buttons go into the group with the most common buttons, which every table has, behind the own ones that
+are there. A new button is a [modern command](modern.md) unless the user has switched on classic ones.
+
+## The order in the bar
+
+Only the number of the button (`Sequence`) decides where it stands. The user moves it by dragging or step by step, and the tool finds the number.
+
+```mermaid
+flowchart TB
+    want["Put it between<br/>two buttons"] --> free{"A free number<br/>between them?"}
+    free -- yes --> one["Only this button<br/>gets another number"]
+    free -- "no, but own<br/>buttons are beside it" --> several["The own ones next to it<br/>get new numbers, too"]
+    free -- "no, both are<br/>Microsoft's" --> next["It goes on to<br/>the next free place"]
+    several --> tell["In the changes these are listed apart:<br/>they only made room"]
+```
+
+- With the same number, own buttons stand behind those of Microsoft, and modern ones before all (measured). So the tool avoids equal numbers.
+- An action has a number as well. Dataverse works the actions off by it and drops one whose place does not exist yet, without a word. So an action that builds on
+  another one never gets a lower number.
+
+## Menus
+
+A menu is a button that holds a list. New menus are empty and take buttons of the bar or new entries. Menus of Microsoft take own entries, too. The app shows no menu
+without entries, and none whose entries are all hidden for everybody, and the preview does the same.
+
+Entries can be written inside of the menu or added to it by actions of their own. The app sorts the first kind by their order and the second by their number. When
+the user moves an entry of an own menu, the tool writes all of them inside, because only then their order is free.
+
+## What a click does
+
+A classic button can do several things. The app starts them one after the other and waits for none, and all URLs open in the same new window. The user picks
+
+- **a function** of a JavaScript web resource, or
+- **a URL** that begins with `https://`, `http://` or, for a page of the environment, `/`.
+
+The functions to choose from are read out of the script without running it. The tool parses it and follows what the names stand for, so it also finds
+functions in the output of common bundlers. What a script declares at its top with `const`, `let` or `class` is left out, because the app does not find it there
+(measured). A name can also be typed.
+
+```mermaid
+flowchart LR
+    js["Script of a web resource"] -- "parsed, never run" --> tree["Names and what<br/>they stand for"]
+    tree --> win["Everything reachable<br/>from the window"]
+    win --> list["Contoso.Order.approve<br/>Contoso.Order.canApprove"]
+```
+
+### Parameters
+
+A function gets values the app fills in, such as the form (`PrimaryControl`) or the ids of the selected rows, and fixed ones: text, number, yes or no. The
+window calls the most important ones by the names developers know: `formContext`, `gridContext`. Two traps are avoided:
+
+- The schema allows `1` and `0` for yes and no, but a click then hands over nothing. The tool only writes `true` and `false`.
+- A parameter the tool does not know stays word for word until the user changes the list.
+
+## Hiding, moving and editing buttons of Microsoft
+
+These cannot be changed where they are defined. How the tool makes an own version of them, and the way back, is on the page
+[Drafts](drafts.md#editing-a-button-of-microsoft). To hide one for everybody, a `HideCustomAction` is enough. The app then has no data about it any more. So that the
+window can still name it, its text and icon are read from the bar of `contact`, which has the same standard buttons (for `contact` itself, of `account`).
+
+## What must not break
+
+- A button that is not selected never changes, except for its number.
+- What another button, a table or an installed solution still needs is never deleted.
+- Ids are unique within a bar. The same button may exist once in the view and once in the subgrid.
+
+## In the code
+
+| What                  | Where                                                                                                                                                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| New buttons, commands | [commandEditing.ts](../../tools/command-toolkit/src/core/ribbon/commandEditing.ts)                                                                                                                                                                           |
+| Places and menus      | [placing.ts](../../tools/command-toolkit/src/core/ribbon/placing.ts), [barOrder.ts](../../tools/command-toolkit/src/core/ribbon/barOrder.ts), [pushedAside.ts](../../tools/command-toolkit/src/core/ribbon/pushedAside.ts)                                   |
+| Hiding                | [hiding.ts](../../tools/command-toolkit/src/core/ribbon/hiding.ts)                                                                                                                                                                                           |
+| Functions of a script | [scriptFunctions.ts](../../tools/command-toolkit/src/core/scriptFunctions.ts)                                                                                                                                                                                |
+| Parameters            | [parameters.ts](../../tools/command-toolkit/src/core/ribbon/parameters.ts)                                                                                                                                                                                   |
+| Tests                 | [order.test.ts](../../tools/command-toolkit/tests/integration/order.test.ts), [menus.test.ts](../../tools/command-toolkit/tests/integration/menus.test.ts), [scriptFunctions.test.ts](../../tools/command-toolkit/tests/integration/scriptFunctions.test.ts) |
