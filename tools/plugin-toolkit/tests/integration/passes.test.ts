@@ -211,12 +211,37 @@ describe("a lambda in a loop", () => {
             expect(beside(inner, 5, code, [14])).toEqual({ 11: 0, 13: 5, 14: 6, 15: 7 });
             expect(beside(inner, 1, code, [14])).toEqual({ 11: 1, 13: 2, 14: 3, 15: 4 });
         });
+
+        test("shows the closest time when the helper has not noted who has called", () => {
+            const code = codeFrom11("Total(id);", "Do();", "Children(id)", "    .Sum(child => 1);", "Do();");
+            const inner = frames([1, 0, 11], [2, 1, 11], [2, 1, 13], [3, 2, 14], [2, 1, 15], [1, 0, 13], [4, 1, 14], [1, 0, 15]);
+            const untold = inner.map((event): Event => (event[0] === "e" ? ["e", event[1], event[2]] : event));
+            expect(beside(untold, 0, code, [14])).toMatchObject({ 11: 0, 13: 5, 14: 3, 15: 7 });
+            expect(beside(untold, 5, code, [14])).toMatchObject({ 11: 0, 13: 5, 14: 3, 15: 7 });
+        });
     });
 
     test("shows the closest time of the method around it when that one can pause", () => {
         const code = codeFrom11("foreach (var limit in limits)", "{", "    found += all.Count(amount => amount > limit);", "    await Done();", "}");
         expect(beside(rounds([11, 13], [13], [14]), 2, code, [13])).toEqual({ 11: 0, 13: 1, 14: 4 });
     });
+});
+
+test("a goto that goes back to a case begins a round", () => {
+    const code = codeFrom11(
+        "switch (state)",
+        "{",
+        "    case 1:",
+        "        if (IsNew())",
+        "            Take();",
+        "        break;",
+        "    case 2:",
+        "        Skip();",
+        "        goto case 1;",
+        "}",
+    );
+    const moved = lines(14, 15, 18, 19, 14, 16);
+    expect(beside(moved, 4, code)).toEqual({ 14: 4, 15: null, 16: 5, 18: null, 19: null });
 });
 
 test("an endless loop goes back to its head or, after a continue, to its first statement", () => {

@@ -64,7 +64,7 @@ function loopsOf(recording: Recording, file: string, code: string[]): Loop[] {
 }
 
 /** The steps at which the rounds of a loop begin: where a method comes into it, and where it goes back to its head or to where it came in. */
-function startsOf(recording: Recording, file: string, loops: Loop[], loop: Loop): number[] {
+function roundStartsOf(recording: Recording, file: string, loops: Loop[], loop: Loop): number[] {
     /** The lines at which it was entered from above. */
     const entries = new Set<number>();
     const starts: number[] = [];
@@ -96,7 +96,7 @@ export function passesOf(recording: Recording, file: string, code: string[]): (s
     const { steps, callers } = recording;
     const visits = visitsOf(recording, file);
     const loops = loopsOf(recording, file, code);
-    const starts = new Map(loops.map((loop) => [loop, startsOf(recording, file, loops, loop)]));
+    const starts = new Map(loops.map((loop) => [loop, roundStartsOf(recording, file, loops, loop)]));
 
     const isLeftOut = (one: number, other: number) => {
         const [first, second] = [steps[Math.min(one, other)], steps[Math.max(one, other)]];
@@ -126,9 +126,11 @@ export function passesOf(recording: Recording, file: string, code: string[]): (s
     const isInCall = (time: number, at: number) => {
         const own = steps[at];
         for (let frame = steps[time]?.frame; frame; frame = callers.get(frame)) if (isSameMethod(beginOf(frame), own)) return frame === own?.frame;
-        // Something else has run the lambda, or nobody knows who. Then it belongs to the method until that is called again.
+        // Something else has run the lambda, or nobody knows who. Then it belongs to the method until that is called again. When it goes on after that, it has
+        // called itself, and the lambda can be of either call.
         const again = steps.findIndex((each, index) => index > at && each.frame > (own?.frame ?? 0) && isSameMethod(each, own));
-        return time >= (begins.get(own?.frame ?? 0) ?? 0) && (again < 0 || time < again);
+        const end = steps.findLastIndex(({ frame }) => frame === own?.frame);
+        return time >= (begins.get(own?.frame ?? 0) ?? 0) && (again < end || time < again);
     };
 
     return (step) => {

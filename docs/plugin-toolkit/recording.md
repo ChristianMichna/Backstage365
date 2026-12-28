@@ -124,9 +124,10 @@ the loop: a `do` runs none, and `while (true)` runs for the first time after the
 recording cannot say where a loop ends, because a round that leaves it by `break`, `return` or an exception can go on further down than all rounds before it. What a
 `goto` goes back over counts as a loop as well.
 
-In the same way a method shows the values of the call in view, not of another one. A lambda is a method of its own: it has the loops in its own code, and what it
-does belongs to the round and to the call of the method it stands in. Which call that is, the callers in the recording say, also when a method calls itself.
-Behind a loop, every line shows its last time.
+In the same way a method shows the values of the call in view, not of another one. A lambda is a method of its own: it has the loops in its own code, and what
+it does belongs to the round and to the call of the method it stands in. Which call that is, the callers in the recording say. Where they are missing, after an
+exception or from an older helper, and the method calls itself, nobody knows. Then the line shows the time that is the closest. Behind a loop, every line shows
+its last time.
 
 When a call stops at the same line several times in a row, that is one time. So two rounds that run only one line are one.
 

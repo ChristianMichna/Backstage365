@@ -58,8 +58,9 @@ export function loopsIn(code: string[]): Lines[] {
     const text = code.join("\n");
     const lineOf = (at: number) => text.slice(0, at).split("\n").length;
     const loops = [...text.matchAll(/\b(?:for|foreach|while|do)\b/g)].map(({ index }) => ({ first: lineOf(index), last: lineOf(endOf(text, index)) }));
-    const jumps = [...text.matchAll(/\bgoto\s+(\w+)\s*;/g)].flatMap(({ 1: label, index }) => {
-        const target = code.findLastIndex((line, at) => at < lineOf(index) && new RegExp(`^\\s*${label}\\s*:`).test(line));
+    // Such as `goto again;` or `goto case 1;`.
+    const jumps = [...text.matchAll(/\bgoto\s+([^;]+);/g)].flatMap(({ 1: label, index }) => {
+        const target = code.findLastIndex((line, at) => at < lineOf(index) && line.trim().startsWith(`${label}:`));
         return target < 0 ? [] : { first: target + 1, last: lineOf(index) };
     });
     return [...loops, ...jumps].sort((one, other) => one.first - other.first);
