@@ -1,5 +1,5 @@
 /** Whoever changes a text in one language takes nothing away from anybody else. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { followersOf, setText, textsOf, type TextAttribute } from "../../src/core/ribbon/editing";
@@ -33,8 +33,8 @@ const edits = fc.array(
     { maxLength: 6 },
 );
 
-it("changes what the user asked for, and nothing in another language", () => {
-    fc.assert(
+it("changes what the user asked for, and nothing in another language", async () => {
+    await fc.assert(
         fc.property(starts, edits, (start, all) => {
             all.reduce((ribbon, { button, attribute, language, text, areKnown }) => {
                 const next = setText(ribbon, button, { attribute, language }, text, null, areKnown ? LANGUAGES : []);

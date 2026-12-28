@@ -2,7 +2,7 @@
  * What makes the generated data safe and repeatable: addresses that reach nobody, the language of
  * the fake data, dates relative to the day of the run and a factor for the number of records.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { previewRun } from "../../src/core/generate";
@@ -52,8 +52,8 @@ function accountWithAddresses(count = 20): Scenario {
 }
 
 describe("addresses that reach nobody", () => {
-    it("generates e-mail addresses, phone numbers and web addresses from reserved ranges, for every seed and language", () => {
-        fc.assert(
+    it("generates e-mail addresses, phone numbers and web addresses from reserved ranges, for every seed and language", async () => {
+        await fc.assert(
             fc.property(fc.integer(), fc.constantFrom("de", "en", "fr"), (seed, locale) => {
                 const s = setLocale(accountWithAddresses(5), locale);
                 for (const { values } of previewRun(s, tables, { seed, now }).records) {

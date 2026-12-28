@@ -3,7 +3,7 @@
  * exactly the combinations of parent records that agree on the ancestors they share. The oracle works from the generated
  * rows only (it follows their lookups), not from the plan's own bookkeeping.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { previewRun, type PreviewRecord } from "../../src/core/generate";
@@ -65,8 +65,8 @@ function descent(records: readonly PreviewRecord[]): (nodeId: string, number: nu
 const overlap = (a: Set<number>, b: Set<number>) => [...a].some((n) => b.has(n));
 
 describe("cards created for each of several parents", () => {
-    it("create exactly the consistent combinations of the parents' records, count times each, in order", () => {
-        fc.assert(
+    it("create exactly the consistent combinations of the parents' records, count times each, in order", async () => {
+        await fc.assert(
             fc.property(scenarioArb, (scenario) => {
                 fc.pre(totalRecords(scenario) <= 300);
                 const { records } = previewRun(scenario, tables, { seed: 1, now: new Date("2026-12-16T09:00:00Z") });
@@ -100,9 +100,9 @@ describe("cards created for each of several parents", () => {
         );
     });
 
-    it("never end up empty while every parent has records: the first record of every card descends from the first of each ancestor", () => {
+    it("never end up empty while every parent has records: the first record of every card descends from the first of each ancestor", async () => {
         // So a card is only ever empty because a parent is, and a plan needs no warning for "no combination belongs together".
-        fc.assert(
+        await fc.assert(
             fc.property(scenarioArb, (scenario) => {
                 const totals = recordTotals(scenario);
                 for (const node of scenario.nodes) {
@@ -114,8 +114,8 @@ describe("cards created for each of several parents", () => {
         );
     });
 
-    it("keep the plan valid and every record's lookup inside the records that exist", () => {
-        fc.assert(
+    it("keep the plan valid and every record's lookup inside the records that exist", async () => {
+        await fc.assert(
             fc.property(scenarioArb, (scenario) => {
                 fc.pre(totalRecords(scenario) <= 300);
                 expect(brokenPlanRule(scenario)).toBeNull();

@@ -1,5 +1,5 @@
 /** Publishing modern commands: rows of their own beside the ribbon, which Dataverse takes in one transaction. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { createFakeDataverseClient, demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { addButton, removeCondition, setAction } from "../../src/core/ribbon/commandEditing";
@@ -205,7 +205,7 @@ describe("publishing modern commands", () => {
         const keys = ["M1", "M2", "C1", "C2", "C4"];
         const inRows = (world: FakeWorld) => keys.map((key) => rowOf(world, key).onclickeventjavascriptparameters as string | null);
         await fc.assert(
-            fc.asyncProperty(fc.array(stored, { minLength: keys.length, maxLength: keys.length }), async (texts) => {
+            fc.property(fc.array(stored, { minLength: keys.length, maxLength: keys.length }), async (texts) => {
                 const setUp = (world: FakeWorld) => keys.forEach((key, index) => withRow(key, { onclickeventjavascriptparameters: texts[index] })(world));
                 const renamed = await publish((ribbon) => keys.reduce((draft, key) => rename(draft, key, `New ${key}`), ribbon), { setUp });
                 expect(proofOf(renamed).verdict).toBe("proven");

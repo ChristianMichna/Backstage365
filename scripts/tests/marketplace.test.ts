@@ -9,7 +9,7 @@ const KEY = "aLongKeyNobodyCanGuess0123456789";
 const temporaryFolders: string[] = [];
 
 interface Registry {
-    tools: { id: string; name: string; version: string; downloadUrl: string; authors: string[]; status: string }[];
+    tools: { id: string; name: string; version: string; downloadUrl: string; authors: string[]; icon: string; status: string }[];
 }
 
 function temporaryFolder(): string {
@@ -46,10 +46,12 @@ function builtTool(version = "0.1.0"): string {
         license: "MIT",
         contributors: [{ name: "Ada" }],
         files: ["dist", "pptb.config.json"],
+        configurations: { readmeUrl: "https://raw.githubusercontent.com/ada/tools/refs/heads/main/tools/demo/README.md" },
     };
     writeFileSync(join(root, "package.json"), JSON.stringify(manifest));
     writeFileSync(join(root, "pptb.config.json"), "{}");
     writeFileSync(join(root, "LICENSE"), "MIT");
+    writeFileSync(join(root, "icon.png"), "picture");
     mkdirSync(join(root, "dist"));
     writeFileSync(join(root, "dist", "index.html"), "<html></html>");
     // Things that must never end up in the package.
@@ -95,6 +97,30 @@ describe("Building the files of the private marketplace", () => {
         expect(readdirSync(installed).sort()).toEqual(["LICENSE", "dist", "package.json", "pptb.config.json"]);
         expect(readFileSync(join(installed, "dist", "index.html"), "utf8")).toBe("<html></html>");
         expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8"))).toMatchObject({ name: "demo-tool", version: tool!.version });
+    });
+
+    it("lists the picture of the packed commit, so a later one reaches the team only with a new deployment", () => {
+        const root = builtTool();
+        const packed = run("git", ["rev-parse", "HEAD"], root).trim();
+
+        publish(root);
+
+        expect(readRegistry(root).tools[0]!.icon).toBe(`https://raw.githubusercontent.com/ada/tools/${packed}/tools/demo/icon.png`);
+    });
+
+    it("refuses an address of the README it cannot find the packed commit with", () => {
+        const root = builtTool();
+        const manifest = readFileSync(join(root, "package.json"), "utf8");
+        writeFileSync(join(root, "package.json"), manifest.replace("refs/heads/main", "main"));
+
+        expect(() => publish(root)).toThrow(/readmeUrl/);
+    });
+
+    it("refuses a tool without that picture, because the ToolBox would show a wrong one, also after the installation", () => {
+        const root = builtTool();
+        rmSync(join(root, "icon.png"));
+
+        expect(() => publish(root)).toThrow(/icon\.png/);
     });
 
     it("gives every later commit a higher version, so the ToolBox offers the update, also after the version was raised by hand", () => {

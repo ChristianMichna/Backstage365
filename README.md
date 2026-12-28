@@ -52,9 +52,14 @@ The workflow needs three secrets of the repository:
 The ToolBox cannot sign in to a private marketplace. Whoever knows the address can read the files, so the key in it is a secret of the team. With a new key, deploy
 every tool again: from then on the old address stops working.
 
-**Add a tool:** give it a `wrangler.jsonc` like the others, add it to `options` in the workflow and to `services` in `scripts/pptb-marketplace/wrangler.jsonc`. Deploy
-the tool first and then `pptb-marketplace`, whose deployment fails when a worker is missing. If a tool is missing in the list, the log of `pptb-marketplace` in the
-Cloudflare dashboard says what is broken. No line there means that the tool has published nothing under this key.
+**Change an icon:** change the SVG in `public/icons/` of the tool, then render `icon.png` next to its README from it, 240 x 240 with a transparent background. PPTB
+shows the SVG when the tool was loaded from a folder, and `icon.png` in the marketplace and after an installation from there. It loads that picture from GitHub, from
+the commit that was deployed, so this repository has to be public for it.
+
+**Add a tool:** give it a `wrangler.jsonc` and an `icon.png` like the others, add it to `options` in the workflow and to `services` in
+`scripts/pptb-marketplace/wrangler.jsonc`. Deploy the tool first and then `pptb-marketplace`, whose deployment fails when a worker is missing. If a tool is
+missing in the list, the log of `pptb-marketplace` in the Cloudflare dashboard says what is broken. No line there means that the tool has published nothing
+under this key.
 
 ## License
 

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { everyControl, everyList, everyPlace, loadOriginals, type AppBar, type BarList } from "../../src/core/ribbon/appBar";
@@ -351,7 +351,7 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
             }
 
             await fc.assert(
-                fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 12 }), fc.option(pick, { freq: 2 }), async (steps, back) => {
+                fc.property(fc.array(step, { minLength: 1, maxLength: 12 }), fc.option(pick, { freq: 2 }), async (steps, back) => {
                     let draft = base;
                     for (const each of steps) {
                         const buttons = chainButtons(draft).filter((button) => sameBar(button.location, location));
