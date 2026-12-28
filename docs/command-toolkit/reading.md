@@ -63,7 +63,7 @@ flowchart TB
 
 At the very top of the app and in a subgrid some checks are about the page around the bar, which the tool does not know. They are assumed too.
 
-The status of a record needs no record: on the form, "existing record" stands for an active one, and "inactive record" for one that is not. Which
+The status of a record needs no record: on the form, "Existing" stands for an active one, and "Inactive" for one that is not. Which
 number an inactive one has differs from table to table, so a rule that asks for such a number stays assumed. In some tables an open record can have several, such
 as a scheduled appointment. The tool then assumes the answer for an existing record, too.
 

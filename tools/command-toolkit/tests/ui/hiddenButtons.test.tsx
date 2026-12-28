@@ -1,6 +1,6 @@
 /** The switch in the preview that shows the buttons nobody sees at the moment, in their place. */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { bar, details, openWindow, situation } from "../support/openWindow";
 
 const preview = () => within(screen.getByRole("region", { name: "Vorschau" }));
@@ -43,6 +43,21 @@ describe("the hidden buttons in the preview", () => {
         // Another button of the same name opens no menu.
         await user.click(within(screen.getByRole("group", { name: "Leiste" })).getByRole("button", { name: "Export to Excel", expanded: false }));
         for (const entry of menuOf("Export to Excel").getAllByRole("button")) expect(entry).toHaveAccessibleDescription(/^Nicht zu sehen/);
+    });
+
+    it("leave the button of an open menu in sight, until the user scrolls", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        await user.click(toggle());
+        const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+        const opener = inBar("Email a Link");
+        const scrolled = () => scroll.mock.contexts.filter((each) => each === opener).length;
+        await user.click(opener);
+        expect(scrolled()).toBe(1);
+        // Everything is drawn anew, and the menu stays open.
+        await user.click(situation("1"));
+        expect(opener).toHaveAttribute("aria-expanded", "true");
+        expect(scrolled()).toBe(1);
+        scroll.mockRestore();
     });
 
     it("leave a button the app does not have where it was, below the bar", async () => {

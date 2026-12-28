@@ -1,5 +1,5 @@
 /** The bar as the app would draw it in the chosen situation. */
-import { useId, useMemo, useState, type DragEvent } from "react";
+import { useCallback, useId, useMemo, useState, type DragEvent } from "react";
 import type { Loadable } from "../../app/ribbonStore";
 import type { BarControl } from "../../core/ribbon/appBar";
 import type { BarLocation } from "../../core/ribbon/location";
@@ -88,15 +88,15 @@ function Preview({ app, loading, buttons, menus, chains, situation, record, sele
     const showsHidden = useLayout((layout) => layout.showsHidden);
     const showHidden = useLayout((layout) => layout.showHidden);
     const situationId = useId();
-    const isShown = ({ visibility }: PreviewButton) => showsHidden || visibility.visible;
-    const inBar = useMemo(() => (showsHidden ? buttons : buttons.filter(({ visibility }) => visibility.visible)), [buttons, showsHidden]);
+    const isShown = useCallback(({ visibility }: PreviewButton) => showsHidden || visibility.visible, [showsHidden]);
+    const inBar = useMemo(() => buttons.filter(isShown), [buttons, isShown]);
     const { ref, hidden: overflow } = useMeasuredOverflow<HTMLDivElement>(inBar);
     const cutOff = inBar.slice(inBar.length - overflow).find(({ control }) => control.id === selection?.button)?.control.label ?? null;
     const ownIds = new Set(chains?.map(({ chain }) => chain.button.id));
     const hidden = buttons.filter(({ visibility }) => !visibility.visible);
+    const inSight = new Set([...inBar, ...menus.flatMap(({ entries }) => entries.filter(isShown))].map(({ control }) => control.id));
     /** Those the user does not find in the bar or in an open menu. */
-    const others = showsHidden ? 0 : hidden.filter(({ control }) => !ownIds.has(control.id)).length;
-    const inSight = new Set((showsHidden ? [...buttons, ...menus.flatMap(({ entries }) => entries)] : []).map(({ control }) => control.id));
+    const others = hidden.filter(({ control: { id } }) => !inSight.has(id) && !ownIds.has(id)).length;
     const ownHidden = chains?.filter(({ chain, status }) => (status === "hidden" || status === "missing") && !inSight.has(chain.button.id)) ?? [];
     /** The menus with own entries. */
     const withOwn = new Set(chains?.flatMap(({ chain }) => chain.menus.map((menu) => menu.id)));

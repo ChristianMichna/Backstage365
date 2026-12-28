@@ -1143,14 +1143,15 @@ summary {
     gap: 8px 12px;
 }
 
-.dock-head > .segments {
-    flex-wrap: wrap;
-}
-
 .situation {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+}
+
+.situation > .segments {
+    flex-wrap: wrap;
 }
 
 .show-hidden {
@@ -1208,7 +1209,9 @@ summary {
     gap: 4px;
     height: 38px;
     padding: 2px;
-    overflow: hidden;
+
+    /* Not "hidden": a script could scroll the first line away, and nobody could scroll it back. */
+    overflow: clip;
 }
 
 .bar.expanded .bar-buttons {

@@ -127,7 +127,7 @@ describe("the arrangement", () => {
         await user.keyboard("{ArrowLeft}");
         const chosen = size("details");
         await user.click(button(/^Vorschau ausblenden/));
-        await waitFor(async () => expect(await host.localStore.get("layout")).toMatchObject({ sizes: { details: chosen }, closed: ["preview"] }));
+        await waitFor(async () => expect(await host.localStore.get("layout")).toEqual({ sizes: { details: chosen }, closed: ["preview"], showsHidden: false }));
         await openAgain();
         await waitFor(() => expect(size("details")).toBe(chosen));
         expect(button(/^Vorschau einblenden/)).toBeVisible();
