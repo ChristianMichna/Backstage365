@@ -1,17 +1,26 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "zustand";
+import type { CleanupStore } from "../../app/cleanupStore";
 import type { RunLogStore } from "../../app/runLogStore";
-import type { Clipboard, LinkOpener } from "../../core/ports";
+import type { RunStore } from "../../app/runStore";
+import type { Clipboard, EnvironmentInfo, LinkOpener } from "../../core/ports";
 import type { RunLogEntry } from "../../core/run";
-import { cardLabels } from "../cardLabels";
 import { useMessages } from "../i18n/useMessages";
 import { failureHint } from "../failureHint";
 import { recordTitle } from "../recordTitle";
+import { runCardLabels } from "../runCards";
+import { deletionQuestion, useRunDeletion, type RunLeft } from "../useRunDeletion";
+import { ConfirmCleanup, type AskCleanup } from "./ConfirmCleanup";
 import { CreatedRecord } from "./CreatedRecord";
+import { DeletionStatus } from "./DeletionStatus";
 import { Icon } from "./Icon";
 
 interface RunLogPanelProps {
     log: RunLogStore;
+    run: RunStore;
+    cleanup: CleanupStore;
+    /** The environment of the window: only its runs can be deleted. */
+    environment: EnvironmentInfo | null;
     clipboard: Clipboard;
     links: LinkOpener;
     tableName: (table: string) => string;
@@ -19,15 +28,17 @@ interface RunLogPanelProps {
 
 /**
  * The tab "Letzte Läufe": every run with the records it created per card, each with a link to its
- * form in the environment the run wrote to. The newest run starts open, older ones open on request.
+ * form in the environment the run wrote to, and the button that deletes them. The newest run starts open, older ones open on request.
  */
-export function RunLogPanel({ log, clipboard, links, tableName }: RunLogPanelProps) {
+export function RunLogPanel({ log, run, cleanup, environment, clipboard, links, tableName }: RunLogPanelProps) {
     const m = useMessages();
     const entries = useStore(log, (s) => s.entries);
     const saveError = useStore(log, (s) => s.saveError);
     const loadError = useStore(log, (s) => s.loadError);
     /** Runs the user opened or closed; every other run follows the default (only the newest is open). */
     const [toggled, setToggled] = useState<Record<string, boolean>>({});
+    const { leftOf, busy } = useRunDeletion(run, cleanup, environment);
+    const ask = useRef<AskCleanup | null>(null);
     if (entries.length === 0 && !saveError && !loadError) return <p className="dock-note">{m.runLog.empty}</p>;
 
     return (
@@ -48,11 +59,61 @@ export function RunLogPanel({ log, clipboard, links, tableName }: RunLogPanelPro
                     return (
                         <li key={entry.runId}>
                             <RunLogHead entry={entry} open={expanded} onToggle={() => setToggled((t) => ({ ...t, [entry.runId]: !expanded }))} />
-                            {expanded && <RunLogBody entry={entry} clipboard={clipboard} links={links} tableName={tableName} />}
+                            {expanded && (
+                                <>
+                                    <DeleteRun
+                                        entry={entry}
+                                        left={leftOf(entry)}
+                                        busy={busy}
+                                        cleanup={cleanup}
+                                        ask={(q) => ask.current?.(q)}
+                                        tableName={tableName}
+                                    />
+                                    <RunLogBody entry={entry} clipboard={clipboard} links={links} tableName={tableName} />
+                                </>
+                            )}
                         </li>
                     );
                 })}
             </ul>
+            <ConfirmCleanup askRef={ask} environment={environment} />
+        </div>
+    );
+}
+
+/** Deletes the records of a run whose ids the log knows; the others go in the cleanup tab, with a bulk-delete job. */
+function DeleteRun({
+    entry,
+    left,
+    busy,
+    cleanup,
+    ask,
+    tableName,
+}: {
+    entry: RunLogEntry;
+    left: RunLeft | null;
+    busy: boolean;
+    cleanup: CleanupStore;
+    ask: AskCleanup;
+    tableName: (table: string) => string;
+}) {
+    const m = useMessages().cleanup;
+    const records = left?.records;
+    return (
+        <div className="runlog-delete">
+            {records && (
+                <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => ask(deletionQuestion(m, entry, left.count, () => void cleanup.getState().deleteRun(entry.runId, records)))}
+                >
+                    {m.deleteThisRun(left.count)}
+                </button>
+            )}
+            <div role="status" className="cleanup-status">
+                <DeletionStatus cleanup={cleanup} runId={entry.runId} tableName={tableName} />
+            </div>
         </div>
     );
 }
@@ -79,10 +140,10 @@ function RunLogHead({ entry, open, onToggle }: { entry: RunLogEntry; open: boole
     );
 }
 
-function RunLogBody({ entry, clipboard, links, tableName }: Omit<RunLogPanelProps, "log"> & { entry: RunLogEntry }) {
+function RunLogBody({ entry, clipboard, links, tableName }: Pick<RunLogPanelProps, "clipboard" | "links" | "tableName"> & { entry: RunLogEntry }) {
     const messages = useMessages();
     const m = messages.runLog;
-    const labels = cardLabels({ nodes: entry.cards.map((c) => ({ id: c.nodeId, table: c.table, alias: c.alias })) }, tableName);
+    const labels = runCardLabels(entry, tableName);
     const failures = entry.cards.flatMap((card) =>
         card.failed.map((f) => ({
             key: `${card.nodeId}#${String(f.number)}`,
@@ -136,7 +197,9 @@ function RunLogBody({ entry, clipboard, links, tableName }: Omit<RunLogPanelProp
                                             table={card.table}
                                             id={record.id}
                                             // A deleted record has no form to open.
-                                            environmentUrl={entry.deleted === "all" ? null : (entry.environment?.url ?? null)}
+                                            environmentUrl={
+                                                entry.deleted === "all" || entry.gone?.includes(record.id) ? null : (entry.environment?.url ?? null)
+                                            }
                                             clipboard={clipboard}
                                             links={links}
                                         />

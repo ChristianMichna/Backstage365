@@ -2530,19 +2530,62 @@
         overflow: auto;
     }
 
-    .cleanup-scope {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 14px;
+    /* The runs of the log to choose from, and apart from them the choice that reaches beyond them. */
+    .cleanup-runs {
+        display: grid;
+        grid-template-columns: auto auto auto auto 1fr;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
 
         & label {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+            align-items: baseline;
+            column-gap: 14px;
+            padding: 6px 12px;
+            cursor: pointer;
+
+            &:hover {
+                background: var(--surface-2);
+            }
+
+            &:has(:checked) {
+                background: var(--accent-tint);
+            }
+
+            &:has(:focus-visible) {
+                outline: 2px solid var(--accent);
+                outline-offset: -2px;
+            }
         }
 
         & input {
+            align-self: center;
+            outline: none;
             accent-color: var(--accent);
+        }
+    }
+
+    .cleanup-cards {
+        overflow: hidden;
+        color: var(--muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .cleanup-runs .cleanup-all {
+        &:not(:only-child) {
+            border-top: 1px solid var(--line);
+        }
+
+        & > span {
+            grid-column: 2 / -1;
+        }
+
+        & code {
+            font-family: var(--font-mono);
         }
     }
 
@@ -2728,23 +2771,36 @@
         gap: 8px;
         padding: 12px 14px;
         border-bottom: 1px solid var(--line-2);
+
+        & h3 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
     }
 
+    /* In sight however many runs stand above it. */
     .cleanup-direct {
+        position: sticky;
+        bottom: 0;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
+        padding: 4px 0;
+        background: var(--surface);
+
+        &:empty {
+            display: none;
+        }
     }
 
     .cleanup-status p {
         margin: 4px 0;
     }
 
-    .cleanup-scope-note {
-        margin: 0;
-        font-size: 12px;
-        color: var(--muted);
+    .runlog-delete {
+        padding: 4px 14px;
     }
 
     .cleanup-manual > summary {

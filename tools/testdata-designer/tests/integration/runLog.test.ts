@@ -12,6 +12,7 @@ import { createRunStore } from "../../src/app/runStore";
 import { createTableDetails } from "../../src/app/tableDetails";
 import { parseRunLog, recordLink, RUN_LOG_LIMIT } from "../../src/core/run";
 import { en } from "../../src/ui/i18n/en";
+import { deleteLastRun } from "../support/deleteLastRun";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryPreferences } from "../support/memoryPreferences";
 
@@ -251,14 +252,14 @@ describe("run log", () => {
     });
 
     it("remembers that the records of a run were deleted, some or all of them", async () => {
-        const { plan, writer, cleanup, log, runPlan, values } = await setup();
+        const { plan, writer, run, cleanup, log, runPlan, values } = await setup();
         await plan.getState().addTable("contact");
         plan.getState().setCount("n1", 2);
         await runPlan();
         await runPlan();
         writer.failNext("contact", "Refused", "delete");
         for (const deleted of ["some", "all"]) {
-            await cleanup.getState().deleteLastRun();
+            await deleteLastRun(cleanup, run);
             await log.getState().flush();
             expect(log.getState().entries.map((e) => e.deleted)).toEqual([deleted, undefined]);
             // After a restart too.

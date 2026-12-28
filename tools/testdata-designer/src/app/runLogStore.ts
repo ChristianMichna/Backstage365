@@ -2,7 +2,7 @@
  * The run log of the tool: loads the saved runs from the tool's preferences and adds every run that
  * finishes in the run store, whoever started it. A run that cannot be saved is still listed for
  * this session; `saveError` says why it will be gone after a restart. A log that could not be read is never
- * overwritten. A run whose records the cleanup tab deleted is marked, so nobody looks for them later.
+ * overwritten. A run whose records the tool deleted is marked, so nobody looks for them later.
  * The log is read once and saved whole, so two tool windows open at once overwrite each other's runs.
  */
 import { createStore } from "zustand/vanilla";
@@ -113,9 +113,12 @@ export function createRunLogStore({ preferences, client, run, cleanup }: RunLogD
             }
         }
 
-        async function markDeleted(runId: string, deleted: "all" | "some") {
+        async function markDeleted(runId: string, left: number, ids: readonly string[]) {
+            // The ids matter only while others are still there: then the rest can be deleted later, after a restart too.
+            const mark = ({ gone = [], ...entry }: RunLogEntry): RunLogEntry =>
+                left === 0 ? { ...entry, deleted: "all" } : { ...entry, deleted: "some", gone: [...new Set([...gone, ...ids])] };
             try {
-                await update((entries) => entries.map((e) => (e.runId === runId ? { ...e, deleted } : e)));
+                await update((entries) => entries.map((e) => (e.runId === runId ? mark(e) : e)));
             } catch (reason) {
                 set({ saveError: errorText(reason) });
             }
@@ -130,9 +133,9 @@ export function createRunLogStore({ preferences, client, run, cleanup }: RunLogD
         });
 
         cleanup?.subscribe(({ deleting }, previous) => {
-            if (deleting === previous.deleting || deleting.status !== "finished" || deleting.gone.length === 0) return;
-            const { runId, result } = deleting;
-            queue = queue.then(() => markDeleted(runId, result.failed.length === 0 && !result.aborted ? "all" : "some"));
+            if (deleting === previous.deleting || deleting.status !== "finished" || deleting.result.deletedIds.length === 0) return;
+            const { runId, total, result } = deleting;
+            queue = queue.then(() => markDeleted(runId, total - result.deletedIds.length, result.deletedIds));
         });
 
         return {

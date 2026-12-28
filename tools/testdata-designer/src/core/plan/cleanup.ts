@@ -36,25 +36,23 @@ function query(table: string, idColumn: string, column: string, value: string): 
  * runId null matches the records of every run.
  */
 export function cleanupQueries(scenario: Scenario, tables: Readonly<Record<string, TableDetail>>, runId: string | null): CleanupQuery[] {
-    const tablesInOrder = [
-        ...new Set(
-            buildPlan(scenario)
-                .reverse()
-                .flatMap((level) => level.map((step) => step.table)),
-        ),
-    ];
-    const value = runPrefixPattern(runId);
+    const inOrder = buildPlan(scenario)
+        .reverse()
+        .flatMap((level) => level.map((step) => step.table));
     // Invoices created by an order run to Invoiced point to their order, so they are deleted first.
-    const invoices =
-        scenario.nodes.some((n) => createsInvoice(n.table, n.status)) && !tablesInOrder.includes("invoice")
-            ? [query("invoice", "invoiceid", "name", value)]
-            : [];
-    const planTables = tablesInOrder.flatMap((table) => {
+    const invoices = scenario.nodes.some((n) => createsInvoice(n.table, n.status)) && !inOrder.includes("invoice") ? ["invoice"] : [];
+    return tableQueries([...new Set([...invoices, ...inOrder])], tables, runId);
+}
+
+/** The queries for these tables, in the order given. A table whose metadata is missing is left out, but for the invoices Dataverse creates itself. */
+export function tableQueries(names: readonly string[], tables: Readonly<Record<string, TableDetail>>, runId: string | null): CleanupQuery[] {
+    const value = runPrefixPattern(runId);
+    return names.flatMap((table) => {
         const detail = tables[table];
-        const column = detail && prefixColumn(detail);
-        return detail && column ? [query(table, detail.table.primaryIdColumn, column, value)] : [];
+        if (!detail) return table === "invoice" ? [query(table, "invoiceid", "name", value)] : [];
+        const column = prefixColumn(detail);
+        return column ? [query(table, detail.table.primaryIdColumn, column, value)] : [];
     });
-    return [...invoices, ...planTables];
 }
 
 /**

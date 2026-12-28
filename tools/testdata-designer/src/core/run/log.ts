@@ -6,8 +6,9 @@
  * checks every one and drops what it cannot read.
  */
 import type { TableDetail } from "../metadata";
-import { statusChoices, type Scenario } from "../plan";
+import { buildPlan, statusChoices, type Scenario } from "../plan";
 import type { EnvironmentInfo } from "../ports";
+import type { DeleteSteps } from "./deleteRun";
 import type { CreatedEvent, FailureEvent, RunResult } from "./executeRun";
 
 /** Runs kept in the log; the oldest drops out first. */
@@ -37,6 +38,8 @@ interface RunLogCard {
     nodeId: string;
     table: string;
     alias: string | null;
+    /** The level of the plan its records were created on, which gives the order to delete them in; missing in older logs. */
+    level?: number;
     /** The status the records were taken to, as the environment words it, e.g. "Fulfilled: Complete"; null for the default, and when it was changed on the way. */
     status: string | null;
     createdCount: number;
@@ -61,6 +64,8 @@ export interface RunLogEntry {
     skipped: number;
     /** Set once the tool deleted records of the run: all it could name, or only some because it was stopped or one was refused. */
     deleted?: "all" | "some";
+    /** The ids of the records that are gone while others are still there. */
+    gone?: string[];
     cards: RunLogCard[];
 }
 
@@ -81,7 +86,9 @@ export interface FinishedRunLog {
 }
 
 export function buildRunLogEntry(run: FinishedRunLog): RunLogEntry {
+    const levels = buildPlan(run.scenario);
     const cards = run.scenario.nodes.map((node): RunLogCard => {
+        const level = levels.findIndex((steps) => steps.some((s) => s.nodeId === node.id));
         const created = run.created.filter((e) => e.nodeId === node.id);
         const failures = run.failures.filter((e) => e.nodeId === node.id);
         const status = run.mixedStatus.includes(node.id) ? null : node.status;
@@ -90,6 +97,8 @@ export function buildRunLogEntry(run: FinishedRunLog): RunLogEntry {
             nodeId: node.id,
             table: node.table,
             alias: node.alias,
+            // A card for an existing record is on no level: it creates nothing.
+            ...(level >= 0 ? { level } : {}),
             status: status && (choice ? `${choice.stateLabel}: ${choice.reasonLabel}` : `${status.state}: ${status.reason}`),
             createdCount: created.length,
             created: created.slice(0, RECORDS_PER_CARD).map(({ number, id, name }) => ({ number, id, name })),
@@ -147,11 +156,13 @@ const isEntry = (value: unknown): value is RunLogEntry =>
         failed: isCount,
         skipped: isCount,
         deleted: (v) => v === undefined || v === "all" || v === "some",
+        gone: (v) => v === undefined || isList(isText)(v),
         cards: isList((card) =>
             hasShape(card, {
                 nodeId: isText,
                 table: isText,
                 alias: isNullable(isText),
+                level: (v) => v === undefined || isCount(v),
                 status: isNullable(isText),
                 createdCount: isCount,
                 created: isList((r) => hasShape(r, { number: isCount, id: isText, name: isNullable(isText) })),
@@ -170,6 +181,24 @@ const capEntry = (entry: RunLogEntry): RunLogEntry => ({
         failed: card.failed.slice(0, RECORDS_PER_CARD),
     })),
 });
+
+/** The cards of a run, children before the cards they point to. Older logs know no levels: there the cards added last go first, which is right for most plans. */
+const childrenFirst = (entry: RunLogEntry): RunLogCard[] => [...entry.cards].reverse().sort((a, b) => (b.level ?? 0) - (a.level ?? 0));
+
+/** The records of a run that are still there, in the order they are deleted; null when the log does not hold the id of every one. */
+export function loggedRecords(entry: RunLogEntry): DeleteSteps | null {
+    const listed = (count: (card: RunLogCard) => number) => entry.cards.reduce((sum, card) => sum + count(card), 0);
+    if (listed((c) => c.created.length) < entry.created || listed((c) => c.failed.length) < entry.failed) return null;
+    return childrenFirst(entry).map(({ table, created, failed }) =>
+        [...created, ...failed].flatMap(({ id }) => (id && !entry.gone?.includes(id) ? [{ table, id }] : [])),
+    );
+}
+
+/** The tables a bulk-delete job for a run looks at, in delete order. An order may have been invoiced, and the log only knows the words of its status. */
+export function loggedTables(entry: RunLogEntry): string[] {
+    const cards = childrenFirst(entry);
+    return [...new Set([...(cards.some((c) => c.table === "salesorder" && c.status !== null) ? ["invoice"] : []), ...cards.map((c) => c.table)])];
+}
 
 /** The entries of a stored log that are readable and not repeated, at most RUN_LOG_LIMIT. Anything else, including a missing value, is an empty log. */
 export function parseRunLog(stored: unknown): RunLogEntry[] {

@@ -30,14 +30,37 @@ flowchart TB
 ```mermaid
 flowchart TB
     user["The user confirms"] --> way{"Which way?"}
-    way -- "last run of this window" --> ids["Delete by id<br/>4 at a time, children first"]
-    way -- "one run or all runs" --> job["One bulk-delete job<br/>a query for each table, children first"]
+    way -- "a run of the log" --> ids["Delete by id<br/>4 at a time, children first"]
+    way -- "a run of the log or everything" --> job["One bulk-delete job<br/>a query for each table, children first"]
     ids --> d1["Gone at once.<br/>What Dataverse refuses is listed."]
     job --> d2["Dataverse does it on its own,<br/>also when the tool is closed"]
 ```
 
-Both go through the levels of the plan backwards, so that no record is deleted while another one still points to it. The job needs the tables of the plan. For
-other tools the window shows the queries as FetchXML.
+Both go through the levels of the plan backwards, so that no record is deleted while another one still points to it. For other tools the window shows the
+queries as FetchXML.
+
+## Which run?
+
+The user picks a run from the [log](collections.md#recent-runs), also one of last week, also in a window that was opened after it. The log holds what is needed
+for that: the ids of the records, the table of each card and the level of the plan it was created on. The plan itself is not needed any more.
+
+```mermaid
+flowchart TB
+    entry["A run of the log"] --> env{"Of this environment?"}
+    env -- no --> not["Not offered"]
+    env -- yes --> ids{"Is the id of every<br/>record in the log?"}
+    ids -- yes --> direct["Delete by id,<br/>or a job"]
+    ids -- "no: over 100 on a card" --> job["Only a job"]
+```
+
+The window that made the run still knows all ids, so it can delete a larger one by id too. When Dataverse refuses some records, the log keeps the ids of those
+that are gone, and the next try asks only for the rest. A record somebody has deleted in the meantime counts as gone: Dataverse names it in its answer.
+
+Runs that were logged before the log knew the level are deleted from the last card to the first. When that order is wrong, Dataverse refuses the records others
+still point to, and a second try gets them.
+
+"All test data of these tables" is the choice without a run ID. It reaches the records of colleagues too, needs the tables of the plan on the canvas and is
+never chosen by the tool.
 
 A plan can create [business units](designing.md#business-units) when the user allows it. Dataverse [deletes only disabled ones](../dataverse.md#records). So the
 tool disables each of them just before it deletes it, and before a job it disables all that carry the prefix, whether the user still allows new ones or not.
@@ -52,6 +75,7 @@ for invoices too.
 - The tool never deletes without the user confirming it, and only [in the environment of the window](run.md#only-in-its-own-environment).
 - The prefix stays at the beginning, also with a fixed value or a pattern. A column too short for it does not count as a place for it.
 - Every run has a new run ID.
+- After a deletion no other run is chosen by itself: a second click must not hit the next one.
 
 ## Limits
 
@@ -61,9 +85,10 @@ for invoices too.
 
 ## In the code
 
-| What                | Where                                                                                                                                                                                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prefix and column   | [identifier.ts](../../tools/testdata-designer/src/core/plan/identifier.ts)                                                                                                                                                                                                         |
-| Queries and the job | [cleanup.ts](../../tools/testdata-designer/src/core/plan/cleanup.ts)                                                                                                                                                                                                               |
-| Deleting by id      | [deleteRun.ts](../../tools/testdata-designer/src/core/run/deleteRun.ts), [cleanupStore.ts](../../tools/testdata-designer/src/app/cleanupStore.ts)                                                                                                                                  |
-| Tests               | [cleanup.test.ts](../../tools/testdata-designer/tests/integration/cleanup.test.ts), [cleanupDelete.test.ts](../../tools/testdata-designer/tests/integration/cleanupDelete.test.ts), [businessUnits.test.ts](../../tools/testdata-designer/tests/integration/businessUnits.test.ts) |
+| What                | Where                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prefix and column   | [identifier.ts](../../tools/testdata-designer/src/core/plan/identifier.ts)                                                                                                                                                                                                                                                                                                         |
+| Queries and the job | [cleanup.ts](../../tools/testdata-designer/src/core/plan/cleanup.ts)                                                                                                                                                                                                                                                                                                               |
+| What the log knows  | [log.ts](../../tools/testdata-designer/src/core/run/log.ts)                                                                                                                                                                                                                                                                                                                        |
+| Deleting by id      | [deleteRun.ts](../../tools/testdata-designer/src/core/run/deleteRun.ts), [cleanupStore.ts](../../tools/testdata-designer/src/app/cleanupStore.ts)                                                                                                                                                                                                                                  |
+| Tests               | [cleanup.test.ts](../../tools/testdata-designer/tests/integration/cleanup.test.ts), [cleanupDelete.test.ts](../../tools/testdata-designer/tests/integration/cleanupDelete.test.ts), [deletePastRun.test.ts](../../tools/testdata-designer/tests/integration/deletePastRun.test.ts), [businessUnits.test.ts](../../tools/testdata-designer/tests/integration/businessUnits.test.ts) |

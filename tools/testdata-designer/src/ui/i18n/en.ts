@@ -699,14 +699,19 @@ export const en = {
         listLabel: "Recent runs",
         title: (id: string) => `Run ${id}`,
         time: (at: Date) => at.toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }),
+        /** Shorter than `time`, for a list to choose from: "today, 7:12 PM" or "Dec 22, 2:05 PM". */
+        when: (at: Date, now: Date) =>
+            at.toDateString() === now.toDateString()
+                ? `today, ${at.toLocaleTimeString("en-US", { timeStyle: "short" })}`
+                : at.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
         outcomes: { done: "Done", aborted: "Aborted", error: "Interrupted" },
         unknownEnvironment: "Environment unknown",
         created: (n: number) => `${n} created`,
         /** The tool deleted the records of the run afterwards. */
         deleted: { all: "since deleted", some: "partly deleted" },
         deletedNote: {
-            all: "The records the tool created in this run were deleted in the Cleanup tab.",
-            some: "Some records of this run were deleted in the Cleanup tab.",
+            all: "The records the tool created in this run were deleted with the tool.",
+            some: "Some records of this run were deleted with the tool.",
         },
         failed: (n: number) => `${n} failed`,
         skipped: (n: number) => `${n} skipped`,
@@ -804,8 +809,6 @@ export const en = {
         noCards: "Nothing to clean up yet. After a run you can delete its records here.",
         intro: "A bulk-delete job lets Dataverse delete records in the background. You need one per table, in this order. The queries find the records by their names.",
         manualTitle: "Do it yourself in Dynamics 365",
-        scopeAll: (pattern: string) => `Scope: all runs, names starting with ${pattern}`,
-        scopeRun: (pattern: string) => `Scope: this run only, names starting with ${pattern}`,
         copyAll: "Copy all",
         copyAllLabel: "Copy all FetchXML queries",
         help: [
@@ -814,9 +817,11 @@ export const en = {
             "Check the matching records in the result list before you start the job.",
             "Create one job per table, in the order listed: records that point to others go first. Or use the buttons above: the tool then does it for you, after you confirm.",
         ],
-        scopeLabel: "Which records",
-        lastRun: (id: string) => `Last run ${id}`,
-        allRuns: "All runs",
+        which: "Which run do you want to delete?",
+        records: (n: number) => `${n} ${plural(n, "record", "records")}`,
+        /** Together with `fromColleagues` and the prefix one sentence: the choice that reaches beyond the user's own runs. */
+        allOfTables: "All test data of these tables",
+        fromColleagues: ", from colleagues too: every name that starts with",
         orderLabel: "Delete order",
         copy: "Copy",
         copied: "Copied",
@@ -824,22 +829,27 @@ export const en = {
         copyQuery: (table: string) => `Copy FetchXML for ${table}`,
         directTitle: "Let the tool clean up",
         createJob: "Create bulk-delete job",
+        createJobInstead: "Create bulk-delete job instead",
         createJobTitle: "Create a bulk-delete job?",
         createJobBody: (scope: string, tables: number) =>
             `One job in Dataverse will delete the records of ${tables} ${plural(tables, "table", "tables")} (children first) whose name begins with ${scope}. It starts right away and cannot be stopped from here.`,
         createJobConfirm: "Create job",
         jobCreated: (name: string) => `Job “${name}” was created. Follow it under Settings > Data Management > Bulk Record Deletion.`,
         jobFailed: (reason: string) => `The job could not be created: ${reason}`,
-        deleteRun: (n: number) => `Delete ${n === 1 ? "the record" : `the ${n} records`} of the last run`,
+        deleteRun: (n: number, runId: string) => `Delete ${n} ${plural(n, "record", "records")} of ${runId}`,
+        deleteThisRun: (n: number) => `Delete the ${n === 1 ? "record" : `${n} records`} of this run`,
         deleteTitle: "Delete records?",
-        deleteBody: (n: number) =>
-            `${n} ${plural(n, "record", "records")} created by the last run will be deleted, children first. Deleted records cannot be restored, and Dataverse may also delete what is attached to them, such as notes and activities. Invoices that an order created while it was invoiced are not included: the bulk-delete job finds them.`,
+        deleteBody: (runId: string, n: number) =>
+            `${n} ${plural(n, "record", "records")} of run ${runId} will be deleted, children first. Deleted records cannot be restored, and Dataverse may also delete what is attached to them, such as notes and activities. Invoices that an order created while it was invoiced are not included: the bulk-delete job finds them.`,
         deleteConfirm: "Delete",
         cancel: "Cancel",
         environmentIs: "Environment",
         deleting: (done: number, total: number) => `${done} of ${total} deleted`,
-        deleted: (deleted: number, failed: number) =>
-            failed === 0 ? `${deleted} ${plural(deleted, "record", "records")} deleted.` : `${deleted} deleted, ${failed} could not be deleted:`,
+        deleted: (runId: string, deleted: number, failed: number) =>
+            failed === 0
+                ? `${deleted} ${plural(deleted, "record", "records")} of run ${runId} deleted.`
+                : `Run ${runId}: ${deleted} deleted, ${failed} could not be deleted:`,
+        alreadyGone: (n: number) => `${n} ${plural(n, "was", "were")} gone already.`,
         deleteConfirmed: "Dataverse confirmed it.",
         /** `left` are the records of the run that are still there. */
         deleteAborted: (left: number) => `Stopped, ${left} ${plural(left, "record is", "records are")} still there.`,

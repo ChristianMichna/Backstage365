@@ -67,7 +67,7 @@ export { isRelativeDate, resolveRelativeDate } from "./relativeDate";
 export { prefixColumn, PREFIX_LENGTH, RUN_ID_LENGTH, RUN_PREFIX_START, runPrefix, runPrefixPattern } from "./identifier";
 export { buildPlan, recordTotals, totalRecords } from "./planner";
 export { cardCount, fixedTotal, MAX_RECORDS_PER_CARD, multiplierOptions, multipliersOf, planStructure, sharedAncestors, type PlanStructure } from "./structure";
-export { bulkDeleteAction, cleanupQueries, type CleanupQuery } from "./cleanup";
+export { bulkDeleteAction, cleanupQueries, tableQueries, type CleanupQuery } from "./cleanup";
 export { leadsTo, validateScenario, type Issue, type IssueCode } from "./validation";
 export { MANY_RECORDS_WARNING_THRESHOLD, planWarnings, type PlanWarning } from "./warnings";
 export { buildDiagram, toDescription, toMermaid, toSvg, type DiagramNames, type DiagramPalette, type DiagramWords } from "./diagram";

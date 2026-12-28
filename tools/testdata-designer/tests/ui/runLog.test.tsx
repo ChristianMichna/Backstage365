@@ -109,7 +109,7 @@ describe("run log tab", () => {
         await user.click(within(first).getByRole("button", { name: /^Link zu .* kopieren$/ }));
         expect(copied).toEqual([link]);
         expect(opened).toEqual([link]);
-        expect((await screen.findByRole("status")).textContent).toBe("Link kopiert");
+        expect((await within(first).findByRole("status")).textContent).toBe("Link kopiert");
     });
 
     it("tells when the link could not be copied", async () => {
@@ -293,5 +293,55 @@ describe("run log tab", () => {
         await openLog();
         expect((await screen.findByRole("alert")).textContent).toContain("Platte voll");
         expect(screen.getByRole("list", { name: "Letzte Läufe" })).toBeTruthy();
+    });
+
+    it("deletes an older run after a restart, from the list of runs and from the cleanup tab", async () => {
+        const { preferences } = memoryPreferences();
+        const writer = createFakeDataverseWriter();
+        const first = await setup(preferences, writer);
+        await first.addContacts(2);
+        const oldest = await first.run();
+        const older = await first.run();
+        const newest = await first.run();
+        first.view.unmount();
+
+        const { user, entries, openLog } = await setup(preferences, writer);
+        await openLog();
+        await user.click(await screen.findByRole("button", { name: new RegExp(oldest) }));
+        await user.click(within(entries()[2] as HTMLElement).getByRole("button", { name: "Die 2 Datensätze dieses Laufs löschen" }));
+        const dialog = within(screen.getByRole("dialog", { name: "Datensätze löschen?" }));
+        expect(dialog.getByText(new RegExp(`^2 Datensätze von Lauf ${oldest} werden gelöscht`))).toBeTruthy();
+        await user.click(dialog.getByRole("button", { name: "Löschen" }));
+        expect(await within(entries()[2] as HTMLElement).findByText(new RegExp(`^2 Datensätze von Lauf ${oldest} gelöscht`))).toBeTruthy();
+        expect(within(entries()[2] as HTMLElement).queryByRole("button", { name: /dieses Laufs löschen$/ })).toBeNull();
+
+        await user.click(screen.getByRole("tab", { name: /^Aufräumen/ }));
+        // The plan is empty in the new window, so there are no tables whose test data could go as a whole.
+        expect(screen.getAllByRole("radio").map((r) => (r as HTMLInputElement).checked)).toEqual([true, false]);
+        await user.click(screen.getByRole("radio", { name: new RegExp(`^${older}`) }));
+        await user.click(screen.getByRole("button", { name: `2 Datensätze von ${older} löschen` }));
+        await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
+        expect(await screen.findByText(new RegExp(`^2 Datensätze von Lauf ${older} gelöscht`))).toBeTruthy();
+        // The newest run is still there, and it is not chosen by itself now.
+        expect([...writer.records.values()]).toHaveLength(2);
+        expect(screen.getByRole("radio", { name: new RegExp(`^${newest}`) })).toHaveProperty("checked", false);
+        expect(screen.queryByRole("button", { name: /löschen$/ })).toBeNull();
+    });
+
+    it("does not offer to delete a run of another environment", async () => {
+        const { preferences, saved } = memoryPreferences();
+        const first = await setup(preferences);
+        await first.addContacts(1);
+        await first.run();
+        first.view.unmount();
+        const [entry] = saved.get("runLog") as [Record<string, unknown>];
+        saved.set("runLog", [{ ...entry, environment: { name: "Contoso TEST", url: "https://contoso-test.crm4.dynamics.com" } }]);
+
+        const { user, openLog } = await setup(preferences);
+        await openLog();
+        expect(await screen.findByText("Contoso TEST")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /dieses Laufs löschen$/ })).toBeNull();
+        await user.click(screen.getByRole("tab", { name: /^Aufräumen/ }));
+        expect(screen.queryByRole("radio")).toBeNull();
     });
 });
