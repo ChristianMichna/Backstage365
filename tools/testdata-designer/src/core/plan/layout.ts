@@ -324,6 +324,28 @@ function freePlaceBelow(scenario: Scenario, nodeId: string, spot: Position, size
     return { x: spot.x, y };
 }
 
+/**
+ * How far a group of copied cards moves from where the originals stand (or stood): to `at`, by its top left corner, or beside them when
+ * nothing is asked for. If a card stands there, the group goes on below it, so that a copy never covers anything.
+ */
+export function offsetForCopies(scenario: Scenario, copied: readonly PlanNode[], at: Position | null, sizes?: CardSizes): Position {
+    const boxes = copied.map((n) => roomOf(n.position, sizeOf(scenario, n, sizes)));
+    const others = scenario.nodes.map((n) => roomOf(n.position, sizeOf(scenario, n, sizes)));
+    const x = at ? at.x - Math.min(...boxes.map((b) => b.left)) : 0;
+    let y = at ? at.y - Math.min(...boxes.map((b) => b.top)) : 0;
+    /** How much further down the group has to go for the first two cards that are in each other's way; 0 when there are none. */
+    const furtherDown = () => {
+        for (const box of boxes) {
+            const moved = { left: box.left + x, right: box.right + x, top: box.top + y, bottom: box.bottom + y };
+            const blocker = others.find((o) => overlaps(moved, o, ROW_GAP / 2));
+            if (blocker) return blocker.bottom + ROW_GAP - moved.top;
+        }
+        return 0;
+    };
+    for (let more = furtherDown(); more > 0; more = furtherDown()) y += more;
+    return { x, y };
+}
+
 const placeAt = (scenario: Scenario, nodeId: string, position: Position): Scenario => ({
     ...scenario,
     nodes: scenario.nodes.map((n) => (n.id === nodeId ? { ...n, position } : n)),

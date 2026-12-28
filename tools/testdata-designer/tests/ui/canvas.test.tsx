@@ -214,6 +214,7 @@ describe("canvas", () => {
         await add("Kontakt");
         expect(screen.getByTitle("Ungespeicherte Änderungen")).toBeTruthy();
         await user.click(screen.getByRole("button", { name: "Speichern" }));
+        await user.type(within(screen.getByRole("dialog", { name: "Wie soll die Sammlung heißen?" })).getByRole("textbox"), "Vertrieb{Enter}");
         expect(screen.queryByTitle("Ungespeicherte Änderungen")).toBeNull();
     });
 

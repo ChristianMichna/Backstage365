@@ -880,6 +880,7 @@
         flex: 1 1 96px;
         max-width: 240px;
         min-width: 96px;
+        text-overflow: ellipsis;
         min-height: 28px;
         padding: 0 8px;
         border: 1px solid transparent;
@@ -1133,6 +1134,21 @@
         font-size: 14px;
         font-weight: 600;
         overflow-wrap: anywhere;
+    }
+
+    /* Seen from afar only what the card is and how many it creates counts. */
+    .far .card-name {
+        font-size: 26px;
+        line-height: 1.1;
+    }
+
+    .far .card-logical {
+        display: none;
+    }
+
+    .far .card-count-badge {
+        font-size: 20px;
+        line-height: 1.2;
     }
 
     /* The logical name and the count badge share the line under the name and wrap together on a narrow card. */
@@ -1928,8 +1944,13 @@
     .inspector-title {
         display: flex;
         align-items: flex-start;
-        justify-content: space-between;
+        gap: 2px;
         padding-top: 12px;
+
+        & > div {
+            flex: 1;
+            min-width: 0;
+        }
     }
 
     .inspector-controls {
@@ -3440,6 +3461,12 @@
         color: var(--muted);
     }
 
+    /* The question for the name of a collection that is saved for the first time. */
+    .confirm-name {
+        width: 100%;
+        margin-top: 12px;
+    }
+
     .confirm-cards {
         margin: 14px 0 0;
         padding: 0;
@@ -3447,6 +3474,14 @@
         border-top: 1px solid var(--line-2);
         max-height: min(34vh, 260px);
         overflow-y: auto;
+
+        /* A shadow at the edge behind which the list goes on; the plain layers scroll along and cover it at the ends. */
+        background:
+            linear-gradient(var(--surface) 40%, transparent) top / 100% 32px local,
+            linear-gradient(transparent, var(--surface) 60%) bottom / 100% 32px local,
+            linear-gradient(var(--line), transparent) top / 100% 10px,
+            linear-gradient(transparent, var(--line)) bottom / 100% 10px;
+        background-repeat: no-repeat;
 
         & > li {
             border-bottom: 1px solid var(--line-2);

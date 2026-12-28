@@ -167,6 +167,15 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                 <p className="card-name">{labels[node.id] ?? node.table}</p>
                                 <p className="card-logical">{node.table}</p>
                             </div>
+                            <button
+                                type="button"
+                                className="icon-btn"
+                                aria-label={m.duplicate(selection.length)}
+                                title={m.duplicateTitle(selection.length)}
+                                onClick={() => void state.duplicateSelection()}
+                            >
+                                <Icon name="copy" size={14} />
+                            </button>
                             <button type="button" className="icon-btn" aria-label={m.remove} title={m.remove} onClick={() => state.remove(id)}>
                                 <Icon name="close" size={14} />
                             </button>

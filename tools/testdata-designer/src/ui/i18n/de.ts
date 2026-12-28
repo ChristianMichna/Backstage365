@@ -95,6 +95,8 @@ export const de: Messages = {
     card: {
         label: (name) => `Karte ${name}`,
         remove: "Karte entfernen",
+        duplicate: (cards) => (cards > 1 ? `${String(cards)} Karten duplizieren` : "Karte duplizieren"),
+        duplicateTitle: (cards) => (cards > 1 ? `${String(cards)} Karten duplizieren (Strg+D)` : "Karte duplizieren (Strg+D)"),
         nameRow: "Bezeichnung",
         nameLabel: "Name der Karte",
         count: "Anzahl",
@@ -102,7 +104,7 @@ export const de: Messages = {
         countTotal: recordNoun,
         countTitle: "Wie viele Datensätze diese Karte anlegt.",
         countScaled: (count, scale, total) =>
-            `${count.toLocaleString("de-DE")} × ${scale.toLocaleString("de-DE")} = ${total.toLocaleString("de-DE")} Datensätze, wegen „Menge ×“ über der Fläche.`,
+            `${count.toLocaleString("de-DE")} × ${scale.toLocaleString("de-DE")} = ${total.toLocaleString("de-DE")} Datensätze, wegen „Alle Anzahlen ×“ über der Fläche.`,
         countLimit: (min, max) => `${min} bis ${max.toLocaleString("de-DE")}`,
         countClamped: (entered, used) => `„${entered}“ liegt außerhalb des Limits, übernommen wurde ${used.toLocaleString("de-DE")}.`,
         countPer: (parents) => `je ${parents.join(" × ")}`,
@@ -195,6 +197,8 @@ export const de: Messages = {
     planBar: {
         dismiss: "Meldung schließen",
         nameLabel: "Name der Sammlung",
+        nameTitle: "Wie soll die Sammlung heißen?",
+        nameBody: "Unter diesem Namen findest du sie im Tab „Sammlungen“ wieder, mit allen Karten und Werten.",
         cardCount: (n) => `${n} ${plural(n, "Karte", "Karten")}`,
         linkCount: (n) => `${n} ${plural(n, "Verweis", "Verweise")}`,
         recordCount: (n) => `${n.toLocaleString("de-DE")} ${recordNoun(n)}`,
@@ -205,9 +209,9 @@ export const de: Messages = {
         exportCollection: "Als Sammlungsdatei speichern",
         file: "Datei",
         label: "Sammlung",
-        scaleWord: "Menge",
+        scaleWord: "Alle Anzahlen",
         scaleLabel: "Anzahl der Datensätze des ganzen Plans vervielfachen",
-        edgeCases: "Extremwerte",
+        edgeCases: "Grenzwerte testen",
         edgeCasesTitle:
             "Prüft, wie deine Umgebung mit ungewöhnlichen Daten umgeht. Füllt jede Spalte, die einen Wert annimmt, mit ihren Grenzen: längster Text, Sonderzeichen, kleinste und größte Zahl, leer. Ein Wert, den du gesetzt hast, bleibt.",
         save: "Speichern",
@@ -481,7 +485,7 @@ export const de: Messages = {
             "bad-reference": (c) =>
                 `„${c}“ nutzt einen Wert in geschweiften Klammern, den es nicht gibt. {firstname} braucht die Spalte mit diesem logischen Namen auf dieser Karte, {customerid.name} die verknüpfte Karte und die Spalte auf ihr. Eine Spalte kann sich nicht selbst nutzen, auch nicht über eine andere. Text in doppelten Klammern bleibt, wie er ist: {{firstname}}.`,
             "too-many-records": () =>
-                `Diese Karte würde mehr als ${MAX_RECORDS_PER_CARD.toLocaleString("de")} Datensätze erzeugen. Senke eine Anzahl oder „Menge ×“ in der Planleiste: Anzahlen multiplizieren sich entlang der Lookups.`,
+                `Diese Karte würde mehr als ${MAX_RECORDS_PER_CARD.toLocaleString("de")} Datensätze erzeugen. Senke eine Anzahl oder „Alle Anzahlen ×“ in der Planleiste: Anzahlen multiplizieren sich entlang der Lookups.`,
         },
     },
     planProblems: {
@@ -651,7 +655,7 @@ export const de: Messages = {
                 "Ein Datensatz, auf den dieser zeigt, existiert nicht. Prüfe die Karte für den vorhandenen Datensatz und ob während des Laufs ein übergeordneter Datensatz gelöscht wurde.",
             required: "Eine Spalte, die einen Wert braucht, ist leer. Fülle sie auf der Karte und starte den Lauf neu.",
             plugin: "Eigene Logik auf dieser Tabelle (ein Plug-in oder eine Geschäftsregel) hat den Datensatz abgelehnt. Lies ihre Meldung, passe die Werte an oder überspringe eigene Plug-ins in der Bestätigung.",
-            value: "Ein Wert passt nicht in seine Spalte (Länge, Bereich, Option oder Format). Prüfe die Spalten dieser Karte; vielleicht sind die „Extremwerte“ in der Planleiste an.",
+            value: "Ein Wert passt nicht in seine Spalte (Länge, Bereich, Option oder Format). Prüfe die Spalten dieser Karte; vielleicht ist „Grenzwerte testen“ in der Planleiste an.",
             status: "Der Zielstatus ist vom ersten Status aus nicht erreichbar. Wähle einen anderen Status auf der Karte oder prüfe die Statusübergänge der Tabelle.",
             throttle:
                 "Dataverse hat den Lauf gebremst, weil zu viele Anfragen kamen. Das Tool versucht es von selbst erneut; sind Datensätze trotzdem fehlgeschlagen, starte später neu.",

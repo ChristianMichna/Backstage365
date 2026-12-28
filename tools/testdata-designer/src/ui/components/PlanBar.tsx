@@ -37,6 +37,7 @@ export function PlanBar({
     displayName,
     clipboard,
     startersRef,
+    saveRef,
 }: {
     store: PlanStore;
     library: LibraryStore;
@@ -47,6 +48,8 @@ export function PlanBar({
     clipboard: Clipboard;
     /** Filled with the ways to start a plan that live here, so the empty canvas can offer them too. */
     startersRef: RefObject<PlanStarters | null>;
+    /** Filled with what saves the plan, for the keyboard and the command palette: it may have to ask for a name first. */
+    saveRef: RefObject<(() => void) | null>;
 }) {
     const m = useMessages();
     const name = useStore(store, (s) => s.name);
@@ -100,6 +103,19 @@ export function PlanBar({
         ...withLineAbove(diagramItems),
     ];
 
+    const nameDialog = useRef<HTMLDialogElement>(null);
+    const newName = useRef<HTMLInputElement>(null);
+    const save = () => {
+        const { name: current, source } = store.getState();
+        if (source !== null || current !== m.defaults.collection) {
+            void library.getState().saveCurrent();
+            return;
+        }
+        if (newName.current) newName.current.value = "";
+        nameDialog.current?.showModal();
+    };
+    useImperativeHandle(saveRef, () => save);
+
     // An import replaces the plan on the canvas, so it asks first when that plan has unsaved changes.
     const startImport = () => {
         if (!unsaved) {
@@ -113,7 +129,7 @@ export function PlanBar({
 
     return (
         <div ref={bar} className="planbar" role="region" aria-label={m.planBar.label} data-tier={tier}>
-            <DraftInput className="planbar-name" aria-label={m.planBar.nameLabel} value={name} onCommit={(text) => actions.rename(text)} />
+            <DraftInput className="planbar-name" aria-label={m.planBar.nameLabel} title={name} value={name} onCommit={(text) => actions.rename(text)} />
             <label className="planbar-scale" title={m.planBar.scaleLabel}>
                 <span aria-hidden="true">
                     <span className="planbar-scale-word">{m.planBar.scaleWord} </span>×
@@ -191,7 +207,7 @@ export function PlanBar({
                     className="btn"
                     aria-label={tier === "minimal" ? m.planBar.save : undefined}
                     title={tier === "minimal" ? m.planBar.save : undefined}
-                    onClick={() => void library.getState().saveCurrent()}
+                    onClick={save}
                 >
                     {tier !== "full" && <Icon name="save" size={14} />}
                     {tier !== "minimal" && m.planBar.save}
@@ -246,6 +262,29 @@ export function PlanBar({
                 )}
             </div>
             <DeriveDialog derive={derive} details={details} catalog={catalog} unsaved={unsaved} showRef={showDerive} />
+            <dialog ref={nameDialog} className="confirm" aria-labelledby="save-name-title">
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        const typed = newName.current?.value.trim() ?? "";
+                        nameDialog.current?.close();
+                        actions.rename(typed);
+                        void library.getState().saveCurrent();
+                    }}
+                >
+                    <h1 id="save-name-title">{m.planBar.nameTitle}</h1>
+                    <p>{m.planBar.nameBody}</p>
+                    <input ref={newName} className="field-input confirm-name" aria-labelledby="save-name-title" required pattern=".*\S.*" autoComplete="off" />
+                    <div className="confirm-actions">
+                        <button type="button" className="btn" onClick={() => nameDialog.current?.close()}>
+                            {m.library.cancel}
+                        </button>
+                        <button type="submit" className="btn primary">
+                            {m.planBar.save}
+                        </button>
+                    </div>
+                </form>
+            </dialog>
             <dialog
                 ref={dialog}
                 className="confirm"

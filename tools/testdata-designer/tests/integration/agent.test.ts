@@ -254,21 +254,25 @@ describe("reading a plan from an AI", () => {
         expect(!result.ok && result.error).toContain(expected);
     });
 
-    it("stacks the cards of one level far enough apart that they do not cover each other, more so for cards that carry lookups", () => {
-        const gap = (scenario: Scenario, upper: string, lower: string): number => {
-            const [a, b] = [upper, lower].map((id) => scenario.nodes.find((n) => n.id === id)?.position.y ?? NaN);
-            return (b ?? NaN) - (a ?? NaN);
-        };
-        const plain = planOf({ nodes: [{ table: "contact" }, { table: "contact" }] });
-        expect(gap(plain, "n1", "n2")).toBeGreaterThanOrEqual(240);
-        const linked = planOf({
-            nodes: [{ table: "account" }, { table: "contact" }, { table: "contact" }],
+    it("puts cards without a position clear of each other and of those the AI placed, parents left of their children", () => {
+        const { nodes } = planOf({
+            nodes: [
+                { table: "account" },
+                { table: "contact", fields: { firstname: "Anna", lastname: "Meyer", emailaddress1: "a@example.invalid" } },
+                { table: "contact" },
+                { table: "product", position: { x: 0, y: 0 } },
+            ],
             edges: [
                 { from: "n2", to: "n1", column: "parentcustomerid" },
                 { from: "n3", to: "n1", column: "parentcustomerid" },
             ],
         });
-        expect(gap(linked, "n2", "n3")).toBeGreaterThan(gap(plain, "n1", "n2"));
+        const [account, first, second, product] = nodes.map((n) => n.position);
+        expect(product).toEqual({ x: 0, y: 0 });
+        // A card is 300 wide, and a line between two of them needs room.
+        expect((first?.x ?? 0) - (account?.x ?? 0)).toBeGreaterThan(350);
+        expect((second?.y ?? 0) - (first?.y ?? 0)).toBeGreaterThan(150);
+        for (const at of [account, first, second]) expect((at?.x ?? 0) >= 300 || (at?.y ?? 0) >= 100).toBe(true);
     });
 });
 

@@ -124,6 +124,7 @@ export function App({
         paletteIsOpen.current = paletteOpen;
     }, [paletteOpen]);
     // The plan bar owns the dialogs that start a plan; the empty canvas opens them too.
+    const saveRef = useRef<(() => void) | null>(null);
     const planStartersRef = useRef<PlanStarters | null>(null);
     const starters = useMemo<PlanStarters>(
         () => ({ derive: () => planStartersRef.current?.derive(), importFile: () => planStartersRef.current?.importFile() }),
@@ -268,12 +269,12 @@ export function App({
                 if (event.repeat) return;
                 // A name still being typed is committed when its field loses focus; save after that, not before.
                 if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
-                void library.getState().saveCurrent();
+                saveRef.current?.();
             }
         };
         document.addEventListener("keydown", onKeyDown);
         return () => document.removeEventListener("keydown", onKeyDown);
-    }, [library]);
+    }, []);
 
     useEffect(() => followSelection(plan, explorer), [plan, explorer]);
 
@@ -295,6 +296,7 @@ export function App({
         () => ({
             ...toggles,
             tidy: () => tidyCanvas.current?.(),
+            save: () => saveRef.current?.(),
             openTab: (next) => {
                 setTab(next);
                 layout.getState().setDockOpen(true);
@@ -401,6 +403,7 @@ export function App({
                             displayName={displayName}
                             clipboard={clipboard}
                             startersRef={planStartersRef}
+                            saveRef={saveRef}
                         />
                     </div>
                     <Canvas
@@ -456,7 +459,6 @@ export function App({
                     )}
                     <CommandPalette
                         plan={plan}
-                        library={library}
                         catalog={catalog}
                         labels={labels}
                         areas={paletteAreas}
