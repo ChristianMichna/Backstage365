@@ -147,19 +147,24 @@ test("the user enters what should come out, changes it later, and sees when the 
     expect(box().getByText("Erwartet: ApprovalCount = 1, 1 × Create task")).toBeVisible();
 
     await click("Ändern, was herauskommen soll");
+    expect(expected("Etwas anderes")).toHaveFocus();
     await click("Create task nicht prüfen");
     await user.clear(field("ApprovalCount"));
     await user.type(field("ApprovalCount"), "2");
     await click("Merken");
     await waitFor(() => expect(rowOf("Nur eine")).toHaveTextContent("Wie erwartet"));
     expect(box().getByText("Erwartet: ApprovalCount = 2")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Ändern, was herauskommen soll" })).toHaveFocus();
 
     // After a crash there is nothing to begin with.
     await start("Framework 2027");
     await click("Diese merken");
     await user.type(field("Name"), "Ohne Umsatz");
     await user.click(expected("Etwas anderes"));
+    await click("Merken");
+    expect(box().getByText(/^Gib mindestens einen Wert oder Aufruf an/)).toBeVisible();
     await user.type(field("Ausgabe oder Spalte"), "ApprovalCount");
+    expect(box().queryByText(/^Gib mindestens einen Wert oder Aufruf an/)).toBeNull();
     await user.type(field("Wert"), "1");
     await click("Aufruf hinzufügen");
     await user.type(field("Aufruf"), "Create task");

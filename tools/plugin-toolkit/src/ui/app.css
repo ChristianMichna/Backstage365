@@ -697,6 +697,7 @@ pre.bad {
 
 .runs-on .field {
     width: auto;
+    field-sizing: content;
     min-height: 34px;
     padding: 5px 10px;
 }

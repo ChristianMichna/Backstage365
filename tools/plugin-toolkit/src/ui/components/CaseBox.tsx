@@ -7,7 +7,7 @@ import { tellOutcome, type KnownCase } from "../cases";
 import { useMessages } from "../i18n";
 import { Icon } from "./Icon";
 import { RemoveCase } from "./RemoveCase";
-import { answerFrom, expectedOf, WantedFields } from "./WantedFields";
+import { answerFrom, expectedOf, isComplete, WantedFields } from "./WantedFields";
 
 interface Props {
     store: CaseState;
@@ -32,14 +32,17 @@ function NewCase({ store, order, outcome, names, onDone }: NewCaseProps) {
     const { cases: m } = useMessages();
     const [name, setName] = useState("");
     const [answer, setAnswer] = useState(() => answerFrom(outcome));
+    const [isChecked, setChecked] = useState(false);
     const id = useId();
     const isTaken = names.includes(name.trim());
     return (
         <form
             className="stack"
+            noValidate
             onSubmit={(event) => {
                 event.preventDefault();
-                if (!name.trim() || isTaken) return;
+                setChecked(true);
+                if (!name.trim() || isTaken || !isComplete(answer)) return;
                 void store.save({ ...order, name: name.trim(), expected: expectedOf(answer, outcome) }).then((isSaved) => isSaved && onDone());
             }}
         >
@@ -60,7 +63,7 @@ function NewCase({ store, order, outcome, names, onDone }: NewCaseProps) {
                     {m.taken}
                 </p>
             )}
-            <WantedFields outcome={outcome} answer={answer} onAnswer={setAnswer} />
+            <WantedFields outcome={outcome} answer={answer} isChecked={isChecked} onAnswer={setAnswer} />
             <div className="line">
                 <button type="submit" className="button primary" disabled={!name.trim() || isTaken}>
                     {m.saveNow}
@@ -77,16 +80,20 @@ function NewCase({ store, order, outcome, names, onDone }: NewCaseProps) {
 function ChangeExpected({ store, testCase, outcome, onDone }: Pick<Props, "store" | "outcome"> & { testCase: TestCase; onDone: () => void }) {
     const { cases: m } = useMessages();
     const [answer, setAnswer] = useState(() => answerFrom(outcome, testCase.expected));
+    const [isChecked, setChecked] = useState(false);
     return (
         <form
             className="stack"
+            noValidate
             onSubmit={(event) => {
                 event.preventDefault();
+                setChecked(true);
+                if (!isComplete(answer)) return;
                 void store.update(testCase.id, { expected: expectedOf(answer, outcome) }).then((isSaved) => isSaved && onDone());
             }}
         >
             <strong>{testCase.name}</strong>
-            <WantedFields outcome={outcome} answer={answer} onAnswer={setAnswer} />
+            <WantedFields outcome={outcome} answer={answer} isChecked={isChecked} isFocused onAnswer={setAnswer} />
             <div className="line">
                 <button type="submit" className="button primary">
                     {m.saveNow}
@@ -109,13 +116,33 @@ function SavedCase({ store, order, outcome, testCase, isChanged, onShowRun, onNe
     const { cases: m } = messages;
     const { id, name, expected } = testCase;
     const [isChanging, setChanging] = useState(false);
-    if (isChanging && !isChanged) return <ChangeExpected store={store} testCase={testCase} outcome={outcome} onDone={() => setChanging(false)} />;
+    /** Then the focus goes back to where the user came from. */
+    const [wasChanging, setWasChanging] = useState(false);
+    const endChange = () => {
+        setChanging(false);
+        setWasChanging(true);
+    };
+    if (isChanging && !isChanged) return <ChangeExpected store={store} testCase={testCase} outcome={outcome} onDone={endChange} />;
     const isOther = outcome !== null && differencesOf(expected, outcome).length > 0;
     const canExpect = !isChanged && outcome !== null && (isOther || !expected);
     return (
         <div className="line wrap">
             <div className="stack tight space">
-                <strong>{isChanged ? m.isChanged(name) : m.isCase(name)}</strong>
+                <div className="line">
+                    <strong>{isChanged ? m.isChanged(name) : m.isCase(name)}</strong>
+                    {!isChanged && (
+                        <button
+                            type="button"
+                            className="button bare"
+                            aria-label={m.changeExpected}
+                            title={m.changeExpected}
+                            autoFocus={wasChanging}
+                            onClick={() => setChanging(true)}
+                        >
+                            <Icon name="edit" />
+                        </button>
+                    )}
+                </div>
                 <span className="secondary case-result">
                     {m.expected} {tellOutcome(expected, messages)}
                 </span>
@@ -152,11 +179,6 @@ function SavedCase({ store, order, outcome, testCase, isChanged, onShowRun, onNe
                         {m.replace(name)}
                     </button>
                 </>
-            )}
-            {!isChanged && (
-                <button type="button" className="button square" aria-label={m.changeExpected} title={m.changeExpected} onClick={() => setChanging(true)}>
-                    <Icon name="edit" />
-                </button>
             )}
             <RemoveCase name={name} onRemove={() => void store.remove(id)} />
         </div>

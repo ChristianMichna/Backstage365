@@ -1,5 +1,5 @@
 /** Asks what should come out: the result of the run in view, what the user enters, an error, or anything but one. */
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { isEntered, isIncomplete, type Expected, type Outcome } from "../../core/outcome";
 import { tellOutcome } from "../cases";
 import { useMessages } from "../i18n";
@@ -40,10 +40,13 @@ export function answerFrom(outcome: Outcome | null, before?: Expected | null): A
     return { kind, rows: rowsOf(from), message: from?.error ?? "" };
 }
 
+const isRowComplete = ({ kind, name, text }: Row): boolean => name.trim() !== "" && (kind === "value" || /^\d+$/.test(text));
+export const isComplete = ({ kind, rows }: Answer): boolean => kind !== "other" || (rows.length > 0 && rows.every(isRowComplete));
+
 export function expectedOf({ kind, rows, message }: Answer, outcome: Outcome | null): Expected | null {
     if (kind === "this") return outcome;
     if (kind === "error") return { error: message.trim(), values: [], counts: [] };
-    if (kind === "none" || !rows.length) return null;
+    if (kind === "none") return null;
     const of = (wanted: Row["kind"]) => rows.filter((row) => row.kind === wanted);
     return {
         error: null,
@@ -55,13 +58,19 @@ export function expectedOf({ kind, rows, message }: Answer, outcome: Outcome | n
 interface Props {
     outcome: Outcome | null;
     answer: Answer;
+    /** The user has tried to save, so what is missing shows. */
+    isChecked: boolean;
+    /** Whether the user begins here. */
+    isFocused?: boolean;
     onAnswer: (answer: Answer) => void;
 }
 
-export function WantedFields({ outcome, answer, onAnswer }: Props) {
+export function WantedFields({ outcome, answer, isChecked, isFocused = false, onAnswer }: Props) {
     const messages = useMessages();
     const { wanted: m } = messages;
     const group = useId();
+    const problem = useId();
+    const adder = useRef<HTMLButtonElement>(null);
     /** The row the user has just added. */
     const [added, setAdded] = useState<string | null>(null);
     const { kind, rows, message } = answer;
@@ -73,7 +82,7 @@ export function WantedFields({ outcome, answer, onAnswer }: Props) {
     };
     const choice = (of: Answer["kind"], label: string) => (
         <label className="line">
-            <input type="radio" name={group} checked={kind === of} onChange={() => onAnswer({ ...answer, kind: of })} />
+            <input type="radio" name={group} checked={kind === of} autoFocus={isFocused && kind === of} onChange={() => onAnswer({ ...answer, kind: of })} />
             {label}
         </label>
     );
@@ -90,16 +99,19 @@ export function WantedFields({ outcome, answer, onAnswer }: Props) {
             {choice("other", outcome ? m.other : m.certain)}
             {kind === "other" && (
                 <div className="wanted-more">
-                    {rows.map(({ id, kind: of, name, isNew, text }) => {
+                    {rows.map((row) => {
+                        const { id, kind: of, name, isNew, text } = row;
+                        const isMissing = isChecked && !isRowComplete(row);
                         const label = of === "value" ? m.valueName : m.callName;
                         return (
                             <div key={id} className="wanted-row">
                                 {isNew ? (
                                     <input
-                                        className="field technical"
+                                        className="field"
                                         aria-label={label}
-                                        placeholder={of === "value" ? label : "Create task"}
-                                        required
+                                        placeholder={of === "value" ? label : m.callExample}
+                                        aria-invalid={isMissing && !name.trim()}
+                                        aria-describedby={isMissing ? problem : undefined}
                                         autoFocus={id === added}
                                         value={name}
                                         onChange={({ target }) => change(id, { name: target.value })}
@@ -121,7 +133,8 @@ export function WantedFields({ outcome, answer, onAnswer }: Props) {
                                             className="field times"
                                             type="number"
                                             min={0}
-                                            required
+                                            aria-invalid={isMissing && !/^\d+$/.test(text)}
+                                            aria-describedby={isMissing ? problem : undefined}
                                             aria-label={isNew ? m.count : name}
                                             value={text}
                                             onChange={({ target }) => change(id, { text: target.value })}
@@ -134,7 +147,10 @@ export function WantedFields({ outcome, answer, onAnswer }: Props) {
                                     className="button bare"
                                     aria-label={m.leaveOut(name || label)}
                                     title={m.leaveOut(name || label)}
-                                    onClick={() => onAnswer({ ...answer, rows: rows.filter((row) => row.id !== id) })}
+                                    onClick={() => {
+                                        onAnswer({ ...answer, rows: rows.filter((each) => each !== row) });
+                                        adder.current?.focus();
+                                    }}
                                 >
                                     <Icon name="close" />
                                 </button>
@@ -142,7 +158,7 @@ export function WantedFields({ outcome, answer, onAnswer }: Props) {
                         );
                     })}
                     <div className="line wrap">
-                        <button type="button" className="button bare" onClick={() => add("value")}>
+                        <button ref={adder} type="button" className="button bare" onClick={() => add("value")}>
                             <Icon name="plus" />
                             {m.addValue}
                         </button>
@@ -151,14 +167,20 @@ export function WantedFields({ outcome, answer, onAnswer }: Props) {
                             {m.addCall}
                         </button>
                     </div>
-                    <p className="hint">{m.onlyThese}</p>
+                    {isChecked && !isComplete(answer) && (
+                        <p id={problem} className="problem">
+                            {m.incomplete}
+                        </p>
+                    )}
+                    <p className="hint">{outcome?.error != null ? m.nameThem : m.onlyThese}</p>
                 </div>
             )}
             {choice("error", m.error)}
             {kind === "error" && (
                 <div className="wanted-more">
-                    <input
+                    <textarea
                         className="field"
+                        rows={2}
                         aria-label={m.message}
                         placeholder={m.partOfMessage}
                         value={message}

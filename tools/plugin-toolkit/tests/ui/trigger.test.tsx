@@ -58,6 +58,11 @@ test("message, table and stage stay in view, and the list of tables goes when th
     await click(/^Tabelle: /);
     await user.click(screen.getByRole("heading", { name: "Noch nicht gelaufen" }));
     expect(screen.queryByRole("searchbox", { name: /^Tabelle/ })).toBeNull();
+    await click(/^Tabelle: /);
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(screen.queryByRole("searchbox", { name: /^Tabelle/ })).toBeNull();
+    expect(when().getByRole("combobox", { name: "Bei" })).toHaveFocus();
     await pickTable("Account");
     expect(when().getByRole("combobox", { name: "Bei" })).toHaveValue("Update");
     expect(when().getByRole("button", { name: "Tabelle: Account (account)" })).toHaveFocus();

@@ -27,12 +27,18 @@ export function Picker({ label, picked, invitation, describedBy, isDisabled, isF
     const wasOpen = useRef(false);
     usePointerOutside(whole, isFloating && isOpen, () => setOpen(false));
     useEffect(() => {
-        // The list takes the focus with it when it goes.
-        if (wasOpen.current && !isOpen) opener.current?.focus();
+        // The list takes the focus with it when it goes, unless the user has already moved it on.
+        if (wasOpen.current && !isOpen && document.activeElement === document.body) opener.current?.focus();
         wasOpen.current = isOpen;
     }, [isOpen]);
     return (
-        <div ref={whole} className={isFloating ? "stack tight floating" : "stack tight"}>
+        <div
+            ref={whole}
+            className={isFloating ? "stack tight floating" : "stack tight"}
+            onBlur={({ relatedTarget, currentTarget }) => {
+                if (isFloating && relatedTarget && !currentTarget.contains(relatedTarget)) setOpen(false);
+            }}
+        >
             <div className="line">
                 <button
                     ref={opener}
