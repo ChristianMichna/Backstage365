@@ -177,7 +177,7 @@ const inLog = (step: string): Source => ({
     factsOf: (row) => ({ at: row.performanceexecutionstarttime ?? "", error: errorOf(row.exceptiondetails ?? null) }),
 });
 
-/** The notes of the helper are there at once, but not of a refused call: Dataverse takes them back together. */
+/** The notes of the helper are there at once, but not of a refused call: Dataverse takes them back together, unless the step runs outside of the transaction. */
 const inNotes = (listener: string): Source => ({
     isLog: false,
     set: "annotations",

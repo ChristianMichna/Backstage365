@@ -8,16 +8,30 @@ import { within } from "./within";
 export const FEATURES = ["languages", "combining", "actions", "trial", "technicalNames", "classicButtons", "noAnswer"] as const;
 export type Feature = (typeof FEATURES)[number];
 
-const KEYS = { features: "settings", language: "language" };
+const KEYS = { features: "settings", language: "language", appearance: "appearance" };
 
-/** The language the window starts in, as the user has left it. Null when they never picked one, or the computer does not tell: the window waits for this. */
-export async function startLanguage(localStore: LocalStore, timeLimitMs = 1_000): Promise<string | null> {
+const START_LIMIT_MS = 1_000;
+
+/** Null when there is none in time. */
+async function answerOf(ask: () => Promise<unknown>, timeLimitMs: number): Promise<unknown> {
     try {
-        const kept = await within(timeLimitMs, localStore.get(KEYS.language));
-        return typeof kept === "string" ? kept : null;
+        return await within(timeLimitMs, ask());
     } catch {
         return null;
     }
+}
+
+/** The language the window starts in, as the user has left it. Null when they never picked one, or the computer does not tell: the window waits for this. */
+export async function startLanguage(localStore: LocalStore, timeLimitMs = START_LIMIT_MS): Promise<string | null> {
+    const kept = await answerOf(() => localStore.get(KEYS.language), timeLimitMs);
+    return typeof kept === "string" ? kept : null;
+}
+
+/** Whether the window starts dark: as the user has left it, or like the ToolBox when they never picked a look. */
+export async function startDark(localStore: LocalStore, loadHostLook: () => Promise<"light" | "dark">, timeLimitMs = START_LIMIT_MS): Promise<boolean> {
+    const kept = await answerOf(() => localStore.get(KEYS.appearance), timeLimitMs);
+    const look = kept === "light" || kept === "dark" ? kept : await answerOf(loadHostLook, timeLimitMs);
+    return look === "dark";
 }
 
 export interface SettingsState {
@@ -25,12 +39,14 @@ export interface SettingsState {
     features: "all" | readonly Feature[];
     /** The one the window speaks. Null for the default. */
     language: string | null;
+    isDark: boolean;
     /** Why the computer does not keep the choice. */
     failure: string | null;
     load(): Promise<void>;
     show(features: SettingsState["features"]): void;
     toggle(feature: Feature): void;
     speak(language: string): void;
+    darken(isDark: boolean): void;
 }
 
 export const isShown = ({ features }: Pick<SettingsState, "features">, feature: Feature) => features === "all" || features.includes(feature);
@@ -42,7 +58,7 @@ function featuresIn(kept: unknown): SettingsState["features"] {
     return Array.isArray(features) ? FEATURES.filter((feature) => features.includes(feature)) : [];
 }
 
-export function createSettingsStore(localStore: LocalStore, language: string | null = null) {
+export function createSettingsStore(localStore: LocalStore, { language = null, isDark = false }: Partial<Pick<SettingsState, "language" | "isDark">> = {}) {
     let saving = Promise.resolve();
     let isChosen = false;
     return createStore<SettingsState>()((set, get) => {
@@ -60,6 +76,7 @@ export function createSettingsStore(localStore: LocalStore, language: string | n
         return {
             features: [],
             language,
+            isDark,
             failure: null,
             async load() {
                 try {
@@ -82,6 +99,10 @@ export function createSettingsStore(localStore: LocalStore, language: string | n
             speak(language) {
                 set({ language });
                 keep(KEYS.language, language);
+            },
+            darken(isDark) {
+                set({ isDark });
+                keep(KEYS.appearance, isDark ? "dark" : "light");
             },
         };
     });

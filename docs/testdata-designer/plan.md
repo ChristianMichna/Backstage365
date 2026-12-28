@@ -51,8 +51,8 @@ only together with the activity.
 
 ## How many records?
 
-A lookup is either "for each" (this many for every parent record) or "spread" (the parents are handed out in turn). With one "for each" the numbers multiply.
-With several it gets interesting.
+A lookup is either "for each" (this many for every parent record) or "in turn" (the parents are handed out one after the other). With one "for each" the numbers
+multiply. With several it gets interesting.
 
 **Parents that have nothing to do with each other** give every combination:
 

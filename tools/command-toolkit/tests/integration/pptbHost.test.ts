@@ -4,6 +4,7 @@ import {
     createPptbDataverseActions,
     createPptbDataverseClient,
     createPptbLocalStore,
+    createPptbLook,
     createPptbOpenPage,
     createPptbSaveFile,
     pptbEnvironment,
@@ -102,4 +103,14 @@ it("keeps the history in the settings PPTB has for the tool", async () => {
     expect(await store.get("history|x")).toBeUndefined();
     await store.set("history|x", [1]);
     expect(await store.get("history|x")).toEqual([1]);
+});
+
+it("takes over the look of PPTB, calling it on its host", async () => {
+    const utils = {
+        look: "dark" as const,
+        getCurrentTheme() {
+            return Promise.resolve(this.look);
+        },
+    };
+    expect(await createPptbLook(utils)()).toBe("dark");
 });

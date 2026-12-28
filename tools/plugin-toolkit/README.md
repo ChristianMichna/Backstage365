@@ -82,7 +82,7 @@ While you wait for a real click, Dataverse records the calls of the step the way
 (`enablepluginprofiler`) and turns on the plug-in trace log of the whole environment, for which your user needs the privilege to change its settings. Dataverse
 needs up to half a minute to log a call, so the helper also listens along, since version 1.0.0.12: it registers a step of its own, just like yours, that writes each call into a note
 (table `annotation`) in the same transaction. That way a call is there within a second or two. When the change is refused, Dataverse takes the note back with
-it, and the call comes out of the log. Another plug-in of the same rank can change the values after the helper has heard them and before it is the turn of your
+it, unless the step runs outside of the transaction, and the call comes out of the log. Another plug-in of the same rank can change the values after the helper has heard them and before it is the turn of your
 step. When the log shows that, the call runs once more with those values. Before the helper listens, it tries out whether the environment takes such a note at
 all, because a refused one would end the change it belongs to. Where it does not, only the log is left. The step never makes a change fail, writes nothing any
 more after an hour, and other plug-ins and flows are left out when it writes. When the tool deletes the notes, those that wait for that are set off.

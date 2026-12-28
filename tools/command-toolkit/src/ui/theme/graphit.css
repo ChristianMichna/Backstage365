@@ -1,9 +1,7 @@
-/* The dark look of the approved mockups. Colours live only here; everything else uses the roles. */
-:root {
+/* The dark look of the approved mockups. */
+[data-theme="graphit"] {
     color-scheme: dark;
 
-    --font: "Plus Jakarta Sans", system-ui, sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
     --background: #121214;
     --dots: #46464c;
     --surface: #1c1c20;
@@ -24,25 +22,14 @@
     --bad: #ffa39c;
     --bad-surface: #402b2d;
     --accent-fill: #1d7a8c;
-    --bad-mark: #8a3d41;
-    --good-mark: #2f6b4a;
-    --code-tag: #8ab4ff;
+    --on-accent: #fff;
+    --bad-mark: #7a3438;
+    --good-mark: #245539;
+    --code-tag: #9cc0ff;
     --code-attribute: #7fd6d0;
     --code-value: #ffc977;
     --line-off: #7c7c88;
     --scrim: rgb(0 0 0 / 60%);
     --shadow: 0 1px 0 rgb(255 255 255 / 7%) inset, 0 10px 30px rgb(0 0 0 / 50%);
     --shadow-drawer: -20px 0 50px rgb(0 0 0 / 80%);
-    --app-surface: #fff;
-    --app-text: #20222e;
-    --app-own: #0e6272;
-    --app-selected: #dcedf0;
-    --app-header: #742774;
-    --app-header-text: #fff;
-    --app-header-own: #93d6e2;
-    --app-header-selected: rgb(255 255 255 / 22%);
-    --brand-body: #3a3848;
-    --brand-button: #ff9f1c;
-    --brand-red: #ff5d73;
-    --brand-violet: #9a8cff;
 }

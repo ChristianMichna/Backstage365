@@ -2,6 +2,7 @@ import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
+import "./ui/theme/studio.css";
 import "./ui/theme/graphit.css";
 import "./ui/app.css";
 import { StrictMode } from "react";
@@ -14,12 +15,13 @@ import {
     createPptbDataverseActions,
     createPptbDataverseClient,
     createPptbLocalStore,
+    createPptbLook,
     createPptbOpenPage,
     createPptbSaveFile,
     hasPptbHost,
     pptbEnvironment,
 } from "./adapters/pptb/pptbHost";
-import { startLanguage } from "./app/settingsStore";
+import { startDark, startLanguage } from "./app/settingsStore";
 import { App, type WindowHost } from "./ui/App";
 
 const inPptb = hasPptbHost();
@@ -42,10 +44,11 @@ if (import.meta.env.PROD && !inPptb) {
 } else {
     // Outside PPTB (`npm run dev`) the window works on the demo environment. The build holds no demo data. A draft is still there after a reload.
     const host = inPptb || import.meta.env.PROD ? createPptbHost() : createFakeHost(demoWorld(), createFakeLocalStore(sessionStorage));
-    void startLanguage(host.localStore).then((language) =>
+    const loadLook = inPptb ? createPptbLook(window.toolboxAPI.utils) : () => Promise.resolve("light" as const);
+    void Promise.all([startLanguage(host.localStore), startDark(host.localStore, loadLook)]).then(([language, isDark]) =>
         createRoot(root).render(
             <StrictMode>
-                <App host={host} language={language} />
+                <App host={host} language={language} isDark={isDark} />
             </StrictMode>,
         ),
     );
