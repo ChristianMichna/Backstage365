@@ -221,6 +221,7 @@ export const de: Messages = {
         takeInTitle: "Was kommt ins Menü?",
         takeInHint: "Vorhandene Buttons hineinnehmen. Bedingungen und Funktion ziehen mit um.",
         takeIn: "Vorhandener Button",
+        findButton: "Button suchen",
         misfits: {
             publishedModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü ist als modernes veröffentlicht.`,
             forOneApp: (buttons, menu) =>

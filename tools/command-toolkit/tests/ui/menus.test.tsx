@@ -116,6 +116,10 @@ it("offers another menu for the buttons that do not fit into a published one", a
     await click(user, below("Modern D1"), "Vorhandener Button");
     const reason = "gehen hier nicht hinein: Das sind klassische Buttons, und dieses Menü ist als modernes veröffentlicht.";
     expect(takeIn().getByText(`„Eins & <Zwei>“, „Zwei“ und 16 weitere ${reason}`)).toBeVisible();
+    // Whoever looks for a single one reads about that one.
+    await user.type(takeIn().getByRole("searchbox", { name: "Button suchen" }), "zwei");
+    expect(takeIn().getByText(`„Eins & <Zwei>“ und „Zwei“ ${reason}`)).toBeVisible();
+    expect(takeIn().queryByRole("button", { name: /^Modern/ })).toBeNull();
     await click(user, takeIn(), "Neues Menü dafür");
     await user.keyboard("Dokumente{Enter}");
     await click(user, takeIn(), "Zwei");

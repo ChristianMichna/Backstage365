@@ -338,6 +338,9 @@ const Branch = ({ rails }: Pick<BoardRow, "rails">) => (
 /** The start of these lines, below the card of the menu. */
 const Trunk = () => <span className="trunk" aria-hidden="true" />;
 
+/** More buttons than the user sees at once. */
+const MANY = 5;
+
 /**
  * What can come into a menu: a new entry, or a button of the bar.
  * @param inBar The buttons of the bar.
@@ -348,15 +351,19 @@ function AddEntry({
     fitsInto,
     ...props
 }: { row: Extract<BoardRow, { kind: "add" }>; inBar: OwnButton[] } & Pick<Props, "onAddEntry" | "onTakeIn" | "onAddMenu" | "fitsInto">) {
-    const { chain: m } = useMessages();
+    const { chain: m, pickList } = useMessages();
     const [wanted, setWanted] = useState(false);
+    const [search, setSearch] = useState("");
+    const isFound = ({ label }: OwnButton) => label.toLowerCase().includes(search.trim().toLowerCase());
     const fitOf = fitsInto(row.list);
     const others = row.takesIn ? inBar.filter((button) => button.id !== row.root).map((button) => ({ button, fit: fitOf(button) })) : [];
     const buttons = others.flatMap(({ button, fit }) => (fit === "fits" || fit === "turnsClassic" ? [button] : []));
+    const misfits = others.flatMap(({ button, fit }) => (isMisfit(fit) ? [{ button, fit }] : []));
+    const found = buttons.filter(isFound);
     // The menu is of one kind, so all of them have the same reason.
-    const misfits = others.flatMap(({ button, fit }) => (isMisfit(fit) ? [{ label: button.label, fit }] : []));
-    const reason = misfits[0]?.fit;
-    const canTakeIn = buttons.length > 0 || reason !== undefined;
+    const refused = misfits.filter(({ button }) => isFound(button));
+    const reason = refused[0]?.fit;
+    const canTakeIn = buttons.length + misfits.length > 0;
     const isOpen = canTakeIn && (row.isEmpty || wanted);
     const add = (
         <button type="button" className="button dashed" onClick={() => props.onAddEntry(row.list)}>
@@ -388,8 +395,19 @@ function AddEntry({
             {add}
             <strong>{m.takeInTitle}</strong>
             {buttons.length > 0 && <span className="secondary">{m.takeInHint}</span>}
+            {buttons.length + misfits.length > MANY && (
+                <input
+                    type="search"
+                    className="field"
+                    placeholder={m.findButton}
+                    aria-label={m.findButton}
+                    value={search}
+                    onChange={({ target }) => setSearch(target.value)}
+                />
+            )}
+            {!found.length && !reason && <p className="hint">{pickList.nothingFound}</p>}
             <div className="offers">
-                {buttons.map((button) => (
+                {found.map((button) => (
                     <button
                         key={button.id}
                         type="button"
@@ -397,6 +415,7 @@ function AddEntry({
                         onClick={(event) => {
                             focusAround(event);
                             setWanted(false);
+                            setSearch("");
                             props.onTakeIn(button, row.list);
                         }}
                     >
@@ -405,18 +424,19 @@ function AddEntry({
                     </button>
                 ))}
             </div>
-            {reason && <p className="secondary">{m.misfits[reason](misfits.map(({ label }) => label))}</p>}
+            {reason && <p className="secondary">{m.misfits[reason](refused.map(({ button }) => button.label))}</p>}
             {reason && reason !== "classicMenu" && (
                 <button
                     type="button"
                     className="button"
                     onClick={() => {
                         setWanted(false);
+                        setSearch("");
                         props.onAddMenu(row.root);
                     }}
                 >
                     <Icon name="plus" />
-                    {m.menuForThem(misfits.length)}
+                    {m.menuForThem(refused.length)}
                 </button>
             )}
         </div>

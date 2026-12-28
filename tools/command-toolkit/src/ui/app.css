@@ -1030,7 +1030,8 @@ summary {
 }
 
 .take-in .offers {
-    max-height: 240px;
+    /* Cuts a row in two, so that everybody sees that there are more. */
+    max-height: 220px;
     overflow: auto;
 }
 

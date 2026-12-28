@@ -201,6 +201,7 @@ export interface Messages {
         takeInTitle: string;
         takeInHint: string;
         takeIn: string;
+        findButton: string;
         /** Why buttons do not go into a menu. `menu` names it where the text does not stand in it. */
         misfits: Record<Misfit, (buttons: string[], menu?: string) => string>;
         menuForThem: (count: number) => string;
@@ -1033,6 +1034,7 @@ export const en: Messages = {
         takeInTitle: "What goes into the menu?",
         takeInHint: "Take in buttons you have. Their conditions and functions come along.",
         takeIn: "Existing button",
+        findButton: "Find a button",
         misfits: {
             publishedModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu is published as a modern one.`,
             forOneApp: (buttons, menu) =>
