@@ -60,14 +60,20 @@ classic button that comes in:
 flowchart TD
     q1{"Same kind as<br/>the button?"} -- yes --> fits["The button goes in"]
     q1 -- "no, the menu is classic" --> no["Stays outside,<br/>and the window says why"]
-    q1 -- "no, the menu is modern" --> q2{"Published, for one app only,<br/>or with something in it<br/>that can only be modern?"}
+    q1 -- "no, the menu is modern" --> q2{"Published, for one app only,<br/>or something in it can<br/>only be modern?"}
     q2 -- yes --> no
-    q2 -- no --> turn["The menu becomes classic,<br/>then the button goes in"]
+    q2 -- no --> q3{"Is the bar loaded,<br/>so that its place<br/>is known?"}
+    q3 -- "not yet" --> no
+    q3 -- yes --> turn["The menu becomes classic,<br/>then the button goes in"]
 ```
 
 The tool then writes the menu and its entries once more as buttons of the ribbon, with their texts in all languages, icons, conditions and clicks, and deletes
-the modern ones. The menu keeps its place. All of it is one step for "Undo", and a message says what has happened. It never goes the other way: a classic
-button can do more than a modern one.
+the modern ones. The menu keeps its place. Only beside a modern button where no classic one can stand, it goes to the nearest group that takes it. A new menu
+inside another new one takes the outer one along. All of it is one step for "Undo", and a message says what has happened. It never goes the other way: a
+classic button can do more than a modern one.
+
+Nothing may get lost on the way. A menu from the history can say more than the tool writes for a classic one, for example that it is switched off. The tool has a
+list of what it can carry over, and a menu with anything else stays modern.
 
 The board and the preview ask the same function, `fitsInto`, so that they never say different things about the same button.
 

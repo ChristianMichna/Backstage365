@@ -66,6 +66,13 @@ const STYLES: Array<[style: string, script: string, functions: string[]]> = [
         ["Contoso.Order.close", "Contoso.approve"],
     ],
     [
+        "a bundle of webpack that keeps its modules apart",
+        `var Contoso; (function () { var r = { d: function (e, all) {} }, x = {};
+            var a = {}; a.approve = function (form) {}; var b = r("./other.js");
+            r.d(x, { approve: () => (/* reexport */ a.approve), reject: () => (/* reexport */ b.reject) }); Contoso = x; })();`,
+        ["Contoso.approve", "Contoso.reject"],
+    ],
+    [
         "a module that checks its namespace again",
         "(function (ns) { var ns = ns || {}; ns.approve = function () {}; })(window.Contoso = {});",
         ["Contoso.approve"],
@@ -109,6 +116,12 @@ describe("the functions a button can call", () => {
         ["names", "function f(form, id) {}", { takes: ["form", "id"], required: 2, takesMore: false }],
         ["none", "var f = () => {};", { takes: [], required: 0, takesMore: false }],
         ["one that has a value of its own", "function f(form, note = '') {}", { takes: ["form", "note"], required: 1 }],
+        ["one behind a value of its own", "function f(form, note = '', id) {}", { takes: ["form", "note", "id"], required: 3 }],
+        [
+            "a value of its own the way TypeScript writes it for old browsers",
+            "function f(form, note) { if (note === void 0) { note = ''; } }",
+            { takes: ["form", "note"], required: 1 },
+        ],
         ["one that is taken apart", "function f({ data }, [first] = []) {}", { takes: ["{…}", "[…]"], required: 1 }],
         ["as many as there are", "function f(form, ...ids) {}", { takes: ["form"], required: 1, takesMore: true }],
         ["what it looks up itself", "function f(form) { return arguments[1]; }", { takes: ["form"], required: 1, takesMore: true }],
@@ -120,8 +133,17 @@ describe("the functions a button can call", () => {
     it.each([
         ["a module that returns them", "var f = (function () { function approve(form, id) {} return { approve: approve }; })();"],
         ["a bundle", "var f = {}; __export(f, { approve: () => approve }); function approve(form, id) {}"],
+        [
+            "a bundle that exports what another object holds",
+            "var f = {}; __export(f, { approve: () => a.approve }); var a = { approve: function (form, id) {} };",
+        ],
         ["a class", "class Order { static approve(form, id) {} } window.f = Order;"],
     ])("tell what they take through %s", (_, script) => {
         expect(functionsIn(script)[0]).toMatchObject({ name: expect.stringMatching(/approve$/) as string, takes: ["form", "id"] });
+    });
+
+    it("do not tell what they take when they come from a part the tool cannot follow", () => {
+        const script = "var f = {}; __export(f, { approve: () => load(7).approve });";
+        expect(functionsIn(script)).toEqual([{ name: "f.approve", takes: [], required: 0, takesMore: true }]);
     });
 });

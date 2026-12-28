@@ -229,6 +229,16 @@ describe("the function of a button", () => {
             expect(passes().queryByText(/^Die Werte unten/)).toBeNull();
         });
 
+        it("without a word about the values when the user picks the same function again", async () => {
+            const { user } = await openWindow(/^Formular/, ({ tables }) => {
+                const file = tables.webresourceset!.find(({ name }) => name === "cmdkit_/lab.js")!;
+                file.content = Buffer.from("var cmdkit = {};").toString("base64");
+            });
+            await openFunction(user);
+            await user.type(await details().findByRole("textbox", { name: "Name der Funktion" }), " {Enter}");
+            expect(passes().queryByText(/^Die Werte unten/)).toBeNull();
+        });
+
         it("and gives a new one nothing when it takes nothing", async () => {
             const { user } = await openWith("cmdkit.refresh = () => {};");
             await addButton(user);

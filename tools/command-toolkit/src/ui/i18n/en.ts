@@ -1039,7 +1039,10 @@ export const en: Messages = {
             publishedModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu is published as a modern one.`,
             forOneApp: (buttons, menu) =>
                 `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu is for one app only. Classic menus show in every app.`,
-            holdsModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu belongs with others that have to stay modern.`,
+            holdsModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu or something in it can only be modern.`,
+            loading: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} the bar of the app is still loading, and only after that can this menu become a classic one.`,
+            otherApp: (buttons, menu) => `${cannotGo(buttons, menu)} ${buttons.length === 1 ? "it is" : "they are"} for another app than this menu.`,
             classicMenu: (buttons, menu) => `${cannotGo(buttons, menu)} this menu is classic, and modern buttons do not fit.`,
         },
         menuForThem: (count) => (count === 1 ? "New menu for it" : "New menu for them"),

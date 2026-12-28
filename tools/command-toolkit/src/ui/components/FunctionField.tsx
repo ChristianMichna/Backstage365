@@ -57,6 +57,7 @@ export function FunctionField({ location, current, scripts: { scripts, functions
     const areLeft = left?.to === current?.functionName && JSON.stringify(left?.parameters) === JSON.stringify(current?.parameters);
     const chosenFor = left && areLeft ? left.from : null;
 
+    const isIn = (name: string) => current !== null && current.library === file && current.functionName === name;
     const pick = (typed: string) => {
         const functionName = typed.trim();
         if (file === null || !functionName) return;
@@ -69,11 +70,10 @@ export function FunctionField({ location, current, scripts: { scripts, functions
         const { library, parameters } = current;
         const from = chosenFor ?? current.functionName;
         const fits = next && String(next.takes) === String(functionIn(library, from)?.takes);
-        setLeft(parameters.length && !fits ? { from, to: functionName, parameters } : null);
+        // Picking the same one again can repair its address, but says nothing new about the values.
+        if (!isIn(functionName)) setLeft(parameters.length && !fits ? { from, to: functionName, parameters } : null);
         onPick({ library: file, functionName });
     };
-    const isIn = (name: string) => current !== null && current.library === file && current.functionName === name;
-
     const names = scripts.status === "ready" ? scripts.value : [];
     const inOrder = [...names.filter(isLikely), ...names.filter((name) => !isLikely(name))];
     const inFile = file === null ? null : functionsOf(file);

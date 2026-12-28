@@ -24,7 +24,7 @@ const GLOBALS = new Set(["window", "self", "globalThis", "top", "parent"]);
 interface Signature {
     /** Their names, in their order. */
     takes: string[];
-    /** How many of them have no value of their own. */
+    /** How many a call has to give, so that every one without a value of its own gets one. */
     required: number;
     /** Whether it also uses what comes after them. */
     takesMore: boolean;
@@ -35,6 +35,9 @@ export interface ScriptFunction extends Signature {
     name: string;
 }
 
+/** Of a function that stands in a part the tool does not follow. Any number of values may be right. */
+const UNKNOWN: Signature = { takes: [], required: 0, takesMore: true };
+
 /** How many values a call still owes the function. */
 export const missingIn = ({ required }: Signature, given: number) => Math.max(0, required - given);
 
@@ -42,6 +45,8 @@ export const missingIn = ({ required }: Signature, given: number) => Math.max(0,
 interface Value {
     /** Null for all that is no function. */
     signature: Signature | null;
+    /** Exported from a part of a bundle the tool does not follow, so that nobody knows whether it is a function. */
+    isFromElsewhere?: true;
     members: Map<string, Value>;
     /** Set once it has turned out to be the same as another one, which stands for both from then on. */
     same: Value | null;
@@ -73,6 +78,7 @@ function unite(a: Value, b: Value): void {
         const [kept, gone] = one.members.size < other.members.size ? [other, one] : [one, other];
         gone.same = kept;
         kept.signature ??= gone.signature;
+        if (gone.isFromElsewhere) kept.isFromElsewhere = true;
         for (const [name, member] of gone.members) {
             const known = kept.members.get(name);
             if (known) pairs.push([known, member]);
@@ -99,11 +105,10 @@ const nameOf = (node: Node): string | null => {
 };
 
 /** What `() => name` and `function () { return name; }` return. */
-function returnedBy(node: Node): Node | null {
-    if (!isFunction(node)) return null;
-    const [first] = node.body.type === "BlockStatement" ? node.body.body : [];
-    const returned = first?.type === "ReturnStatement" ? first.argument : node.body;
-    return returned?.type === "Identifier" ? returned : null;
+function returnedBy({ body }: FunctionNode): Node | null {
+    const [first] = body.type === "BlockStatement" ? body.body : [];
+    const returned = first?.type === "ReturnStatement" ? first.argument : body;
+    return returned?.type === "Identifier" || returned?.type === "MemberExpression" ? returned : null;
 }
 
 /** What a function takes apart has no name. */
@@ -113,15 +118,26 @@ const parameterName = (pattern: Pattern): string => {
     return pattern.type === "Identifier" ? pattern.name : (PATTERNS[pattern.type] ?? "");
 };
 
+/** Whether a function begins with `if (name === void 0) { name = …; }`, as TypeScript writes a default value for old browsers. */
+const setsDefault = ({ body }: FunctionNode, name: string): boolean =>
+    body.type === "BlockStatement" &&
+    body.body.some((statement) => {
+        if (statement.type !== "IfStatement" || statement.test.type !== "BinaryExpression" || statement.test.operator !== "===") return false;
+        const { left, right } = statement.test;
+        const isUndefined = right.type === "UnaryExpression" ? right.operator === "void" : nameOf(right) === "undefined";
+        return left.type === "Identifier" && left.name === name && isUndefined;
+    });
+
 export function functionsIn(script: string): ScriptFunction[] {
     const page = newValue();
 
-    function signatureOf({ params, start, end }: FunctionNode): Signature {
+    function signatureOf(node: FunctionNode): Signature {
+        const { params, start, end } = node;
         const own = params.filter(({ type }) => type !== "RestElement");
-        const optional = own.findIndex(({ type }) => type === "AssignmentPattern");
+        const needsValue = own.map((each) => each.type !== "AssignmentPattern" && !setsDefault(node, parameterName(each)));
         return {
             takes: own.map(parameterName),
-            required: optional < 0 ? own.length : optional,
+            required: needsValue.lastIndexOf(true) + 1,
             takesMore: own.length < params.length || /\barguments\b/.test(script.slice(start, end)),
         };
     }
@@ -184,6 +200,14 @@ export function functionsIn(script: string): ScriptFunction[] {
         }
     }
 
+    /** What a bundle exports: a function that returns it. */
+    function fillFromExport(value: Value, content: Node, scope: Scope) {
+        if (!isFunction(content) || content.params.length) return fill(value, content, scope);
+        const returned = returnedBy(content);
+        if (returned?.type !== "Identifier") currentOf(value).isFromElsewhere = true;
+        if (returned) fill(value, returned, scope);
+    }
+
     /** Goes through a function that is called where it stands. */
     function run(call: CallExpression, scope: Scope, result: Value) {
         const callee = call.callee as FunctionNode;
@@ -241,7 +265,7 @@ export function functionsIn(script: string): ScriptFunction[] {
                     const value = valueOf(target, scope) ?? newValue();
                     // `Object.assign(Contoso, { … })` takes the members as they are, `__export(exports, { … })` what each of them returns.
                     const isExport = !/^(assign|extend)$/.test(nameOf(statement.callee) ?? "");
-                    for (const { name, content } of entriesOf(members)) fill(memberOf(value, name), (isExport && returnedBy(content)) || content, scope);
+                    for (const { name, content } of entriesOf(members)) (isExport ? fillFromExport : fill)(memberOf(value, name), content, scope);
                 }
             }
         }
@@ -269,7 +293,8 @@ function reachable(page: Value): ScriptFunction[] {
             const inside = currentOf(member);
             // What stands behind "prototype" needs an object.
             if (!NAME.test(name) || name === "prototype") continue;
-            if (inside.signature) found.push({ name: path + name, ...inside.signature });
+            const signature = inside.signature ?? (inside.isFromElsewhere && !inside.members.size ? UNKNOWN : null);
+            if (signature) found.push({ name: path + name, ...signature });
             if (!seen.has(inside)) objects.push({ path: `${path}${name}.`, value: inside });
             seen.add(inside);
         }

@@ -1,8 +1,8 @@
 /** The own buttons as chains: button, conditions, click. Only the selected chain is open, the others say the one thing that matters. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { RibbonState } from "../../app/ribbonStore";
 import { entriesIn, type BarControl } from "../../core/ribbon/appBar";
-import { isMisfit, type Fit } from "../../core/ribbon/menuKinds";
+import { isMisfit, type Fit, type Misfit } from "../../core/ribbon/menuKinds";
 import { conditionKey, type Condition } from "../../core/ribbon/conditions";
 import type { Finding } from "../../core/ribbon/check";
 import type { BarLocation } from "../../core/ribbon/location";
@@ -338,6 +338,9 @@ const Branch = ({ rails }: Pick<BoardRow, "rails">) => (
 /** The start of these lines, below the card of the menu. */
 const Trunk = () => <span className="trunk" aria-hidden="true" />;
 
+/** Why classic buttons need another menu. */
+const NEED_CLASSIC: ReadonlySet<Misfit> = new Set(["publishedModern", "forOneApp", "holdsModern"]);
+
 /** More buttons than the user sees at once. */
 const MANY = 5;
 
@@ -355,16 +358,16 @@ function AddEntry({
     const [wanted, setWanted] = useState(false);
     const [search, setSearch] = useState("");
     const isFound = ({ label }: OwnButton) => label.toLowerCase().includes(search.trim().toLowerCase());
-    const fitOf = fitsInto(row.list);
-    const others = row.takesIn ? inBar.filter((button) => button.id !== row.root).map((button) => ({ button, fit: fitOf(button) })) : [];
-    const buttons = others.flatMap(({ button, fit }) => (fit === "fits" || fit === "turnsClassic" ? [button] : []));
-    const misfits = others.flatMap(({ button, fit }) => (isMisfit(fit) ? [{ button, fit }] : []));
-    const found = buttons.filter(isFound);
-    // The menu is of one kind, so all of them have the same reason.
-    const refused = misfits.filter(({ button }) => isFound(button));
-    const reason = refused[0]?.fit;
-    const canTakeIn = buttons.length + misfits.length > 0;
+    const others = row.takesIn ? inBar.filter(({ id }) => id !== row.root) : [];
+    const canTakeIn = others.length > 0;
     const isOpen = canTakeIn && (row.isEmpty || wanted);
+    // Only then, because a menu that can become a classic one is tried out for the answer.
+    const fitOf = isOpen ? fitsInto(row.list) : null;
+    const shown = fitOf ? others.filter(isFound).map((button) => ({ button, fit: fitOf(button) })) : [];
+    const found = shown.flatMap(({ button, fit }) => (isMisfit(fit) ? [] : [button]));
+    /** The names of those that do not fit, by the reason. */
+    const refused = new Map<Misfit, string[]>();
+    for (const { button, fit } of shown) if (isMisfit(fit)) refused.set(fit, [...(refused.get(fit) ?? []), button.label]);
     const add = (
         <button type="button" className="button dashed" onClick={() => props.onAddEntry(row.list)}>
             <Icon name="plus" />
@@ -394,8 +397,8 @@ function AddEntry({
         <div className="card take-in" role="group" aria-label={m.takeInTitle}>
             {add}
             <strong>{m.takeInTitle}</strong>
-            {buttons.length > 0 && <span className="secondary">{m.takeInHint}</span>}
-            {buttons.length + misfits.length > MANY && (
+            {found.length > 0 && <span className="secondary">{m.takeInHint}</span>}
+            {others.length > MANY && (
                 <input
                     type="search"
                     className="field"
@@ -405,7 +408,7 @@ function AddEntry({
                     onChange={({ target }) => setSearch(target.value)}
                 />
             )}
-            {!found.length && !reason && <p className="hint">{pickList.nothingFound}</p>}
+            {!found.length && !refused.size && <p className="hint">{pickList.nothingFound}</p>}
             <div className="offers">
                 {found.map((button) => (
                     <button
@@ -424,21 +427,25 @@ function AddEntry({
                     </button>
                 ))}
             </div>
-            {reason && <p className="secondary">{m.misfits[reason](refused.map(({ button }) => button.label))}</p>}
-            {reason && reason !== "classicMenu" && (
-                <button
-                    type="button"
-                    className="button"
-                    onClick={() => {
-                        setWanted(false);
-                        setSearch("");
-                        props.onAddMenu(row.root);
-                    }}
-                >
-                    <Icon name="plus" />
-                    {m.menuForThem(refused.length)}
-                </button>
-            )}
+            {[...refused].map(([reason, names]) => (
+                <Fragment key={reason}>
+                    <p className="secondary">{m.misfits[reason](names)}</p>
+                    {NEED_CLASSIC.has(reason) && (
+                        <button
+                            type="button"
+                            className="button"
+                            onClick={() => {
+                                setWanted(false);
+                                setSearch("");
+                                props.onAddMenu(row.root);
+                            }}
+                        >
+                            <Icon name="plus" />
+                            {m.menuForThem(names.length)}
+                        </button>
+                    )}
+                </Fragment>
+            ))}
         </div>
     );
 }

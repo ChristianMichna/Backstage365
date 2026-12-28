@@ -226,7 +226,10 @@ export const de: Messages = {
             publishedModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü ist als modernes veröffentlicht.`,
             forOneApp: (buttons, menu) =>
                 `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü ist nur für eine App. Klassische Menüs stehen in jeder App.`,
-            holdsModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü gehört zu anderen, die modern bleiben müssen.`,
+            holdsModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü oder etwas darin gibt es nur als modernes.`,
+            loading: (buttons, menu) => `${cannotGo(buttons, menu)} Die Leiste der App lädt noch. Erst danach kann dieses Menü ein klassisches werden.`,
+            otherApp: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} ${buttons.length === 1 ? "Der Button ist" : "Sie sind"} für eine andere App als dieses Menü.`,
             classicMenu: (buttons, menu) => `${cannotGo(buttons, menu)} Dieses Menü ist klassisch, und moderne Buttons passen nicht hinein.`,
         },
         menuForThem: () => "Neues Menü dafür",
