@@ -134,13 +134,13 @@ function Preview({
         if (!dragged || (menuIndex !== null && !isAllowedIn(menuIndex))) return null;
         const around = menuIndex === null ? undefined : menus[menuIndex]?.menu;
         const list = lists?.at(-1)?.id;
-        const takesIn = list !== undefined && canBeEntry(dragged) && depth > 0.25 && depth < 0.75;
+        const isOnMenu = list !== undefined && canBeEntry(dragged) && depth > 0.25 && depth < 0.75;
         const side = depth < 0.5 ? "before" : "after";
-        const at = takesIn ? "into" : side;
+        const at = isOnMenu ? "into" : side;
         if (over?.id === id && over.at === at) return over;
-        const place = takesIn ? { into: list } : ({ beside: id, side } as const);
-        const listAround = around?.menu?.[0]?.id;
-        const menu = takesIn ? { label, list } : around && listAround !== undefined ? { label: around.label, list: listAround } : undefined;
+        const place = isOnMenu ? { into: list } : ({ beside: id, side } as const);
+        const listAround = around?.menu?.at(-1)?.id;
+        const menu = isOnMenu ? { label, list } : around && listAround !== undefined ? { label: around.label, list: listAround } : undefined;
         const lands = landing(dragged, place, menu);
         return { dragged, id, at, place: lands === "goes" ? place : null, refused: typeof lands === "string" ? null : lands.refused };
     }
