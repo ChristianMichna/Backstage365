@@ -2024,6 +2024,11 @@
             width: 100%;
         }
 
+        /* The buttons for new cards can take several lines; the name belongs to the first one. */
+        &:has(.new-targets) {
+            align-items: baseline;
+        }
+
         /* Name and value of a bound lookup sit in the same columns as the field inputs. */
         & .lookup-hint,
         & .inspector-value {
