@@ -75,7 +75,7 @@ describe("cleaning up from the tool", () => {
             },
         }));
         onDelete = () => connect(PROD);
-        await user.click(screen.getByRole("button", { name: "20 Datensätze des letzten Laufs löschen" }));
+        await user.click(await screen.findByRole("button", { name: "Die 20 Datensätze des letzten Laufs löschen" }));
         await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toContain("Die ToolBox hat es inzwischen mit Contoso PROD verbunden.");
