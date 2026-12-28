@@ -1,7 +1,12 @@
 /** Reads the recording of a run (helper/Helper/Recorder.cs) into what the window shows. */
 
 type Event =
-    | ["e", frame: number, method: number, /** The frame that has called it. A helper before 1.0.0.13 does not say so. */ caller?: number]
+    | [
+          "e",
+          frame: number,
+          method: number,
+          /** The frame that has called it. Missing where that one may be over, and from a helper before 1.0.0.13. */ caller?: number,
+      ]
     | ["l", frame: number, line: number, ms: number]
     | ["v", frame: number, name: string, type: string, text: string]
     | [
@@ -103,7 +108,7 @@ export interface Recording {
     calls: Call[];
     traces: Trace[];
     exceptions: Thrown[];
-    /** By the frame, the one that has called it, 0 for none. Empty when the helper does not tell. */
+    /** By the frame, the one that has called it, 0 for none. Without the frames whose caller is not known. */
     callers: Map<number, number>;
     /** By the file, the lines in which a run can stop. */
     stoppable: Map<string, Set<number>>;

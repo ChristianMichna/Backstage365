@@ -40,6 +40,9 @@ namespace Contoso.Sales
                 case "in": answer = ((IPriced)new Priced()).Total(9m); break;
                 case "words": answer = Words().GetAwaiter().GetResult(); break;
                 case "filter": answer = Filtered(); break;
+                case "filtercall": answer = FilteredByCall(); break;
+                case "retried": answer = Retried(); break;
+                case "retriedfilter": answer = RetriedAfterFilter(); break;
                 case "late": answer = Late(); break;
                 case "attribute": answer = Newtonsoft.Json.JsonConvert.SerializeObject(new Approval { Level = Level.High }); break;
                 case "defaults": answer = Defaults(); break;
@@ -165,6 +168,74 @@ namespace Contoso.Sales
                 left = left + 1;
             }
         }
+
+        static int FilteredByCall()
+        {
+            try
+            {
+                return Cleaned();
+            }
+            catch (FormatException problem) when (IsLeft(problem))
+            {
+                return problem.Message.Length;
+            }
+        }
+
+        static bool IsLeft(Exception problem)
+        {
+            return problem.Message == "left";
+        }
+
+        static int Retried()
+        {
+            var round = 0;
+            return Again(() => Tidy(++round));
+        }
+
+        static int Tidy(int round)
+        {
+            try
+            {
+                return Shaky(round);
+            }
+            finally
+            {
+                GC.KeepAlive(round);
+            }
+        }
+
+        static int RetriedAfterFilter()
+        {
+            var round = 0;
+            return Again(() => Picky(++round));
+        }
+
+        static int Picky(int round)
+        {
+            try
+            {
+                return Shaky(round);
+            }
+            catch (FormatException problem) when (IsLeft(problem))
+            {
+                return 0;
+            }
+        }
+
+        static int Shaky(int round)
+        {
+            if (round == 1) throw new FormatException("busy");
+            return round;
+        }
+
+#line hidden
+        /// <summary>Like a library that tries again: a recording shows nothing of it.</summary>
+        static int Again(Func<int> work)
+        {
+            try { return work(); }
+            catch (FormatException) { return work(); }
+        }
+#line default
 
         /// <summary>The value of a static field may come later than the first look at the object.</summary>
         static string Late()

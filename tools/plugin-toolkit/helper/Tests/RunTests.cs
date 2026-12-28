@@ -164,10 +164,24 @@ public class RunTests
     [InlineData("local", "CodeShapes.Local < CodeShapes.Local < CodeShapes.Run < PluginBase.Execute", 2)]
     [InlineData("lambda", "CodeShapes.Lambda < CodeShapes.Lambda < CodeShapes.Run < PluginBase.Execute", 2)]
     [InlineData("filter", "CodeShapes.Cleaned < CodeShapes.Filtered < CodeShapes.Run < PluginBase.Execute", 1)]
+    [InlineData("filtercall", "CodeShapes.IsLeft < CodeShapes.FilteredByCall < CodeShapes.Run < PluginBase.Execute", 1)]
     public void Knows_which_method_has_called_another_also_when_one_line_calls_several(string shape, string calls, int times)
     {
         var run = Shape(shape);
         Assert.Equal(times, run.Events("e").Select(entry => string.Join(" < ", run.Callers(Convert.ToInt32(entry[1])))).Count(each => each == calls));
+    }
+
+    /// <summary>The first try has ended with an exception, and nothing says so before the second one begins.</summary>
+    [Theory]
+    [InlineData("retried", "CodeShapes.Tidy < CodeShapes.Retried")]
+    [InlineData("retriedfilter", "CodeShapes.Picky < CodeShapes.RetriedAfterFilter")]
+    public void Names_no_caller_that_may_be_over(string shape, string calls)
+    {
+        var run = Shape(shape);
+        Assert.Null(run.Error);
+        var inner = calls.Split(" < ")[0];
+        var outer = calls.Split(" < ")[1];
+        Assert.Equal([$"{calls} < {outer} < CodeShapes.Run < PluginBase.Execute", $"{calls} < ?"], run.Events("e").Select(entry => string.Join(" < ", run.Callers(Convert.ToInt32(entry[1])))).Where(each => each.StartsWith(inner, StringComparison.Ordinal)));
     }
 
     [Fact]

@@ -80,12 +80,16 @@ export function Recorded({ run, breakpoints, onBreakpoint, onOpenRecord, onSeeCa
                 </div>
             )}
             {(others.length > 0 || isLackingCallers) && (
-                <div className="files" role="group" aria-label={m.code.files}>
-                    {others.map((each) => (
-                        <button key={each} type="button" aria-pressed={each === file} onClick={() => look(steps.findIndex((at) => at.file === each))}>
-                            {fileName(each)}
-                        </button>
-                    ))}
+                <div className="files">
+                    {others.length > 0 && (
+                        <div role="group" aria-label={m.code.files}>
+                            {others.map((each) => (
+                                <button key={each} type="button" aria-pressed={each === file} onClick={() => look(steps.findIndex((at) => at.file === each))}>
+                                    {fileName(each)}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                     {isLackingCallers && (
                         <button type="button" className="link" onClick={onSeeCallers}>
                             {m.walk.seeCalls}

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { readRecording, type RawRecording } from "../../src/core/recording";
-import { placesOf, walk, type Way } from "../../src/core/walk";
+import { openCalls, placesOf, walk, type Way } from "../../src/core/walk";
 
 /** A plug-in with a constructor. Line 20 of its `Execute` calls `Add` twice, and then a lambda runs for two rows. */
 const RAW: RawRecording = {
@@ -79,5 +79,28 @@ test("goes on where another thread takes over, once nothing is left of the metho
     const raw = { ...RAW, events };
     expect(leadsTo(raw, "1:20", "over")).toBe("1:21");
     expect(leadsTo(raw, "3:31", "over")).toBe("1:21");
-    expect(leadsTo(raw, "3:31", "over", -1)).toBe("1:20");
+    expect(leadsTo(raw, "3:31", "over", -1)).toBe("2:30");
+});
+
+test("goes through a second try whose caller is not known", () => {
+    /** Line 20 calls a library, which runs `Add` twice because the first time has thrown. */
+    const events: RawRecording["events"] = [
+        ["e", 1, 1, 0],
+        ["l", 1, 20, 0],
+        ["e", 2, 2, 1],
+        ["l", 2, 30, 1],
+        ["x", 2, "System.Exception", "busy"],
+        ["e", 3, 2],
+        ["l", 3, 30, 2],
+        ["e", 4, 3, 3],
+        ["l", 4, 40, 3],
+        ["l", 3, 31, 4],
+        ["l", 1, 21, 5],
+    ];
+    const raw = { ...RAW, events };
+    expect(leadsTo(raw, "3:30", "into")).toBe("4:40");
+    expect(leadsTo(raw, "4:40", "out")).toBe("3:31");
+    expect(leadsTo(raw, "3:31", "over")).toBe("1:21");
+    const { steps } = readRecording(raw);
+    expect(openCalls(readRecording(raw), 3).map((at) => steps[at]?.line)).toEqual([30, 40]);
 });

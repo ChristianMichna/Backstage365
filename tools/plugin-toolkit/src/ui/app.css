@@ -963,10 +963,14 @@ pre.bad {
     min-width: 0;
 }
 
-.files {
+.files,
+.files > div {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+}
+
+.files {
     padding: 8px 14px;
 }
 

@@ -86,13 +86,16 @@ At line 40 the open calls are 5, 3 and 2, each with the last line it has come to
 | Step in         | the very next line, but only when it stands in a method this one has called                               |
 | Step out        | the next line of a method that is open around it                                                          |
 
-When none of them has a line left, "Next line" goes on with the next call that no line of the build has made, such as from the constructor to `Execute`.
+When none of them has a line left, "Next line" goes to the very next one, such as from the constructor to `Execute`.
 
 What stays difficult:
 
 - **After an `await` or a `yield return`** a method goes on as a new call, and nothing in the recording says that it is the same one. So "Next line" leaves the method
   there. The arrow keys and the slider go through the rest of it.
 - **A long run has a part that is left out.** Who has called a method may stand in there, and where its caller was by then. So the open calls end there.
+- **After an exception** the method that was running may be over, and nothing says so before the next line of a method around it. Code outside the build can catch the
+  exception and call a method again, like a library that retries. The helper then notes no caller rather than a wrong one, and the open calls end there. An exception
+  filter runs while the method that has thrown is still open, so what it calls is noted for the method of the filter.
 - **Helpers before version 1.0.0.13** do not note who has called. Then every earlier call counts as open, which is right most of the time, and the window shows no open calls.
 
 A breakpoint is only a mark: the window opens a run at the first time one of them was reached, and jumps between them. The build may spell the path of a file in

@@ -49,14 +49,11 @@ export function walk(recording: Recording, places: number[], from: number, way: 
         case "any":
             return next;
         case "over":
-            return (
-                ahead.find((each) => isAround(recording, frameOf(each), own)) ??
-                // Such as from the constructor to `Execute`: no line of the build has called them.
-                ahead.find((each) => !callers.get(frameOf(each)))
-            );
+            // Such as from the constructor to `Execute`, nothing may be left around it.
+            return ahead.find((each) => isAround(recording, frameOf(each), own)) ?? next;
         case "into": {
             const inner = next === undefined ? own : frameOf(next);
-            return (callers.size ? callers.get(inner) === own : inner > own) ? next : undefined;
+            return (callers.has(inner) ? callers.get(inner) === own : inner > own) ? next : undefined;
         }
         case "out":
             return ahead.find((each) => frameOf(each) !== own && isAround(recording, frameOf(each), own));

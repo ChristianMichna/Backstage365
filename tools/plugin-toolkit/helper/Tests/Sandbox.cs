@@ -309,14 +309,15 @@ sealed class Recorded(Recording recording)
         return Events("v").Where(entry => frames.Contains(Number(entry[1])) && (string)entry[2] == variable).Select(entry => (string)entry[4]).ToList();
     }
 
-    /// <summary>The method of a frame and those it was called through.</summary>
+    /// <summary>The method of a frame and those it was called through, up to one whose caller is not known.</summary>
     public IEnumerable<string> Callers(int frame)
     {
         while (frame != 0)
         {
             var begun = Events("e").Single(entry => Number(entry[1]) == frame);
             yield return recording.Methods[Number(begun[2])].Name;
-            frame = Number(begun[3]);
+            if (begun.Length == 3) yield return "?";
+            frame = begun.Length == 3 ? 0 : Number(begun[3]);
         }
     }
 
