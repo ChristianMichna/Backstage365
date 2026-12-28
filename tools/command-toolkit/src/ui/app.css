@@ -515,6 +515,9 @@ button[aria-disabled="true"] {
     gap: 14px;
     padding: 14px;
     overflow: auto;
+
+    /* The head lies over the rows. */
+    scroll-padding: 48px 0 14px;
 }
 
 .side section {
@@ -1458,6 +1461,17 @@ button.chip:hover {
     width: 34px;
     height: 34px;
     border-radius: 10px;
+}
+
+/* An indented card has less room, and "Worksheet" has to stay one word. */
+.chain.entry .card-head {
+    gap: 8px;
+}
+
+.chain.entry .card-head > .button-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
 }
 
 .card-head > .button-icon img {

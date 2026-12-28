@@ -421,6 +421,8 @@ export function ChainBoard({
     const conditionCount = selected[0]?.conditions.length;
     useEffect(() => {
         openChain.current?.scrollIntoView({ block: "nearest" });
+        // A chain may be taller than the board, and its button stands in the middle of it.
+        openChain.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
     }, [openId, conditionCount]);
     const isFocused = onlySelected && selected.length > 0;
     /** The chain alone. A menu keeps the place for its next entry. */
@@ -490,7 +492,7 @@ export function ChainBoard({
                     )}
                 </div>
             )}
-            {!chains.length && empty}
+            {!chains.length && !openMenu && empty}
             <div className="chains">
                 {chains.length > 0 && (
                     <div className="chain-heads" aria-hidden="true">

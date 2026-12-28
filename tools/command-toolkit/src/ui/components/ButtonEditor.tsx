@@ -63,13 +63,13 @@ export function ButtonEditor({
     const { details: m, chain, apps } = useMessages();
     return (
         <>
+            {isOriginal && <p className="hint">{m.original}</p>}
             {onAddEntry && (
                 <button type="button" className="button dashed" onClick={onAddEntry}>
                     <Icon name="plus" />
                     {chain.newEntry}
                 </button>
             )}
-            {isOriginal && <p className="hint">{m.original}</p>}
             {onRestore && (
                 <>
                     {!isOriginal && <p className="hint">{m.ownVersion}</p>}
