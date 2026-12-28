@@ -453,11 +453,27 @@ describe("a value that must not be there", () => {
         expect(asked("Eins & <Zwei>")).toEqual(["Status ist nicht „Active“"]);
     });
 
+    it("is forgotten when the user goes back to the first column without a value", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await add(user, "ist gleich", /^Big/);
+        await click(user, "Andere Spalte");
+        await pickRow(user, "Spalte", /^Status\s*statecode/);
+        await user.click(choice("Vergleich", "ist nicht gleich"));
+        await click(user, "Andere Spalte");
+        await pickRow(user, "Spalte", /^Kind/);
+        expect(choice("Vergleich", "ist gleich")).toHaveAttribute("aria-pressed", "true");
+        await pickRow(user, "Wert", /^Small/);
+        expect(asked("Eins & <Zwei>")).toEqual(["Kind ist „Small“"]);
+    });
+
     it("adds up with others", async () => {
         const { user } = await openWindow(/^Formular/);
         await add(user, "ist nicht gleich", /^Big/);
         await add(user, "ist nicht gleich", /^Small/);
-        expect(asked("Eins & <Zwei>")).toEqual(["Kind ist nicht „Big“", "Kind ist nicht „Small“"]);
+        const both = ["Kind ist nicht „Big“", "Kind ist nicht „Small“"];
+        expect(asked("Eins & <Zwei>")).toEqual(both);
+        await add(user, "ist nicht gleich", /^Big/);
+        expect(asked("Eins & <Zwei>")).toEqual(both);
     });
 });
 

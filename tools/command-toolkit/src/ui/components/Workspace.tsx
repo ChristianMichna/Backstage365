@@ -75,8 +75,12 @@ import { TrialRun } from "./TrialRun";
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** What a condition is about. Different privileges and columns add up. Null for one that adds up with any other. */
+/**
+ * What a condition is about. Different privileges and columns add up, and so do values a column must not have. Null for one that adds up
+ * with any other.
+ */
 function subjectOf(demand: Demand): string | null {
+    if (demand.kind === "value" && isOpposite(demand)) return `${demand.kind} ${demand.column} not ${demand.value}`;
     if (demand.kind === "anyOf" || isOpposite(demand)) return null;
     if (demand.kind === "privilege") return `${demand.kind} ${demand.privilege} ${demand.table}`;
     return demand.kind === "value" ? `${demand.kind} ${demand.column}` : demand.kind;

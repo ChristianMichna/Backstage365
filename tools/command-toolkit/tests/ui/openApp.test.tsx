@@ -104,6 +104,15 @@ describe("seeing the published buttons in the app", () => {
         expect(window.opened).toEqual([]);
     });
 
+    it("says so when the other app no longer holds the table", async () => {
+        const window = await publishedFrom(/^Sales/, inBothApps);
+        const { tables } = window.world;
+        tables.appmodulecomponents = tables.appmodulecomponents!.filter((each) => each._appmoduleidunique_value === SALES.appmoduleidunique);
+        await click(window, "In einer anderen App ansehen");
+        expect(await screen.findByText("Keine andere App enthält Command Lab.")).toBeVisible();
+        expect(window.opened).toEqual([]);
+    });
+
     it("offers no other app when only this one holds the table", async () => {
         await publishedFrom(/^Command Lab App/);
         expect(screen.getByRole("button", { name: "In „Command Lab App“ ansehen" })).toBeVisible();

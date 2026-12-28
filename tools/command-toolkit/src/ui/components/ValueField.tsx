@@ -32,8 +32,8 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
     const { conditionEditor: m } = useMessages();
     /** Null for the list of them. */
     const [name, setName] = useFollowing(demand?.column ?? null, demand);
-    /** What the user has chosen. It goes out with the value, which another column does not have yet. */
-    const [{ orUnknown, inverted }, setComparison] = useFollowing(demand ?? { orUnknown: false, inverted: false }, demand);
+    /** What the user has chosen for a column without a value. It goes out with the value. */
+    const [chosen, setChosen] = useFollowing(demand ?? { orUnknown: false, inverted: false }, demand);
     const isIdle = columns.status === "idle";
     useEffect(() => {
         if (isIdle) void load();
@@ -63,12 +63,13 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
 
     const column = known.find((each) => each.name === name);
     const current = demand?.column === name ? demand.value : null;
+    const { orUnknown, inverted } = demand?.column === name ? demand : chosen;
     const isText = columns.status === "ready" && !column?.values;
     const choose = (value: string) => value !== current && onChange({ kind: "value", column: name, value, orUnknown, inverted });
     const compare = (opposite: boolean) => {
         // A missing value is another value too, so the answer for it turns around as well.
         const comparison = { orUnknown: !orUnknown, inverted: opposite };
-        if (current === null) setComparison(comparison);
+        if (current === null) setChosen(comparison);
         else onChange({ kind: "value", column: name, value: current, ...comparison });
     };
     return (
