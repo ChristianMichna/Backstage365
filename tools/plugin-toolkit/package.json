@@ -57,7 +57,7 @@
         "typescript-eslint": "^8.77.0",
         "vite": "^8.4.6",
         "vitest": "^5.1.2",
-        "vscode-jsonrpc": "^8.2.1"
+        "vscode-jsonrpc": "^10.0.2"
     },
     "displayName": "D365 Plugin Toolkit",
     "main": "index.html",
