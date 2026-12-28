@@ -13,7 +13,7 @@ fix is never another fashion, it is a decision that comes from the task. This fi
 Christian chose the look. Refine it, never replace it on your own. Another accent, another font, other shapes or another layout need mockups he has seen first.
 
 - Plus Jakarta Sans for everything people read, IBM Plex Mono only for what is code: logical names, ids, FetchXML, C#, commands.
-- One accent (indigo). Neutral greys in the dark look. Panels with a 14 to 16px radius over the work surface.
+- One accent (petrol). No coloured tiles or letters in front of names. Neutral greys in the dark look. Panels with a 14 to 16px radius over the work surface.
 - The dot grid belongs to a canvas on which things are placed. A page without a canvas has no dots.
 - Icons of customized buttons are the real ones from the environment. Our own icons are only for our own interface.
 

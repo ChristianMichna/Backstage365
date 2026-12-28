@@ -13,10 +13,10 @@
     --text: #ededf0;
     --text-strong: #fff;
     --text-secondary: #a3a3ae;
-    --accent: #9a8cff;
-    --accent-text: #c4bbff;
-    --accent-surface: #2c2850;
-    --accent-fill: #6c5cff;
+    --accent: #4fafbf;
+    --accent-text: #93d6e2;
+    --accent-surface: #18343a;
+    --accent-fill: #1d7a8c;
     --good: #4fd18b;
     --good-surface: #1d3328;
     --warn: #ffc977;
@@ -24,8 +24,6 @@
     --bad: #ffa39c;
     --bad-surface: #402b2d;
     --breakpoint: #f0675d;
-    --bar-own: #6050e0;
-    --bar-call: #24787c;
     --code-keyword: #c4bbff;
     --code-text: #8fd6a8;
     --code-comment: #8b8b97;

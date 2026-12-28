@@ -146,7 +146,7 @@ function watchBar({ button, label, place }: Trial, { frame, showState }: Panel, 
         const found = [...page.querySelectorAll<HTMLElement>("[data-id]")].find((each) => lastPart(each) === button);
         if (found) {
             // Inside of the button, because the bar at the very top cuts off the rest. The white is for its dark ground.
-            Object.assign(found.style, { outline: "3px solid #6c5cff", outlineOffset: "-3px", boxShadow: "inset 0 0 0 5px #fff" });
+            Object.assign(found.style, { outline: "3px solid #0e6272", outlineOffset: "-3px", boxShadow: "inset 0 0 0 5px #fff" });
             showState("good", texts.there, texts.thereHint(label));
         } else if (barSince < Infinity && isInForm && !/[?&]pagetype=entityrecord\b/.test(search)) showState("warn", texts.openRecord, texts.where[place]);
         else if (now - barSince >= MISSING_AFTER_MS)
