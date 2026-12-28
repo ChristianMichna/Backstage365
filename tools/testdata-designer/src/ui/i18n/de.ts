@@ -404,7 +404,7 @@ export const de: Messages = {
         dateHint:
             "Datum als JJJJ-MM-TT oder relativ zum Lauf in UTC: today, today+14d, today-3m, today+1y, now+2h. range(today-30d, today) wählt ein zufälliges Datum zwischen zwei Daten; mit spread werden die Daten gleichmäßig über die Datensätze verteilt, mit weekdays nur Werktage genommen: range(today-12m, today, spread, weekdays). a | b eines von mehreren. Ein Datumsfeld erscheint, sobald der Wert ein Kalenderdatum ist.",
         textHint:
-            "{n} ist die Nummer des Datensatzes, {verweis.spalte} ein Wert des übergeordneten Datensatzes (z. B. {customerid.name}). a | b*3 | c wählt eines von mehreren, ein Wert mit *3 dreimal so oft. faker(city) wählt eine Art Fake-Text: firstName, lastName, fullName, company, jobTitle, city, street, zipCode, country, email, phone, url, word, sentence. file(pdf) füllt eine Spalte, die eine Datei enthält (z. B. das Dokument einer Notiz), mit einer kleinen Beispieldatei: png, txt, csv oder pdf.",
+            "{n} ist die Nummer des Datensatzes, {firstname} der Wert einer anderen Spalte desselben Datensatzes, {customerid.name} ein Wert des übergeordneten Datensatzes. a | b*3 | c wählt eines von mehreren, ein Wert mit *3 dreimal so oft. faker(city) wählt eine Art Fake-Text: firstName, lastName, fullName, company, jobTitle, city, street, zipCode, country, email, phone, url, word, sentence. file(pdf) füllt eine Spalte, die eine Datei enthält (z. B. das Dokument einer Notiz), mit einer kleinen Beispieldatei: png, txt, csv oder pdf.",
         imageHint: "file(png) legt ein kleines Beispielbild in die Spalte.",
         numberHint:
             "Eine Zahl mit Dezimalpunkt. seq(100, 5) zählt 100, 105, 110 …, range(10, 99) wählt eine zufällige Zahl, 5 | 10*4 eines von mehreren, ein Wert mit *4 viermal so oft.",
@@ -479,7 +479,7 @@ export const de: Messages = {
             "party-single": (c) =>
                 `Die Liste „${c}“ nimmt nur einen Beteiligten auf, aber ein Datensatz bekäme mehrere. Nimm einen Datensatz, oder lass die Datensätze abwechselnd mit nur einer Karte teilnehmen.`,
             "bad-reference": (c) =>
-                `„${c}“ nutzt einen Wert eines übergeordneten Datensatzes, den es nicht gibt: Der Verweis muss an dieser Karte gebunden sein und der übergeordnete Datensatz muss diese Spalte füllen.`,
+                `„${c}“ nutzt einen Wert in geschweiften Klammern, den es nicht gibt. {firstname} braucht die Spalte mit diesem logischen Namen auf dieser Karte, {customerid.name} die verknüpfte Karte und die Spalte auf ihr. Eine Spalte kann sich nicht selbst nutzen, auch nicht über eine andere. Text in doppelten Klammern bleibt, wie er ist: {{firstname}}.`,
             "too-many-records": () =>
                 `Diese Karte würde mehr als ${MAX_RECORDS_PER_CARD.toLocaleString("de")} Datensätze erzeugen. Senke eine Anzahl oder „Menge ×“ in der Planleiste: Anzahlen multiplizieren sich entlang der Lookups.`,
         },

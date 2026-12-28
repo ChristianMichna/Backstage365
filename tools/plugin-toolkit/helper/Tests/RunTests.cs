@@ -246,6 +246,21 @@ public class RunTests
     }
 
     [Fact]
+    public void Shows_which_page_a_query_asks_for()
+    {
+        var requests = Shape("pages").Events("c").Select(call => call[4]);
+        Assert.Equal(
+            [
+                "con_setting\n  columns: \n  page: 1, 50 per page",
+                "con_setting\n  columns: \n  page: 2, 50 per page\n  paging cookie: <cookie page=\"1\"/>",
+                "con_setting\n  columns: null\n  page: 3",
+                "con_setting\n  columns: null\n  page: 10 per page",
+                "Query: con_setting\n    columns: *",
+            ],
+            requests);
+    }
+
+    [Fact]
     public void Looks_into_a_read_only_list_and_cuts_a_long_text()
     {
         Assert.Equal(["[1]\n  \"a\""], Shape("wrapped").Values("CodeShapes.Wrapped", "names"));

@@ -8,6 +8,7 @@ import { idOf, nameOf, type Callers, type Target } from "../../core/run";
 import type { PluginStep } from "../../core/steps";
 import { useMessages, type Messages } from "../i18n";
 import { toneOf } from "../tone";
+import { usePointerOutside } from "../usePointerOutside";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 
@@ -39,22 +40,16 @@ function ClassMenu({ targets, selected, isAsking, isKnown, lastRunOf, onSelect }
     const opener = useRef<HTMLButtonElement>(null);
     useEffect(() => {
         if (!isOpen) return;
-        const onPointerDown = ({ target }: PointerEvent) => {
-            if (target instanceof Node && !menu.current?.contains(target)) setOpen(false);
-        };
         // On the document, because the list is open at first without the focus.
         const onKeyDown = ({ key }: KeyboardEvent) => {
             if (key !== "Escape") return;
             setOpen(false);
             opener.current?.focus();
         };
-        document.addEventListener("pointerdown", onPointerDown);
         document.addEventListener("keydown", onKeyDown);
-        return () => {
-            document.removeEventListener("pointerdown", onPointerDown);
-            document.removeEventListener("keydown", onKeyDown);
-        };
+        return () => document.removeEventListener("keydown", onKeyDown);
     }, [isOpen]);
+    usePointerOutside(menu, isOpen, () => setOpen(false));
     const outcomeOf = (target: Target) => {
         const recording = lastRunOf(target)?.recording;
         if (!recording) return null;
@@ -133,39 +128,28 @@ interface Props extends Omit<MenuProps, "selected" | "isKnown"> {
     /** With what the user has described for it. */
     tried: Target | null;
     keep: boolean;
-    /** What can be said about when it runs, opened below the bar. */
+    /** When it runs. For a registered step the user opens it, and for a class without one it always stands there, to be chosen. */
     trigger: ReactNode;
-    /** Whether the user still has to say something there. */
-    isTriggerOpen: boolean;
     /** The buttons at the end. */
     children: ReactNode;
 }
 
-export function PluginBar({ build, callers, onFindCallers, environment, selected, tried, keep, trigger, isTriggerOpen, children, ...menu }: Props) {
+export function PluginBar({ build, callers, onFindCallers, environment, selected, tried, keep, trigger, children, ...menu }: Props) {
     const m = useMessages();
     const [isOpened, setOpened] = useState(false);
-    const isOpen = isOpened || isTriggerOpen;
     const isKnown = callers.status === "ready";
     const step = tried?.step;
     const isOther = selected !== null && !selected.api && !selected.step;
-    const when = step
-        ? step.table === null && isOther
-            ? m.trigger.title
-            : `${m.trigger.runsOn} ${m.step.on(step.message, step.table)}, ${m.step.when[step.stage]}`
-        : m.trigger.own;
     return (
         <section className="panel bar" aria-label={m.list.bar}>
             <div className="line wrap">
                 {selected && <ClassMenu {...menu} selected={selected} isKnown={isKnown} />}
-                {selected?.api ? (
-                    <span className="from-api">{m.form.fromApi(selected.api.name)}</span>
-                ) : (
-                    selected && (
-                        <button type="button" className="button large when" aria-expanded={isOpen} onClick={() => setOpened(!isOpen)}>
-                            <span className="name">{when}</span>
-                            <Icon name={isOther ? "edit" : "info"} />
-                        </button>
-                    )
+                {selected?.api && <span className="from-api">{m.form.fromApi(selected.api.name)}</span>}
+                {step && !isOther && (
+                    <button type="button" className="button large when" aria-expanded={isOpened} onClick={() => setOpened(!isOpened)}>
+                        <span className="name">{`${m.trigger.runsOn} ${m.step.on(step.message, step.table)}, ${m.step.when[step.stage]}`}</span>
+                        <Icon name="info" />
+                    </button>
                 )}
                 {isOther && isKnown && <span className="hint">{m.list.notRegistered(environment)}</span>}
                 <span className="space" />
@@ -177,7 +161,7 @@ export function PluginBar({ build, callers, onFindCallers, environment, selected
                 )}
                 {children}
             </div>
-            {isOpen && !selected?.api && trigger}
+            {(isOther || (step && isOpened)) && trigger}
             {build.missing.length > 0 && <p className="notice">{m.list.missing(build.missing.join(", "))}</p>}
             {!menu.targets.length && <p className="notice">{m.list.noClasses}</p>}
             <LoadState of={callers} onRetry={onFindCallers} />

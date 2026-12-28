@@ -48,12 +48,11 @@ export {
     canFindBy,
     createsInvoice,
     editableKind,
-    fillReferences,
+    fillPattern,
     fitsColumn,
     INITIAL_STATE,
     initialStatus,
     maxLengthOf,
-    PATTERN_NUMBER,
     statusChoices,
     statusPath,
     type PatternReference,
@@ -69,6 +68,6 @@ export { prefixColumn, PREFIX_LENGTH, RUN_ID_LENGTH, RUN_PREFIX_START, runPrefix
 export { buildPlan, recordTotals, totalRecords } from "./planner";
 export { cardCount, fixedTotal, MAX_RECORDS_PER_CARD, multiplierOptions, multipliersOf, planStructure, sharedAncestors, type PlanStructure } from "./structure";
 export { bulkDeleteAction, cleanupQueries, type CleanupQuery } from "./cleanup";
-export { validateScenario, type Issue, type IssueCode } from "./validation";
+export { leadsTo, validateScenario, type Issue, type IssueCode } from "./validation";
 export { MANY_RECORDS_WARNING_THRESHOLD, planWarnings, type PlanWarning } from "./warnings";
 export { buildDiagram, toDescription, toMermaid, toSvg, type DiagramNames, type DiagramPalette, type DiagramWords } from "./diagram";

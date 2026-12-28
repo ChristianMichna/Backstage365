@@ -75,6 +75,7 @@ namespace PluginToolkit
                     NewLine(text, depth + 1).Append("columns: ");
                     Write(text, simple.ColumnSet, depth + 1, length);
                     Pairs(text, simple.Attributes.Zip(simple.Values, (name, wanted) => new KeyValuePair<string, object>(name, wanted)), depth, length);
+                    Page(text, simple.PageInfo, depth + 1);
                     return;
                 case Exception problem:
                     text.Append(problem.GetType().Name);
@@ -185,6 +186,17 @@ namespace PluginToolkit
             foreach (var link in query.LinkEntities) Link(text, link, depth + 1, length);
             foreach (var order in query.Orders) NewLine(text, depth + 1).Append("order: ").Append(order.AttributeName).Append(' ').Append(order.OrderType);
             if (query.TopCount != null) NewLine(text, depth + 1).Append("top: ").Append(query.TopCount);
+            Page(text, query.PageInfo, depth + 1);
+        }
+
+        /// <summary>Every query has a page, also one that has not asked for any. LINQ sets the number 1 by itself.</summary>
+        static void Page(StringBuilder text, PagingInfo page, int depth)
+        {
+            if (page == null) return;
+            var size = page.Count > 0 ? page.Count + " per page" : null;
+            var number = page.PageNumber > 1 || (page.PageNumber == 1 && size != null) ? page.PageNumber.ToString() : null;
+            if (number != null || size != null) NewLine(text, depth).Append("page: ").Append(string.Join(", ", new[] { number, size }.Where(part => part != null)));
+            if (!string.IsNullOrEmpty(page.PagingCookie)) NewLine(text, depth).Append("paging cookie: ").Append(page.PagingCookie);
         }
 
         static void Link(StringBuilder text, LinkEntity link, int depth, int length)

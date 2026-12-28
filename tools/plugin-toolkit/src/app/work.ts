@@ -27,6 +27,8 @@ export interface Work {
     /** Of the class, the newest first. */
     runs: Run[];
     shown: Run | null;
+    /** The class has run, but not with the newest build. */
+    isUntried: boolean;
     /** Whether the one in view has other inputs than those that are entered. */
     isStale: boolean;
     /** Another plug-in had changed the values of the real call in view just before it was the turn of the step. With the run that has got them. */
@@ -44,10 +46,11 @@ const inView = (targets: Target[], selected: Target | null): Target | undefined 
     targets.find((each) => selected && idOf(each) === idOf(selected)) ?? targets.find(({ className }) => className === selected?.className) ?? targets[0];
 
 /**
+ * @param builtAt Of the newest build.
  * @param runs Those of the project.
  * @param calls Those of the step in view that Dataverse has recorded, as far as the window knows them.
  */
-export function workOf(targets: Target[], desk: DeskState, runs: Run[], { shown: seen, compared }: RunState, calls: RealCall[]): Work | null {
+export function workOf(targets: Target[], builtAt: number, desk: DeskState, runs: Run[], { shown: seen, compared }: RunState, calls: RealCall[]): Work | null {
     const target = inView(targets, desk.selected);
     if (!target) return null;
     const entered = draftFor(target, desk.drafts);
@@ -68,7 +71,7 @@ export function workOf(targets: Target[], desk: DeskState, runs: Run[], { shown:
     const order = { target: tried, inputs: draft.inputs, record: draft.record, call };
     const key = orderKey(order);
     // One the user has not looked at yet only comes up with its own inputs.
-    const shown = seenRun ?? own.find((run) => orderKey(run) === key) ?? null;
+    const shown = seenRun ?? own.find((run) => !run.isPast && orderKey(run) === key) ?? null;
     const { problems } = prepare(tried, draft.inputs, draft.record?.id ?? null);
     const earlier = shown ? earlierRuns(own, shown) : [];
     const { recorded } = shown?.call ? asLogged(shown.call) : {};
@@ -88,6 +91,7 @@ export function workOf(targets: Target[], desk: DeskState, runs: Run[], { shown:
         isConfirmed: desk.confirmed === draftKey(target),
         runs: own,
         shown,
+        isUntried: own.length > 0 && !own.some((run) => run.build.builtAt === builtAt),
         isStale: shown !== null && orderKey(shown) !== key,
         changed: hasOldValues ? { run: own.find(({ call }) => call && call.id === shown.call?.id && hasSameValues(call.recorded, recorded)) ?? null } : null,
         earlier,

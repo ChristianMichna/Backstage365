@@ -1,5 +1,5 @@
 /** Inputs that are saved, and checked again with every new build. */
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { correct, ROOT } from "../../src/adapters/fake/demoWorld";
 import { openProject, result, value } from "../support/openWindow";
@@ -9,6 +9,9 @@ type Opened = Awaited<ReturnType<typeof openProject>>;
 const list = () => within(screen.getByRole("region", { name: "Gemerkte Eingaben" }));
 const rowOf = (name: string) => list().getByRole("button", { name: new RegExp(`^${name}`) });
 const box = () => within(screen.getByRole("group", { name: "Diese Eingaben" }));
+
+/** One of the answers to what should come out. */
+const expected = (name: string) => box().getByRole("radio", { name });
 
 const save = async ({ click, user }: Opened, name: string) => {
     await click("Diese merken");
@@ -106,7 +109,9 @@ test("expects a refusal when the user wants that, and what a step makes of its T
     const { choose, change, run, click, user, pickRecord, start } = opened;
     await start("Framework 2027");
     await click("Diese merken");
-    await user.click(screen.getByRole("checkbox", { name: /Dieses Ergebnis jedes Mal erwarten: der Fehler/ }));
+    expect(expected("Egal was, solange kein Fehler kommt")).toBeChecked();
+    await user.click(expected("Dieses Ergebnis"));
+    expect(box().getByText(/^der Fehler „/)).toBeVisible();
     await user.type(screen.getByRole("textbox", { name: "Name" }), "Lehnt ab{Enter}");
     await waitFor(() => expect(rowOf("Lehnt ab")).toHaveTextContent("Wie erwartet"));
 
@@ -117,7 +122,136 @@ test("expects a refusal when the user wants that, and what a step makes of its T
     await change("telephone1", "040 7 7");
     await run();
     await click("Diese merken");
-    expect(screen.getByRole("checkbox", { name: /telephone1 = "04077"/ })).toBeChecked();
+    expect(expected("Dieses Ergebnis")).toBeChecked();
+    expect(box().getByText(/telephone1 = "04077"/)).toBeVisible();
+});
+
+test("the user enters what should come out, changes it later, and sees when the code does it", async () => {
+    const opened = await openProject();
+    const { world, click, user, start } = opened;
+    const field = (name: string) => box().getByRole("textbox", { name });
+    await start("Service contract");
+    await click("Diese merken");
+    await user.type(field("Name"), "Nur eine");
+    await user.click(expected("Etwas anderes"));
+    // It begins with what has come of the run.
+    expect(field("ApprovalCount")).toHaveValue("2");
+    await user.clear(field("ApprovalCount"));
+    await user.type(field("ApprovalCount"), "1");
+    const count = box().getByRole("spinbutton", { name: "Create task" });
+    expect(count).toHaveValue(2);
+    await user.clear(count);
+    await user.type(count, "1");
+    await click("Merken");
+    await waitFor(() => expect(rowOf("Nur eine")).toHaveTextContent("Nicht wie erwartet: ApprovalCount = 2 statt 1; 2 × Create task statt 1"));
+    expect(box().getByText("Erwartet: ApprovalCount = 1, 1 × Create task")).toBeVisible();
+
+    await click("Name und Ergebnis ändern");
+    expect(expected("Etwas anderes")).toHaveFocus();
+    await click("Create task nicht prüfen");
+    await user.clear(field("Name"));
+    await user.type(field("Name"), "Doch zwei");
+    await user.clear(field("ApprovalCount"));
+    await user.type(field("ApprovalCount"), "2");
+    await click("Merken");
+    await waitFor(() => expect(rowOf("Doch zwei")).toHaveTextContent("Wie erwartet"));
+    expect(box().getByText("Erwartet: ApprovalCount = 2")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Name und Ergebnis ändern" })).toHaveFocus();
+
+    // After a crash there is nothing to begin with.
+    await start("Framework 2027");
+    await click("Diese merken");
+    await user.type(field("Name"), "Ohne Umsatz");
+    await user.click(expected("Etwas anderes"));
+    await click("Merken");
+    expect(box().getByText(/^Gib mindestens einen Wert oder Aufruf an/)).toBeVisible();
+    await click("Aufruf hinzufügen");
+    await user.type(field("Aufruf"), "Create task");
+    // The empty line for a value is not in the way.
+    expect(box().queryByText(/^Gib mindestens einen Wert oder Aufruf an/)).toBeNull();
+    await click("Merken");
+    await waitFor(() => expect(rowOf("Ohne Umsatz")).toHaveTextContent(/Nicht wie erwartet: der Fehler/));
+    correct(world);
+    await click("Alle prüfen");
+    await waitFor(() => expect(list().getByText("2 von 2 wie erwartet")).toBeVisible());
+});
+
+test("a new name leaves what is checked as it is", async () => {
+    const opened = await openProject();
+    const { world, click, user, start, pickRecord } = opened;
+    const rename = async (name: string) => {
+        await click("Name und Ergebnis ändern");
+        await user.clear(box().getByRole("textbox", { name: "Name" }));
+        await user.type(box().getByRole("textbox", { name: "Name" }), `${name}{Enter}`);
+        await waitFor(() => expect(rowOf(name)).toBeVisible());
+    };
+    await start("Service contract");
+    await save(opened, "Vertrag");
+    await click("Name und Ergebnis ändern");
+    expect(expected("Das gemerkte Ergebnis")).toBeChecked();
+    await click("Abbrechen");
+    await rename("Umbenannt");
+    // Not only how often a call is made, but what it writes.
+    for (const run of world.runs) run.recording = run.recording.replaceAll("Approval 1: ", "Release 1: ");
+    await click("Alle prüfen");
+    await waitFor(() => expect(rowOf("Umbenannt")).toHaveTextContent(/Nicht wie erwartet: Create task: subject/));
+
+    await pickRecord("Target", "Framework 2027");
+    await save(opened, "Ohne Fehler");
+    await rename("Kein Fehler");
+    expect(box().getByText("Erwartet: kein Fehler")).toBeVisible();
+});
+
+test("saves the result the user has chosen, also when a new build comes in between", async () => {
+    const { world, click, user, start } = await openProject();
+    await start("Service contract");
+    await click("Diese merken");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Vertrag");
+    correct(world);
+    fireEvent.focus(window);
+    await screen.findByText(/^Es gibt einen neuen Build/);
+    expect(expected("Dieses Ergebnis")).toBeChecked();
+    await click("Merken");
+    expect(await box().findByText(/^Erwartet: ApprovalCount = 2/)).toBeVisible();
+});
+
+test("the user can enter an expected error before anything has run", async () => {
+    const opened = await openProject();
+    const { click, user, pickRecord } = opened;
+    await pickRecord("Target", "Framework 2027");
+    await click("Diese merken");
+    expect(box().queryByRole("radio", { name: "Dieses Ergebnis" })).toBeNull();
+    await user.click(expected("Ein Fehler"));
+    await user.type(box().getByRole("textbox", { name: "Meldung" }), "object reference");
+    await user.type(box().getByRole("textbox", { name: "Name" }), "Lehnt ab{Enter}");
+    await click("Alle prüfen");
+    await waitFor(() => expect(rowOf("Lehnt ab")).toHaveTextContent("Wie erwartet"));
+});
+
+test("any error stays any error when a run fails while the form is open", async () => {
+    const { click, user, pickRecord, run } = await openProject();
+    await pickRecord("Target", "Framework 2027");
+    await click("Diese merken");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Lehnt ab");
+    await user.click(expected("Ein Fehler"));
+    await click("Merken");
+    expect(await box().findByText("Erwartet: irgendein Fehler")).toBeVisible();
+    await click("Name und Ergebnis ändern");
+    await run();
+    await click("Merken");
+    expect(await box().findByText("Erwartet: irgendein Fehler")).toBeVisible();
+});
+
+test("the result of a run can be chosen that ends while the form is open", async () => {
+    const { click, user, pickRecord, run } = await openProject();
+    await pickRecord("Target", "Service contract");
+    await click("Diese merken");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Vertrag");
+    await run();
+    await user.click(expected("Dieses Ergebnis"));
+    await click("Merken");
+    expect(await box().findByText(/^Erwartet: ApprovalCount = 2/)).toBeVisible();
+    expect(rowOf("Vertrag")).toHaveTextContent("Wie erwartet");
 });
 
 test("a case whose inputs do not fit any more can be corrected, and one without a target deleted", async () => {
@@ -201,7 +335,7 @@ test("ids of new records and dates may be others in every run", async () => {
     await pickRecord("Account", "Contoso ?6f");
     await run();
     await click("Diese merken");
-    expect(screen.getByRole("checkbox", { name: /Visit = task neuer Datensatz task "Visit Contoso", Open = 0, 1 × Create task/ })).toBeChecked();
+    expect(box().getByText(/Visit = task neuer Datensatz task "Visit Contoso", Open = 0, 1 × Create task/)).toBeVisible();
     await opened.user.type(screen.getByRole("textbox", { name: "Name" }), "Besuch{Enter}");
     for (const run of world.runs) run.recording = run.recording.replaceAll("c0a80000-", "c0a80009-").replaceAll("2027-01-08 UTC", "2027-02-01 09:30:00 UTC");
     await click("Alle prüfen");

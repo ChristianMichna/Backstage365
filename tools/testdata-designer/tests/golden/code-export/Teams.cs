@@ -35,7 +35,7 @@ public static class TeamsData
             var businessunit = await dv.CreateAsync("businessunits", [
                 new()
                 {
-                    ["name"] = $"{prefix}Jonas-Boyde",
+                    ["name"] = $"{prefix}Unternehmenseinheit 1",
                     ["parentbusinessunitid@odata.bind"] = $"/businessunits({myBusinessUnit[0].Id})",
                 },
             ]);
@@ -43,7 +43,7 @@ public static class TeamsData
             var team = await dv.CreateAsync("teams", [
                 new()
                 {
-                    ["name"] = $"{prefix}Uibel-Franzis",
+                    ["name"] = $"{prefix}Team 1",
                     ["businessunitid@odata.bind"] = $"/businessunits({businessunit[0].Id})",
                     ["administratorid@odata.bind"] = $"/systemusers({myUser[0].Id})",
                 },

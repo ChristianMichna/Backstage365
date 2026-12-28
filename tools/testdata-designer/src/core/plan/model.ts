@@ -92,8 +92,8 @@ export interface ListItem {
  * How the values of one column are made for the records of a card. Only columns with a setting (and the
  * required ones) are written to a record.
  *  - fixed: the same value for every record.
- *  - pattern: text where {n} becomes the record's number within the card and {lookup.column} the value
- *    of that column on the parent record the lookup points to, e.g. "Anfrage {n} von {kunde.lastname}".
+ *  - pattern: text where {n} becomes the record's number within the card, {column} the value of another
+ *    column of the same record and {lookup.column} that of the parent record the lookup points to, e.g. "Anfrage {n} von {kunde.lastname}".
  *  - list: one of several values, by weight.
  *  - sequence: start, start + step, start + 2 * step, … (number columns).
  *  - range: a random number or date between two ends, both included (number and date columns).
