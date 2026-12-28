@@ -6,7 +6,6 @@ import { cardCount, multipliersOf } from "../../core/plan";
 import { cardModel } from "../cardModel";
 import { Icon } from "../components/Icon";
 import { RequiredMark } from "../components/RequiredMark";
-import { TableTag } from "../components/TableTag";
 import { isChosen, settingText } from "../fieldFormat";
 import { useMessages } from "../i18n/useMessages";
 
@@ -143,7 +142,6 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                 </div>
             )}
             <header className="card-head">
-                <TableTag logicalName={logicalName} />
                 <div className="card-title">
                     <p className="card-name">{label}</p>
                     <div className="card-meta">

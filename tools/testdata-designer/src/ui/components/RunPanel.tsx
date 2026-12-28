@@ -12,7 +12,6 @@ import { ContinueRun } from "./ContinueRun";
 import { CreatedRecord } from "./CreatedRecord";
 import { Icon } from "./Icon";
 import { ReadBack } from "./ReadBack";
-import { TableTag } from "./TableTag";
 
 interface RunPanelProps {
     run: RunStore;
@@ -164,7 +163,6 @@ function CreatedPerCard({ run, labels }: { run: RunStore; labels: Record<string,
                 .filter((n) => !n.existing)
                 .map((n) => (
                     <li key={n.id}>
-                        <TableTag logicalName={n.table} />
                         {labels[n.id] ?? n.table}
                         <strong>{m.perCard(created.get(n.id) ?? 0, planned.get(n.id) ?? 0)}</strong>
                     </li>

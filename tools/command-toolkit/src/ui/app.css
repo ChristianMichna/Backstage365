@@ -190,10 +190,6 @@ button[aria-disabled="true"] {
     font-weight: 600;
 }
 
-.kicker {
-    color: var(--accent-text);
-}
-
 .notice,
 .failure {
     padding: 10px 12px;
@@ -1043,7 +1039,7 @@ summary {
 }
 
 .condition.assumed > .icon {
-    color: var(--accent-text);
+    color: var(--text-secondary);
 }
 
 .condition.no > .icon {
@@ -1341,8 +1337,8 @@ button.chip:hover {
 }
 
 .chip.done {
-    background: var(--accent-surface);
-    color: var(--accent-text);
+    background: var(--good-surface);
+    color: var(--good);
 }
 
 .chip span {

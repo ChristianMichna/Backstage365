@@ -53,6 +53,10 @@ button:disabled {
     opacity: 0.5;
 }
 
+input[type="checkbox"] {
+    accent-color: var(--accent-fill);
+}
+
 :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -279,8 +283,8 @@ textarea.field {
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: var(--accent-surface);
-    color: var(--accent-text);
+    background: var(--surface-raised);
+    color: var(--text-secondary);
     font-weight: 700;
 }
 
@@ -408,7 +412,7 @@ textarea.field {
 }
 
 .tile.brand .icon {
-    color: var(--accent);
+    color: var(--brand);
 }
 
 .setup {
