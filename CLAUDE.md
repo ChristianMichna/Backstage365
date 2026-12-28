@@ -5,6 +5,7 @@ Three Power Platform ToolBox (PPTB) tools in one repository: `tools/testdata-des
 
 - Run `npm ci` here, in the root folder: all tools share one `package-lock.json`. Run every other command in the folder of the tool, such as `npm run check`.
 - `scripts/` holds what builds and serves the packages of all tools. `npm run check` in the root folder checks it, and the format of everything outside `tools/`.
+- `docs/` is the wiki: how the mechanisms work and why, with diagrams. Read the page of a mechanism before you change it.
 - The tools share no code of their windows, on purpose: they look and work too differently, and a change for one must not break another.
 - A merge does not reach the team. The workflow `Deploy` does, and only the owner decides when it runs.
 - The history of `main` counts the versions of the tools. Never rewrite it.
@@ -16,6 +17,8 @@ Three Power Platform ToolBox (PPTB) tools in one repository: `tools/testdata-des
   internals. UI tests use roles and visible text (German), never CSS classes or test ids. Every new Web API query gets an assertion in the contract suite, which
   runs against the fake and a live environment, so that they cannot drift apart.
 - **KISS and clean code.** Nothing "for later". Code, comments and docs are English; UI texts come in German and English, and the tools start in English.
+- **The wiki stays true.** A pull request that changes a mechanism also changes its page in `docs/`, diagrams included. A new unusual mechanism gets a page. How a
+  page is made stands at the end of [docs/README.md](docs/README.md).
 - **Checks run in the cloud and never take over the owner's screen.**
 
 ## Pull requests

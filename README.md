@@ -20,6 +20,8 @@ npm run dev     # the window with demo data in the browser
 npm run check   # what CI checks, except the audit and the helper of the Plugin Toolkit
 ```
 
+How the tools work inside, with diagrams, stands in the [wiki](docs/README.md).
+
 To load a tool into the ToolBox, run `npm run build` in its folder and add that folder as a local tool.
 
 The tools moved here from repositories of their own, with their history. A `#12` of the Command Toolkit or the Plugin Toolkit from before the move leads to
