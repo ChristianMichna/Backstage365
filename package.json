@@ -22,7 +22,7 @@
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@pptb/validate": "^1.0.8",
-        "@types/node": "^22.20.8",
+        "@types/node": "^26.6.12",
         "eslint": "^10.17.0",
         "globals": "^17.15.1",
         "lefthook": "^2.3.3",
