@@ -11,7 +11,7 @@ flowchart TB
     start["The user picks a record and what changes"] --> pre["Take the images before the change,<br/>as SYSTEM, with the columns they are registered with"]
     pre --> stage{"Stage of the step"}
     stage -- "PreValidation" --> run
-    stage -- "PreOperation" --> fill["Update: add user and times<br/>Create: add the id"] --> run
+    stage -- "PreOperation" --> fill["Update: add user and time<br/>Create: add the id"] --> run
     stage -- "PostOperation" --> save["Really save the change,<br/>without other synchronous plug-ins"] --> post["Update: add user and time to Target<br/>Create: also owner and status<br/>Both: take the images after the change"] --> run
     run["Run the code of the user"] --> back["Roll everything back"]
 ```

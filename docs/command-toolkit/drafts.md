@@ -52,8 +52,8 @@ flowchart LR
     theirs --> conflict["Conflict before publishing"]
 ```
 
-- Two states are the same when they mean the same. The order of attributes, spaces and comments do not count, because Dataverse does not keep them.
-- The changes are shown by button. Every changed part is in exactly one group, so nothing goes out that the user has not seen.
+- Two states are the same when they mean the same. The order of attributes, spaces and comments do not count, because they mean nothing.
+- The changes are shown by button. Every changed part is in exactly one group, so nothing goes out without being named.
 - The draft is on the computer of the user, for each environment and table. An AI reads it too, so that its proposals build on what the user has begun.
 
 ## The check
@@ -71,7 +71,8 @@ user edits and again before anything is sent.
 
 ## Limits
 
-- The tool reads Power Fx formulas of modern commands but does not explain or write them. A link leads to Microsoft's designer.
+- The tool shows that a click or the visibility of a modern command goes by a Power Fx formula. It cannot read what the formula says, and it writes none. A link
+  leads to Microsoft's designer.
 - Buttons of both kinds cannot stand in the same menu.
 - JavaScript functions are looked for as words in the scripts. A name that is only put together while the script runs is not found.
 

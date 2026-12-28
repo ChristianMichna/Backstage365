@@ -17,7 +17,8 @@ flowchart LR
     list --> e["Export as code"]
 ```
 
-So preview and run cannot differ. There is no second place where values are made.
+So the preview shows what the run creates. There is no second place where values are made. Only values relative to the current time, such as in two hours, move
+with the start of the run.
 
 ## Levels
 

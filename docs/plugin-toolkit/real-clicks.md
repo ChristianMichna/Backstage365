@@ -3,7 +3,7 @@
 **The problem.** The hardest part of testing a plug-in is what it gets. A click in the app sends columns nobody thinks of, and other plug-ins change them on the
 way. The user should simply click in Dynamics 365, and the new code should run with exactly what Dataverse gave the registered one.
 
-**The idea.** Two witnesses listen at the same time. One is fast and can miss things, the other is slow and always right.
+**The idea.** Two witnesses listen at the same time. One is fast and can miss things, the other is slow and has the last word.
 
 ```mermaid
 flowchart TB
@@ -21,12 +21,12 @@ flowchart TB
     window --> run["Trial run of the new code<br/>with this call"]
 ```
 
-|                             | Note of the listening step                                                                        | Log of Dataverse                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Is there after              | a second or two                                                                                   | up to half a minute                 |
-| Has calls that were refused | only for asynchronous steps, without the error. Otherwise the note is rolled back with the change | yes, with the error                 |
-| Knows the final values      | no, a plug-in of the same rank can still change them                                              | yes, it is what the plug-in has got |
-| Works everywhere            | no, some environments refuse such a note, and a helper before 1.0.0.12 cannot listen              | yes                                 |
+|                             | Note of the listening step                                                                                                                                                            | Log of Dataverse                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Is there after              | a second or two                                                                                                                                                                       | up to half a minute                 |
+| Has calls that were refused | only where the step runs outside the transaction of the change (asynchronous, or PreValidation without one), and without the error. Otherwise the note is rolled back with the change | yes, with the error                 |
+| Knows the final values      | no, a plug-in of the same rank can still change them                                                                                                                                  | yes, it is what the plug-in has got |
+| Works everywhere            | no, some environments refuse such a note, and a helper before 1.0.0.12 cannot listen                                                                                                  | yes                                 |
 
 The listening step copies the stage and mode of the step and gets a rank one lower, so that it hears the call before the plug-in changes anything. That order is
 certain only for a synchronous step with a rank above 0. For an asynchronous step Dataverse makes two jobs that know nothing of each other.
