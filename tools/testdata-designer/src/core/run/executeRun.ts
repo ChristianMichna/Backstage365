@@ -187,7 +187,7 @@ export async function executeRun(
             const links = bindings(node, record);
             const participating = parties(record);
             if (!links || !participating) return { event: { ...ref, outcome: "skipped" } };
-            const ownLinks = ownBindings(scenario, node, detail, (record) => own.ids.get(record) as string);
+            const ownLinks = ownBindings(scenario, node, detail, (which) => own.ids.get(which) as string);
             const body = { ...webApiValues(record.values, detail), ...links, ...ownLinks, ...participating, ...statusOnCreate(node) };
             return { item: { record, node, detail, ref, body, withParties: Object.keys(participating).length > 0 } };
         } catch (error) {

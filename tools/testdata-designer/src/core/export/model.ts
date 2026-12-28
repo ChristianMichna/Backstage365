@@ -123,10 +123,10 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
         });
 
     const ownUsed = new Set(scenario.nodes.flatMap((node) => ownLookups(scenario, node, detailOf(node)).map(({ own }) => own)));
-    const own = [...ownUsed].map((record): ExportExisting => ({
-        variable: nameOfOwn(record),
+    const ownRecords = [...ownUsed].map((own): ExportExisting => ({
+        variable: nameOfOwn(own),
         url: ownRecordsUrl(),
-        idColumn: OWN_RECORDS[record].column,
+        idColumn: OWN_RECORDS[own].column,
         size: 1,
     }));
     const existing = existingCardsInUse(scenario).map((node): ExportExisting => {
@@ -148,7 +148,7 @@ export function buildModel(scenario: Scenario, tables: Readonly<Record<string, T
     const links = (scenario.associations ?? []).map((a): ExportLink => ({ relationship: a.relationship, from: end(a.from), to: end(a.to), mode: a.mode }));
 
     return {
-        existing: [...existing, ...own],
+        existing: [...existing, ...ownRecords],
         cards,
         links,
         totalRecords: records.length,

@@ -52,6 +52,15 @@ describe("a required business unit or user that is left empty", () => {
         expect(validateScenario(plan("businessunit", "team"), tables, [])).toEqual([]);
     });
 
+    it("is a problem when the lookup can point to another table too, because nobody knows which is meant", () => {
+        const team = tables.team as TableDetail;
+        const lookups = team.lookups.map((l) => ({ ...l, targets: l.targets.flatMap((t) => [t, { ...t, table: "account" }]) }));
+        expect(validateScenario(plan("team"), { ...tables, team: { ...team, lookups } }, [])).toMatchObject([
+            { code: "required-lookup", column: "administratorid" },
+            { code: "required-lookup", column: "businessunitid" },
+        ]);
+    });
+
     it("becomes the business unit of the signed-in user, and the user", async () => {
         const { result, sent } = await run(plan("businessunit", "team"));
         expect(result).toMatchObject({ created: 2, failed: 0 });

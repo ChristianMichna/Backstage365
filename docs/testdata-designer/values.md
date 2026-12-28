@@ -19,12 +19,13 @@ flowchart TB
     r -- no --> empty["Left out"]
 ```
 
-A sensible value fits the type, the length, the range and the options. The name of a column helps with texts: something with "city" gets a city. No table is
-treated in a special way, so the tables of a customer work as well as those of Microsoft.
+A sensible value fits the type, the length, the range and the options. The name of a column helps with texts: something with "city" gets a city. The name
+of a table never counts here, so the tables of a customer work as well as those of Microsoft.
 
 ## A lookup that is left empty
 
-An optional lookup stays empty. A required one needs a card, or the plan has a problem, with two exceptions:
+An optional lookup stays empty. A required one needs a card, or the plan has a problem, with these two exceptions. The owner is never asked for, because
+Dataverse fills it in.
 
 | Required lookup that can only point to | Is filled with                                             |
 | -------------------------------------- | ---------------------------------------------------------- |

@@ -7,13 +7,15 @@ timeout leaves open whether anything was created. And whoever sends too much get
 
 ```mermaid
 flowchart TB
-    ex["Look up the existing records<br/>one missing: stop, nothing is created"] --> level
+    ex["Look up the existing records,<br/>and the user if a card needs it<br/>one missing: stop, nothing is created"] --> level
     subgraph each["For every level"]
         level["Group by table,<br/>at most 100 records"] --> create["Create<br/>4 requests at a time"]
         create --> status["Move the group<br/>to its status"]
     end
     status --> links["Many-to-many links,<br/>when both ends exist"]
 ```
+
+The user is needed for a [lookup that is left empty](values.md#a-lookup-that-is-left-empty).
 
 A record whose parent was not created is skipped, and its children after it. A parent that exists and only missed its status is good enough. Everything else
 goes on.

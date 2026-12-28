@@ -23,10 +23,7 @@ export function ownRecordsUrl(userId?: string): string {
 /** The bindings of the lookups a card leaves to the user; `idOf` gives the id, which generated code knows only when it runs. */
 export function ownBindings(scenario: Scenario, node: PlanNode, detail: TableDetail, idOf: (own: OwnRecord) => string): Record<string, string> {
     return Object.fromEntries(
-        ownLookups(scenario, node, detail).map(({ lookup, own }) => [
-            `${String(lookup.targets[0]?.navigationProperty)}@odata.bind`,
-            `/${OWN_RECORDS[own].entitySet}(${idOf(own)})`,
-        ]),
+        ownLookups(scenario, node, detail).map(({ own, property }) => [`${property}@odata.bind`, `/${OWN_RECORDS[own].entitySet}(${idOf(own)})`]),
     );
 }
 
