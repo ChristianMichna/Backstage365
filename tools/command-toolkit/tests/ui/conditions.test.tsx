@@ -220,10 +220,10 @@ describe("a new condition", () => {
         expect(conditions("Zwei").getAllByRole("button", { name: /^canRun/ })).toHaveLength(2);
         expect(screen.getByRole("complementary", { name: "Details" })).toHaveFocus();
         expect(details().getByRole("heading", { name: "canRun" })).toBeVisible();
-        expect(passed()).toEqual(["formContext"]);
+        expect(passed()).toEqual(["primaryformContext"]);
         await click(user, "Parameter 1 entfernen: formContext");
         await pickRow(user, "Funktion", /^cmdkit\.hello/);
-        expect(passed()).toEqual([]);
+        expect(passed()).toEqual([expect.stringMatching(/^primaryKann leer bleiben/)]);
         expect(
             conditions("Zwei")
                 .getAllByRole("button", { name: /JavaScript/ })
@@ -237,8 +237,8 @@ describe("a new condition", () => {
         expect(choice("Funktion", "cmdkit.canRun")).toHaveAttribute("aria-pressed", "true");
         // What the function gets has nothing to do with the file.
         await click(user, "Andere Bibliothek");
-        await click(user, "Parameter hinzufügen");
-        await pickRow(user, "Welcher Parameter?", /^formContext/);
+        await click(user, "Auswählen");
+        await pickRow(user, "Was bekommt „primary“?", /^formContext/);
         expect(details().getByRole("region", { name: "Bibliothek" })).toBeVisible();
 
         // One the tool does not find is there once the name is complete.

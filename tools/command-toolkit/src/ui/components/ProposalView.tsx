@@ -109,12 +109,14 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
                     onTake={() => {}}
                     onAddEntry={() => {}}
                     onTakeIn={() => {}}
+                    fitsInto={() => () => "fits"}
+                    onAddMenu={() => {}}
                     hidden={NONE}
                     canHide={() => false}
                     onHide={() => {}}
                     onShowAgain={() => {}}
                     canTry={false}
-                    deleted={null}
+                    done={null}
                     findings={[]}
                     empty={<p className="hint">{m.chain.empty}</p>}
                 />

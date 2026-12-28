@@ -90,7 +90,7 @@ user edits and again before anything is sent.
 
 - The tool shows that a click or the visibility of a modern command goes by a Power Fx formula. It cannot read what the formula says, and it writes none. A link
   leads to Microsoft's designer.
-- Buttons of both kinds cannot stand in the same menu.
+- Buttons of both kinds cannot stand in the same menu. A new menu can [change its kind](buttons.md#classic-or-modern).
 - JavaScript functions are looked for as words in the scripts. A name that is only put together while the script runs is not found.
 
 ## In the code

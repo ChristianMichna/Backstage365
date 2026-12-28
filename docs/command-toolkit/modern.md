@@ -116,7 +116,7 @@ page it stands apart from the tables, under "Without a table". It also holds wha
   version for one app at any time. Classic buttons are the same in every app.
 - A modern button for a subgrid does not show in the lists of the "Related" tab. A classic one does.
 - Commands of installed solutions and those for all tables are shown and explained, but cannot be changed.
-- Buttons of both kinds cannot stand in the same menu.
+- Buttons of both kinds cannot stand in the same menu. A new menu can [change its kind](buttons.md#classic-or-modern).
 
 ## In the code
 

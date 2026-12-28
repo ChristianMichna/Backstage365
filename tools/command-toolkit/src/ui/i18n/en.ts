@@ -10,6 +10,7 @@ import type { TextAttribute } from "../../core/ribbon/editing";
 import type { BarLocation } from "../../core/ribbon/location";
 import type { Reference } from "../../core/ribbon/references";
 import type { Situation } from "../../core/ribbon/preview";
+import type { Misfit } from "../../core/ribbon/menuKinds";
 import type { HeaderButton } from "../../core/ribbon/icon";
 
 type AppQuestion = Extract<Check, { kind: "app" }>["asks"];
@@ -167,6 +168,8 @@ export interface Messages {
         undoWithKey: string;
         /** After the user has deleted something, beside the button that undoes it. */
         deleted: (label: string) => string;
+        /** At the same place, after a new modern menu has taken a classic button in. `isElsewhere`: it could not keep its place. */
+        turnedClassic: (menu: string, button: string, isElsewhere: boolean) => string;
         removeAction: string;
         /** Names the key that does the same. */
         withKey: (text: string) => string;
@@ -200,8 +203,13 @@ export interface Messages {
         takeInTitle: string;
         takeInHint: string;
         takeIn: string;
+        findButton: string;
+        /** Why buttons do not go into a menu. `menu` names it where the text does not stand in it. */
+        misfits: Record<Misfit, (buttons: string[], menu?: string) => string>;
+        menuForThem: (count: number) => string;
         addTo: string;
         noConditions: string;
+        parametersMissing: (count: number) => string;
         likeItsMenu: string;
         menuWithoutConditions: string;
         onlyWithoutSelection: string;
@@ -304,6 +312,14 @@ export interface Messages {
         unread: string;
         add: string;
         which: string;
+        /** @param name What the function calls it. */
+        whichFor: (name: string) => string;
+        missing: string;
+        optional: string;
+        choose: string;
+        surplus: string;
+        /** @param name The function the values were chosen for. */
+        chosenFor: (name: string) => string;
         find: string;
         ownHint: string;
         own: Record<Fixed, string>;
@@ -803,6 +819,14 @@ export interface Messages {
     };
 }
 
+/** Names in a sentence. Of many it only has the first ones. */
+const named = (names: string[]) => {
+    const quoted = names.map((name) => `“${name}”`);
+    return new Intl.ListFormat("en").format(names.length > 3 ? [...quoted.slice(0, 2), `${names.length - 2} more`] : quoted);
+};
+const cannotGo = (buttons: string[], menu: string | undefined) => `${named(buttons)} cannot go ${menu === undefined ? "in here" : `into “${menu}”`}:`;
+const areClassic = ({ length }: string[]) => (length === 1 ? "it is a classic button" : "they are classic buttons");
+
 export const en: Messages = {
     locale: "en",
     start: {
@@ -980,6 +1004,8 @@ export const en: Messages = {
         undo: "Undo",
         undoWithKey: "Undo (Ctrl+Z)",
         deleted: (label) => `“${label}” is deleted in your draft.`,
+        turnedClassic: (menu, button, isElsewhere) =>
+            `“${menu}” is a classic menu now, because “${button}” is a classic button.${isElsewhere ? " It moved to the nearest place where a classic one can stand." : ""}`,
         removeAction: "Remove action",
         withKey: (text) => `${text} (Del)`,
         visible: "visible now",
@@ -1009,8 +1035,23 @@ export const en: Messages = {
         takeInTitle: "What goes into the menu?",
         takeInHint: "Take in buttons you have. Their conditions and functions come along.",
         takeIn: "Existing button",
+        findButton: "Find a button",
+        misfits: {
+            publishedModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu is published as a modern one.`,
+            forOneApp: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu is for one app only. Classic menus show in every app.`,
+            holdsModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and this menu or something in it can only be modern.`,
+            hasVersion: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} ${areClassic(buttons)}, and an app has its own version of this menu, which only modern menus can have.`,
+            notLoaded: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} this menu would have to become a classic one, and the tool still lacks data from the environment for that.`,
+            otherApp: (buttons, menu) => `${cannotGo(buttons, menu)} ${buttons.length === 1 ? "it is" : "they are"} for another app than this menu.`,
+            classicMenu: (buttons, menu) => `${cannotGo(buttons, menu)} this menu is classic, and modern buttons do not fit.`,
+        },
+        menuForThem: (count) => (count === 1 ? "New menu for it" : "New menu for them"),
         addTo: "Add to the menu",
         noConditions: "Always visible",
+        parametersMissing: (count) => (count === 1 ? "1 parameter missing" : `${count} parameters missing`),
         likeItsMenu: "Visible when the menu is visible",
         onlyWithoutSelection: "Only while no row is selected",
         menuWithoutConditions: "With a selected row, only when an entry has a rule about the selection",
@@ -1136,6 +1177,12 @@ export const en: Messages = {
         unread: "The tool cannot read what the function gets. It stays as it is until you add something here:",
         add: "Add a parameter",
         which: "Which parameter?",
+        whichFor: (name) => `What does “${name}” get?`,
+        missing: "Gets nothing yet",
+        optional: "Can stay empty",
+        choose: "Choose",
+        surplus: "Not used by the function",
+        chosenFor: (name) => `The values below still come from “${name}”. Check that they fit.`,
         find: "Find a parameter",
         ownHint: "A fixed value of your own",
         own: { StringParameter: "Text", IntParameter: "Number", DecimalParameter: "Number", BoolParameter: "Yes/No" },
