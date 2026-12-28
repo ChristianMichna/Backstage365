@@ -17,6 +17,8 @@ interface Props {
     /** The one that is chosen. */
     call: RealCall | null;
     onCall: (call: RealCall) => void;
+    /** Leads to the newer helper. Null when the one in the environment hears calls at once, too. */
+    onUpdateHelper: (() => void) | null;
 }
 
 /** Those one click has set off, the newest click first, but its calls in their order. */
@@ -35,12 +37,13 @@ function tell(run: Run | undefined, attempt: Attempt | undefined, m: Messages): 
     return { text: run.isNew ? `${m.calls.isNew}, ${text}` : text, tone: crash ? "bad" : "good" };
 }
 
-export function RealCalls({ step, environment, capture, attemptOf, runs, call, onCall }: Props) {
+export function RealCalls({ step, environment, capture, attemptOf, runs, call, onCall, onUpdateHelper }: Props) {
     const m = useMessages();
     const { calls, phase, isListening, isOver, failure, open, wait, stop } = capture;
     const { id, isActive } = step;
     const saves = calls.status === "ready" ? bySave(calls.value) : [];
     const isWaiting = phase === "waiting" || phase === "starting";
+    const isSlow = phase === "waiting" && !isListening && onUpdateHelper !== null;
     return (
         <>
             <section className="card" aria-label={m.calls.title}>
@@ -51,13 +54,21 @@ export function RealCalls({ step, environment, capture, attemptOf, runs, call, o
                     </strong>
                 </div>
                 {phase === "waiting" && <p className="hint">{m.calls.hint(m.step.on(step.message, step.table), isListening)}</p>}
+                {isSlow && <p className="hint">{m.calls.sooner}</p>}
                 {!isActive && <p className="notice">{m.calls.isOff}</p>}
                 {isOver && <p className="notice">{m.calls.isOver}</p>}
                 {failure && <FailureNote of={failure} title={m.capture.failed} />}
                 {isWaiting && (
-                    <button type="button" className="button" onClick={stop}>
-                        {m.calls.stop}
-                    </button>
+                    <div className="line wrap">
+                        <button type="button" className="button" onClick={stop}>
+                            {m.calls.stop}
+                        </button>
+                        {isSlow && (
+                            <button type="button" className="button" onClick={onUpdateHelper}>
+                                {m.calls.toUpdate}
+                            </button>
+                        )}
+                    </div>
                 )}
                 {phase === "off" && isActive && (
                     <button type="button" className="button" onClick={() => void wait()}>

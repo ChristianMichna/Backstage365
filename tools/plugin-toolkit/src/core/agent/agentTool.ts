@@ -48,12 +48,12 @@ function numberIn(input: Input, name: string): number | null {
     return value as number | null;
 }
 
-/** Only a Dev environment with the helper of this version can run anything. */
-async function checkEnvironment({ client, loadEnvironment }: AgentHost): Promise<Environment> {
+/** Only a Dev environment with a helper that fits can run anything. */
+async function checkEnvironment({ client, actions, loadEnvironment }: AgentHost): Promise<Environment> {
     const environment = await loadEnvironment();
     if (!environment) throw new Error("PPTB has no connection for this call. Name one in __pptb.connectionNames.");
     if (!isDev(environment)) throw new Error(`PPTB calls "${environment.name}" a ${environment.stage} environment. This tool only runs in Dev environments.`);
-    const helper = await loadHelperState(client);
+    const helper = await loadHelperState(client, actions);
     if (helper.kind === "ready") return environment;
     const reason = helper.kind === "missing" ? "has no helper yet" : `has version ${helper.version} of the helper, which does not fit`;
     throw new Error(

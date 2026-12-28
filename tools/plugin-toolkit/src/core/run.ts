@@ -4,7 +4,7 @@ import { isChangeStep, isForEveryTable, prepareChange } from "./change";
 import type { RealCall } from "./capture";
 import { codeOnly } from "./code";
 import { loadCustomApis, type CustomApi } from "./customApis";
-import { packRequest, sendToHelper, type HelperStep, type Input } from "./helper";
+import { sendToHelper, type HelperRequest, type HelperStep, type Input } from "./helper";
 import { prepareInputs, type Prepared, type TypedInput } from "./inputs";
 import type { DataverseActions, DataverseClient, FileReader } from "./ports";
 import { readRecording, type RawRecording, type Recording } from "./recording";
@@ -71,11 +71,10 @@ interface Order {
     call?: RealCall | null;
 }
 
-/** What the helper needs for a run, packed. */
-export async function requestFor(files: FileReader, { build, target: { className, api, step }, inputs, keep, call }: Order): Promise<string> {
+export async function requestFor(files: FileReader, { build, target: { className, api, step }, inputs, keep, call }: Order): Promise<HelperRequest> {
     const message = step?.message ?? api?.name ?? nameOf({ className });
     const how = { className, message, inputs, step: step && forHelper(step), call: call?.recorded ?? null, keep };
-    return packRequest({ do: "run", ...(await readBuild(files, build)), ...how });
+    return { do: "run", ...(await readBuild(files, build)), ...how };
 }
 
 export async function runTarget(files: FileReader, actions: DataverseActions, order: Order): Promise<Recording> {

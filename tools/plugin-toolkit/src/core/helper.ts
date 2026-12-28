@@ -11,21 +11,37 @@ import { pack, unpack } from "./wire";
 export const API = "plugkit_Run";
 const IS_HELPER = `uniquename eq ${textLiteral("plugkit_helper")}`;
 export const HELPER_VERSION = version;
+/** The oldest helper this tool can work with. A newer one only has to be installed for what it adds. */
+const OLDEST = "1.0.0.11";
+/** The first one that hears real calls at once, see `listening.ts`. */
+const LISTENS = "1.0.0.12";
 
-export type HelperState = { kind: "missing" } | { kind: "ready" } | { kind: "older" | "newer"; version: string };
+/** One that is ready does what the tool needs, also when it is not the one the tool brings along. */
+export type HelperState = { kind: "missing" } | { kind: "ready" | "older" | "newer"; version: string };
 
 function compareVersions(one: string, other: string): number {
     const [a, b] = [one, other].map((text) => text.split(".").map(Number));
     return a?.map((part, index) => part - (b?.[index] ?? 0)).find((difference) => difference !== 0) ?? 0;
 }
 
-export async function loadHelperState(client: DataverseClient): Promise<HelperState> {
+export const hasUpdate = (installed: string): boolean => compareVersions(installed, version) < 0;
+export const canListen = (installed: string): boolean => compareVersions(installed, LISTENS) >= 0;
+
+/** A helper with another first number no longer understands this tool. */
+const fits = (other: string): boolean => compareVersions(other, OLDEST) >= 0 && parseInt(other) === parseInt(version);
+
+/** The version in each environment, as far as the tool knows. A helper only takes requests that name its own version. */
+const known = new WeakMap<DataverseActions, string>();
+
+/** @param actions Of the same environment. */
+export async function loadHelperState(client: DataverseClient, actions: DataverseActions): Promise<HelperState> {
     const url = collectionUrl("solutions", { select: ["version"], filter: IS_HELPER });
-    const [installed] = await getRows<{ version: string }>(client, url);
-    if (!installed) return { kind: "missing" };
-    const difference = compareVersions(installed.version, version);
-    if (difference === 0) return { kind: "ready" };
-    return { kind: difference < 0 ? "older" : "newer", version: installed.version };
+    const [solution] = await getRows<{ version: string }>(client, url);
+    if (!solution) return { kind: "missing" };
+    const { version: installed } = solution;
+    if (!fits(installed)) return { kind: hasUpdate(installed) ? "older" : "newer", version: installed };
+    known.set(actions, installed);
+    return { kind: "ready", version: installed };
 }
 
 /** Dataverse installs one solution at a time and refuses every other one with this code. */
@@ -117,16 +133,18 @@ export type HelperRequest =
 const TRIES = 8;
 const PAUSE_MS = 1_500;
 
-export const packRequest = (request: HelperRequest): string => pack({ helper: version, ...request });
+export const askHelper = async (actions: DataverseActions, request: HelperRequest): Promise<unknown> => unpack(await sendToHelper(actions, request));
 
-export const askHelper = async (actions: DataverseActions, request: HelperRequest): Promise<unknown> =>
-    unpack(await sendToHelper(actions, packRequest(request)));
-
-/** Both are packed. A trial run answers with an error, because only that makes Dataverse roll everything back. */
-export async function sendToHelper(actions: DataverseActions, packed: string): Promise<string> {
+/**
+ * A trial run answers with an error, because only that makes Dataverse roll everything back.
+ * @param request Also one of the program on the computer of the user, with the calls of the code.
+ * @returns The answer, packed.
+ */
+export async function sendToHelper(actions: DataverseActions, request: object): Promise<string> {
     for (let tries = 1; ; tries++) {
+        const installed = known.get(actions) ?? version;
         try {
-            const { Answer } = (await actions.execute(API, { Request: packed })) as { Answer?: string };
+            const { Answer } = (await actions.execute(API, { Request: pack({ ...request, helper: installed }) })) as { Answer?: string };
             if (!Answer) throw new ProblemError("incomplete", "The answer of the helper is empty.");
             return Answer;
         } catch (error) {
@@ -136,7 +154,9 @@ export async function sendToHelper(actions: DataverseActions, packed: string): P
             const other = /PTK1-VERSION:([\d.]+)/.exec(message)?.[1];
             if (!other) throw error;
             if (tries === TRIES) throw new ProblemError("switching", `Dataverse still answers with version ${other} of the helper.`);
-            await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+            // Somebody else has updated it.
+            if (fits(other) && compareVersions(other, installed) > 0) known.set(actions, other);
+            else await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
         }
     }
 }

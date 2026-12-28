@@ -6,7 +6,7 @@ import { sendToHelper, type Input } from "./helper";
 import type { DataverseActions, FileReader, LocalProgram, StartLocalProgram } from "./ports";
 import { readRecording, type RawRecording, type Recording } from "./recording";
 import { requestFor, type Target } from "./run";
-import { unpack } from "./wire";
+import { pack, unpack } from "./wire";
 
 export interface Breakpoint {
     file: string;
@@ -95,7 +95,7 @@ export function startDebugging(
         return new Promise((resolve, reject) => {
             const started = startLocal({
                 environment({ request }) {
-                    const answer = sendToHelper(actions, request);
+                    const answer = sendToHelper(actions, unpack(request) as object);
                     // The program only passes on the words, so what the tool knows about an error would be lost. After any other it still brings its recording.
                     answer.catch((error: unknown) => {
                         if (error instanceof ProblemError) reject(error);
@@ -111,7 +111,7 @@ export function startDebugging(
                 await started.ready;
                 // The user can have ended it while PPTB still asked. Then the code must not begin.
                 checkIsWanted();
-                const answer = started.request("start", { request, sdk, breakpoints });
+                const answer = started.request("start", { request: pack(request), sdk, breakpoints });
                 isRunning = true;
                 onStart();
                 const { recording } = (await answer) as { recording: string };

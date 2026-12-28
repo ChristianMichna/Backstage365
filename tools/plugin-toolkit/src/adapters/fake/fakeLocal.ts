@@ -1,6 +1,6 @@
 /** The program on the computer of the user (helper/Local) in memory. It goes through a recording of the demo, and stops where the real one would. */
 import { messageOf } from "../../core/errors";
-import type { HelperRequest } from "../../core/helper";
+import { HELPER_VERSION, type HelperRequest } from "../../core/helper";
 import type { StartLocalProgram } from "../../core/ports";
 import type { RawRecording } from "../../core/recording";
 import { pack, unpack } from "../../core/wire";
@@ -36,7 +36,7 @@ export function createFakeLocal(world: FakeWorld, record: (request: RunRequest) 
         };
         crash = exit;
         const ask = (what: string) =>
-            environment({ request: pack({ helper: world.helper, do: what }) }).catch((error: unknown) => {
+            environment({ request: pack({ helper: HELPER_VERSION, do: what }) }).catch((error: unknown) => {
                 // Of an error only the words reach another program.
                 throw new Error(messageOf(error));
             });

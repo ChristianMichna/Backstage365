@@ -34,7 +34,9 @@ test("the setup names the project that is open", async () => {
 test("takes the helper out of the environment again", async () => {
     const { click, world } = await openProject();
     await click(/Contoso$/);
+    world.delayMs = 50;
     await click("Aus der Umgebung entfernen");
+    expect(await screen.findByText(/^Wird entfernt/)).toBeVisible();
     expect(await screen.findByRole("button", { name: "Helfer installieren" })).toBeVisible();
     expect(world.helper).toBeNull();
     // Without it nothing can run.
@@ -45,6 +47,32 @@ test("does nothing in a production environment", async () => {
     openWindow((world) => (world.environment.stage = "Production"));
     expect(await screen.findByText(/ist in PPTB als Production eingetragen/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Ordner wählen" })).toBeNull();
+});
+
+test("a helper from before does its work until the user wants the new one", async () => {
+    const { click, world, start } = await openProject((each) => (each.helper = "1.0.0.11"));
+    await start("Framework 2027");
+    expect(world.helper).toBe("1.0.0.11");
+    await click(/^Contoso\.Sales\.dll/);
+    world.delayMs = 50;
+    await click("Helfer aktualisieren");
+    expect(await screen.findByText(/^Wird installiert/)).toBeVisible();
+    // Nothing should run while the helper is being replaced.
+    expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
+    expect(await screen.findByText("Installiert")).toBeVisible();
+    expect(world.helper).toBe(HELPER_VERSION);
+    expect(screen.queryByRole("button", { name: "Helfer aktualisieren" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Weiter" })).toBeVisible();
+});
+
+test("nothing runs while the helper is being replaced", async () => {
+    const { click, world } = openWindow((each) => (each.helper = "1.0.0.11"));
+    expect(await screen.findByRole("button", { name: "Ordner wählen" })).toBeEnabled();
+    world.delayMs = 50;
+    await click("Helfer aktualisieren");
+    expect(await screen.findByRole("button", { name: "Ordner wählen" })).toBeDisabled();
+    expect(await screen.findByText("Installiert")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Ordner wählen" })).toBeEnabled();
 });
 
 test("a helper that is too old can be updated, a newer one asks for a newer tool", async () => {

@@ -1,4 +1,4 @@
-/** The same against a real Dev environment: DATAVERSE_URL=https://org.crm4.dynamics.com npm run test:contract:live. Leaves nothing there but rows in the plug-in trace log, which Dataverse deletes after a day. */
+/** The same against a real Dev environment: DATAVERSE_URL=https://org.crm4.dynamics.com npm run test:contract:live. Leaves nothing there but rows in the plug-in trace log, which Dataverse deletes after a day, and the helper when it was there before. */
 import { randomUUID } from "node:crypto";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

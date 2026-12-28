@@ -31,6 +31,22 @@ function holdRuns({ actions }: Pick<Awaited<ReturnType<typeof openWaiting>>["hos
     return { isStarted: () => started > 0, goOn: () => act(() => Promise.resolve(goOn())) };
 }
 
+test("says that a new helper shows real calls sooner, only when there is one", async () => {
+    const { click } = await openWaiting((world) => (world.helper = "1.0.0.11"));
+    expect(inputs().getByText(/bis zu einer halben Minute/)).toBeVisible();
+    expect(inputs().getByText(/^Mit dem neuen Helfer/)).toBeVisible();
+    await click("Zum Update");
+    await click("Helfer aktualisieren");
+    await click("Weiter");
+    await click("Wieder warten");
+    await screen.findByText("Wartet auf einen Klick in D365");
+    expect(inputs().getByText(/Das dauert ein, zwei Sekunden/)).toBeVisible();
+    cleanup();
+    await openWaiting((world) => Object.assign(world, { helper: "1.0.0.12", refusesNotes: true }));
+    expect(inputs().getByText(/bis zu einer halben Minute/)).toBeVisible();
+    expect(inputs().queryByText(/Mit dem neuen Helfer/)).toBeNull();
+});
+
 const calls = () => inputs().getAllByRole("button", { name: /ausgelöst/i });
 
 test("runs the new code with every real call by itself, and the newest does not push away what the user looks at", async () => {

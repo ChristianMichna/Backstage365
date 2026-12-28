@@ -13,7 +13,7 @@ Claude Code can start trial runs itself, read what happened and compare two runs
 saved and checked again after every build, and the real clicks of a user run with the new code by themselves.
 
 1. **Install the helper** into the environment, with one click. It is a managed solution of its own, "Plugin Toolkit". The tool can remove it again,
-   and nothing of it stays.
+   and nothing of it stays. A newer version of the tool goes on with the helper that is there. It says when there is a new one, and where you would miss it.
 2. **Choose the folder** of your project. The tool finds the newest build, and the Custom APIs and steps that call it. It reads files only there, and writes none.
 3. **Enter what it gets**, on the left. For a step you pick a record, see its values, and click those that change. "Open in D365" shows the record in the app.
    A class that is not registered yet first asks for the message, table and stage it is meant for.
@@ -84,7 +84,7 @@ An AI cannot start such a run: PPTB starts programs only for a window.
 
 While you wait for a real click, Dataverse records the calls of the step the way it does for Microsoft's own profiler: the tool marks the step
 (`enablepluginprofiler`) and turns on the plug-in trace log of the whole environment, for which your user needs the privilege to change its settings. Dataverse
-needs up to half a minute to log a call, so the helper also listens along: it registers a step of its own, just like yours, that writes each call into a note
+needs up to half a minute to log a call, so the helper also listens along, since version 1.0.0.12: it registers a step of its own, just like yours, that writes each call into a note
 (table `annotation`) in the same transaction. That way a call is there within a second or two. When the change is refused, Dataverse takes the note back with
 it, and the call comes out of the log. Another plug-in of the same rank can change the values after the helper has heard them and before it is the turn of your
 step. When the log shows that, the call runs once more with those values. Before the helper listens, it tries out whether the environment takes such a note at
