@@ -1,5 +1,5 @@
 /** Inputs that are saved, and checked again with every new build. */
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { correct, ROOT } from "../../src/adapters/fake/demoWorld";
 import { openProject, result, value } from "../support/openWindow";
@@ -174,6 +174,45 @@ test("the user enters what should come out, changes it later, and sees when the 
     correct(world);
     await click("Alle prüfen");
     await waitFor(() => expect(list().getByText("2 von 2 wie erwartet")).toBeVisible());
+});
+
+test("a new name leaves what is checked as it is", async () => {
+    const opened = await openProject();
+    const { world, click, user, start, pickRecord } = opened;
+    const rename = async (name: string) => {
+        await click("Name und Ergebnis ändern");
+        await user.clear(box().getByRole("textbox", { name: "Name" }));
+        await user.type(box().getByRole("textbox", { name: "Name" }), `${name}{Enter}`);
+        await waitFor(() => expect(rowOf(name)).toBeVisible());
+    };
+    await start("Service contract");
+    await save(opened, "Vertrag");
+    await click("Name und Ergebnis ändern");
+    expect(expected("Das gemerkte Ergebnis")).toBeChecked();
+    await click("Abbrechen");
+    await rename("Umbenannt");
+    // Not only how often a call is made, but what it writes.
+    for (const run of world.runs) run.recording = run.recording.replaceAll("Approval 1: ", "Release 1: ");
+    await click("Alle prüfen");
+    await waitFor(() => expect(rowOf("Umbenannt")).toHaveTextContent(/Nicht wie erwartet: Create task: subject/));
+
+    await pickRecord("Target", "Framework 2027");
+    await save(opened, "Ohne Fehler");
+    await rename("Kein Fehler");
+    expect(box().getByText("Erwartet: kein Fehler")).toBeVisible();
+});
+
+test("saves the result the user has chosen, also when a new build comes in between", async () => {
+    const { world, click, user, start } = await openProject();
+    await start("Service contract");
+    await click("Diese merken");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Vertrag");
+    correct(world);
+    fireEvent.focus(window);
+    await screen.findByText(/^Es gibt einen neuen Build/);
+    expect(expected("Dieses Ergebnis")).toBeChecked();
+    await click("Merken");
+    expect(await box().findByText(/^Erwartet: ApprovalCount = 2/)).toBeVisible();
 });
 
 test("the user can enter an expected error before anything has run", async () => {

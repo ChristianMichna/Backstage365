@@ -47,7 +47,7 @@ function CaseForm({ testCase, outcome, names, onSave, onDone }: CaseFormProps) {
                 event.preventDefault();
                 setChecked(true);
                 if (!name.trim() || isTaken || !isComplete(answer)) return;
-                void onSave({ name: name.trim(), expected: expectedOf(answer, outcome) }).then((isSaved) => isSaved && onDone());
+                void onSave({ name: name.trim(), expected: expectedOf(answer) }).then((isSaved) => isSaved && onDone());
             }}
         >
             <label className="stack tight">
@@ -67,7 +67,7 @@ function CaseForm({ testCase, outcome, names, onSave, onDone }: CaseFormProps) {
                     {m.taken}
                 </p>
             )}
-            <WantedFields outcome={outcome} answer={answer} isChecked={isChecked} isFocused={testCase !== null} onAnswer={setAnswer} />
+            <WantedFields answer={answer} isChecked={isChecked} isFocused={testCase !== null} onAnswer={setAnswer} />
             <div className="line form-foot">
                 <button type="submit" className="button primary" disabled={!name.trim() || isTaken}>
                     {m.saveNow}

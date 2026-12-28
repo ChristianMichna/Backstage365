@@ -20,8 +20,9 @@ saved and checked again after every build, and the real clicks of a user run wit
    Or choose "Real click in D365": the tool waits, and every call you set off in the app comes up by itself and runs with your code, with exactly what
    Dataverse gave the plug-in there.
 4. **Start.** A trial run rolls everything back. Data stays only when you choose so and confirm it, and never for a step. Then go through the code line by
-   line, forwards and backwards. A click to the left of a line sets a breakpoint, and every run opens there. Build again and press "Start": the new code runs. "Refresh" shows it before that. "Compare"
-   in "Earlier runs" puts two runs next to each other: what has changed in the code, what came of it, and the line after which they went different ways.
+   line, forwards and backwards. A click to the left of a line sets a breakpoint, and every run opens there. Build again and press "Start": the new code runs.
+   "Refresh" shows it before that. "Compare" in "Earlier runs" puts two runs next to each other: what has changed in the code, what came of it, and the line
+   after which they went different ways.
 5. **Save inputs** to check them after every build, and say what should come out: this result, something else, an error, or anything but an error. "This result"
    means the outputs, the changes of the `Target` and what the code writes in the environment. The ids of new records, dates such as 2027-01-31 and the order of
    columns and calls do not count, nor what a recording leaves out, such as `RelatedEntities`, alternate keys and the values inside an `ExecuteMultiple`. Ids

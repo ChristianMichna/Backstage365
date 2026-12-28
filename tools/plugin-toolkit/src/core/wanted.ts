@@ -1,6 +1,6 @@
 /** What should come of a run in the words of the user, who has entered it. Only what stands there is checked. */
 import { isSameText } from "./matching";
-import type { Difference, Fact, Outcome } from "./outcome";
+import { hasNames, type Difference, type Fact, type Outcome } from "./outcome";
 
 export interface Wanted {
     /** A part of the message, empty for any error. Null when there must be none. */
@@ -15,8 +15,7 @@ const inOneLine = (text: string): string => text.trim().replace(/\s+/g, " ");
 const isNamed = (one: string, other: string): boolean => inOneLine(one).toLowerCase() === inOneLine(other).toLowerCase();
 
 /** Somebody who enters names for dates and new records means those, and otherwise what really stands there. */
-const seenBy = (entered: string, { text, exact }: Pick<Fact, "text" | "exact">): string =>
-    (/<(?:date|new record)/.test(entered) ? text : (exact ?? text)) ?? "";
+const seenBy = (entered: string, { text, exact }: Pick<Fact, "text" | "exact">): string => (hasNames(entered) ? text : (exact ?? text)) ?? "";
 
 /** What is left of a value without the way it is written: quotes, zeros at the end of a number, or the time zone, which is always UTC. */
 function bare(text: string, isText: boolean): string {

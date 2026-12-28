@@ -87,8 +87,8 @@ export interface RunState {
     follow: (order: Omit<Order, "keep">, by: Follower) => Promise<void>;
     /** @param before An earlier run to compare it with. */
     show: (id: number, before?: number) => void;
-    /** Makes way for the code of a build. */
-    showCode: (build: KnownBuild) => void;
+    /** Makes way for the code of a build, in the class that is in view. */
+    showCode: (target: Target, build: KnownBuild) => void;
     forgetFailure: () => void;
 }
 
@@ -232,10 +232,18 @@ export function createRunStore({ files, actions }: { files: ProjectFiles; action
                 followed = done.catch(() => {});
                 await done;
             },
-            showCode({ assembly, builtAt }) {
-                const runs = get().runs.map((run) => (run.build.assembly === assembly && run.build.builtAt !== builtAt ? { ...run, isPast: true } : run));
-                const isPast = (id: number) => runs.some((run) => run.id === id && run.isPast);
-                set({ runs, shown: get().shown.filter((id) => !isPast(id)), compared: null, failure: null });
+            showCode(target, { assembly, builtAt }) {
+                const { shown, compared, failure, attempts } = get();
+                const isOld = (run: Run) => isOfTarget(run, target) && run.build.assembly === assembly && run.build.builtAt !== builtAt;
+                const runs = get().runs.map((run) => (isOld(run) ? { ...run, isPast: true } : run));
+                const isAside = (id: number) => runs.some((run) => run.id === id && isOld(run));
+                set({
+                    runs,
+                    shown: shown.filter((id) => !isAside(id)),
+                    compared: compared && isAside(compared.run) ? null : compared,
+                    // It says nothing of this build when it was another one, or none.
+                    failure: failure && attempts[orderKey(failure.order)]?.builtAt === builtAt ? failure : null,
+                });
             },
             forgetFailure: () => set({ failure: null }),
             show: (id, before) =>

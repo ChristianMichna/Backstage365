@@ -76,6 +76,28 @@ test("says when there is nothing new, and why the own change is missing", async 
     expect(await header().findByText("Geändert, aber noch nicht gebaut: ApproveOpportunity.cs")).toBeVisible();
 });
 
+test("a look that finds nothing new leaves a comparison open", async () => {
+    const { start, compare, click } = await openProject();
+    await start("Service contract");
+    await start("Service contract");
+    await compare();
+    await click("Aktualisieren");
+    expect(await header().findByText("Das ist der neueste Build")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Zurück zum Lauf" })).toBeVisible();
+});
+
+test("a start that found no build is forgotten once there is one", async () => {
+    const { pickRecord, click, world } = await openProject();
+    const built = [...world.files].filter(([path]) => path.includes("\\bin\\"));
+    for (const [path] of built) world.files.delete(path);
+    await pickRecord("Target", "Framework 2027");
+    await click("Starten");
+    expect(await screen.findByText(/^Dieses Projekt hat keinen Build/)).toBeVisible();
+    for (const [path, file] of built) world.files.set(path, file);
+    await click("Aktualisieren");
+    await waitFor(() => expect(screen.queryByText(/^Dieses Projekt hat keinen Build/)).toBeNull());
+});
+
 test("keeps what is in view while there is no build to load", async () => {
     const { start, click, world } = await openProject();
     await start("Framework 2027");

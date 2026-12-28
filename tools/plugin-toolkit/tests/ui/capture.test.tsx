@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { click as clickInApp, type FakeWorld } from "../../src/adapters/fake/demoWorld";
+import { click as clickInApp, correct, type FakeWorld } from "../../src/adapters/fake/demoWorld";
 import { App } from "../../src/ui/App";
 import { currentLine, inputs, openProject, result, runs, value } from "../support/openWindow";
 
@@ -155,6 +155,25 @@ test("what the user looks at stays in view while a real call is on its way", asy
     await choose(/^CleanPhone/);
     expect(screen.getByRole("heading", { name: "CleanPhone" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Frühere Läufe" })).toBeNull();
+}, 15_000);
+
+test("a new build leaves the real call chosen, and does not bring back a class the user has left", async () => {
+    const { world, host, click, choose } = await openWaiting();
+    clickInApp(world, STEP);
+    await waitFor(() => expect(result().getByRole("heading", { name: "Ohne Fehler durchgelaufen" })).toBeVisible(), SOON);
+    correct(world);
+    const { isStarted, goOn } = holdRuns(host);
+    await click("Aktualisieren");
+    await waitFor(() => expect(isStarted()).toBe(true));
+    await choose(/^PlanVisit/);
+    await goOn();
+    expect(await screen.findByText("Neuer Build geladen")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("PlanVisit");
+
+    await choose(/^WatchAccount\s*Update/);
+    await click("Neuen Code zeigen");
+    expect(result().getByRole("heading", { name: /^Noch kein Lauf mit dem Build/ })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Aufruf erneut starten" })).toBeEnabled();
 }, 15_000);
 
 test("says why a real call could not run, and lets the user start it again", async () => {

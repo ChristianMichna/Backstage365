@@ -381,6 +381,7 @@ export const en = {
     wanted: {
         title: "What should come out?",
         same: "This result",
+        saved: "The saved result",
         other: "Something else",
         certain: "A certain result",
         error: "An error",

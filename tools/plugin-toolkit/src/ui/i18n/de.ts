@@ -369,6 +369,7 @@ export const de: Messages = {
     wanted: {
         title: "Was soll herauskommen?",
         same: "Dieses Ergebnis",
+        saved: "Das gemerkte Ergebnis",
         other: "Etwas anderes",
         certain: "Ein bestimmtes Ergebnis",
         error: "Ein Fehler",

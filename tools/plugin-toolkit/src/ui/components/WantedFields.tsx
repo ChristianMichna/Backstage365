@@ -16,6 +16,10 @@ interface Row {
 
 export interface Answer {
     kind: "this" | "other" | "error" | "none";
+    /** The result that "this" stands for: the one that is saved, or the one of the run in view when the user began. Later runs and builds do not change it. */
+    result: Outcome | null;
+    /** Whether that is the saved one. */
+    isSaved: boolean;
     rows: Row[];
     message: string;
 }
@@ -33,11 +37,13 @@ function rowsOf(from: Expected | null): Row[] {
 /** @param before What was expected until now. Undefined for a new case. */
 export function answerFrom(outcome: Outcome | null, before?: Expected | null): Answer {
     const from = before ?? outcome;
+    const saved = before && !isEntered(before) ? before : null;
     const isError = from?.error != null;
     // An error is rarely what the user wants to keep.
     const first = outcome && !isError ? "this" : "none";
-    const kind = before === undefined ? first : before === null ? "none" : isError ? "error" : "other";
-    return { kind, rows: rowsOf(from), message: from?.error ?? "" };
+    const entered = before ? (isError ? "error" : "other") : "none";
+    const kind = saved ? "this" : before === undefined ? first : entered;
+    return { kind, result: saved ?? outcome, isSaved: saved !== null, rows: rowsOf(from), message: from?.error ?? "" };
 }
 
 const isRowComplete = ({ kind, name, text }: Row): boolean => name.trim() !== "" && (kind === "value" || /^\d+$/.test(text));
@@ -45,8 +51,8 @@ const isRowComplete = ({ kind, name, text }: Row): boolean => name.trim() !== ""
 const filled = (rows: Row[]): Row[] => rows.filter(({ kind, name, text }) => kind === "count" || name.trim() !== "" || text !== "");
 export const isComplete = ({ kind, rows }: Answer): boolean => kind !== "other" || (filled(rows).length > 0 && filled(rows).every(isRowComplete));
 
-export function expectedOf({ kind, rows, message }: Answer, outcome: Outcome | null): Expected | null {
-    if (kind === "this") return outcome;
+export function expectedOf({ kind, result, rows, message }: Answer): Expected | null {
+    if (kind === "this") return result;
     if (kind === "error") return { error: message.trim(), values: [], counts: [] };
     if (kind === "none") return null;
     const of = (wanted: Row["kind"]) => filled(rows).filter((row) => row.kind === wanted);
@@ -57,8 +63,67 @@ export function expectedOf({ kind, rows, message }: Answer, outcome: Outcome | n
     };
 }
 
+interface RowProps {
+    row: Row;
+    /** The id of the text that says what is missing in it. */
+    problem: string | null;
+    /** The user begins in it. */
+    isAdded: boolean;
+    onChange: (changed: Partial<Row>) => void;
+    onRemove: () => void;
+}
+
+function RowFields({ row: { kind, name, isNew, text }, problem, isAdded, onChange, onRemove }: RowProps) {
+    const { wanted: m } = useMessages();
+    const label = kind === "value" ? m.valueName : m.callName;
+    const describedBy = problem ?? undefined;
+    return (
+        <div className="wanted-row">
+            {isNew ? (
+                <input
+                    className="field"
+                    aria-label={label}
+                    placeholder={kind === "value" ? label : m.callExample}
+                    aria-invalid={problem !== null && !name.trim()}
+                    aria-describedby={describedBy}
+                    autoFocus={isAdded}
+                    value={name}
+                    onChange={({ target }) => onChange({ name: target.value })}
+                />
+            ) : (
+                <span className="technical">{name}</span>
+            )}
+            {kind === "value" ? (
+                <input
+                    className="field"
+                    aria-label={isNew ? m.value : name}
+                    placeholder={m.noValue}
+                    value={text}
+                    onChange={({ target }) => onChange({ text: target.value })}
+                />
+            ) : (
+                <span className="line">
+                    <input
+                        className="field times"
+                        type="number"
+                        min={0}
+                        aria-invalid={problem !== null && !/^\d+$/.test(text)}
+                        aria-describedby={describedBy}
+                        aria-label={isNew ? m.count : name}
+                        value={text}
+                        onChange={({ target }) => onChange({ text: target.value })}
+                    />
+                    {m.times}
+                </span>
+            )}
+            <button type="button" className="button bare" aria-label={m.leaveOut(name || label)} title={m.leaveOut(name || label)} onClick={onRemove}>
+                <Icon name="close" />
+            </button>
+        </div>
+    );
+}
+
 interface Props {
-    outcome: Outcome | null;
     answer: Answer;
     /** The user has tried to save, so what is missing shows. */
     isChecked: boolean;
@@ -67,7 +132,7 @@ interface Props {
     onAnswer: (answer: Answer) => void;
 }
 
-export function WantedFields({ outcome, answer, isChecked, isFocused = false, onAnswer }: Props) {
+export function WantedFields({ answer, isChecked, isFocused = false, onAnswer }: Props) {
     const messages = useMessages();
     const { wanted: m } = messages;
     const group = useId();
@@ -75,7 +140,9 @@ export function WantedFields({ outcome, answer, isChecked, isFocused = false, on
     const adder = useRef<HTMLButtonElement>(null);
     /** The row the user has just added. */
     const [added, setAdded] = useState<string | null>(null);
-    const { kind, rows, message } = answer;
+    const { kind, result, isSaved, rows, message } = answer;
+    /** Those that must be complete. When nothing is filled in, that is all of them. */
+    const needed = filled(rows).length ? filled(rows) : rows;
     const change = (id: string, changed: Partial<Row>) => onAnswer({ ...answer, rows: rows.map((row) => (row.id === id ? { ...row, ...changed } : row)) });
     const add = (of: Row["kind"]) => {
         const row = rowOf(of, "", of === "count" ? "1" : "");
@@ -91,74 +158,29 @@ export function WantedFields({ outcome, answer, isChecked, isFocused = false, on
     return (
         <fieldset className="wanted">
             <legend>{m.title}</legend>
-            {outcome && choice("this", m.same)}
-            {outcome && kind === "this" && (
+            {result && choice("this", isSaved ? m.saved : m.same)}
+            {result && kind === "this" && (
                 <div className="wanted-more">
-                    <span className="technical case-result">{tellOutcome(outcome, messages)}</span>
-                    {isIncomplete(outcome) && <p className="notice">{messages.cases.incomplete}</p>}
+                    <span className="technical case-result">{tellOutcome(result, messages)}</span>
+                    {isIncomplete(result) && <p className="notice">{messages.cases.incomplete}</p>}
                 </div>
             )}
-            {choice("other", outcome ? m.other : m.certain)}
+            {choice("other", result ? m.other : m.certain)}
             {kind === "other" && (
                 <div className="wanted-more">
-                    {rows.map((row) => {
-                        const { id, kind: of, name, isNew, text } = row;
-                        const isMissing = isChecked && !isComplete(answer) && !isRowComplete(row);
-                        const label = of === "value" ? m.valueName : m.callName;
-                        return (
-                            <div key={id} className="wanted-row">
-                                {isNew ? (
-                                    <input
-                                        className="field"
-                                        aria-label={label}
-                                        placeholder={of === "value" ? label : m.callExample}
-                                        aria-invalid={isMissing && !name.trim()}
-                                        aria-describedby={isMissing ? problem : undefined}
-                                        autoFocus={id === added}
-                                        value={name}
-                                        onChange={({ target }) => change(id, { name: target.value })}
-                                    />
-                                ) : (
-                                    <span className="technical">{name}</span>
-                                )}
-                                {of === "value" ? (
-                                    <input
-                                        className="field"
-                                        aria-label={isNew ? m.value : name}
-                                        placeholder={m.noValue}
-                                        value={text}
-                                        onChange={({ target }) => change(id, { text: target.value })}
-                                    />
-                                ) : (
-                                    <span className="line">
-                                        <input
-                                            className="field times"
-                                            type="number"
-                                            min={0}
-                                            aria-invalid={isMissing && !/^\d+$/.test(text)}
-                                            aria-describedby={isMissing ? problem : undefined}
-                                            aria-label={isNew ? m.count : name}
-                                            value={text}
-                                            onChange={({ target }) => change(id, { text: target.value })}
-                                        />
-                                        {m.times}
-                                    </span>
-                                )}
-                                <button
-                                    type="button"
-                                    className="button bare"
-                                    aria-label={m.leaveOut(name || label)}
-                                    title={m.leaveOut(name || label)}
-                                    onClick={() => {
-                                        onAnswer({ ...answer, rows: rows.filter((each) => each !== row) });
-                                        adder.current?.focus();
-                                    }}
-                                >
-                                    <Icon name="close" />
-                                </button>
-                            </div>
-                        );
-                    })}
+                    {rows.map((row) => (
+                        <RowFields
+                            key={row.id}
+                            row={row}
+                            problem={isChecked && needed.includes(row) && !isRowComplete(row) ? problem : null}
+                            isAdded={row.id === added}
+                            onChange={(changed) => change(row.id, changed)}
+                            onRemove={() => {
+                                onAnswer({ ...answer, rows: rows.filter((each) => each !== row) });
+                                adder.current?.focus();
+                            }}
+                        />
+                    ))}
                     <div className="line wrap">
                         <button ref={adder} type="button" className="button bare" onClick={() => add("value")}>
                             <Icon name="plus" />
@@ -174,7 +196,7 @@ export function WantedFields({ outcome, answer, isChecked, isFocused = false, on
                             {m.incomplete}
                         </p>
                     )}
-                    <p className="hint">{outcome?.error != null ? m.nameThem : m.onlyThese}</p>
+                    <p className="hint">{result?.error != null ? m.nameThem : m.onlyThese}</p>
                 </div>
             )}
             {choice("error", m.error)}

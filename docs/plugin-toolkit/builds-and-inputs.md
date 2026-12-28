@@ -43,7 +43,7 @@ flowchart TB
     code -- "Start" --> run["Run of the new build"]
 ```
 
-- **"Refresh" loads the newest build and makes way for its code.** Runs of older builds only show again when the user opens them under "Earlier runs". What is
+- **"Refresh" loads the newest build and makes way for its code.** Runs of the class in view with older builds only show again when the user opens them under "Earlier runs". What is
   entered, the real call that is chosen and the breakpoints stay, and [a breakpoint stays at its statement](recording.md).
 - **It always says what it found**: a new build, none, or source files that are changed but not built yet. The last one explains why the own change is missing.
 - **The tool does not build.** PPTB does not let a tool start `dotnet`.

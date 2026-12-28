@@ -30,10 +30,14 @@ export type Expected = Outcome | Wanted;
 export const isEntered = (expected: Expected): expected is Wanted => "counts" in expected;
 
 const ANY_DATE = "<date>";
+const NEW_RECORD = "<new record";
 /** The way the helper writes them, and the one of ISO 8601. */
 const DATE = /(?<![\w-])\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[ T]\d\d:\d\d(?::\d\d(?:\.\d+)?)?)?(?:Z| UTC|[+-]\d\d:\d\d)?(?![\w-])/g;
 
-const CREATED = /<new record(?:: (.*?))?>/g;
+const CREATED = new RegExp(`${NEW_RECORD}(?:: (.*?))?>`, "g");
+
+/** Whether a text has names that stand for ids or dates. */
+export const hasNames = (text: string): boolean => text.includes(ANY_DATE) || text.includes(NEW_RECORD);
 
 /** Turns the names that stand for ids and dates into words. @param record For what a new record was created with, if that is known. */
 export const inWords = (text: string, record: (what: string | undefined) => string, date: string): string =>
@@ -99,13 +103,13 @@ export function otherLines(one: string, other: string): [one: string[], other: s
 
 /** Names every record a run has created after its table and the first text it was created with, so that a link to another one of them shows. */
 function nameRecords({ calls, newId }: Recording) {
-    const names = new Map(newId ? [[newId.toLowerCase(), "<new record>"]] : []);
+    const names = new Map(newId ? [[newId.toLowerCase(), `${NEW_RECORD}>`]] : []);
     for (const call of calls) {
         const text = /"(.*?)"/.exec(sorted(call.request))?.[1]?.replace(GUID, "").replace(DATE, "").replace(/[<>]/g, "").trim();
         const ids = createdBy(call);
         ids.forEach((id, index) => {
             const what = [call.table, text && `"${text}"`, ids.length > 1 && index + 1].filter(Boolean).join(" ");
-            names.set(id.toLowerCase(), `<new record: ${what}>`);
+            names.set(id.toLowerCase(), `${NEW_RECORD}: ${what}>`);
         });
     }
     return naming(names);

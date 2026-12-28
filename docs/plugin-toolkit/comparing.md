@@ -35,7 +35,8 @@ flowchart TB
   ids and dates that are different in every run.
 - **What the user has entered** is only a list, and what is missing there is not checked. The recording writes a text with quotes and a number with zeros at the
   end. The user does not know that, so such differences do not count. A date the user has entered does count: next to the names, the result of a run keeps what
-  really stood there.
+  really stood there. A value is compared either with the names or with what stood there, never half and half. So whoever corrects one of two dates in a value
+  has to enter the other one too.
 - **An error the user has entered** has to be a part of the message, because the rest of it often holds names and numbers.
 
 ## Names in the code that the environment does not have

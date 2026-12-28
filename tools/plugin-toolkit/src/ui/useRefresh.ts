@@ -3,7 +3,6 @@ import type { StoreApi } from "zustand/vanilla";
 import { loaded, type Loadable } from "../app/loadable";
 import { RUN_LIMIT_MS } from "../app/within";
 import type { WorkspaceState } from "../app/workspaceStore";
-import type { KnownBuild } from "../core/build";
 
 /** What the user has found by looking for a new build. */
 export interface Found {
@@ -14,9 +13,9 @@ export interface Found {
 
 /**
  * Loads the newest build when the user asks for it.
- * @param onBuild Shows its code, and says whether older code was in view.
+ * @param onBuild Shows its code, and says whether a run of an older one was in view.
  */
-export function useRefresh(workspace: StoreApi<WorkspaceState>, onBuild: (build: KnownBuild) => boolean) {
+export function useRefresh(workspace: StoreApi<WorkspaceState>, onBuild: () => boolean) {
     const [found, setFound] = useState<Loadable<Found>>({ status: "idle" });
     const forget = () => setFound({ status: "idle" });
     // Who comes back from another window may have built there.
@@ -28,12 +27,17 @@ export function useRefresh(workspace: StoreApi<WorkspaceState>, onBuild: (build:
         const { build: before, refresh, checkSources, findCallers } = workspace.getState();
         setFound({ status: "loading" });
         const build = await loaded(RUN_LIMIT_MS, refresh());
-        await checkSources();
-        if (build.status !== "ready") return setFound(build);
-        const wasOld = onBuild(build.value);
-        const isNew = wasOld || before.status !== "ready" || before.value.builtAt !== build.value.builtAt;
-        setFound({ status: "ready", value: { builtAt: build.value.builtAt, isNew } });
-        await findCallers(true);
+        if (build.status === "failed") return setFound(build);
+        if (build.status !== "ready") return;
+        const { builtAt } = build.value;
+        const isOther = before.status !== "ready" || before.value.builtAt !== builtAt;
+        if (!isOther) {
+            // With another build the store does both by itself.
+            void findCallers(true);
+            await checkSources();
+        }
+        const wasOld = onBuild();
+        setFound({ status: "ready", value: { builtAt, isNew: wasOld || isOther } });
     };
     return { found, refresh, forget };
 }
