@@ -65,7 +65,7 @@ describe("a picture in an image column", () => {
         expect(picture.type).toBe("image");
         expect(editableKind(picture)).toBe("image");
         expect(parseSetting(picture, "file(png)")).toEqual({ kind: "file", format: "png" });
-        expect(formatSetting({ kind: "file", format: "png" }, picture)).toBe("file(png)");
+        expect(formatSetting({ kind: "file", format: "png" })).toBe("file(png)");
         // Typed text is no picture, and a picture is nothing but a png.
         expect(parseSetting(picture, "bild.png")).toEqual({ kind: "fixed", value: "bild.png" });
         expect(fitsColumn(picture, { kind: "fixed", value: "bild.png" })).toBe(false);

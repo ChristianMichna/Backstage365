@@ -50,9 +50,11 @@ export {
     editableKind,
     fillPattern,
     fitsColumn,
+    isRealDate,
     INITIAL_STATE,
     initialStatus,
     maxLengthOf,
+    splitOptionValues,
     statusChoices,
     statusPath,
     type PatternReference,
@@ -61,7 +63,7 @@ export { ownLookups } from "./ownLookups";
 export { CREATE_BUSINESS_UNITS_KEY, DEFAULT_RULES, onlyExisting, rulesFrom, type PlanRules } from "./rules";
 export { fileType, sampleFile, sampleFileLength } from "./sampleFile";
 export { formatSetting, optionLabels, parseSetting } from "./fieldSyntax";
-export { DATA_LOCALES, DEFAULT_LOCALE, FILE_FORMATS, MAX_POOL } from "./model";
+export { DATA_LOCALES, DEFAULT_LOCALE, FAKER_CATEGORIES, FILE_FORMATS, MAX_POOL } from "./model";
 export type * from "./model";
 export { isRelativeDate, resolveRelativeDate } from "./relativeDate";
 export { prefixColumn, PREFIX_LENGTH, RUN_ID_LENGTH, RUN_PREFIX_START, runPrefix, runPrefixPattern } from "./identifier";

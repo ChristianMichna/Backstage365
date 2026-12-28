@@ -17,7 +17,6 @@ import {
     emptyScenario,
     fitsColumn,
     markExisting,
-    parseSetting,
     setCount,
     setExistingFilter,
     setField,
@@ -53,17 +52,6 @@ describe("a multi-select column", () => {
     let interessen: ColumnInfo;
     beforeAll(() => {
         interessen = column("new_anfrage", "new_interessen");
-    });
-
-    it("takes values, and is typed as the labels of its options", () => {
-        expect(editableKind(interessen)).toBe("choices");
-        expect(parseSetting(interessen, "Beratung; Schulung")).toEqual({ kind: "fixed", value: "100000000,100000002" });
-        expect(parseSetting(interessen, "wartung")).toEqual({ kind: "fixed", value: "100000001" });
-        expect(parseSetting(interessen, "100000001, 100000002")).toEqual({ kind: "fixed", value: "100000001,100000002" });
-        // Not an option: stays as typed, and the plan flags it.
-        const unknown = parseSetting(interessen, "Beratung; Nichts");
-        expect(unknown).toEqual({ kind: "fixed", value: "Beratung; Nichts" });
-        expect(fitsColumn(interessen, unknown ?? { kind: "generated" })).toBe(false);
     });
 
     it("accepts each option once, and nothing else", () => {

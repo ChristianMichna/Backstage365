@@ -439,7 +439,7 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                             if (!choice) return;
                                             focusNext.current = choice.pointsToCards
                                                 ? `[data-lookup="${name}"] button`
-                                                : `[data-field="${name}"] input, [data-field="${name}"] button`;
+                                                : `[data-field="${name}"] :is(input, textarea, button)`;
                                             addColumn(plan, id, choice);
                                         }}
                                     />
