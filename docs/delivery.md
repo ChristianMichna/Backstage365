@@ -1,7 +1,7 @@
 # Delivery
 
-The team installs the tools from a private marketplace inside PPTB and gets updates there. That needs an address with a list and an archive per tool. All of it
-is served as files by Cloudflare Workers, which cost nothing at this size. How to deploy and what to set up stands in the
+The team installs the tools from a private marketplace inside PPTB and gets updates there. That needs an address with a list and an archive per tool. Both
+are served as files by Cloudflare Workers, which cost nothing at this size. Only the icons come from GitHub. How to deploy and what to set up stands in the
 [README](../README.md#share-the-tools-with-your-team).
 
 ## One address for tools that know nothing of each other
@@ -38,6 +38,15 @@ sequenceDiagram
 - **A broken tool is left out and does not take the others with it.** The log then names the tool, never the address, because the key is in it.
 - PPTB cannot sign in to a marketplace, so the address is all that protects the files. The key has at least 32 letters and digits because PPTB hides only words
   of that length in its own logs.
+
+## The icon comes from GitHub
+
+The list names a picture for each tool, so that PPTB shows it before the installation. PPTB loads pictures only from GitHub and a few other hosts, not from
+Cloudflare. So the list contains the address of `icon.png` in this repository.
+
+- **The address names the packed commit, not `main`.** Otherwise a merge would change the icon for the team without a deployment.
+- **PPTB keeps the address for the installed tool.** The repository has to stay public, or the icon is missing there too.
+- It is a PNG, because PPTB draws an SVG from GitHub in one colour only.
 
 ## Versions nobody has to think of
 
