@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
@@ -81,10 +80,8 @@ namespace PluginToolkit
             return system.RetrieveMultiple(query).Entities.Count > 0;
         }
 
-        EntityMetadata Describe(IOrganizationService system) => Describe(system, Table);
-
-        public static EntityMetadata Describe(IOrganizationService system, string table) =>
-            ((RetrieveEntityResponse)system.Execute(new RetrieveEntityRequest { LogicalName = table, EntityFilters = EntityFilters.Entity })).EntityMetadata;
+        EntityMetadata Describe(IOrganizationService system) =>
+            ((RetrieveEntityResponse)system.Execute(new RetrieveEntityRequest { LogicalName = Table, EntityFilters = EntityFilters.Entity })).EntityMetadata;
 
         /// <summary>Makes the change without the other plug-ins.</summary>
         void Make(OrganizationRequest request, EntityMetadata table)
@@ -139,10 +136,7 @@ namespace PluginToolkit
         }
 
         /// <summary>Others have no transaction, and a record in them can need more than its id to be found.</summary>
-        public static bool IsStandard(EntityMetadata table) => DataProvider?.GetValue(table) == null && ((string)TableType?.GetValue(table) ?? "Standard") == "Standard";
-
-        /// <summary>An older SDK on the computer of the user does not have them. There <see cref="Calls"/> looks as well.</summary>
-        static readonly PropertyInfo DataProvider = typeof(EntityMetadata).GetProperty("DataProviderId"), TableType = typeof(EntityMetadata).GetProperty("TableType");
+        static bool IsStandard(EntityMetadata table) => table.DataProviderId == null && (table.TableType ?? "Standard") == "Standard";
 
         static void FillIn(Entity record, Entity saved, IEnumerable<string> columns)
         {

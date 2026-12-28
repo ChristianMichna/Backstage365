@@ -33,17 +33,10 @@ namespace PluginToolkit
             keep = true;
             if (request.Do == "describe") return Wire.Write(Runner.Describe(request));
             if (request.Do == "names") return Wire.Write(Runner.FindNames(request));
-            if (request.Do == "context") return Wire.Write(new Answer { Response = SdkText.Write(Calls.Known((IPluginExecutionContext)services.GetService(typeof(IPluginExecutionContext)))) });
             if (request.Do == "listen")
             {
                 Listen.Start(Guid.Parse(request.Step.Id), Guid.Parse(request.Listener), services);
-                return Wire.Write(new Answer());
-            }
-            if (request.Do == "calls")
-            {
-                keep = false;
-                var answer = Wire.Write(Calls.Make(request.Calls, (IOrganizationServiceFactory)services.GetService(typeof(IOrganizationServiceFactory))));
-                return answer.Length <= Longest ? answer : Wire.Write(new Answer { End = "The answer of the environment is too large for a run on your computer. Read fewer rows or columns, or start a trial run without breakpoints." });
+                return Wire.Write("");
             }
             if (request.Do != "run") throw new InvalidPluginExecutionException("The helper does not know \"" + request.Do + "\". Update it.");
             var recording = Runner.Run(request, services);

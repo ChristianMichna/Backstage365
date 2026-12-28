@@ -3,18 +3,15 @@ import { useStore } from "zustand";
 import { bindToEnvironment } from "../app/boundHost";
 import { createCaptureStore, type CaptureState } from "../app/captureStore";
 import { createCaseStore } from "../app/caseStore";
-import { createDebugStore } from "../app/debugStore";
 import { createDeskStore } from "../app/deskStore";
-import { enteredFor, undescribed } from "../app/draft";
 import { createRunStore, isOfTarget, orderKey, type Run, type RunState } from "../app/runStore";
 import { workOf } from "../app/work";
 import { createWorkspaceStore, isHelperReady, type WorkspaceHost } from "../app/workspaceStore";
 import type { KnownBuild } from "../core/build";
 import type { RealCall } from "../core/capture";
-import { isSameFile } from "../core/debug";
-import { canListen } from "../core/helper";
+import { canListen, hasUpdate } from "../core/helper";
 import type { Environment, ProjectFiles } from "../core/ports";
-import { findCode, nameOf, targetsOf, type Target } from "../core/run";
+import { findCode, targetsOf, type Target } from "../core/run";
 import { recordUrl } from "../core/webApi";
 import { knownCases } from "./cases";
 import { AiGuide } from "./components/AiGuide";
@@ -58,7 +55,6 @@ function createStores(host: WorkspaceHost) {
         workspace,
         runs,
         capture,
-        debug: createDebugStore(host, workspace.getState(), runs),
         cases: createCaseStore(host.localStore, workspace),
         desk,
         client: host.client,
@@ -131,7 +127,6 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
     const runs = useStore(stores.runs);
     const cases = useStore(stores.cases);
     const capture = useStore(stores.capture);
-    const debug = useStore(stores.debug);
     const desk = useStore(stores.desk);
     const formId = useId();
     const [isSetup, setSetup] = useState(false);
@@ -153,7 +148,6 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
     }, [stores]);
     // Neither the code nor the environment waits for somebody who is gone.
     useEffect(() => () => void stores.capture.getState().open(null), [stores]);
-    useEffect(() => () => stores.debug.getState().end(), [stores, workspace.project]);
     useEffect(
         () =>
             stores.onConnectionChange(() => {
@@ -184,34 +178,21 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
         const { step, open } = stores.capture.getState();
         if (step !== realStep) void open(realStep);
     }, [stores, realStep]);
-    const isDebugShown = desk.isDebugInView && debug.phase !== "off";
 
     const code = useCode(host.files, build, work?.target.className ?? null);
-    const files = work?.shown ? Object.keys(work.shown.sources) : code ? [code.file] : [];
-    /** Those the user can see. One in the file of another class would only surprise. */
-    const stops = work?.draft.keep ? 0 : debug.breakpoints.filter(({ file }) => files.some((each) => isSameFile(each, file))).length;
-
     const known =
         cases.cases.status === "ready" && build
             ? knownCases(cases.cases.value, targets, workspace.callers.status === "ready", runs.attempts, build.builtAt)
             : [];
-    const canStart =
-        work !== null &&
-        !runs.current &&
-        !(work.draft.isReal && !work.call) &&
-        !(work.draft.keep && !work.isConfirmed) &&
-        // Its result would come up behind the code that waits.
-        !isDebugShown &&
-        !(stops > 0 && debug.phase !== "off");
+    const canStart = work !== null && !runs.current && !(work.draft.isReal && !work.call) && !(work.draft.keep && !work.isConfirmed);
     const start = () => {
         // The Enter key gets here without the button.
         if (!canStart) return;
         const { target, order, draft } = work;
         desk.check(target);
         if (work.isWrong) return;
-        desk.begin(stops > 0);
-        if (stops) void debug.start({ ...order, keep: false });
-        else void runs.start({ ...order, keep: draft.keep });
+        desk.begin();
+        void runs.start({ ...order, keep: draft.keep });
     };
     const select = (target: Target) => {
         desk.show(target);
@@ -227,15 +208,14 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
         ? m.form.running
         : work?.draft.keep
           ? m.form.startKeep
-          : stops
-            ? m.debug.start(stops)
-            : work?.draft.isReal && runs.attempts[work.key]
-              ? m.calls.again
-              : m.form.start;
-    const next = debug.place?.recording.steps[debug.place.open[0]?.step ?? -1];
+          : work?.draft.isReal && runs.attempts[work.key]
+            ? m.calls.again
+            : m.form.start;
+    const installed = helper.status === "ready" && helper.value.kind === "ready" ? helper.value.version : null;
+    const toSetup = () => setSetup(true);
     return (
         <div className="app">
-            <Header environment={environment} build={isReady ? build : null} locale={locale} onLocale={onLocale} onChangeProject={() => setSetup(true)}>
+            <Header environment={environment} build={isReady ? build : null} locale={locale} onLocale={onLocale} onChangeProject={toSetup}>
                 <AiGuide copyText={(text) => host.copyText(text)} />
             </Header>
             {capture.leftOn && (
@@ -273,26 +253,8 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
                             )
                         }
                     >
-                        {debug.order && !isDebugShown && (
-                            <button
-                                type="button"
-                                className="button"
-                                onClick={() =>
-                                    debug.order && desk.show(undescribed(debug.order.target).target, { draft: enteredFor(debug.order), isDebugInView: true })
-                                }
-                            >
-                                <Icon name={debug.phase === "stopped" ? "pause" : "play"} />
-                                {next && debug.phase === "stopped" ? m.debug.waits(nameOf(debug.order.target), next.line) : m.debug.running}
-                            </button>
-                        )}
                         {work && (
-                            <button
-                                type="submit"
-                                form={formId}
-                                className="button primary large start"
-                                title={(stops > 0 || isDebugShown) && debug.phase !== "off" ? m.debug.oneAtATime : undefined}
-                                disabled={!canStart}
-                            >
+                            <button type="submit" form={formId} className="button primary large start" disabled={!canStart}>
                                 <Icon name="play" />
                                 {startLabel}
                             </button>
@@ -304,8 +266,6 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
                             desk={desk}
                             runs={runs}
                             ofProject={ofProject}
-                            debug={debug}
-                            isDebugShown={isDebugShown}
                             capture={capture}
                             cases={cases}
                             known={known}
@@ -313,14 +273,12 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
                             build={build}
                             environment={environment?.name ?? ""}
                             code={code}
-                            stops={stops}
                             changed={workspace.changed}
                             formId={formId}
                             onStart={start}
                             onOpenRecord={openRecord}
-                            onUpdateHelper={
-                                helper.status === "ready" && helper.value.kind === "ready" && !canListen(helper.value.version) ? () => setSetup(true) : null
-                            }
+                            onUpdateHelper={installed && !canListen(installed) ? toSetup : null}
+                            onSeeCallers={installed && hasUpdate(installed) ? toSetup : null}
                         />
                     )}
                 </>

@@ -125,7 +125,7 @@ export async function findBuild(files: FileReader, project: Project): Promise<Bu
     };
 }
 
-export const readFile = async (files: FileReader, path: string): Promise<string> => toBase64(await files.readBytes(path));
+const readFile = async (files: FileReader, path: string): Promise<string> => toBase64(await files.readBytes(path));
 
 /** The files of a build the way the helper gets them. */
 export async function readBuild(files: FileReader, build: KnownBuild) {

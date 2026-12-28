@@ -27,7 +27,7 @@ public class RunTests
         var (rolledBack, text) = new Sandbox().Send(new Request { Do = "describe", Assembly = Sandbox.File("Contoso.Sales.dll"), Dependencies = [Sandbox.File("Contoso.Pricing.dll")] });
         var build = Sandbox.Read<Description>(text);
         Assert.False(rolledBack);
-        Assert.Equal(["Contoso.Sales.ApproveOpportunity", "Contoso.Sales.CallShapes", "Contoso.Sales.Careless", "Contoso.Sales.CleanPhone", "Contoso.Sales.CodeShapes", "Contoso.Sales.Names", "Contoso.Sales.Parallel", "Contoso.Sales.PlanVisit", "Contoso.Sales.Stubborn", "Contoso.Sales.WatchAccount"], build.Classes);
+        Assert.Equal(["Contoso.Sales.ApproveOpportunity", "Contoso.Sales.CleanPhone", "Contoso.Sales.CodeShapes", "Contoso.Sales.Names", "Contoso.Sales.PlanVisit", "Contoso.Sales.WatchAccount"], build.Classes);
         Assert.Equal(("Contoso.Sales", "1.5.0.0"), (build.Assembly, build.Version));
         Assert.Empty(build.Missing);
     }
@@ -158,6 +158,16 @@ public class RunTests
         Assert.Equal([Contoso("Contoso"), Contoso("Contoso!")], Shape("earlybound").Values("CodeShapes.EarlyBound", "account"));
         Assert.Equal(["LimitExceeded\n  limit: 5"], Shape("ownerror").Values("CodeShapes.OwnError", "problem"));
         Assert.Equal(["Basket\n  items: [3]\n    1\n    2\n    3\n  asked: 0", "Basket\n  items: [3]\n    1\n    2\n    3\n  asked: 1"], Shape("collection").Values("CodeShapes.Collection", "basket"));
+    }
+
+    [Theory]
+    [InlineData("local", "CodeShapes.Local < CodeShapes.Local < CodeShapes.Run < PluginBase.Execute", 2)]
+    [InlineData("lambda", "CodeShapes.Lambda < CodeShapes.Lambda < CodeShapes.Run < PluginBase.Execute", 2)]
+    [InlineData("filter", "CodeShapes.Cleaned < CodeShapes.Filtered < CodeShapes.Run < PluginBase.Execute", 1)]
+    public void Knows_which_method_has_called_another_also_when_one_line_calls_several(string shape, string calls, int times)
+    {
+        var run = Shape(shape);
+        Assert.Equal(times, run.Events("e").Select(entry => string.Join(" < ", run.Callers(Convert.ToInt32(entry[1])))).Count(each => each == calls));
     }
 
     [Fact]

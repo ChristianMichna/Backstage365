@@ -1,13 +1,12 @@
 /** What the user looks at and has entered. Every way to another class or run goes through `show`, so that nothing of the one before goes along. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Target } from "../core/run";
+import { isSame, type Breakpoint } from "../core/walk";
 import { draftKey, type Draft } from "./draft";
 
 interface View {
     /** The saved inputs the user has opened last. */
     openedCase: string | null;
-    /** The run on the computer of the user. They can look at something else while the code waits. */
-    isDebugInView: boolean;
     /** The class whose data the user wants to change for good, for one run. See `draftKey`. */
     confirmed: string | null;
 }
@@ -19,16 +18,19 @@ export interface DeskState extends View {
     drafts: Record<string, Draft>;
     /** Where the user has tried to start, so that problems show from now on. See `draftKey`. */
     checked: string | null;
-    show: (target: Target, view?: Partial<Pick<View, "openedCase" | "isDebugInView">> & { draft?: Draft }) => void;
+    /** They stay until the window closes, and every run begins at the first one it has come to. */
+    breakpoints: Breakpoint[];
+    show: (target: Target, view?: { openedCase?: string; draft?: Draft }) => void;
     /** Takes in what the user enters for the class in view. */
     enter: (target: Target, draft: Draft) => void;
     confirm: (target: Target, isConfirmed: boolean) => void;
     check: (target: Target) => void;
     /** A run begins. A confirmation counts for that one only. */
-    begin: (isDebugInView: boolean) => void;
+    begin: () => void;
+    toggle: (breakpoint: Breakpoint) => void;
 }
 
-const NEW_VIEW: View = { openedCase: null, isDebugInView: false, confirmed: null };
+const NEW_VIEW: View = { openedCase: null, confirmed: null };
 
 export const createDeskStore = (): StoreApi<DeskState> =>
     createStore((set, get) => ({
@@ -36,6 +38,7 @@ export const createDeskStore = (): StoreApi<DeskState> =>
         selected: null,
         drafts: {},
         checked: null,
+        breakpoints: [],
         show(target, { draft, ...view } = {}) {
             const { drafts } = get();
             set({ ...NEW_VIEW, ...view, selected: target, drafts: draft ? { ...drafts, [draftKey(target)]: draft } : drafts });
@@ -46,5 +49,10 @@ export const createDeskStore = (): StoreApi<DeskState> =>
         },
         confirm: (target, isConfirmed) => set({ confirmed: isConfirmed ? draftKey(target) : null }),
         check: (target) => set({ checked: draftKey(target) }),
-        begin: (isDebugInView) => set({ confirmed: null, ...(isDebugInView && { isDebugInView }) }),
+        begin: () => set({ confirmed: null }),
+        toggle(breakpoint) {
+            const { breakpoints } = get();
+            const others = breakpoints.filter((each) => !isSame(each, breakpoint));
+            set({ breakpoints: others.length < breakpoints.length ? others : [...breakpoints, breakpoint] });
+        },
     }));

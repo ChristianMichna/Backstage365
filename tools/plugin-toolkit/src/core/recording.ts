@@ -1,7 +1,7 @@
 /** Reads the recording of a run (helper/Helper/Recorder.cs) into what the window shows. */
 
 type Event =
-    | ["e", frame: number, method: number]
+    | ["e", frame: number, method: number, /** The frame that has called it. A helper before 1.0.0.13 does not say so. */ caller?: number]
     | ["l", frame: number, line: number, ms: number]
     | ["v", frame: number, name: string, type: string, text: string]
     | [
@@ -103,6 +103,8 @@ export interface Recording {
     calls: Call[];
     traces: Trace[];
     exceptions: Thrown[];
+    /** By the frame, the one that has called it, 0 for none. Empty when the helper does not tell. */
+    callers: Map<number, number>;
     /** By the file, the lines in which a run can stop. */
     stoppable: Map<string, Set<number>>;
     /** Lines, values and other entries in the middle of a long run that are left out. */
@@ -142,6 +144,7 @@ export function readRecording(raw: RawRecording): Recording {
         calls: [],
         traces: [],
         exceptions: [],
+        callers: new Map(),
         stoppable: new Map(),
         skipped: 0,
         gaps: [],
@@ -158,6 +161,7 @@ export function readRecording(raw: RawRecording): Recording {
         switch (event[0]) {
             case "e":
                 methods.set(event[1], methodOf(raw.methods[event[2]]));
+                if (event[3] !== undefined) recording.callers.set(event[1], event[3]);
                 break;
             case "l": {
                 const [, frame, line, ms] = event;

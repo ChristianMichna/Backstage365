@@ -137,10 +137,9 @@ export const askHelper = async (actions: DataverseActions, request: HelperReques
 
 /**
  * A trial run answers with an error, because only that makes Dataverse roll everything back.
- * @param request Also one of the program on the computer of the user, with the calls of the code.
  * @returns The answer, packed.
  */
-export async function sendToHelper(actions: DataverseActions, request: object): Promise<string> {
+export async function sendToHelper(actions: DataverseActions, request: HelperRequest): Promise<string> {
     for (let tries = 1; ; tries++) {
         const installed = known.get(actions) ?? version;
         try {

@@ -17,7 +17,7 @@ namespace PluginToolkit
         /// </summary>
         [DataMember(Name = "helper")] public string Helper { get; set; }
         /// <summary>"describe" lists the plug-in classes of the build, "names" the tables and columns in its code, "run" runs one of the classes.
-        /// "listen" writes down the real calls of a step from now on. For a run on the computer of the user, "context" tells what a call of the environment knows about it, and "calls" makes the calls of the code.</summary>
+        /// "listen" writes down the real calls of a step from now on.</summary>
         [DataMember(Name = "do")] public string Do { get; set; }
         [DataMember(Name = "assembly")] public string Assembly { get; set; }
         [DataMember(Name = "symbols")] public string Symbols { get; set; }
@@ -30,7 +30,6 @@ namespace PluginToolkit
         [DataMember(Name = "step")] public Step Step { get; set; }
         /// <summary>What Dataverse has recorded of a real call of the step, to repeat it. The message and the inputs are in there then.</summary>
         [DataMember(Name = "call")] public string Call { get; set; }
-        [DataMember(Name = "calls")] public List<Call> Calls { get; set; }
         /// <summary>The id for the step that listens, see <see cref="Listen"/>.</summary>
         [DataMember(Name = "listener")] public string Listener { get; set; }
         /// <summary>True keeps the data of the run. Otherwise everything is rolled back.</summary>
@@ -79,33 +78,6 @@ namespace PluginToolkit
         [DataMember(Name = "table")] public string Table { get; set; }
         /// <summary>The columns of a record, the records of a collection or the texts of a list.</summary>
         [DataMember(Name = "items")] public List<Input> Items { get; set; }
-    }
-
-    /// <summary>A call of the environment by code that runs on the computer of the user.</summary>
-    [DataContract]
-    public sealed class Call
-    {
-        /// <summary>Null for the system.</summary>
-        [DataMember(Name = "userId")] public string UserId { get; set; }
-        /// <summary>See <see cref="SdkText"/>.</summary>
-        [DataMember(Name = "request")] public string Request { get; set; }
-        /// <summary>Dataverse has refused it, and the code went on.</summary>
-        [DataMember(Name = "refused")] public bool Refused { get; set; }
-    }
-
-    /// <summary>What the last call has brought, or the first one that was refused and had worked before.</summary>
-    [DataContract]
-    public sealed class Answer
-    {
-        /// <summary>See <see cref="SdkText"/>.</summary>
-        [DataMember(Name = "response")] public string Response { get; set; }
-        [DataMember(Name = "error")] public string Error { get; set; }
-        /// <summary>The details of Dataverse for the error. Null when it has none.</summary>
-        [DataMember(Name = "fault")] public string Fault { get; set; }
-        /// <summary>Why the helper itself does not do it. That ends the run.</summary>
-        [DataMember(Name = "end")] public string End { get; set; }
-        /// <summary>The place of the refused call in the list.</summary>
-        [DataMember(Name = "at")] public int At { get; set; }
     }
 
     [DataContract]

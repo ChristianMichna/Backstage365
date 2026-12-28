@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import { expect, test } from "vitest";
 import { click as clickInApp, type FakeWorld } from "../../src/adapters/fake/demoWorld";
 import { App } from "../../src/ui/App";
-import { inputs, openProject, result, runs, value } from "../support/openWindow";
+import { currentLine, inputs, openProject, result, runs, value } from "../support/openWindow";
 
 const STEP = "6f1c2a40-0000-4000-8000-0000000057e0";
 /** The window looks every half second, and at the settings every five. */
@@ -246,19 +246,17 @@ test("a class without a step cannot wait for a real call, and says why", async (
     expect(world.plugintracelogsetting).toBe(0);
 });
 
-test("a call can stop at a breakpoint", async () => {
+test("the run with a real call begins at a breakpoint, too", async () => {
     const { world, click, run } = await openWaiting();
+    await click("Haltepunkt in Zeile 21");
     clickInApp(world, STEP);
     await waitFor(() => expect(result().getByText(/Mit dem echten Aufruf von/)).toBeVisible(), SOON);
+    expect(currentLine()).toMatch(/^21/);
     // The first one is chosen by itself, so that it can start again at once.
     await run();
     expect(world.asked).toHaveLength(2);
     expect(world.asked[1]).toEqual(world.asked[0]);
-    await click("Haltepunkt in Zeile 21");
-    await click("Starten, hält an 1 Haltepunkt");
-    expect(await screen.findByRole("heading", { name: "Angehalten in Zeile 21 von WatchAccount.cs" })).toBeVisible();
-    await click(/^Weiter/);
-    await waitFor(() => expect(result().getByText(/Mit dem echten Aufruf von.*Auf deinem Rechner/)).toBeVisible());
+    expect(currentLine()).toMatch(/^21/);
 }, 15_000);
 
 test("says that the log of the environment before is still on when the window gets another connection", async () => {

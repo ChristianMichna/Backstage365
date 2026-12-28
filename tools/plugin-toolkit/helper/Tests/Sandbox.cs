@@ -48,8 +48,6 @@ sealed class Sandbox : IServiceProvider, IOrganizationServiceFactory, IProxyType
     public static readonly Guid Caller = new("11111111-0000-4000-8000-000000000002");
     public static readonly Guid TheSystem = new("11111111-0000-4000-8000-000000000003");
     public string? TableType { get; set; } = "Standard";
-    /// <summary>The name of a table without transactions.</summary>
-    public string? Elastic { get; init; }
     /// <summary>Where the rows of a virtual table come from.</summary>
     public Guid? DataProvider { get; set; }
 
@@ -143,7 +141,7 @@ sealed class Sandbox : IServiceProvider, IOrganizationServiceFactory, IProxyType
 
     public static string Here([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
-    object? IServiceProvider.GetService(Type type) => type.IsInstanceOfType(context) ? Call ?? context : type.IsInstanceOfType(this) ? this : type == typeof(IServiceEndpointNotificationService) ? System.Reflection.DispatchProxy.Create(type, typeof(Notifications)) : type.Name == "ILogger" ? System.Reflection.DispatchProxy.Create(type, typeof(Log)) : null;
+    object? IServiceProvider.GetService(Type type) => type.IsInstanceOfType(context) ? Call ?? context : type.IsInstanceOfType(this) ? this : null;
     IOrganizationService IOrganizationServiceFactory.CreateOrganizationService(Guid? userId)
     {
         Users.Add(userId);
@@ -203,8 +201,7 @@ sealed class Sandbox : IServiceProvider, IOrganizationServiceFactory, IProxyType
     {
         if (request is RetrieveEntityRequest { LogicalName: var name })
         {
-            if (name == "nowhere") throw new FaultException<OrganizationServiceFault>(new() { Message = "There is no nowhere" }, new FaultReason("There is no nowhere"));
-            var table = new EntityMetadata { LogicalName = name, TableType = name == Elastic ? "Elastic" : TableType, DataProviderId = DataProvider };
+            var table = new EntityMetadata { LogicalName = name, TableType = TableType, DataProviderId = DataProvider };
             typeof(EntityMetadata).GetProperty("PrimaryIdAttribute")!.SetValue(table, name + "id");
             return new RetrieveEntityResponse { ["EntityMetadata"] = table };
         }
@@ -234,36 +231,22 @@ sealed class Sandbox : IServiceProvider, IOrganizationServiceFactory, IProxyType
         return new CreateResponse { ["id"] = target.Id };
     }
 
-    /// <summary>The requests the methods of the service stand for, and a Custom API.</summary>
+    /// <summary>The requests the methods of the service stand for.</summary>
     OrganizationResponse Plain(OrganizationRequest request)
     {
         IOrganizationService service = this;
         switch (request)
         {
-            case UpsertRequest { Target: var record }:
-                var found = rows.Find(row => row.LogicalName == record.LogicalName && (record.Id == Guid.Empty ? record.KeyAttributes.All(key => Equals(row.GetAttributeValue<object>(key.Key), key.Value)) : row.Id == record.Id));
-                var id = found?.Id ?? service.Create(new Entity(record.LogicalName, record.Id) { Attributes = [.. record.Attributes, .. record.KeyAttributes.Select(key => KeyValuePair.Create(key.Key, key.Value))] });
-                return new UpsertResponse { ["RecordCreated"] = found == null, ["Target"] = new EntityReference(record.LogicalName, id) };
-            case { RequestName: "UpsertMultiple" }:
-                return new UpsertMultipleResponse { ["Results"] = ((EntityCollection)request["Targets"]).Entities.Select(target => (UpsertResponse)Plain(new UpsertRequest { Target = target })).ToArray() };
             case CreateRequest { Target: var record }: return new CreateResponse { ["id"] = service.Create(record) };
-            case RetrieveRequest { Target: var target, ColumnSet: var columns }: return new RetrieveResponse { ["Entity"] = service.Retrieve(target.LogicalName, target.Id, columns) };
             case RetrieveMultipleRequest { Query: var query }: return new RetrieveMultipleResponse { ["EntityCollection"] = service.RetrieveMultiple(query) };
-            case DeleteRequest { Target: var target }: service.Delete(target.LogicalName, target.Id); break;
-            case UpdateRequest { Target: var record }: service.Update(record); return new UpdateResponse();
-            case ExecuteMultipleRequest { Requests: var requests }:
-                var answers = new ExecuteMultipleResponseItemCollection();
-                answers.AddRange(requests.Select((inner, at) => new ExecuteMultipleResponseItem { RequestIndex = at, Response = Plain(inner) }));
-                return new ExecuteMultipleResponse { ["Responses"] = answers, ["IsFaulted"] = false };
+            case DeleteRequest { Target: var target }:
+                service.Delete(target.LogicalName, target.Id);
+                return new DeleteResponse();
+            case UpdateRequest { Target: var record }:
+                service.Update(record);
+                return new UpdateResponse();
+            default: throw new NotSupportedException(request.RequestName);
         }
-        if (request.RequestName == "con_Open") return new OrganizationResponse { ["Result"] = new Entity { ["anything"] = 42 } };
-        Assert.Equal(("con_Rate", "good fast"), (request.RequestName, string.Join(" ", (string[])request["Words"])));
-        // Only a build with a class of its own for the answer gets that one.
-        var own = ProxyTypesAssembly?.GetTypes().Single(type => type.GetCustomAttribute<ResponseProxyAttribute>()?.Name == request.RequestName);
-        var response = own == null ? new OrganizationResponse() : (OrganizationResponse)Activator.CreateInstance(own)!;
-        response.ResponseName = request.RequestName;
-        response["Stars"] = 5;
-        return response;
     }
 
     /// <summary>Dataverse knows the name of a user when it reads a record.</summary>
@@ -326,26 +309,20 @@ sealed class Recorded(Recording recording)
         return Events("v").Where(entry => frames.Contains(Number(entry[1])) && (string)entry[2] == variable).Select(entry => (string)entry[4]).ToList();
     }
 
+    /// <summary>The method of a frame and those it was called through.</summary>
+    public IEnumerable<string> Callers(int frame)
+    {
+        while (frame != 0)
+        {
+            var begun = Events("e").Single(entry => Number(entry[1]) == frame);
+            yield return recording.Methods[Number(begun[2])].Name;
+            frame = Number(begun[3]);
+        }
+    }
+
     /// <summary>The line that was running when the exception behind the error was thrown.</summary>
     public int CrashLine => Number(recording.Events.Take(recording.Error.At).Last(entry => (string)entry[0] == "l" && Equals(entry[1], recording.Events[recording.Error.At][1]))[2]);
 
     HashSet<int> Frames(string method) => Events("e").Where(entry => recording.Methods[Number(entry[2])].Name == method).Select(entry => Number(entry[1])).ToHashSet();
     static int Number(object value) => Convert.ToInt32(value);
-}
-
-/// <summary>The code only asks for it.</summary>
-public class Notifications : System.Reflection.DispatchProxy
-{
-    protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args) => throw new NotSupportedException();
-}
-
-/// <summary>Runs what it is given, as the log of Dataverse does.</summary>
-public class Log : System.Reflection.DispatchProxy
-{
-    protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args)
-    {
-        args!.OfType<Action>().SingleOrDefault()?.Invoke();
-        if (method!.ReturnType == typeof(bool)) return false;
-        return args!.OfType<Func<Task>>().SingleOrDefault()?.Invoke();
-    }
 }
