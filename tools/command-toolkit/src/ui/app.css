@@ -7,10 +7,14 @@
 
 body {
     margin: 0;
-    background: var(--background);
     color: var(--text);
     font: 13px/1.45 var(--font);
     scrollbar-color: var(--line-off) transparent;
+}
+
+/* Not before it is known which look the user wants. */
+[data-theme] body {
+    background: var(--background);
 }
 
 h1,
@@ -526,7 +530,8 @@ button[aria-disabled="true"] {
     width: 4px;
     height: 36px;
     border-radius: 2px;
-    background: var(--border);
+    background: var(--line-off);
+    opacity: 0.5;
     content: "";
 }
 
@@ -540,6 +545,7 @@ button[aria-disabled="true"] {
 .splitter:focus-visible::before {
     height: 100%;
     background: var(--accent);
+    opacity: 1;
 }
 
 .splitter.flat:hover::before,
@@ -765,7 +771,7 @@ summary {
     min-height: 40px;
     padding-inline: 18px;
     background: var(--accent-fill);
-    color: var(--text-strong);
+    color: var(--on-accent);
 }
 
 .chains {
@@ -1114,9 +1120,12 @@ summary {
 }
 
 .bar {
+    --warn: var(--app-warn);
+
     display: flex;
     align-items: flex-start;
     padding: 6px 10px;
+    border: 1px solid var(--app-border);
     border-radius: 10px;
     background: var(--app-surface);
     color: var(--app-text);
@@ -1169,9 +1178,12 @@ summary {
 .bar.at-top {
     --app-own: var(--app-header-own);
     --app-selected: var(--app-header-selected);
+    --app-warn: var(--app-header-warn);
+    --app-gone: var(--app-header-gone);
 
     gap: 4px;
     align-items: center;
+    border-color: transparent;
     background: var(--app-header);
     color: var(--app-header-text);
 }
@@ -1205,6 +1217,10 @@ summary {
 .bar.at-top .button-icon {
     margin: 0;
     color: inherit;
+}
+
+:is(.bar, .open-menu) :focus-visible {
+    outline-color: var(--app-own);
 }
 
 /* An own button on its way to another place */
@@ -1259,12 +1275,15 @@ summary {
 }
 
 .open-menu {
+    --warn: var(--app-warn);
+
     display: flex;
     flex: none;
     flex-direction: column;
     gap: 2px;
     min-width: 180px;
     padding: 6px;
+    border: 1px solid var(--app-border);
     border-radius: 10px;
     background: var(--app-surface);
     color: var(--app-text);
@@ -1585,7 +1604,7 @@ button.chip:hover {
 .primary {
     border-color: var(--accent-fill);
     background: var(--accent-fill);
-    color: var(--text-strong);
+    color: var(--on-accent);
 }
 
 .primary:disabled {
@@ -1599,7 +1618,7 @@ button.chip:hover {
     min-width: 20px;
     padding: 1px 6px;
     border-radius: 999px;
-    background: var(--text-strong);
+    background: var(--on-accent);
     color: var(--accent-fill);
     font-size: 12px;
     font-weight: 700;
@@ -2217,6 +2236,21 @@ button.version:hover {
     width: 100%;
 }
 
+/* What concerns the whole window */
+.window-choices {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 20px;
+}
+
+.window-choices > [role="switch"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 8px;
+}
+
 .settings h1 {
     margin-bottom: 6px;
     font-size: 22px;
@@ -2268,7 +2302,7 @@ button.version:hover {
 .mode .pill {
     align-self: center;
     background: var(--accent-fill);
-    color: var(--text-strong);
+    color: var(--on-accent);
 }
 
 .feature-groups h2,
@@ -2300,15 +2334,15 @@ button.version:hover {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: var(--text-strong);
+    background: var(--on-accent);
     content: "";
 }
 
-.feature[aria-checked="true"] .switch {
+[role="switch"][aria-checked="true"] .switch {
     background: var(--accent-fill);
 }
 
-.feature[aria-checked="true"] .switch::before {
+[role="switch"][aria-checked="true"] .switch::before {
     margin-left: 16px;
 }
 
@@ -2396,7 +2430,7 @@ button.version:hover {
 /* It is still there now, so it is not crossed out. */
 .bar .gone {
     border-radius: 8px;
-    outline: 2px dashed var(--bad-mark);
+    outline: 2px dashed var(--app-gone);
     outline-offset: -2px;
 }
 

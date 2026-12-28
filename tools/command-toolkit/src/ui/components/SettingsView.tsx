@@ -35,12 +35,18 @@ export function SettingsView({ settings, onDone, children }: Props) {
                     <h1>{m.title}</h1>
                     <p className="hint">{m.hint}</p>
                 </div>
-                <div className="segments" role="group" aria-label={m.language}>
-                    {Object.values(CATALOGS).map(({ locale: code, settings: { ownName } }) => (
-                        <button key={code} type="button" lang={code} aria-pressed={code === locale} onClick={() => settings.speak(code)}>
-                            {ownName}
-                        </button>
-                    ))}
+                <div className="window-choices">
+                    <button type="button" role="switch" aria-checked={settings.isDark} onClick={() => settings.darken(!settings.isDark)}>
+                        <span className="switch" />
+                        {m.darkMode}
+                    </button>
+                    <div className="segments" role="group" aria-label={m.language}>
+                        {Object.values(CATALOGS).map(({ locale: code, settings: { ownName } }) => (
+                            <button key={code} type="button" lang={code} aria-pressed={code === locale} onClick={() => settings.speak(code)}>
+                                {ownName}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
             {settings.failure !== null && (

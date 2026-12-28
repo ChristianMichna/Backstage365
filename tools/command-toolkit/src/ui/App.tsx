@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { createDraftStore } from "../app/draftStore";
 import { createOpenAppStore, type OpenAppHost } from "../app/openAppStore";
@@ -46,9 +46,11 @@ interface Props {
     host: WindowHost;
     /** The language the window starts in. */
     language: string | null;
+    /** Whether it starts dark. */
+    isDark?: boolean;
 }
 
-export function App({ host, language }: Props) {
+export function App({ host, language, isDark }: Props) {
     const [draftStore] = useState(() => createDraftStore(host));
     const [store] = useState(() => createRibbonStore({ client: host.client, drafts: draftStore.getState() }));
     const [publishStore] = useState(() => createPublishStore(host, store));
@@ -65,7 +67,7 @@ export function App({ host, language }: Props) {
             trialStore.getState().close();
         }),
     );
-    const [settingsStore] = useState(() => createSettingsStore(host.localStore, language));
+    const [settingsStore] = useState(() => createSettingsStore(host.localStore, { language, isDark }));
     const [layoutStore] = useState(() => createLayoutStore(host.localStore));
     const root = useRef<HTMLDivElement>(null);
     useSizes(layoutStore, root);
@@ -103,6 +105,8 @@ export function App({ host, language }: Props) {
     const isPublishing = isRunning({ publishing });
 
     useEffect(() => void (document.documentElement.lang = locale), [locale]);
+    // Before the first drawing. Until then the page has no background of its own (`app.css`).
+    useLayoutEffect(() => void (document.documentElement.dataset.theme = settings.isDark ? "graphit" : "studio"), [settings.isDark]);
     useEffect(() => void store.getState().loadSolutions(), [store]);
     useEffect(() => void settingsStore.getState().load(), [settingsStore]);
     useEffect(() => void layoutStore.getState().load(), [layoutStore]);
