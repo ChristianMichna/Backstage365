@@ -143,6 +143,19 @@ describe("derive a plan from records with more to them", () => {
         expect(result.plan.nodes).toHaveLength(1);
     });
 
+    it("copies a date with its time to the minute, in the form a card takes", async () => {
+        const id = "00000000-0000-4000-8000-0000000000c8";
+        const env = createFakeDataverseClient({
+            ...demoEnvironment,
+            records: { ...demoEnvironment.records, task: [{ activityid: id, subject: "Anruf", scheduledend: "2026-12-14T09:30:15Z" }] },
+        });
+        const result = derived(await derivePlanFromRecord(env, (table) => loadTableDetail(env, table), { table: "task", id, copyParents: false }));
+        expect(result.plan.nodes[0]?.fields).toEqual({ subject: "Anruf", scheduledend: "2026-12-14T09:30" });
+        const read = readAgentPlan(result.plan);
+        if (!read.ok) throw new Error(read.error);
+        expect((await checkPlan(env, read.scenario, { seed: 1, now })).problems).toEqual([]);
+    });
+
     // A day of the user's time zone comes as its midnight in UTC, here Berlin in winter and in summer and New York.
     it.each([
         ["2026-01-04T23:00:00Z", "2026-01-05"],

@@ -19,7 +19,7 @@ export interface DeriveState {
     find(table: TableDetail, column: string, text: string): Promise<FoundRecords>;
     /** Reads the plan from the record and puts it on the canvas; "done" once it is there. */
     derive(request: DeriveRequest): Promise<void>;
-    /** Back to idle. An attempt that is still reading is given up and leaves the canvas alone. */
+    /** Back to idle. An attempt that has not put its plan on the canvas yet is given up. */
     reset(): void;
 }
 

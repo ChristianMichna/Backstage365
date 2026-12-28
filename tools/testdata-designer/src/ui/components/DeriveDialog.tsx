@@ -313,7 +313,7 @@ function RecordSearch({
                     </li>
                 ))}
             </SearchList>
-            <fieldset className="derive-linked">
+            <fieldset className="derive-linked" disabled={status === "running"}>
                 <legend>{m.linked}</legend>
                 <label>
                     <input type="radio" name="derive-linked" checked={!copyParents} onChange={() => setCopyParents(false)} />
