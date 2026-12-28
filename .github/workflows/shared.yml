@@ -1,12 +1,10 @@
-# Checks what all tools share: the scripts, and the format of the files in the root folder. See testdata-designer.yml for when it runs.
+# Checks what all tools share: the scripts, the format of the files outside of tools/, and the links of the wiki. It runs for every pull request, because a file
+# that moves inside of tools/ breaks a link in docs/. See testdata-designer.yml for why it waits until the pull request is ready.
 name: Shared files
 
 on:
     pull_request:
         types: [opened, synchronize, reopened, ready_for_review]
-        paths:
-            - "**"
-            - "!tools/**"
 
 permissions:
     contents: read
