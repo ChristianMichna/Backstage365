@@ -232,6 +232,9 @@ export function variablesAt(recording: Recording, number: number): Variable[] {
     return [...variables.values()].reverse();
 }
 
+/** The calls Dataverse has refused. The code may have caught the error, and then nothing else tells. */
+export const refusedOf = ({ calls }: Recording): Call[] => calls.filter(({ error }) => error !== null);
+
 /** Whether something between two steps is left out. */
 export const hasGap = ({ gaps }: Recording, one: Step, other: Step): boolean => gaps.some((at) => at > one.at && at < other.at);
 

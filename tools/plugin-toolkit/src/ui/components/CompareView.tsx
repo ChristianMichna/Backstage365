@@ -5,7 +5,7 @@ import { isSameInput, isSameStep, type Run } from "../../app/runStore";
 import { changesTarget } from "../../core/change";
 import { compareRuns, type ComparedRun, type Comparison } from "../../core/compare";
 import { compareTexts, isSameText } from "../../core/matching";
-import { setBy, variablesAt, type Call, type ChangedColumn } from "../../core/recording";
+import { refusedOf, setBy, variablesAt, type Call, type ChangedColumn } from "../../core/recording";
 import { nameOf } from "../../core/run";
 import { changedCalls, verdictOf, type CallChange } from "../comparison";
 import { fileName, firstLine } from "../file";
@@ -241,7 +241,8 @@ export function CompareView({ before, after, earlier, failure, onBefore, onBack 
     };
     const titleOf = ({ before: was, after: is }: CallChange) =>
         [is ? callName(is) : was && callName(was), !was && m.compare.onlyAfter, !is && m.compare.onlyBefore].filter(Boolean).join(" ");
-    const describe = (run: Run) => `${m.exactTime(run.at)}, ${run.recording.crash ? m.list.crashed(crashStep(run)?.line ?? null) : m.list.succeeded(run.keep)}`;
+    const describe = (run: Run) =>
+        `${m.exactTime(run.at)}, ${run.recording.crash ? m.list.crashed(crashStep(run)?.line ?? null) : m.list.succeeded(run.keep, refusedOf(run.recording).length)}`;
     type Row = [string, (run: Run, other: Run) => ReactNode];
     const targetRow: Row = [m.compare.target, (run, other) => <Values of={shown(run, run.recording.target)} others={shown(other, other.recording.target)} />];
     const rows: Row[] = [

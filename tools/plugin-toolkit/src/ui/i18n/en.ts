@@ -7,6 +7,7 @@ import type { Stage } from "../../core/steps";
 import { exactTime, shownMoment } from "./moment";
 
 const count = (number: number) => number.toLocaleString("en");
+const calls = (number: number) => (number === 1 ? "1 call" : `${count(number)} calls`);
 const place = (line: number, file: string | null, code: string | null) => `line ${line}${file ? ` of ${file}` : ""}${code ? `: ${code}` : ""}`;
 
 const problems: Record<Problem, string> = {
@@ -119,7 +120,7 @@ export const en = {
         failed: "Failed",
         good: "Completed",
         crashed: (line: number | null) => (line === null ? "Failed" : `Failed at line ${line}`),
-        succeeded: (isKept: boolean): string => (isKept ? "Completed, data kept" : "Completed"),
+        succeeded: (isKept: boolean, refused: number): string => `Completed${isKept ? ", data kept" : ""}${refused ? `, ${calls(refused)} refused` : ""}`,
         missing: (files: string) => `The build needs files that are not next to it: ${files}. Code that uses them will fail.`,
     },
     inputs: {
@@ -312,13 +313,15 @@ export const en = {
         crashAt: (line: number, file: string) => `Failed at line ${line} of ${file}`,
         crash: "The run failed",
         success: "Completed without an error",
+        refused: (number: number, isCut: boolean) => `Completed, but D365 refused ${isCut ? "at least " : ""}${calls(number)}`,
         reported: "The caller sees:",
         rolledBack: "everything rolled back",
         kept: "data kept",
         isKept: "What your code has written stays in D365.",
         noLines: "No line of your code was recorded. You find the calls below.",
         noSteps: "This build has no PDB, so there are no lines to show. You find the calls below.",
-        skipped: (number: number) => `This run was very long. ${count(number)} entries in the middle are left out.`,
+        skipped: (number: number) =>
+            `This run was very long. ${count(number)} entries in the middle are left out, so there may have been more calls and traces than the ones below.`,
         noValues: (step: number) => `Reading the values took too long. From step ${count(step)} on, only the lines are recorded.`,
         outputs: "Outputs",
     },
@@ -435,6 +438,7 @@ export const en = {
         removeBreakpoint: "Remove the breakpoint",
         at: (line: number, text: string) => `Line ${line}: ${text}`,
         didNotRun: "did not run",
+        notInPass: "did not run in this pass",
         isMet: "true",
         isNotMet: "false",
         trace: "Trace:",
@@ -452,6 +456,9 @@ export const en = {
         after: (line: number) => `after line ${line}`,
         visit: (visit: number, all: number, isCut: boolean) => `visit ${count(visit)} of ${count(all)}${isCut ? " recorded" : ""}`,
         failed: "The run has failed, so nothing has changed.",
+        undone: "Until then your code had written this:",
+        number: (number: number, isCut: boolean) => `${isCut ? "at least " : ""}${count(number)}`,
+        refused: (number: number) => `${count(number)} refused`,
         nothing: "Your code has changed nothing and has written nothing.",
         inTarget: "changed in the Target",
         unchanged: "as you entered it",

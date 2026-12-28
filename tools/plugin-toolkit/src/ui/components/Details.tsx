@@ -4,17 +4,17 @@ import type { Run } from "../../app/runStore";
 import { changesTarget } from "../../core/change";
 import type { TypedInput } from "../../core/inputs";
 import { inBrief, saysNothing, visitsOf } from "../../core/lineNotes";
-import { variablesAfter, type Call, type Recording } from "../../core/recording";
+import { refusedOf, variablesAfter, type Call, type Recording } from "../../core/recording";
 import { useMessages } from "../i18n";
 import { OpenRecord, type OpenRecordPage } from "./OpenRecord";
 
 /** So that a loop with thousands of calls does not slow the window down. */
 const MOST_ROWS = 200;
 
-const nameOf = ({ message, table }: Call) => [message, table].filter(Boolean).join(" ");
+export const callName = ({ message, table }: Call) => [message, table].filter(Boolean).join(" ");
 
 /** Whether a call does more than read. */
-const isWrite = ({ message, error }: Call) => error === null && !/^(?:Retrieve|WhoAmI)/.test(message);
+const isWrite = ({ message }: Call) => !/^(?:Retrieve|WhoAmI)/.test(message);
 
 function Fact({ name, note, isNew, children }: { name: ReactNode; note?: ReactNode; isNew?: boolean; children: ReactNode }) {
     return (
@@ -40,56 +40,55 @@ const NewRecord = ({ of, onOpen }: { of: ReturnType<typeof newRecord>; onOpen: O
 function Changes({ run, onStep, onOpenRecord }: { run: Run; onStep: (step: number) => void; onOpenRecord: OpenRecordPage }) {
     const m = useMessages();
     const { recording, target, inputs, call, keep } = run;
-    const { crash, outputs, calls } = recording;
-    if (crash) return <p className="hint">{m.details.failed}</p>;
+    const { crash, calls } = recording;
+    const outputs = crash ? [] : recording.outputs;
     // A real call can be from a time when the step was registered for another stage.
-    const changed = target.step && (changesTarget(target.step) || call) ? recording.target : [];
+    const changed = !crash && target.step && (changesTarget(target.step) || call) ? recording.target : [];
     const writes = calls.filter(isWrite);
     /** What the user has entered, and the plug-in could change. */
-    const given = target.step && changesTarget(target.step) && !call ? inputs : [];
+    const given = !crash && target.step && changesTarget(target.step) && !call ? inputs : [];
     const entered = ({ type, value, recordName }: TypedInput) => (type === "String" ? `"${value}"` : (recordName ?? value));
     const before = (name: string) => {
         const input = given.find((each) => each.name === name);
         return input?.value == null ? "" : `${entered(input)} → `;
     };
-    if (!changed.length && !outputs.length && !writes.length) return <p className="hint">{m.details.nothing}</p>;
+    if (!changed.length && !outputs.length && !writes.length) return <p className="hint">{crash ? m.details.failed : m.details.nothing}</p>;
     return (
-        <dl>
-            {changed.map(({ name, text }) => (
-                <Fact key={name} name={name} note={m.details.inTarget}>
-                    {before(name)}
-                    {text ?? m.step.removed}
-                </Fact>
-            ))}
-            {given
-                .filter(({ name }) => !changed.some((each) => each.name === name))
-                .map((input) => (
-                    <Fact key={input.name} name={input.name} note={m.details.unchanged}>
-                        {input.value === null ? m.step.emptied : entered(input)}
+        <>
+            {crash && (
+                <p className="hint">
+                    {m.details.failed} {m.details.undone}
+                </p>
+            )}
+            <dl>
+                {changed.map(({ name, text }) => (
+                    <Fact key={name} name={name} note={m.details.inTarget}>
+                        {before(name)}
+                        {text ?? m.step.removed}
                     </Fact>
                 ))}
-            {outputs.map(({ name, text }) => (
-                <Fact key={name} name={name} note={m.details.output}>
-                    {text}
-                </Fact>
-            ))}
-            {writes.slice(0, MOST_ROWS).map((call, index) => (
-                <Fact
-                    key={index}
-                    name={nameOf(call)}
-                    note={
-                        call.step !== null && (
-                            <button type="button" className="link" onClick={() => onStep(call.step ?? 0)}>
-                                {m.details.line(recording.steps[call.step]?.line ?? 0)}
-                            </button>
-                        )
-                    }
-                >
-                    {inBrief(call.request)}
-                    {keep && <NewRecord of={newRecord(call)} onOpen={onOpenRecord} />}
-                </Fact>
-            ))}
-        </dl>
+                {given
+                    .filter(({ name }) => !changed.some((each) => each.name === name))
+                    .map((input) => (
+                        <Fact key={input.name} name={input.name} note={m.details.unchanged}>
+                            {input.value === null ? m.step.emptied : entered(input)}
+                        </Fact>
+                    ))}
+                {outputs.map(({ name, text }) => (
+                    <Fact key={name} name={name} note={m.details.output}>
+                        {text}
+                    </Fact>
+                ))}
+                {writes.slice(0, MOST_ROWS).map((call, index) => (
+                    <Fact key={index} name={callName(call)} note={<LineLink recording={recording} of={call.step} onStep={onStep} />}>
+                        {inBrief(call.request, true)}
+                        {call.error !== null && <div className="note-bad">{`${m.code.refused}: ${call.error}`}</div>}
+                        {keep && !crash && <NewRecord of={newRecord(call)} onOpen={onOpenRecord} />}
+                    </Fact>
+                ))}
+            </dl>
+            {writes.length > MOST_ROWS && <p className="hint">{m.details.more(writes.length - MOST_ROWS)}</p>}
+        </>
     );
 }
 
@@ -114,7 +113,7 @@ interface EventProps {
     onStep: (step: number) => void;
 }
 
-function LineLink({ recording, of, onStep }: { recording: Recording; of: number | null; onStep: (step: number) => void }) {
+export function LineLink({ recording, of, onStep }: { recording: Recording; of: number | null; onStep: (step: number) => void }) {
     const m = useMessages().details;
     const at = of === null ? undefined : recording.steps[of];
     return (
@@ -136,7 +135,7 @@ function Calls({ recording, step, onStep }: EventProps) {
             {(isWhole ? calls : calls.slice(0, MOST_ROWS)).map((call, index) => (
                 <details key={index} className={call.step !== null && call.step === step ? "call new" : "call"}>
                     <summary>
-                        <span className={call.error === null ? "name" : "name bad"}>{nameOf(call)}</span>
+                        <span className={call.error === null ? "name" : "name bad"}>{callName(call)}</span>
                         <span className={call.error === null ? "brief" : "brief bad"}>
                             {call.error === null ? inBrief(call.answer ?? "") || m.code.noAnswer : `${m.code.refused}: ${call.error}`}
                         </span>
@@ -192,6 +191,8 @@ interface Props extends Omit<EventProps, "recording"> {
 export function Details({ run, step, tab, onTab, onStep, onOpenRecord }: Props) {
     const m = useMessages().details;
     const { recording } = run;
+    const isCut = recording.skipped > 0;
+    const refused = refusedOf(recording).length;
     const counts: Partial<Record<Tab, number>> = { calls: recording.calls.length, traces: recording.traces.length };
     const tabs: Tab[] = ["changes", "variables", "calls", "traces"];
     const now = step === null ? undefined : recording.steps[step];
@@ -203,13 +204,14 @@ export function Details({ run, step, tab, onTab, onStep, onOpenRecord }: Props) 
                 {tabs.map((each) => (
                     <button key={each} type="button" aria-pressed={each === tab} onClick={() => onTab(each)}>
                         {m.tabs[each]}
-                        {counts[each] !== undefined && <span className="secondary"> {counts[each]}</span>}
+                        {counts[each] !== undefined && <span className="secondary"> {m.number(counts[each], isCut)}</span>}
+                        {each === "calls" && refused > 0 && <span className="note-bad">, {m.refused(refused)}</span>}
                     </button>
                 ))}
                 {tab === "variables" && now && (
                     <span className="secondary state">
                         {m.after(now.line)}
-                        {visits.length > 1 && visit > 0 && `, ${m.visit(visit, visits.length, recording.skipped > 0)}`}
+                        {visits.length > 1 && visit > 0 && `, ${m.visit(visit, visits.length, isCut)}`}
                     </span>
                 )}
             </div>

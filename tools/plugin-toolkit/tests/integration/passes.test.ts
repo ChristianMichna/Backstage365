@@ -1,0 +1,73 @@
+import { expect, test } from "vitest";
+import { passesOf } from "../../src/core/passes";
+import { readRecording, type RawRecording } from "../../src/core/recording";
+
+type Event = RawRecording["events"][number];
+
+/** The time beside each line, counted from 0 in the order the lines ran, and null where a line has not run in the pass in view. */
+function beside(events: Event[], step: number): Record<number, number | null> {
+    const recording = readRecording({
+        durationMs: 9,
+        outputs: [],
+        target: [],
+        error: null,
+        methods: [
+            { name: "Plugin.Execute", file: "Plugin.cs", lines: [10, 30] },
+            { name: "Plugin.Add", file: "Plugin.cs", lines: [40, 42] },
+        ],
+        events,
+    });
+    return Object.fromEntries([...passesOf(recording, "Plugin.cs")(step)].map(([line, { inPass }]) => [line, inPass]));
+}
+
+/** The lines `Execute` has run. */
+const lines = (...all: number[]): Event[] => [["e", 1, 0, 0], ...all.map((line): Event => ["l", 1, line, 0])];
+
+test("beside a loop stands what its lines do in the round in view, before and after the line in view", () => {
+    // A loop from 11 to 14. Its first round goes on at 12, the second at 13.
+    const loop = lines(10, 11, 12, 14, 11, 13, 14, 11, 15);
+    expect(beside(loop, 0)).toEqual({ 10: 0, 11: 1, 12: 2, 13: 5, 14: 3, 15: 8 });
+    expect(beside(loop, 2)).toEqual({ 10: 0, 11: 1, 12: 2, 13: null, 14: 3, 15: 8 });
+    expect(beside(loop, 4)).toEqual({ 10: 0, 11: 4, 12: null, 13: 5, 14: 6, 15: 8 });
+    // The last look at the head begins no round.
+    expect(beside(loop, 7)).toEqual({ 10: 0, 11: 7, 12: null, 13: null, 14: null, 15: 8 });
+    // Behind the loop the last time of each line is what is left.
+    expect(beside(loop, 8)).toEqual({ 10: 0, 11: 7, 12: 2, 13: 5, 14: 6, 15: 8 });
+});
+
+test("a round of an outer loop has its own rounds of the inner one", () => {
+    // From 11 to 14, and in it from 12 to 13. No line of its own ends the outer one.
+    const loops = lines(11, 12, 13, 12, 13, 12, 11, 12, 13, 12, 11, 15);
+    expect(beside(loops, 6)).toEqual({ 11: 6, 12: 7, 13: 8, 15: 11 });
+    expect(beside(loops, 3)).toEqual({ 11: 0, 12: 3, 13: 4, 15: 11 });
+    expect(beside(loops, 5)).toEqual({ 11: 0, 12: 5, 13: null, 15: 11 });
+});
+
+test("a method shows the call in view, and the loop around it the round it was called in", () => {
+    const calls: Event[] = [
+        ["e", 1, 0, 0],
+        ["l", 1, 11, 0], // 0
+        ["l", 1, 12, 0],
+        ["e", 2, 1, 1],
+        ["l", 2, 40, 0], // 2
+        ["l", 2, 41, 0],
+        ["l", 1, 13, 0], // 4
+        ["l", 1, 11, 0],
+        ["l", 1, 12, 0], // 6
+        ["e", 3, 1, 1],
+        ["l", 3, 40, 0], // 7
+        ["l", 3, 42, 0],
+        ["l", 1, 11, 0], // 9
+    ];
+    expect(beside(calls, 7)).toEqual({ 11: 5, 12: 6, 13: null, 40: 7, 41: null, 42: 8 });
+    expect(beside(calls, 3)).toEqual({ 11: 0, 12: 1, 13: 4, 40: 2, 41: 3, 42: null });
+});
+
+test("fields that stand below the constructor are no loop", () => {
+    expect(beside(lines(28, 29, 10, 11), 3)).toEqual({ 10: 2, 11: 3, 28: 0, 29: 1 });
+});
+
+test("does not take a round before a gap for the one behind it", () => {
+    const cut = [...lines(11, 12, 13, 11, 12), ["skip", 900], ["l", 1, 13, 0], ["l", 1, 11, 0], ["l", 1, 15, 0]] as Event[];
+    expect(beside(cut, 5)).toEqual({ 11: null, 12: null, 13: 5, 15: 7 });
+});

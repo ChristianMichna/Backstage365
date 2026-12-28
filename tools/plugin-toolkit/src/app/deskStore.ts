@@ -1,7 +1,7 @@
 /** What the user looks at and has entered. Every way to another class or run goes through `show`, so that nothing of the one before goes along. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Target } from "../core/run";
-import { isSame, type Breakpoint } from "../core/walk";
+import type { Breakpoint } from "../core/walk";
 import { draftKey, type Draft } from "./draft";
 
 interface View {
@@ -27,6 +27,7 @@ export interface DeskState extends View {
     check: (target: Target) => void;
     /** A run begins. A confirmation counts for that one only. */
     begin: () => void;
+    /** Takes one of them away, or adds a new one. */
     toggle: (breakpoint: Breakpoint) => void;
 }
 
@@ -52,7 +53,6 @@ export const createDeskStore = (): StoreApi<DeskState> =>
         begin: () => set({ confirmed: null }),
         toggle(breakpoint) {
             const { breakpoints } = get();
-            const others = breakpoints.filter((each) => !isSame(each, breakpoint));
-            set({ breakpoints: others.length < breakpoints.length ? others : [...breakpoints, breakpoint] });
+            set({ breakpoints: breakpoints.includes(breakpoint) ? breakpoints.filter((each) => each !== breakpoint) : [...breakpoints, breakpoint] });
         },
     }));

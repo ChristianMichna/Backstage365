@@ -102,6 +102,25 @@ What stays difficult:
 A breakpoint is only a mark: the window opens a run at the first time one of them was reached, and jumps between them. The build may spell the path of a file in
 another way than the disk (`c:\source`, `C:\Source`), so paths are compared without upper and lower case.
 
+It also keeps the code of its file from when it was set. For every run that code is compared with the code of the run, so the mark stays at its statement when lines
+above it come or go. When the statement itself was changed, the mark goes where it stood between the lines around it, and when it was deleted, there is no mark. While
+the file is newer than the build, the mark keeps its number, because the recorded lines are still the old ones.
+
+### The values beside the code
+
+A line in a loop has many times, and those of different rounds do not fit together: below the line in view, the values of the round before would look like current
+ones. So every line shows its time in the same round, also when that comes only after the line in view. In this loop, the line in view is 12 in the second round:
+
+| Line | Rounds it has run in | Beside it stands |
+| ---- | -------------------- | ---------------- |
+| 11   | 1, 2                 | the second time  |
+| 12   | 1, 2                 | the second time  |
+| 13   | 1                    | nothing          |
+| 14   | 1, 2                 | the second time  |
+
+The recording knows no loops. The window sees one where a method goes back to a line it has already run: that line is the head, and the last line that has run in one
+of the rounds is the end. In the same way a method shows the values of the call in view, not of another one. Behind a loop, every line shows its last time.
+
 ## What must not break
 
 - **Recording never changes what the code does.** Of the user's own types the recorder reads fields and never properties, because a property can run code. It
@@ -122,4 +141,5 @@ another way than the disk (`c:\source`, `C:\Source`), so paths are compared with
 | Values as text           | [ValueText.cs](../../tools/plugin-toolkit/helper/Helper/ValueText.cs), [FieldReader.cs](../../tools/plugin-toolkit/helper/Helper/FieldReader.cs), [SecretText.cs](../../tools/plugin-toolkit/helper/Helper/SecretText.cs) |
 | Calls of the environment | [RunServices.cs](../../tools/plugin-toolkit/helper/Helper/RunServices.cs)                                                                                                                                                 |
 | Going through it         | [walk.ts](../../tools/plugin-toolkit/src/core/walk.ts), [WalkBar.tsx](../../tools/plugin-toolkit/src/ui/components/WalkBar.tsx)                                                                                           |
+| The rounds of a loop     | [passes.ts](../../tools/plugin-toolkit/src/core/passes.ts)                                                                                                                                                                |
 | Reading it in the window | [recording.ts](../../tools/plugin-toolkit/src/core/recording.ts)                                                                                                                                                          |

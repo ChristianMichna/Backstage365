@@ -44,14 +44,15 @@ const GUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const ONLY_ID = new RegExp(`^(?:[\\w.]+: )?${GUID}$`, "i");
 const ID = new RegExp(` ${GUID}\\b`, "gi");
 
-/** A value in one line. The ids of records say little there. */
-export function inBrief(text: string): string {
+/** A value in one line. The ids of records say little there, but for the one that a call is about, which comes first. */
+export function inBrief(text: string, isCall = false): string {
     if (!text.includes("\n")) return text;
+    const isKept = (index: number) => isCall && index === 0;
     return text
         .split("\n")
         .map((line) => line.trim())
-        .filter((line) => !ONLY_ID.test(line))
-        .map((line) => line.replace(ID, ""))
+        .filter((line, index) => isKept(index) || !ONLY_ID.test(line))
+        .map((line, index) => (isKept(index) ? line : line.replace(ID, "")))
         .join(", ")
         .replaceAll(":, ", ": ");
 }

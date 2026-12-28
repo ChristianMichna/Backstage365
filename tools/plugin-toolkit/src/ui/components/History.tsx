@@ -1,5 +1,6 @@
 /** The earlier runs of a class in this window. */
 import type { Run } from "../../app/runStore";
+import { refusedOf } from "../../core/recording";
 import { useMessages } from "../i18n";
 
 interface Props {
@@ -18,15 +19,16 @@ export function History({ runs, shown, earlier, onShow, onCompare }: Props) {
         <div className="history" role="group" aria-label={m.list.runs}>
             {runs.map((run) => {
                 const { crash, steps } = run.recording;
+                const refused = refusedOf(run.recording).length;
                 const what = run.call
                     ? m.capture.with(m.exactTime(run.call.at))
                     : [run.record?.name, ...run.inputs.map(({ name, value, recordName }) => value && `${name}: ${recordName ?? value}`)];
                 return (
                     <div key={run.id} className="line">
                         <button type="button" className="row" aria-pressed={run === shown} onClick={() => onShow(run)}>
-                            <span className={crash ? "light bad" : "light good"} />
+                            <span className={`light ${crash ? "bad" : refused ? "warn" : "good"}`} />
                             <span className="row-text">
-                                <span>{crash ? m.list.crashed(steps[crash.origin.step ?? -1]?.line ?? null) : m.list.succeeded(run.keep)}</span>
+                                <span>{crash ? m.list.crashed(steps[crash.origin.step ?? -1]?.line ?? null) : m.list.succeeded(run.keep, refused)}</span>
                                 <span className="secondary">{typeof what === "string" ? what : what.filter(Boolean).join(", ")}</span>
                             </span>
                             <span className="secondary">{m.exactTime(run.at)}</span>

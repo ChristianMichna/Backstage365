@@ -1,10 +1,11 @@
 /** The code of a file, with what each line has done beside it. */
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { codeOnly, indentOf, insideOf, statementsIn } from "../../core/code";
-import { notesOf, visitsOf, type LineNote } from "../../core/lineNotes";
+import { notesOf, type LineNote } from "../../core/lineNotes";
+import { passesOf, type Time } from "../../core/passes";
 import type { Recording } from "../../core/recording";
 import type { Source } from "../../core/run";
-import { isSame, type Breakpoint } from "../../core/walk";
+import { breakpointsIn, type Breakpoint } from "../../core/walk";
 import { fileName } from "../file";
 import { tokensOf } from "../highlight";
 import { useMessages, type Messages } from "../i18n";
@@ -86,20 +87,20 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
     const inside = useMemo(() => insideOf(code, [className.split(/[.+]/).at(-1) ?? className, fileName(file).replace(/\.\w+$/, "")]), [code, className, file]);
     /** Below the bracket that closes the class. */
     const hasMore = code.slice(inside.last + 1).some((line) => /[^\s}]/.test(line));
-    const visits = useMemo(() => (recording ? visitsOf(recording, file) : null), [recording, file]);
+    const timesAt = useMemo(() => (recording ? passesOf(recording, file) : null), [recording, file]);
     const now = step === null ? undefined : recording?.steps[step];
     const isOutside = now !== undefined && (now.line < inside.first || now.line > inside.last);
     const { first, last, indent } = isWhole || isOutside ? { first: 1, last: lines.length, indent: 0 } : inside;
-    /** The time a line was run that is the closest to what is in view. */
-    const times = useMemo(
-        () => new Map([...(visits ?? [])].map(([line, all]) => [line, (step === null ? undefined : all.findLast((each) => each <= step)) ?? all[0] ?? 0])),
-        [visits, step],
-    );
+    const times = useMemo(() => timesAt?.(step) ?? new Map<number, Time>(), [timesAt, step]);
     const notes = useMemo(
         // The lines of a newer file are others than those that ran.
-        () => new Map(recording ? [...times].map(([line, first]) => [line, notesOf(recording, first, source?.isNewer ? [] : code)] as const) : []),
+        () =>
+            new Map(
+                [...times].map(([line, { inPass }]) => [line, recording && inPass !== null ? notesOf(recording, inPass, source?.isNewer ? [] : code) : []]),
+            ),
         [recording, times, source, code],
     );
+    const stops = useMemo(() => breakpointsIn(breakpoints, file, source ?? undefined), [breakpoints, file, source]);
     const stoppable = recording?.stoppable.get(file);
     const guessed = useMemo(() => statementsIn(code, inside), [code, inside]);
     const current = useRef<HTMLLIElement>(null);
@@ -132,11 +133,11 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
                     const line = first + index;
                     const isNow = line === now?.line;
                     const time = times.get(line);
-                    const hasBreakpoint = breakpoints.some((each) => isSame(each, { file, line }));
+                    const hasBreakpoint = stops.has(line);
                     const canStop = hasBreakpoint || (stoppable ? stoppable.has(line) : guessed.has(line));
-                    const isIdle = Boolean(stoppable?.has(line)) && time === undefined && recording?.skipped === 0;
+                    const hasNotRun = Boolean(stoppable?.has(line)) && (time === undefined || time.inPass === null) && recording?.skipped === 0;
                     const isCrash = crashLine?.file === file && crashLine.line === line;
-                    const colour = [isNow && "now", isCrash && "bad", isIdle && "idle"].filter(Boolean).join(" ");
+                    const colour = [isNow && "now", isCrash && "bad", hasNotRun && "idle"].filter(Boolean).join(" ");
                     const indented = { "--indent": `${Math.max(indentOf(text) - indent, 0)}ch` } as React.CSSProperties;
                     const shown = (
                         <code style={indented}>
@@ -152,7 +153,7 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
                                     aria-label={m.breakpoint(line)}
                                     title={hasBreakpoint ? m.removeBreakpoint : m.setBreakpoint}
                                     aria-pressed={hasBreakpoint}
-                                    onClick={() => onBreakpoint({ file, line })}
+                                    onClick={() => onBreakpoint(stops.get(line) ?? { file, line, lines })}
                                 >
                                     {line}
                                 </button>
@@ -163,12 +164,12 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
                                 shown
                             ) : (
                                 // The arrow keys do the same, so that nobody has to go through all of them.
-                                <button type="button" className="line-text" tabIndex={-1} onClick={() => onStep(time)}>
+                                <button type="button" className="line-text" tabIndex={-1} onClick={() => onStep(time.closest)}>
                                     {shown}
                                 </button>
                             )}
                             <span className="line-notes">
-                                {isIdle && <span className="unseen">{m.didNotRun}</span>}
+                                {hasNotRun && <span className="unseen">{time ? m.notInPass : m.didNotRun}</span>}
                                 <Notes of={notes.get(line) ?? []} />
                             </span>
                         </li>

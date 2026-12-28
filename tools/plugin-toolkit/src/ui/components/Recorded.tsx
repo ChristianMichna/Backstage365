@@ -38,8 +38,8 @@ export interface RecordedProps {
 }
 
 interface Props extends RecordedProps {
-    /** How the run has ended. */
-    children: ReactNode;
+    /** How the run has ended, with a way to its lines. */
+    children: (onStep: (step: number) => void) => ReactNode;
 }
 
 export function Recorded({ run, breakpoints, onBreakpoint, onOpenRecord, onSeeCallers, children }: Props) {
@@ -47,7 +47,7 @@ export function Recorded({ run, breakpoints, onBreakpoint, onOpenRecord, onSeeCa
     const { recording, sources, target, build } = run;
     const { steps, crash, callers, skipped, valuesUntil } = recording;
     const places = useMemo(() => placesOf(recording, isIdle(sources)), [recording, sources]);
-    const hits = useMemo(() => hitsOf(recording, breakpoints), [recording, breakpoints]);
+    const hits = useMemo(() => hitsOf(recording, sources, breakpoints), [recording, sources, breakpoints]);
     const [step, setStep] = useState(() => firstStep(run, places, hits));
     const [tab, setTab] = useState<Tab>(crash || hits.length ? "variables" : "changes");
     const file = steps[step ?? -1]?.file;
@@ -63,7 +63,7 @@ export function Recorded({ run, breakpoints, onBreakpoint, onOpenRecord, onSeeCa
     };
     return (
         <>
-            {children}
+            {children(look)}
             {!steps.length && <p className="notice">{build.pdb ? m.result.noLines : m.result.noSteps}</p>}
             {step !== null && <WalkBar recording={recording} places={places} hits={hits} step={step} onStep={look} />}
             {skipped > 0 && <p className="notice">{m.result.skipped(skipped)}</p>}

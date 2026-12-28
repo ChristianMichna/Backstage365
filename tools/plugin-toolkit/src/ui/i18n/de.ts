@@ -2,6 +2,7 @@ import type { Messages } from "./en";
 import { exactTime, shownMoment } from "./moment";
 
 const count = (number: number) => number.toLocaleString("de");
+const calls = (number: number) => (number === 1 ? "1 Aufruf" : `${count(number)} Aufrufe`);
 const place = (line: number, file: string | null, code: string | null) => `Zeile ${line}${file ? ` von ${file}` : ""}${code ? `: ${code}` : ""}`;
 
 export const de: Messages = {
@@ -77,7 +78,7 @@ export const de: Messages = {
         failed: "Absturz",
         good: "Erfolgreich",
         crashed: (line) => (line === null ? "Fehlgeschlagen" : `Absturz in Zeile ${line}`),
-        succeeded: (isKept) => (isKept ? "Erfolgreich, Daten behalten" : "Erfolgreich"),
+        succeeded: (isKept, refused) => `Erfolgreich${isKept ? ", Daten behalten" : ""}${refused ? `, ${calls(refused)} abgelehnt` : ""}`,
         missing: (files) => `Dem Build fehlen Dateien, die nicht neben ihm liegen: ${files}. Code, der sie braucht, schlägt fehl.`,
     },
     inputs: {
@@ -299,13 +300,15 @@ export const de: Messages = {
         crashAt: (line, file) => `Absturz in Zeile ${line} von ${file}`,
         crash: "Der Lauf ist fehlgeschlagen",
         success: "Ohne Fehler durchgelaufen",
+        refused: (number, isCut) => `Durchgelaufen, aber D365 hat ${isCut ? "mindestens " : ""}${calls(number)} abgelehnt`,
         reported: "Der Aufrufer sieht:",
         rolledBack: "alles zurückgerollt",
         kept: "Daten behalten",
         isKept: "Was dein Code geschrieben hat, bleibt in D365.",
         noLines: "Von deinem Code ist keine Zeile aufgezeichnet. Die Aufrufe stehen unten.",
         noSteps: "Zu diesem Build gibt es keine PDB, deshalb sind keine Zeilen zu sehen. Die Aufrufe stehen unten.",
-        skipped: (number) => `Dieser Lauf war sehr lang. ${count(number)} Einträge in der Mitte fehlen.`,
+        skipped: (number) =>
+            `Dieser Lauf war sehr lang. ${count(number)} Einträge in der Mitte fehlen, deshalb können es mehr Aufrufe und Traces gewesen sein als unten.`,
         noValues: (step) => `Das Lesen der Werte hat zu lange gedauert. Ab Schritt ${count(step)} sind nur noch die Zeilen aufgezeichnet.`,
         outputs: "Ausgaben",
     },
@@ -422,6 +425,7 @@ export const de: Messages = {
         removeBreakpoint: "Haltepunkt entfernen",
         at: (line, text) => `Zeile ${line}: ${text}`,
         didNotRun: "nicht gelaufen",
+        notInPass: "in diesem Durchlauf nicht gelaufen",
         isMet: "trifft zu",
         isNotMet: "trifft nicht zu",
         trace: "Trace:",
@@ -439,6 +443,9 @@ export const de: Messages = {
         after: (line) => `nach Zeile ${line}`,
         visit: (visit, all, isCut) => `${count(visit)}. von ${count(all)} ${isCut ? "aufgezeichneten " : ""}Malen`,
         failed: "Der Lauf ist abgestürzt, deshalb hat sich nichts geändert.",
+        undone: "Bis dahin hatte dein Code das geschrieben:",
+        number: (number, isCut) => `${isCut ? "mindestens " : ""}${count(number)}`,
+        refused: (number) => `${count(number)} abgelehnt`,
         nothing: "Dein Code hat nichts verändert und nichts geschrieben.",
         inTarget: "im Target geändert",
         unchanged: "wie von dir eingegeben",

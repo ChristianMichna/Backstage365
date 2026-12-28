@@ -1,10 +1,12 @@
 /** The right side: how the last run has ended, the code with what each line has done, and what came of it. */
 import type { ReactNode } from "react";
 import type { FailedStart, Run } from "../../app/runStore";
+import { refusedOf } from "../../core/recording";
 import type { Source } from "../../core/run";
 import { fileName } from "../file";
 import { useMessages } from "../i18n";
 import { CodeView } from "./CodeView";
+import { callName, LineLink } from "./Details";
 import { FailureNote } from "./LoadState";
 import { Outcome } from "./Outcome";
 import { Recorded, type RecordedProps } from "./Recorded";
@@ -32,17 +34,32 @@ interface FinishedProps {
     actions: ReactNode;
 }
 
-function Finished({ run, isStale, isNewBuild, before, onCompare, hasOldValues, onShowChanged, isRunning, actions }: FinishedProps & { run: Run }) {
+function Finished({
+    run,
+    isStale,
+    isNewBuild,
+    before,
+    onCompare,
+    hasOldValues,
+    onShowChanged,
+    isRunning,
+    actions,
+    onStep,
+}: FinishedProps & { run: Run; onStep: (step: number) => void }) {
     const m = useMessages();
     const { recording, keep, call, build } = run;
     const { crash, steps, durationMs } = recording;
     const at = crash && crash.origin.step !== null ? steps[crash.origin.step] : undefined;
-    const title = !crash ? m.result.success : at ? m.result.crashAt(at.line, fileName(at.file)) : m.result.crash;
+    /** One that has ended the run is its crash. */
+    const refused = crash ? [] : refusedOf(recording);
+    const [firstRefused] = refused;
+    const success = firstRefused ? m.result.refused(refused.length, recording.skipped > 0) : m.result.success;
+    const title = !crash ? success : at ? m.result.crashAt(at.line, fileName(at.file)) : m.result.crash;
     const isKept = keep && !crash;
     const facts = [m.ms(durationMs), ...(isKept ? [] : [m.result.rolledBack])];
     return (
         <Outcome
-            tone={isRunning ? "busy" : isStale || hasOldValues ? "warn" : crash ? "bad" : "good"}
+            tone={isRunning ? "busy" : isStale || hasOldValues || firstRefused ? "warn" : crash ? "bad" : "good"}
             title={isRunning ? m.form.running : title}
             actions={actions}
         >
@@ -57,6 +74,11 @@ function Finished({ run, isStale, isNewBuild, before, onCompare, hasOldValues, o
             {crash && (
                 <p>
                     {crash.origin.message} <span className="technical">{crash.origin.type}</span>
+                </p>
+            )}
+            {firstRefused && (
+                <p>
+                    {`${callName(firstRefused)}: ${firstRefused.error}`} <LineLink recording={recording} of={firstRefused.step} onStep={onStep} />
                 </p>
             )}
             {crash && crash.origin.message !== crash.message && (
@@ -101,8 +123,12 @@ export function RunPanel({ className, run, code, failure, breakpoints, onBreakpo
             {failure?.mayHaveWritten && !isRunning && <p className="problem">{m.form.mayHaveWritten}</p>}
             {run ? (
                 <Recorded key={run.id} run={run} breakpoints={breakpoints} onBreakpoint={onBreakpoint} onOpenRecord={onOpenRecord} onSeeCallers={onSeeCallers}>
-                    <Finished run={run} {...finished} />
-                    {children}
+                    {(onStep) => (
+                        <>
+                            <Finished run={run} onStep={onStep} {...finished} />
+                            {children}
+                        </>
+                    )}
                 </Recorded>
             ) : (
                 <>
