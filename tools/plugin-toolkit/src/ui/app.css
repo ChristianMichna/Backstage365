@@ -639,10 +639,43 @@ pre.bad {
     overflow: auto;
 }
 
-.trigger {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-    gap: 12px;
+/* When a class runs that is not registered, as one sentence. */
+.runs-on {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 4px 0;
+    border-top: 1px solid var(--border-soft);
+}
+
+.runs-on .field {
+    width: auto;
+    min-height: 34px;
+    padding: 5px 10px;
+}
+
+.runs-on .record {
+    min-width: 220px;
+}
+
+.floating {
+    position: relative;
+}
+
+.floating > .search {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 3;
+    width: 340px;
+    max-width: calc(100vw - 64px);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.floating > .search .field {
+    width: 100%;
 }
 
 .facts {

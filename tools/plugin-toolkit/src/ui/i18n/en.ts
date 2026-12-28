@@ -201,13 +201,13 @@ export const en = {
         start: "Start",
     },
     trigger: {
-        about: "The tool runs your class as if it were registered like this. It registers nothing.",
         title: "When does your plug-in run?",
         message: "On",
         own: "Custom API or another message",
         table: "Table",
         stage: "Stage",
         runsOn: "Runs on",
+        of: "of",
         first: "Pick the table your plug-in is meant for above. Then you can choose a record here.",
     },
     walk: {

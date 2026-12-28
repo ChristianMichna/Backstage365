@@ -1,6 +1,7 @@
 /** A field whose value is picked from a list that opens below it, with a search. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMessages } from "../i18n";
+import { usePointerOutside } from "../usePointerOutside";
 import { Icon } from "./Icon";
 
 interface Props {
@@ -11,23 +12,27 @@ interface Props {
     invitation: string;
     describedBy: string;
     isDisabled?: boolean;
+    /** The list lies over what is below the field, and goes when the user presses anywhere else. */
+    isFloating?: boolean;
     /** Without it, what is picked can only be replaced. */
     onClear?: () => void;
     children: (close: () => void) => ReactNode;
 }
 
-export function Picker({ label, picked, invitation, describedBy, isDisabled, onClear, children }: Props) {
+export function Picker({ label, picked, invitation, describedBy, isDisabled, isFloating = false, onClear, children }: Props) {
     const m = useMessages();
     const [isOpen, setOpen] = useState(false);
     const opener = useRef<HTMLButtonElement>(null);
+    const whole = useRef<HTMLDivElement>(null);
     const wasOpen = useRef(false);
+    usePointerOutside(whole, isFloating && isOpen, () => setOpen(false));
     useEffect(() => {
         // The list takes the focus with it when it goes.
         if (wasOpen.current && !isOpen) opener.current?.focus();
         wasOpen.current = isOpen;
     }, [isOpen]);
     return (
-        <div className="stack tight">
+        <div ref={whole} className={isFloating ? "stack tight floating" : "stack tight"}>
             <div className="line">
                 <button
                     ref={opener}

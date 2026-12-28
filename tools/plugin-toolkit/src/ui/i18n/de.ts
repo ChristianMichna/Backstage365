@@ -159,13 +159,13 @@ export const de: Messages = {
         start: "Starten",
     },
     trigger: {
-        about: "Das Tool führt deine Klasse aus, als wäre sie so registriert. Registriert wird dabei nichts.",
         title: "Wann läuft dein Plugin?",
         message: "Bei",
         own: "Custom API oder andere Nachricht",
         table: "Tabelle",
         stage: "Zeitpunkt",
         runsOn: "Läuft bei",
+        of: "von",
         first: "Wähle zuerst oben die Tabelle, für die dein Plugin gedacht ist. Danach wählst du hier einen Datensatz.",
     },
     walk: {

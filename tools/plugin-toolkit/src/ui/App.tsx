@@ -256,21 +256,18 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
                         keep={work?.draft.keep ?? false}
                         lastRunOf={(of) => runsOf(of)[0]}
                         onSelect={select}
-                        isTriggerOpen={work !== null && !work.target.api && !work.target.step && work.tried.step?.table === null}
                         trigger={
-                            work && (
-                                <div className="when-details">
-                                    {!work.target.step && (
-                                        <TriggerFields
-                                            client={stores.client}
-                                            draft={work.draft}
-                                            isTableMissing={work.isChecked && work.problems.table === "trigger"}
-                                            onDraft={(draft) => desk.enter(work.target, draft)}
-                                        />
-                                    )}
-                                    {work.tried.step && work.tried.step.table !== null && <StepFacts step={work.tried.step} draft={work.draft} />}
-                                </div>
-                            )
+                            work &&
+                            (work.target.step ? (
+                                <StepFacts step={work.target.step} draft={work.draft} />
+                            ) : (
+                                <TriggerFields
+                                    client={stores.client}
+                                    draft={work.draft}
+                                    isTableMissing={work.isChecked && work.problems.table === "trigger"}
+                                    onDraft={(draft) => desk.enter(work.target, draft)}
+                                />
+                            ))
                         }
                     >
                         {work && (
