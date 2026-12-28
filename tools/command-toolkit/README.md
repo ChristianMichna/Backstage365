@@ -20,7 +20,7 @@ and takes proposals of an AI.
 - a time limit of 30 seconds for every query,
 - each own button as a chain (button, conditions, click), and a preview of the bar for a situation (new, existing or inactive record; number of selected rows)
   with the reason for every missing button. The preview is tested against what the real app showed for a table with one button per kind of rule. What depends on
-  the user, a record's values or a script is assumed to be met and marked as such. With a real record picked, the values count (`src/core/records.ts`), and so
+  the user, a record's values or a script is assumed to be met and marked as such, except the status, which the situation tells as far as it can. With a real record picked, the values count (`src/core/records.ts`), and so
   do the rights of any user (`src/core/rights.ts`). A column that is on no form or view has no value in the app, and the condition says so (`src/core/screens.ts`). For a subgrid this is not yet compared with the real
   app,
 - a check of the own ribbon, because Dataverse takes most broken ones without an error: every part against Microsoft's schema, and every name it

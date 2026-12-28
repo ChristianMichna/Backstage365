@@ -15,9 +15,9 @@ seconds, explains why a button is hidden, and says "published" only after it has
 | Right, details    | What can change about the selected card: texts, icon, place, one condition, one action                                                                                                |
 | Top               | The table, the app whose buttons the window shows, the history, "Use with AI", the settings, the connected environment, and "Review and publish" with the number of open changes      |
 
-What only experts need is off at the start and switched on in the settings, one by one or all of it: several languages, "or" and "not" in conditions (a column
-must not have a value is for everybody), several actions per click, the trial run, technical names, new classic buttons, and what counts when a condition gets
-no answer. A switch only changes what the window shows. Whatever stands in a ribbon stays there and works.
+What only experts need is off at the start and switched on in the settings, one by one or all of it: several languages, "or" and "not" in conditions (only "does
+not equal" for the value of a column is there for everybody), several actions per click, the trial run, technical names, new classic buttons, and what counts
+when a condition gets no answer. A switch only changes what the window shows. Whatever stands in a ribbon stays there and works.
 
 ## The way of a change
 
