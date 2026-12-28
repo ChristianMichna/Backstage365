@@ -23,13 +23,13 @@ import {
     removeNode,
     sharedAncestors,
     MAX_RECORDS_PER_CARD,
-    multiplierOptions,
     planStructure,
     validateScenario,
     serializeCollection,
     setCount,
-    setMultipliers,
+    setLinkMode,
     totalRecords,
+    type CommandResult,
     type Scenario,
 } from "../../src/core/plan";
 import { executeRun, type RunEvent } from "../../src/core/run";
@@ -54,6 +54,15 @@ const add = (s: Scenario, table: string, count: number) => {
     const { scenario, node } = addNode(s, table, { x: 0, y: 0 });
     return setCount(scenario, node.id, count);
 };
+
+/** Makes exactly these lookups of a card "for each" and hands the records of the others out in turn. */
+const setMultipliers = (s: Scenario, nodeId: string, columns: readonly string[]) =>
+    s.edges
+        .filter((e) => e.from === nodeId)
+        .reduce<CommandResult>((r, e) => (r.ok ? setLinkMode(r.scenario, e.id, columns.includes(e.column) ? "perParent" : "assign") : r), {
+            ok: true,
+            scenario: s,
+        });
 
 /**
  * n1 accounts, n2 and n3 contacts of an account each (n2 the customers, n3 the contact persons), n4 requests that point to a
@@ -100,9 +109,7 @@ describe("the lookup a card is created for each record of", () => {
     });
 
     it("refuses a lookup that is not bound, and a card for an existing record", () => {
-        const s = accountsWithTwoKindsOfContacts();
-        expect(setMultipliers(s, "n4", ["new_vermittlerid"])).toEqual({ ok: false, error: "not-bound" });
-        expect(setMultipliers(s, "n9", [])).toEqual({ ok: false, error: "unknown-node" });
+        expect(setLinkMode(accountsWithTwoKindsOfContacts(), "e9", "perParent")).toEqual({ ok: false, error: "not-bound" });
         let q = ok(markExisting(addNode(emptyScenario(), "pricelevel", { x: 0, y: 0 }).scenario, "n1", true));
         q = link(add(q, "quote", 2), "n2", "pricelevelid", "n1");
         expect(setMultipliers(q, "n2", ["pricelevelid"])).toEqual({ ok: false, error: "existing-record" });
@@ -240,20 +247,9 @@ describe("how the combinations are limited", () => {
         ] as const) {
             const s = heavy(accounts, perAccount);
             const started = performance.now();
-            const options = multiplierOptions(s, "n4");
-            expect(options.map((o) => o.checked)).toEqual([true, true]);
             expect(recordTotals(s).get("n4")).toBeGreaterThan(MAX_RECORDS_PER_CARD);
             expect(performance.now() - started).toBeLessThan(2500);
         }
-    });
-
-    it("tell what the card would create if each option were switched, truncated or not", () => {
-        const s = accountsWithTwoKindsOfContacts(2, 2);
-        expect(multiplierOptions(s, "n4").map((o) => [o.edge.column, o.checked, o.total, o.truncated])).toEqual([
-            // Unticking the only multiplier leaves the plain count; ticking the second one adds the matching combinations (2 × 6) times 2.
-            ["new_kundeid", true, 2, false],
-            ["new_ansprechpartnerid", false, 12 * 2, false],
-        ]);
     });
 
     it("does not enumerate parents that share nothing, however large the product", () => {

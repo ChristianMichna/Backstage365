@@ -229,7 +229,7 @@ function readNode(value: unknown, path: string): PlanNode {
 function readEdge(value: unknown, path: string, nodeIds: ReadonlySet<string>): PlanEdge {
     const edge = object(value, path);
     const mode = edge.mode;
-    if (mode !== "perParent" && mode !== "assign") throw new ShapeError(`${path}.mode must be "perParent" or "assign"`);
+    if (mode !== "perParent" && mode !== "assign" && mode !== "match") throw new ShapeError(`${path}.mode must be "perParent", "assign" or "match"`);
     const result: PlanEdge = {
         id: text(edge, "id", path),
         from: text(edge, "from", path),

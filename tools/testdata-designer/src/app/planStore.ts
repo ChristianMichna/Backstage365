@@ -41,7 +41,7 @@ import {
     setPool,
     setField,
     setLocale,
-    setMultipliers,
+    setLinkMode,
     setScale,
     setEdgeCases,
     setStatus,
@@ -50,6 +50,7 @@ import {
     type CardSizes,
     type CommandResult,
     type FieldSetting,
+    type PlanEdge,
     type PlanAssociation,
     type PlanParty,
     type PlanRules,
@@ -173,8 +174,8 @@ export interface PlanState {
     /** Copies the selected cards right away, below the originals, without touching the clipboard. */
     duplicateSelection(): Promise<void>;
     setCount(nodeId: string, count: number): void;
-    /** Chooses the lookups the card is created for each record of; none means a fixed count, the other bound lookups spread their records. */
-    setMultipliers(nodeId: string, columns: readonly string[]): void;
+    /** What a lookup does with the records of the card it points to: "for each", in turn, or the one the card's other links lead to. */
+    setLinkMode(edgeId: string, mode: PlanEdge["mode"]): void;
     /** Language of the generated names and places; a language the tool does not know changes nothing. */
     setLocale(locale: string): void;
     /** Factor for the number of records of the whole plan; anything but a whole number from 1 up changes nothing. */
@@ -491,8 +492,8 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
             setCount(nodeId, count) {
                 change(setCount(get().scenario, nodeId, count));
             },
-            setMultipliers(nodeId, columns) {
-                const result = setMultipliers(get().scenario, nodeId, columns);
+            setLinkMode(edgeId, mode) {
+                const result = setLinkMode(get().scenario, edgeId, mode);
                 if (result.ok) change(result.scenario);
                 else fail(result.error);
             },

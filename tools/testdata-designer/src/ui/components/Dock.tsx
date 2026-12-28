@@ -245,6 +245,7 @@ export function Dock({
                             labels={labels}
                             columnName={columnName}
                             onSelect={(nodeId) => plan.getState().select(nodeId)}
+                            onMatch={(edgeId) => plan.getState().setLinkMode(edgeId, "match")}
                         />
                     )}
                     {tab === "preview" && <PreviewPanel plan={plan} labels={labels} />}

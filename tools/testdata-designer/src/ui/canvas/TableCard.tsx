@@ -15,6 +15,7 @@ import type { PlanStore } from "../../app/planStore";
 import { cardCount, multipliersOf } from "../../core/plan";
 import { cardModel } from "../cardModel";
 import { Icon } from "../components/Icon";
+import { LinkModeChip } from "../components/LinkModeChip";
 import { FieldValue } from "../components/FieldValue";
 import { RequiredMark } from "../components/RequiredMark";
 import { Select } from "../components/Select";
@@ -107,7 +108,6 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
     const count = cardCount(scenario, node);
     const fixedTitle = count === node.count ? m.countTitle : m.countScaled(node.count, scenario.scale ?? 1, count);
     const isPerParent = perParents.length > 0;
-    const existingIds = new Set(scenario.nodes.filter((n) => n.existing).map((n) => n.id));
     const state = store.getState();
     // Dragging from a lookup row marks the cards that row may point to, dragging from a card the ones it can be linked to at all.
     const fromCard = dragFrom?.type === "target" || dragFrom?.handle === "out";
@@ -258,14 +258,7 @@ export function TableCard({ id, data, selected }: NodeProps<TableCardNode>) {
                                 {edge ? (
                                     <span className="card-value" title={`→ ${labels[edge.to] ?? ""}`}>
                                         {`→ ${labels[edge.to]}`}
-                                        {!existingIds.has(edge.to) && (
-                                            <span
-                                                className={`lookup-mode ${forEach.some((e) => e.id === edge.id) ? "each" : "spread"}`}
-                                                title={forEach.some((e) => e.id === edge.id) ? m.chipEachTitle : m.chipSpreadTitle}
-                                            >
-                                                {forEach.some((e) => e.id === edge.id) ? m.chipEach : m.chipSpread}
-                                            </span>
-                                        )}
+                                        <LinkModeChip scenario={scenario} edge={edge} />
                                     </span>
                                 ) : row.candidates.length === 0 ? (
                                     <span className="card-value muted" title={row.own ? m.lookupOwnTitle : undefined}>

@@ -125,8 +125,10 @@ export const de: Messages = {
         chipEachTitle: "Legt Datensätze für jeden Datensatz der Karte an, auf die dieser Verweis zeigt.",
         chipSpread: "abwechselnd",
         chipSpreadTitle: "Ändert die Anzahl nicht: die Datensätze der Karte, auf die dieser Verweis zeigt, werden der Reihe nach vergeben.",
+        chipMatch: "passend",
+        chipMatchTitle: "Ändert die Anzahl nicht: jeder Datensatz bekommt den, zu dem seine anderen Verweise führen.",
         helpChange: "Ändern",
-        helpChangeLabel: (lookup) => `${lookup} ändern: je Datensatz oder abwechselnd`,
+        helpChangeLabel: (lookup) => `${lookup} ändern: wie die Datensätze verknüpft werden`,
         helpEach: (count, parent, combined) =>
             combined
                 ? `Legt ${count.toLocaleString("de-DE")} ${recordNoun(count)} für jeden Datensatz von ${parent} an, in jeder Kombination mit den anderen „je“-Verweisen.`
@@ -135,9 +137,13 @@ export const de: Messages = {
             total === 1
                 ? `Alle nutzen den einen Datensatz von ${parent}.`
                 : `Die Datensätze nutzen abwechselnd die ${total.toLocaleString("de-DE")} Datensätze von ${parent}.`,
+        helpChance: (parent, total) => `Jeder bekommt zufällig einen der ${total.toLocaleString("de-DE")} Datensätze von ${parent}.`,
+        helpMatch: (child, parent, via) => `Jeder Datensatz von ${child} bekommt ${parent} von ${via}.`,
         legendLabel: "Verweislinien",
         legendEach: "Je",
         legendEachText: "jeder Datensatz der Elternkarte bekommt eigene Kinder.",
+        legendMatch: "Passend",
+        legendMatchText: "die Kinder bekommen den Datensatz der Elternkarte, zu dem ihre anderen Verweise führen.",
         legendSpread: "Abwechselnd",
         legendSpreadText: "die Kinder nutzen die Datensätze der Elternkarte der Reihe nach.",
         legendAssociation: "Mehrfach-Verknüpfung",
@@ -150,6 +156,7 @@ export const de: Messages = {
         associationAria: (a, b, relationship) => `N:N-Verknüpfung ${a} ↔ ${b} (${relationship})`,
         partyAria: (activity, participant, list) => `${participant} nimmt an ${activity} teil (${list})`,
         edgeSpread: "abwechselnd",
+        edgeMatch: "passend",
         unlink: (lookup) => `Verweis ${lookup} lösen`,
         unlinkTitle: "Verweis lösen",
         pickTarget: (lookup) => `Ziel von ${lookup}`,
@@ -240,6 +247,7 @@ export const de: Messages = {
             existingRecord: "vorhandener Datensatz",
             forEach: "je Datensatz der Elternkarte",
             spreadAcross: "abwechselnd die Datensätze der Elternkarte",
+            matching: "der Datensatz, zu dem die anderen Verweise führen",
             linkAll: "alle mit allen",
             linkTurn: "abwechselnd",
             linkSentence: (child, parent, column, mode) => `${child} zeigt über ${column} auf ${parent} (${mode})`,
@@ -292,6 +300,9 @@ export const de: Messages = {
             removeParty: "Verknüpfung entfernen",
             sharedAncestor: (cards) => `Es werden nur Kombinationen angelegt, deren Datensätze zum selben Datensatz von ${listOf(cards)} gehören.`,
             question: (child, parent) => `Wie viele ${child} pro ${parent}?`,
+            questionPool: (child, parent) => `Welcher Datensatz von ${parent} für jeden von ${child}?`,
+            matchTitle: (parent, via) => `${parent} von ${via}`,
+            matchDetail: (child, parent, via) => `Jeder Datensatz von ${child} bekommt den Datensatz von ${parent}, zu dem ${via} gehört:`,
             eachTitle: (parent, count, child) => `Je ${parent}: ${count.toLocaleString("de-DE")} × ${child}`,
             eachDetail: (parent, count, child, parents) =>
                 `${count.toLocaleString("de-DE")} × ${child} für jeden Datensatz von ${parent} (${parents.toLocaleString("de-DE")} im Plan).`,
@@ -299,6 +310,7 @@ export const de: Messages = {
                 `${count.toLocaleString("de-DE")} × ${child} für jeden Datensatz von ${parent}, in jeder Kombination mit den anderen „je“-Verweisen.`,
             spreadTitle: (count, child, parent) => `${count.toLocaleString("de-DE")} × ${child} insgesamt, ${parent} abwechselnd`,
             spreadTitleOpen: (parent) => `${parent} abwechselnd`,
+            chanceTitle: (parent) => `${parent} zufällig`,
             spreadDetail: (parent, parents) =>
                 parents === 1
                     ? `Alle nutzen den einen Datensatz von ${parent}.`
@@ -492,10 +504,12 @@ export const de: Messages = {
         none: "Keine Probleme. Der Plan kann laufen.",
         label: "Probleme",
         warningTag: "Warnung",
-        warnings: {
-            "many-records": (records, limit) =>
-                `Dieser Plan legt ${records.toLocaleString("de-DE")} Datensätze an, mehr als ${limit.toLocaleString("de-DE")}. Der Lauf dauert eine Weile: prüfe die Anzahlen und die „je“-Verweise. Er kann trotzdem starten.`,
-        },
+        manyRecords: (records, limit) =>
+            `Dieser Plan legt ${records.toLocaleString("de-DE")} Datensätze an, mehr als ${limit.toLocaleString("de-DE")}. Der Lauf dauert eine Weile: prüfe die Anzahlen und die „je“-Verweise. Er kann trotzdem starten.`,
+        canDiffer: (to, via) => `${to} kann ein anderer Datensatz sein als bei ${via}.`,
+        countOnceMatched: (records, card) => `Passend sind es dann ${records.toLocaleString("de-DE")} × ${card}.`,
+        match: "Passend machen",
+        matchTitle: "Jeder Datensatz bekommt dann den, zu dem seine anderen Verweise führen.",
         issues: {
             "metadata-failed": () => "Die Metadaten der Tabelle konnten nicht geladen werden.",
             "unknown-column": (c) => `Die Spalte „${c}“ gibt es in dieser Umgebung nicht.`,
@@ -540,6 +554,7 @@ export const de: Messages = {
         cycle: "Diese Verbindung würde einen Kreis bilden. Eltern werden vor ihren Kindern angelegt.",
         "no-free-lookup": "Keine der beiden Karten hat einen freien Verweis auf die andere.",
         "not-bound": "Dieser Verweis ist mit keiner Karte verknüpft.",
+        "no-match": "Kein anderer Verweis dieser Karte führt zu der Karte, auf die dieser Verweis zeigt.",
         "not-editable": "Diese Spalte bekommt keinen festen Wert.",
         "invalid-value": "Der Wert passt nicht zu dieser Spalte.",
         "invalid-status": "Dieser Statusgrund gehört nicht zu diesem Status.",
