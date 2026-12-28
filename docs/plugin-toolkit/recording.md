@@ -122,8 +122,8 @@ The recording knows no loops, so the window reads from the code where they are. 
 and whenever it goes back to the head of it or to the line at which it came in. The head is the first of the lines it goes back to, which need not be the first
 line of the loop: a `do` runs none, and `while (true)` runs for the first time after the first round. In a Release build, a `continue` can even leave that line
 out. A round ends with the next one, and the last one where the method goes on behind the loop. The lines of a loop come from the code, because a round that
-leaves it by `break`, `return` or an exception can go on further down than all rounds before it. What a `goto` goes back over counts as a loop as well. One that
-never goes back counts as no loop.
+leaves it by `break`, `return` or an exception can go on further down than all rounds before it. What a `goto` goes back over counts as a loop as well. A loop
+that never goes back counts as none.
 
 In the same way a method shows the values of the call in view, not of another one. A lambda is a method of its own: it has the loops in its own code, and what
 it does belongs to the round in which it runs and to the call of the method it stands in. The callers in the recording say which call that is: the nearest one

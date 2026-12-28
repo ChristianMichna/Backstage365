@@ -58,6 +58,15 @@ flowchart LR
 - The changes are shown by button. Every changed part is in exactly one group, so nothing goes out without being named.
 - The draft is on the computer of the user, for each environment and table. An AI reads it too, so that its proposals build on what the user has begun.
 
+## The comparison as XML
+
+The review, the history, a proposal of the AI and a conflict show two states with the same view. It writes both the same way, one element per line, and compares
+them part by part, not line by line over the whole file. Dataverse gives the parts back in any order, so a part that only stands somewhere else is no change.
+
+"Only changes" shows the changed parts under the name of their button and says how many lines are left out. "Full XML" shows everything the table has of its own,
+in the order of the file. What Microsoft delivers is in neither, because a RibbonDiffXml only holds what differs from it. Modern buttons stand below under a
+heading of their own: the user has to see them, but they are no part of the file.
+
 ## The check
 
 Dataverse accepts most broken ribbons without an error, and only the app shows later that something is wrong. So the tool checks everything itself, while the
@@ -80,11 +89,11 @@ user edits and again before anything is sent.
 
 ## In the code
 
-| What                        | Where                                                                                                                                                                                                                              |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Classic and modern as parts | [ownRibbon.ts](../../tools/command-toolkit/src/core/ribbon/ownRibbon.ts), [modernParts.ts](../../tools/command-toolkit/src/core/ribbon/modernParts.ts), [modernRows.ts](../../tools/command-toolkit/src/core/ribbon/modernRows.ts) |
-| Edits                       | [editing.ts](../../tools/command-toolkit/src/core/ribbon/editing.ts), [placing.ts](../../tools/command-toolkit/src/core/ribbon/placing.ts), [conditionEditing.ts](../../tools/command-toolkit/src/core/ribbon/conditionEditing.ts) |
-| Buttons of Microsoft        | [movingOriginals.ts](../../tools/command-toolkit/src/core/ribbon/movingOriginals.ts), [hiding.ts](../../tools/command-toolkit/src/core/ribbon/hiding.ts), [restyling.ts](../../tools/command-toolkit/src/core/ribbon/restyling.ts) |
-| Differences                 | [ribbonChanges.ts](../../tools/command-toolkit/src/core/ribbon/ribbonChanges.ts), [changeGroups.ts](../../tools/command-toolkit/src/core/ribbon/changeGroups.ts)                                                                   |
-| Check                       | [check.ts](../../tools/command-toolkit/src/core/ribbon/check.ts), [schema.ts](../../tools/command-toolkit/src/core/ribbon/schema.ts), [surroundings.ts](../../tools/command-toolkit/src/core/ribbon/surroundings.ts)               |
-| Tests                       | [movingOriginals.test.ts](../../tools/command-toolkit/tests/integration/movingOriginals.test.ts), [brokenRibbon.test.ts](../../tools/command-toolkit/tests/properties/brokenRibbon.test.ts)                                        |
+| What                        | Where                                                                                                                                                                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Classic and modern as parts | [ownRibbon.ts](../../tools/command-toolkit/src/core/ribbon/ownRibbon.ts), [modernParts.ts](../../tools/command-toolkit/src/core/ribbon/modernParts.ts), [modernRows.ts](../../tools/command-toolkit/src/core/ribbon/modernRows.ts)           |
+| Edits                       | [editing.ts](../../tools/command-toolkit/src/core/ribbon/editing.ts), [placing.ts](../../tools/command-toolkit/src/core/ribbon/placing.ts), [conditionEditing.ts](../../tools/command-toolkit/src/core/ribbon/conditionEditing.ts)           |
+| Buttons of Microsoft        | [movingOriginals.ts](../../tools/command-toolkit/src/core/ribbon/movingOriginals.ts), [hiding.ts](../../tools/command-toolkit/src/core/ribbon/hiding.ts), [restyling.ts](../../tools/command-toolkit/src/core/ribbon/restyling.ts)           |
+| Differences                 | [ribbonChanges.ts](../../tools/command-toolkit/src/core/ribbon/ribbonChanges.ts), [changeGroups.ts](../../tools/command-toolkit/src/core/ribbon/changeGroups.ts), [ribbonDiff.ts](../../tools/command-toolkit/src/core/ribbon/ribbonDiff.ts) |
+| Check                       | [check.ts](../../tools/command-toolkit/src/core/ribbon/check.ts), [schema.ts](../../tools/command-toolkit/src/core/ribbon/schema.ts), [surroundings.ts](../../tools/command-toolkit/src/core/ribbon/surroundings.ts)                         |
+| Tests                       | [movingOriginals.test.ts](../../tools/command-toolkit/tests/integration/movingOriginals.test.ts), [brokenRibbon.test.ts](../../tools/command-toolkit/tests/properties/brokenRibbon.test.ts)                                                  |

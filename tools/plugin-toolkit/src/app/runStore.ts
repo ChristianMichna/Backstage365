@@ -29,6 +29,8 @@ export interface Run extends Order {
     id: number;
     /** A real call has set it off, and the user has not looked at it yet. */
     isNew?: boolean;
+    /** The user has asked for the code of a newer build, so it only shows when they open it. */
+    isPast?: boolean;
     at: number;
     build: KnownBuild;
     recording: Recording;
@@ -85,11 +87,13 @@ export interface RunState {
     follow: (order: Omit<Order, "keep">, by: Follower) => Promise<void>;
     /** @param before An earlier run to compare it with. */
     show: (id: number, before?: number) => void;
+    /** Makes way for the code of a build, in the class that is in view. */
+    showCode: (target: Target, build: KnownBuild) => void;
     forgetFailure: () => void;
 }
 
 /** Whether a run belongs to a class as it stands in the list. What nothing calls yet can be described in many ways, and all of them are its runs. */
-export const isOfTarget = ({ target: { className, api, step } }: Run, target: Target): boolean =>
+export const isOfTarget = ({ target: { className, api, step } }: Pick<Run, "target">, target: Target): boolean =>
     className === target.className && api?.name === target.api?.name && (!step?.id || !target.step?.id || step.id === target.step.id);
 
 /** The runs before one that can be compared with it, the newest first. */
@@ -227,6 +231,21 @@ export function createRunStore({ files, actions }: { files: ProjectFiles; action
                 // One that goes wrong does not end the others.
                 followed = done.catch(() => {});
                 await done;
+            },
+            showCode(target, { assembly, builtAt }) {
+                const { shown, compared, failure, attempts } = get();
+                const isOld = (run: Run) => isOfTarget(run, target) && run.build.assembly === assembly && run.build.builtAt !== builtAt;
+                const runs = get().runs.map((run) => (isOld(run) ? { ...run, isPast: true } : run));
+                const isAside = (id: number) => runs.some((run) => run.id === id && isOld(run));
+                /** It says nothing of this build when it was another one, or none. That data may be in the environment stays true. */
+                const isOutdated =
+                    failure && isOfTarget(failure.order, target) && !failure.mayHaveWritten && attempts[orderKey(failure.order)]?.builtAt !== builtAt;
+                set({
+                    runs,
+                    shown: shown.filter((id) => !isAside(id)),
+                    compared: compared && isAside(compared.run) ? null : compared,
+                    failure: isOutdated ? null : failure,
+                });
             },
             forgetFailure: () => set({ failure: null }),
             show: (id, before) =>

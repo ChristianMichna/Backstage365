@@ -39,7 +39,8 @@ const asStored = (xml: XmlElement): XmlElement => {
     };
 };
 const meaningOfPart = (xml: XmlElement) => JSON.stringify(meaningOf(isModernPart({ xml }) ? asStored(xml) : xml));
-const sameMeaning = (a: XmlElement, b: XmlElement) => meaningOfPart(a) === meaningOfPart(b);
+/** Whether two spellings of a part are the same to Dataverse. */
+export const sameMeaning = (a: XmlElement, b: XmlElement) => meaningOfPart(a) === meaningOfPart(b);
 
 /** Names a state of a ribbon: two that mean the same have the same one. The order of the parts means nothing. */
 export function versionOf({ parts }: OwnRibbon): string {

@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useId, useMemo, useState } from "react";
 import { useStore } from "zustand";
+import type { StoreApi } from "zustand/vanilla";
 import { bindToEnvironment } from "../app/boundHost";
 import { createCaptureStore, type CaptureState } from "../app/captureStore";
 import { createCaseStore } from "../app/caseStore";
 import { createDeskStore } from "../app/deskStore";
 import { keepLanguage, keepLook } from "../app/startChoices";
 import { createRunStore, isOfTarget, orderKey, type Run, type RunState } from "../app/runStore";
-import { workOf } from "../app/work";
+import { workOf, type Work } from "../app/work";
 import { createWorkspaceStore, isHelperReady, type WorkspaceHost } from "../app/workspaceStore";
 import type { KnownBuild } from "../core/build";
 import type { RealCall } from "../core/capture";
@@ -27,6 +28,7 @@ import { StepFacts } from "./components/StepFacts";
 import { TriggerFields } from "./components/TriggerFields";
 import { Workspace } from "./components/Workspace";
 import { CATALOGS, MessagesContext, useMessages, type Locale } from "./i18n";
+import { useRefresh } from "./useRefresh";
 
 /** The runs of a project. */
 const ofBuild = ({ runs }: RunState, build: KnownBuild | null): Run[] => runs.filter((run) => run.build.assembly === build?.assembly);
@@ -37,26 +39,44 @@ function createStores(host: WorkspaceHost) {
     const workspace = createWorkspaceStore(host);
     const runs = createRunStore(host, workspace.getState());
     const desk = createDeskStore();
-    const capture = createCaptureStore(host, workspace, (id, call) => {
+    /** What is in view at this moment. A function that has waited for something must not go by what it saw before. */
+    const workNow = (): Work | null => {
+        const { build, callers } = workspace.getState();
+        if (build.status !== "ready" || (callers.status !== "ready" && callers.status !== "failed")) return null;
+        const targets = targetsOf(build.value, callers.status === "ready" ? callers.value : undefined);
+        return workOf(targets, build.value.builtAt, desk.getState(), ofBuild(runs.getState(), build.value), runs.getState(), callsOf(capture.getState()));
+    };
+    const capture: StoreApi<CaptureState> = createCaptureStore(host, workspace, (id, call) => {
         const { build, callers } = workspace.getState();
         if (build.status !== "ready" || callers.status !== "ready") return;
-        const targets = targetsOf(build.value, callers.value);
-        const target = targets.find(({ step }) => step?.id === id);
+        const target = targetsOf(build.value, callers.value).find(({ step }) => step?.id === id);
         // Many can come at once, and the user may have stopped the wait since.
         const isWanted = () => capture.getState().step === id && capture.getState().phase === "waiting";
         /** The first one shows itself, and none takes the place of one the user looks at or has chosen. */
         const isAwaited = () => {
-            const work = workOf(targets, desk.getState(), ofBuild(runs.getState(), build.value), runs.getState(), callsOf(capture.getState()));
-            return work !== null && work.target === target && work.draft.isReal && !work.call;
+            const work = workNow();
+            return work !== null && work.target.step?.id === id && work.draft.isReal && !work.call;
         };
         if (target) void runs.getState().follow({ target, inputs: [], record: null, call }, { isWanted, isAwaited });
     });
+    /** Shows the code of the newest build instead of a run of an older one. Says whether that is code the user has not seen yet. */
+    const showCode = (): boolean => {
+        const { build } = workspace.getState();
+        const work = workNow();
+        if (build.status !== "ready" || !work) return false;
+        const { target, draft, call, shown, isUntried } = work;
+        // A real call that is only chosen because its run is in view stays chosen.
+        if (call && !draft.call) desk.getState().show(target, { draft: { ...draft, call } });
+        runs.getState().showCode(target, build.value);
+        return shown !== null && isUntried;
+    };
     return {
         workspace,
         runs,
         capture,
         cases: createCaseStore(host.localStore, workspace),
         desk,
+        showCode,
         client: host.client,
         onConnectionChange: host.onConnectionChange,
     };
@@ -113,23 +133,22 @@ export function App({ host, locale: firstLocale, isDark: startsDark }: AppProps)
     );
 }
 
-/** The code of a class of the build, as it is on the disk now. */
-function useCode(files: ProjectFiles, build: KnownBuild | null, className: string | null): ClassCode | null {
+/**
+ * The code of a class of the build, as it is on the disk now.
+ * @param looks See `WorkspaceState`. A file may be another one after each.
+ */
+function useCode(files: ProjectFiles, build: KnownBuild | null, className: string | null, looks: number): ClassCode | null {
     const [found, setFound] = useState<{ className: string; code: ClassCode | null } | null>(null);
     useEffect(() => {
         if (!build || !className) return;
         let isWanted = true;
-        const look = () =>
-            void findCode(files, build, className)
-                .catch(() => null)
-                .then((code) => isWanted && setFound({ className, code }));
-        look();
-        window.addEventListener("focus", look);
+        void findCode(files, build, className)
+            .catch(() => null)
+            .then((code) => isWanted && setFound({ className, code }));
         return () => {
             isWanted = false;
-            window.removeEventListener("focus", look);
         };
-    }, [files, build, className]);
+    }, [files, build, className, looks]);
     return found?.className === className ? found.code : null;
 }
 
@@ -191,18 +210,19 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
     const ofProject = ofBuild(runs, build);
     const runsOf = (of: Target) => ofProject.filter((run) => isOfTarget(run, of));
     // What a class is asked for depends on what calls it.
-    const work = areCallersKnown ? workOf(targets, desk, ofProject, runs, callsOf(capture)) : null;
+    const work = build && areCallersKnown ? workOf(targets, build.builtAt, desk, ofProject, runs, callsOf(capture)) : null;
     const realStep = isReady && work?.draft.isReal ? (work.target.step?.id ?? null) : null;
     useEffect(() => {
         const { step, open } = stores.capture.getState();
         if (step !== realStep) void open(realStep);
     }, [stores, realStep]);
 
-    const code = useCode(host.files, build, work?.target.className ?? null);
+    const code = useCode(host.files, build, work?.target.className ?? null, workspace.looks);
     const known =
         cases.cases.status === "ready" && build
             ? knownCases(cases.cases.value, targets, workspace.callers.status === "ready", runs.attempts, build.builtAt)
             : [];
+    const { found, refresh, forget } = useRefresh(stores.workspace, stores.showCode);
     const canStart = work !== null && !runs.current && !(work.draft.isReal && !work.call) && !(work.draft.keep && !work.isConfirmed);
     const start = () => {
         // The Enter key gets here without the button.
@@ -211,13 +231,14 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
         desk.check(target);
         if (work.isWrong) return;
         desk.begin();
+        forget();
         void runs.start({ ...order, keep: draft.keep });
     };
     const select = (target: Target) => {
         desk.show(target);
-        const chosen = workOf(targets, stores.desk.getState(), ofProject, runs, callsOf(capture));
+        const chosen = build && workOf(targets, build.builtAt, stores.desk.getState(), ofProject, runs, callsOf(capture));
         // What stands on the left belongs to it.
-        const run = ofProject.find((each) => isOfTarget(each, target) && orderKey(each) === chosen?.key);
+        const run = ofProject.find((each) => !each.isPast && isOfTarget(each, target) && orderKey(each) === chosen?.key);
         if (run) runs.show(run.id);
     };
     const openRecord = async (table: string, id: string) => {
@@ -234,7 +255,14 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
     const toSetup = () => setSetup(true);
     return (
         <div className="app">
-            <Header environment={environment} build={isReady ? build : null} onChangeProject={toSetup}>
+            <Header
+                environment={environment}
+                build={isReady ? build : null}
+                found={found}
+                changed={workspace.changed}
+                onRefresh={() => void refresh()}
+                onChangeProject={toSetup}
+            >
                 <AiGuide copyText={(text) => host.copyText(text)} />
                 <Settings {...choices} />
             </Header>
@@ -242,6 +270,7 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
                 <FailureNote of={capture.leftOn} title={m.capture.leftOn} onRetry={capture.phase === "off" ? () => void capture.restore() : undefined} />
             )}
             {leftOn && environment && !(isAllowed && leftOn.address === environment.address) && <p className="notice">{m.capture.leftBehind(leftOn.name)}</p>}
+            {isReady && found.status === "failed" && <FailureNote of={found} title={m.header.notLoaded} />}
             {isReady ? (
                 <>
                     <PluginBar
@@ -256,21 +285,18 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
                         keep={work?.draft.keep ?? false}
                         lastRunOf={(of) => runsOf(of)[0]}
                         onSelect={select}
-                        isTriggerOpen={work !== null && !work.target.api && !work.target.step && work.tried.step?.table === null}
                         trigger={
-                            work && (
-                                <div className="when-details">
-                                    {!work.target.step && (
-                                        <TriggerFields
-                                            client={stores.client}
-                                            draft={work.draft}
-                                            isTableMissing={work.isChecked && work.problems.table === "trigger"}
-                                            onDraft={(draft) => desk.enter(work.target, draft)}
-                                        />
-                                    )}
-                                    {work.tried.step && work.tried.step.table !== null && <StepFacts step={work.tried.step} draft={work.draft} />}
-                                </div>
-                            )
+                            work &&
+                            (work.target.step ? (
+                                <StepFacts step={work.target.step} draft={work.draft} />
+                            ) : (
+                                <TriggerFields
+                                    client={stores.client}
+                                    draft={work.draft}
+                                    isTableMissing={work.isChecked && work.problems.table === "trigger"}
+                                    onDraft={(draft) => desk.enter(work.target, draft)}
+                                />
+                            ))
                         }
                     >
                         {work && (
@@ -294,6 +320,7 @@ function Workbench({ host, choices, leftOn, onMoved }: Props) {
                             environment={environment?.name ?? ""}
                             code={code}
                             changed={workspace.changed}
+                            onShowCode={stores.showCode}
                             formId={formId}
                             onStart={start}
                             onOpenRecord={openRecord}

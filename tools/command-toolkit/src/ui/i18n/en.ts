@@ -559,6 +559,13 @@ export interface Messages {
         keep: string;
         pushedAside: (count: number) => string;
         view: string;
+        /** Whether the comparison shows the whole ribbon. */
+        extent: string;
+        onlyChanges: string;
+        fullXml: string;
+        hiddenLines: (count: number) => string;
+        /** The heading above those in the whole ribbon. */
+        modern: string;
         sideBySide: string;
         inline: string;
         inEnvironment: string;
@@ -1414,6 +1421,11 @@ export const en: Messages = {
                 ? "One more button only gets a new number to make room. It stays where it is."
                 : `${count} more buttons only get a new number to make room. They stay where they are.`,
         view: "View",
+        extent: "Extent",
+        onlyChanges: "Only changes",
+        fullXml: "Full XML",
+        hiddenLines: (count) => (count === 1 ? "1 unchanged line hidden" : `${count} unchanged lines hidden`),
+        modern: "Modern buttons (not in the RibbonDiffXml)",
         sideBySide: "Side by side",
         inline: "Inline",
         inEnvironment: "In the environment",

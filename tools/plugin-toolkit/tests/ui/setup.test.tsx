@@ -89,7 +89,7 @@ test("says what to do when nothing is built, and goes on after the build", async
         each.files.delete(`${BIN}\\Contoso.Sales.dll`);
     });
     await click("Ordner wählen");
-    expect(await screen.findByText(/noch keinen Build/)).toBeVisible();
+    expect(await screen.findByText(/keinen Build/)).toBeVisible();
     world.files.set(`${BIN}\\Contoso.Sales.dll`, { text: "Contoso.Sales", changedAt: Date.now() });
     // Back from the window in which they have built.
     act(() => void window.dispatchEvent(new Event("focus")));

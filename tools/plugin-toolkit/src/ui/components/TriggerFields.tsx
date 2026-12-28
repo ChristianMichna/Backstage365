@@ -15,8 +15,6 @@ const OWN = "own";
 /** What no longer fits what the class is meant for. */
 const NOTHING = { inputs: [], record: null };
 
-const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 function Tables({ tables: { answer, askAgain }, onPick, onClose }: { tables: Query<Table[]>; onPick: (name: string) => void; onClose: () => void }) {
     const m = useMessages();
     const [text, setText] = useState("");
@@ -58,59 +56,51 @@ export function TriggerFields({ client, draft, isTableMissing, onDraft }: Props)
     const table = trigger?.table ?? null;
     const label = tables.answer.status === "ready" && tables.answer.value.find(({ name }) => name === table)?.label;
     return (
-        <section className="stack">
-            <p className="hint">{m.trigger.about}</p>
-            <div className="trigger">
-                <label className="stack tight">
-                    {m.trigger.message}
-                    <select className="field" value={trigger?.message ?? OWN} onChange={({ target }) => setMessage(target.value)}>
-                        {MESSAGES.map((message) => (
-                            <option key={message}>{message}</option>
+        <div className="runs-on" role="group" aria-label={m.trigger.title}>
+            <span>{m.trigger.runsOn}</span>
+            <select className="field" aria-label={m.trigger.message} value={trigger?.message ?? OWN} onChange={({ target }) => setMessage(target.value)}>
+                {MESSAGES.map((message) => (
+                    <option key={message}>{message}</option>
+                ))}
+                <option value={OWN}>{m.trigger.own}</option>
+            </select>
+            {trigger && (
+                <>
+                    <span>{m.trigger.of}</span>
+                    <Picker
+                        label={m.trigger.table}
+                        picked={table && (label ? `${label} (${table})` : table)}
+                        invitation={m.form.pickTable}
+                        describedBy={id}
+                        isFloating
+                    >
+                        {(close) => (
+                            <Tables
+                                tables={tables}
+                                onClose={close}
+                                onPick={(name) => {
+                                    // Another table has other records and columns.
+                                    if (name !== table) onDraft({ ...draft, trigger: { ...trigger, table: name }, ...NOTHING });
+                                    close();
+                                }}
+                            />
+                        )}
+                    </Picker>
+                    <select
+                        className="field"
+                        aria-label={m.trigger.stage}
+                        value={trigger.stage}
+                        onChange={({ target }) => onDraft({ ...draft, trigger: { ...trigger, stage: target.value as Stage } })}
+                    >
+                        {(Object.keys(STAGES) as Stage[]).map((stage) => (
+                            <option key={stage} value={stage}>
+                                {m.step.when[stage]}
+                            </option>
                         ))}
-                        <option value={OWN}>{m.trigger.own}</option>
                     </select>
-                </label>
-                {trigger && (
-                    <>
-                        <div className="stack tight">
-                            <span>{m.trigger.table}</span>
-                            <Picker
-                                label={m.trigger.table}
-                                picked={table && (label ? `${label} (${table})` : table)}
-                                invitation={m.form.pickTable}
-                                describedBy={id}
-                            >
-                                {(close) => (
-                                    <Tables
-                                        tables={tables}
-                                        onClose={close}
-                                        onPick={(name) => {
-                                            // Another table has other records and columns.
-                                            if (name !== table) onDraft({ ...draft, trigger: { ...trigger, table: name }, ...NOTHING });
-                                            close();
-                                        }}
-                                    />
-                                )}
-                            </Picker>
-                            <ProblemNote id={id} of={isTableMissing ? "trigger" : undefined} />
-                        </div>
-                        <label className="stack tight">
-                            {m.trigger.stage}
-                            <select
-                                className="field"
-                                value={trigger.stage}
-                                onChange={({ target }) => onDraft({ ...draft, trigger: { ...trigger, stage: target.value as Stage } })}
-                            >
-                                {(Object.keys(STAGES) as Stage[]).map((stage) => (
-                                    <option key={stage} value={stage}>
-                                        {capitalized(m.step.when[stage])}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                    </>
-                )}
-            </div>
-        </section>
+                    <ProblemNote id={id} of={isTableMissing ? "trigger" : undefined} />
+                </>
+            )}
+        </div>
     );
 }

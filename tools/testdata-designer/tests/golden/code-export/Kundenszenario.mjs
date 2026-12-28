@@ -16,37 +16,21 @@ export async function createTestData(environmentUrl, token, runId = newRunId()) 
 
     try {
         const contact = await create("contacts", [
-            { lastname: `${prefix}Kahl` },
-            { lastname: `${prefix}Franzmann` },
+            { lastname: `${prefix}Eberhardt` },
+            { lastname: `${prefix}Fust` },
         ]);
 
         const product = await create("products", [
-            { name: `${prefix}Zümsande-Hirsch` },
-            { name: `${prefix}Fust, Mohrhard und Kuschmann` },
-            { name: `${prefix}Dombrowski GmbH & Co. KG` },
+            { name: `${prefix}Produkt 1` },
+            { name: `${prefix}Produkt 2` },
+            { name: `${prefix}Produkt 3` },
         ]);
 
         const new_anfrage = await create("new_anfrages", [
-            {
-                new_name: `${prefix}Uibel-Franzis`,
-                new_kanal: 100000002,
-                "new_KundeId@odata.bind": `/contacts(${contact[0].id})`,
-            },
-            {
-                new_name: `${prefix}Gombert-Moguenara`,
-                new_kanal: 100000002,
-                "new_KundeId@odata.bind": `/contacts(${contact[0].id})`,
-            },
-            {
-                new_name: `${prefix}Geyer, Lamos und Pressler`,
-                new_kanal: 100000001,
-                "new_KundeId@odata.bind": `/contacts(${contact[1].id})`,
-            },
-            {
-                new_name: `${prefix}Orth, Oschkenat und Holinski`,
-                new_kanal: 100000003,
-                "new_KundeId@odata.bind": `/contacts(${contact[1].id})`,
-            },
+            { new_name: `${prefix}Anfrage 1`, new_kanal: 100000003, "new_KundeId@odata.bind": `/contacts(${contact[0].id})` },
+            { new_name: `${prefix}Anfrage 2`, new_kanal: 100000000, "new_KundeId@odata.bind": `/contacts(${contact[0].id})` },
+            { new_name: `${prefix}Anfrage 3`, new_kanal: 100000003, "new_KundeId@odata.bind": `/contacts(${contact[1].id})` },
+            { new_name: `${prefix}Anfrage 4`, new_kanal: 100000000, "new_KundeId@odata.bind": `/contacts(${contact[1].id})` },
         ]);
         await all(new_anfrage, async (row) => {
             await update("new_anfrages", row.id, { statecode: 0, statuscode: 100000000 });

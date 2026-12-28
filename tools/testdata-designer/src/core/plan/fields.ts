@@ -71,28 +71,38 @@ const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
  */
 export const createsInvoice = (table: string, status: TargetStatus | null) => table === "salesorder" && status?.state === 4;
 
-/** Marks where a pattern puts the record's number, e.g. "Müller {n}". */
-export const PATTERN_NUMBER = "{n}";
-
-/** A value of the parent record in a pattern: {lookup column.column of the parent}, e.g. "{new_kundeid.lastname}". */
-const PATTERN_REFERENCE = /\{([a-z0-9_]+)\.([a-z0-9_]+)\}/g;
+/**
+ * What a pattern fills in: {n} is the record's number, {column} another column of the same record, e.g. "{firstname}", and {lookup column.column}
+ * one of the parent, e.g. "{new_kundeid.lastname}". Capitals, blanks, hyphens and parentheses count too, so that a display name typed by mistake is reported instead
+ * of written as text. Double braces are text, because templates use them.
+ */
+const PLACEHOLDER = /(?<!\{)\{(?:([\p{L}\d_][\p{L}\d_ ()-]*)\.)?([\p{L}_][\p{L}\d_ ()-]*)\}(?!\})/gu;
 
 export interface PatternReference {
-    token: string;
-    /** The lookup column of the card that points to the parent. */
-    lookup: string;
-    /** The column of the parent whose value is used. */
+    /** The lookup column of the card that points to the parent; null for a value of the record itself. */
+    lookup: string | null;
+    /** The column whose value is used. */
     column: string;
 }
 
-/** The parent values a pattern asks for. */
-export function patternReferences(pattern: string): PatternReference[] {
-    return [...pattern.matchAll(PATTERN_REFERENCE)].map(([token, lookup = "", column = ""]) => ({ token, lookup, column }));
-}
+const isNumberSign = ({ lookup, column }: PatternReference) => lookup === null && column === "n";
 
-/** Replaces each parent reference of a pattern with what `valueOf` says; the record number is not touched. */
-export function fillReferences(pattern: string, valueOf: (reference: PatternReference) => string): string {
-    return pattern.replace(PATTERN_REFERENCE, (token, lookup: string, column: string) => valueOf({ token, lookup, column }));
+/** Everything a text asks to be filled in. */
+const placeholders = (text: string): PatternReference[] =>
+    [...text.matchAll(PLACEHOLDER)].map(([, lookup, column = ""]) => ({ lookup: lookup ?? null, column }));
+
+/** True when a text has something to fill in, so it is a pattern and not a fixed value. */
+export const isPattern = (text: string): boolean => placeholders(text).length > 0;
+
+/** The values of other columns a pattern asks for. */
+export const patternReferences = (pattern: string): PatternReference[] => placeholders(pattern).filter((p) => !isNumberSign(p));
+
+/** The pattern with the number of the record and what `valueOf` says for each value of another column. */
+export function fillPattern(pattern: string, number: number, valueOf: (reference: PatternReference) => string): string {
+    return pattern.replace(PLACEHOLDER, (_token, lookup: string | undefined, column: string) => {
+        const reference = { lookup: lookup ?? null, column };
+        return isNumberSign(reference) ? String(number) : valueOf(reference);
+    });
 }
 
 /** The most items a list setting holds; a list longer than that is a data file, not a setting. */
@@ -123,8 +133,14 @@ export function fitsColumn(column: ColumnInfo, setting: FieldSetting): boolean {
     if (setting.kind === "generated") return kind !== null;
     switch (setting.kind) {
         case "pattern":
-            // A reference is as long as the parent's value, which is not known here; validation checks the reference itself.
-            return kind === "text" && fitsLength(column, fillReferences(setting.pattern, () => "").replaceAll(PATTERN_NUMBER, "1"));
+            // A reference is as long as the value it stands for, which is not known here; validation checks the reference itself.
+            return (
+                kind === "text" &&
+                fitsLength(
+                    column,
+                    fillPattern(setting.pattern, 1, () => ""),
+                )
+            );
         case "list":
             return fitsList(column, setting.items);
         case "sequence":
