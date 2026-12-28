@@ -607,7 +607,7 @@ export const en = {
         progressLabel: "Run progress",
         cleanUpRun: "Clean up this run",
         abort: "Abort run",
-        notStarted: (reason: string) => `The run did not start. ${reason}`,
+        nothingNew: (reason: string) => `Nothing new was created. ${reason}`,
         interrupted: (reason: string) => `The run was interrupted: ${reason}`,
         failuresLabel: "Errors",
         recentLabel: "Created last",

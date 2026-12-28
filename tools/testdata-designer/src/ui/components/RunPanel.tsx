@@ -53,7 +53,7 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
     const deleted = useStore(log, (s) => s.entries.find((e) => e.runId === state.runId)?.deleted);
     const refusal = state.refusal && (
         <p className="dock-note" role="alert">
-            {m.notStarted(state.refusal)}
+            {m.nothingNew(state.refusal)}
         </p>
     );
     if (state.status === "idle") return refusal || <p className="dock-note">{m.idle}</p>;

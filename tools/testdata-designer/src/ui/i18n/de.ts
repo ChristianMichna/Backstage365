@@ -580,7 +580,7 @@ export const de: Messages = {
         progressLabel: "Fortschritt des Laufs",
         cleanUpRun: "Diesen Lauf aufräumen",
         abort: "Lauf abbrechen",
-        notStarted: (reason) => `Der Lauf wurde nicht gestartet. ${reason}`,
+        nothingNew: (reason) => `Es wurde nichts Neues angelegt. ${reason}`,
         interrupted: (reason) => `Der Lauf wurde unterbrochen: ${reason}`,
         failuresLabel: "Fehler",
         recentLabel: "Zuletzt angelegt",

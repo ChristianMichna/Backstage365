@@ -73,7 +73,7 @@ flowchart LR
 - It is made for reads too. It asks PPTB and not Dataverse, so it costs nothing of the limits above.
 - It compares the address. A connection with a new name or stage is still the same environment.
 - A run that is stopped in the middle knows what it has created and can go on once the environment is connected again. A run or a deletion that is refused
-  before it begins leaves the last run as it is.
+  before it begins leaves the last run as it is. A run an AI has asked for cannot go on: its answer goes back, and PPTB closes the window.
 - A window that was opened without a connection belongs to the first one it gets.
 
 ## Reaching a status

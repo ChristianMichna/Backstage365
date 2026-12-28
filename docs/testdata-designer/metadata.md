@@ -37,19 +37,18 @@ All other code sees only `TableDetail`. No other place knows how Dataverse names
 
 ## Late answers
 
-When the user switches the environment or the language, answers of the old one may still arrive. Every start raises a number, and an answer with an old number
-is thrown away.
+When the user switches the language or loads the tables again, answers of the first load may still arrive. Every start raises a number, and an answer with an
+old number is thrown away. Another environment never comes into it: the window [belongs to one](run.md#only-in-its-own-environment).
 
 ```mermaid
 sequenceDiagram
     participant W as Window
-    participant A as Environment A
-    participant B as Environment B
-    W->>A: table account, number 1
-    Note over W: the user switches, number is 2 now
-    W->>B: table account, number 2
-    B-->>W: answer 2 is shown
-    A-->>W: answer 1 is dropped
+    participant D as Dataverse
+    W->>D: names in English, number 1
+    Note over W: the user switches to German, number is 2 now
+    W->>D: names in German, number 2
+    D-->>W: answer 2 is shown
+    D-->>W: answer 1 is dropped
 ```
 
 ## What must not break

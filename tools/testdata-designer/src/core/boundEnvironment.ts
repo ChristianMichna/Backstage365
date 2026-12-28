@@ -6,6 +6,9 @@
 import { aroundWriter } from "./aroundWriter";
 import type { DataverseClient, DataverseWriter, EnvironmentInfo } from "./ports";
 
+/** One text for one environment: connections write the same address with other upper and lower case or with a slash at the end. */
+export const environmentKey = (url: string) => url.trim().toLowerCase().replace(/\/+$/, "");
+
 /** The window has another connection now than the one it was opened for, so the request was not sent. */
 class OtherEnvironmentError extends Error {}
 
@@ -23,7 +26,8 @@ export function bindToEnvironment(
         const now = await client.getEnvironment();
         opened ??= now;
         // A connection can get another name or stage and still be the same environment.
-        if (opened && now?.url !== opened.url) throw new OtherEnvironmentError(message(opened.name, now?.name ?? null));
+        if (opened && (!now || environmentKey(now.url) !== environmentKey(opened.url)))
+            throw new OtherEnvironmentError(message(opened.name, now?.name ?? null));
         return now;
     };
     return {

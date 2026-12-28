@@ -4,6 +4,7 @@
  * and nothing about the sign-in. One copy per environment and language, kept through `Preferences`;
  * reading and writing are best effort, a host that refuses just has no saved copy.
  */
+import { environmentKey } from "../core/boundEnvironment";
 import type { TableDetail, TableSummary } from "../core/metadata";
 import type { Preferences } from "../core/ports";
 
@@ -66,8 +67,7 @@ function parse(value: unknown): Entry | undefined {
     return { version: FORMAT, catalog, tables };
 }
 
-const keyOf = ({ environmentUrl, languageCode }: CacheScope) =>
-    `metadata:${environmentUrl.trim().toLowerCase().replace(/\/+$/, "")}:${languageCode ?? "default"}`;
+const keyOf = ({ environmentUrl, languageCode }: CacheScope) => `metadata:${environmentKey(environmentUrl)}:${languageCode ?? "default"}`;
 
 export function createMetadataCache(preferences: Preferences, options: { saveDelayMs?: number } = {}): MetadataCache {
     const delay = options.saveDelayMs ?? SAVE_DELAY_MS;

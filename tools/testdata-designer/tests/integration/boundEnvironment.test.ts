@@ -231,9 +231,9 @@ describe("reading after the ToolBox has switched the connection", () => {
         await expect(client.getJson("contacts")).rejects.toThrow("Opened for Contoso PROD, connected to Contoso DEV (Demo).");
     });
 
-    it("goes on when only the name or the stage of the connection has changed", async () => {
+    it("goes on with another connection to the same environment", async () => {
         const { connect, run, start } = await setup();
-        connect({ ...DEV, name: "Contoso Sandbox", stage: "Test" });
+        connect({ name: "Contoso Sandbox", url: "https://Contoso-DEV.crm4.dynamics.com/", stage: "Test" });
         await start();
         expect(run.getState()).toMatchObject({ error: null, created: 3 });
     });
