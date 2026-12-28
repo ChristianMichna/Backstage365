@@ -227,6 +227,12 @@ function initialReason(columns: readonly ColumnInfo[]): number | null {
     return state?.type === "state" ? (state.options.find((o) => o.value === INITIAL_STATE)?.defaultReason ?? null) : null;
 }
 
+/** The status a new record gets when nothing is chosen; null when the metadata does not say. */
+export function initialStatus(detail: TableDetail): TargetStatus | null {
+    const reason = initialReason(detail.columns);
+    return reason === null ? null : { state: INITIAL_STATE, reason };
+}
+
 /**
  * The statuses a new record passes through to reach `status`, ending with it. Without enforced
  * transitions that is the target alone. With them, the shortest way through the allowed transitions

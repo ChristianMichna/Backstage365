@@ -51,6 +51,7 @@ export {
     fillReferences,
     fitsColumn,
     INITIAL_STATE,
+    initialStatus,
     maxLengthOf,
     PATTERN_NUMBER,
     statusChoices,
