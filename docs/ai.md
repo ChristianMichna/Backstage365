@@ -16,7 +16,7 @@ flowchart LR
     subgraph window["Window, with the user"]
         confirm["Testdata Designer<br/>run, cleanup"]
         accept["Command Toolkit<br/>take over a proposal, publish"]
-        keep["Plugin Toolkit<br/>install the helper, keep data,<br/>breakpoints, real clicks"]
+        keep["Plugin Toolkit<br/>install the helper, keep data,<br/>real clicks"]
     end
     env[("Dataverse")]
     mcp --> read & propose & trial & confirm

@@ -60,12 +60,6 @@ What follows from it:
 - A build server often fetches only the newest commit. The script notices that and fetches the rest first, or the count would start again at 1.
 - The first two numbers come from the `package.json` of the tool and are raised by hand.
 
-## The one part that goes another way
-
-PPTB starts programs on the computer only as public packages of nuget.org. The program for [breakpoints](plugin-toolkit/breakpoints.md) is therefore published
-there, from a public repository that holds nothing but its source. A version there can never be changed or deleted, so this too happens only when the owner says
-so.
-
 ## In the code
 
 | What                                | Where                                                                                                                            |

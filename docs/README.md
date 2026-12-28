@@ -13,7 +13,6 @@ flowchart TB
             ct["Command Toolkit"]
             pt["Plugin Toolkit"]
         end
-        local["Local program<br/>D365PluginToolkit.Local"]
         browser["Browser with the real app"]
     end
     subgraph env["Dataverse environment"]
@@ -27,11 +26,10 @@ flowchart TB
     ct -. "opens" .-> browser
     browser -- "loads the app through" --> page
     pt -- "build and inputs" --> helper
-    pt <-- "breakpoints" --> local
 ```
 
 The page and the helper come into an environment only when the user installs them, each as a managed solution that can be deleted again. Both only go into Dev
-environments. The local program starts only for a run with breakpoints.
+environments.
 
 ## Pages
 
@@ -50,7 +48,6 @@ environments. The local program starts only for a run with breakpoints.
 | [Trial run](plugin-toolkit/trial-run.md)              | Running a build nobody has registered, and ending it with an error so that nothing stays |
 | [Recording](plugin-toolkit/recording.md)              | How every line and variable gets into the recording: the build is rewritten on its way   |
 | [Playing a step](plugin-toolkit/steps.md)             | What the helper does in the place of Dataverse, so that a step finds what it expects     |
-| [Breakpoints](plugin-toolkit/breakpoints.md)          | Code that stops on the computer while its data lives in transactions that are gone       |
 | [Real clicks](plugin-toolkit/real-clicks.md)          | Catching what Dataverse gives a plug-in when somebody clicks in the app                  |
 | [Comparing and checking](plugin-toolkit/comparing.md) | Where two runs went different ways, and wrong names found without running the code       |
 

@@ -33,7 +33,7 @@ Saved inputs with a result are checked with the same trick: names stand for the 
 
 ## Names in the code that the environment does not have
 
-**The problem.** `new Entity("acount")` compiles. The mistake shows up when that line runs.
+**The problem.** `new Entity("acount")` compiles. The mistake shows up only when the record is sent to Dataverse.
 
 **The idea.** The helper follows the values through the compiled code without running it. It knows that `new Entity("task")` is a record of `task`, so in
 `record["subject"]` the text is a column of `task`, also after the record has gone through variables.

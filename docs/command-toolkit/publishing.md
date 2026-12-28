@@ -10,12 +10,12 @@ app downloads. Only what it finds is called published.
 flowchart TB
     check["1 Check<br/>rules, table in the solution,<br/>nobody else has published"] --> backup["2 Backup<br/>into the history on this computer"]
     backup --> commands["3 Modern commands<br/>one transaction"]
-    commands --> only{"Has the ribbon changed too,<br/>or was the last publish<br/>not found?"}
-    only -- yes --> import["4 Import<br/>a solution with only this ribbon"]
+    commands --> only{"Have only modern commands<br/>changed, and was the<br/>last publish found?"}
+    only -- no --> import["4 Import<br/>a solution with only this ribbon"]
     import --> publish["5 Publish the table"]
     publish --> refresh["6 Refresh<br/>import the table without<br/>a word about its ribbon"]
     refresh --> prove
-    only -- no --> prove["7 Prove<br/>environment, solution, app"]
+    only -- yes --> prove["7 Prove<br/>environment, solution, app"]
     prove --> v1["proven"]
     prove --> v2["not visible in the app"]
     prove --> v3["missing"]
