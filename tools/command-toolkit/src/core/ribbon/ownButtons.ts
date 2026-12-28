@@ -1,4 +1,5 @@
 /** The buttons inside a table's own ribbon, the way a user thinks of them. */
+import type { App } from "../apps";
 import { elementsOf, withDescendants, type XmlElement } from "../xml/xml";
 import type { ModernFacts } from "./appBar";
 import { labelIdOf } from "./conditions";
@@ -31,10 +32,7 @@ export interface OwnButton {
     /** Whether it may stand in a menu. */
     canBeEntry: boolean;
     /** Missing for a button of the ribbon. */
-    modern?: ModernFacts & {
-        /** What the running app calls it on the page. A button of the ribbon has its id there. */
-        nameInApp: string;
-    };
+    modern?: ModernFacts;
     /** A modern command somebody has switched off, so that the app does not show it. */
     isOff?: true;
 }
@@ -155,7 +153,13 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
                 isInline,
                 menu: lists.length || control.name === "FlyoutAnchor" ? lists : null,
                 canBeEntry: ENTRIES.has(control.name),
-                ...(isModern && { modern: { app: attributes[APP.name] ?? null, nameInApp: attributes[ROW_NAME] ?? rowNameOf(attributes.Id ?? "") } }),
+                ...(isModern && {
+                    modern: {
+                        app: appIn(attributes),
+                        nameInApp: attributes[ROW_NAME] ?? rowNameOf(attributes.Id ?? ""),
+                        ...(attributes.isdisabled && { isDisabled: true as const }),
+                    },
+                }),
                 ...(isModern && OFF_COLUMNS.some((column) => attributes[column]) && { isOff: true as const }),
             };
         });
@@ -163,9 +167,11 @@ export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
     return withAppOfMenu(withoutCircles(buttons));
 }
 
+const appIn = ({ [APP.id]: id, [APP.name]: name = "" }: XmlElement["attributes"]): App | null => (id === undefined ? null : { id, name });
+
 /** The app shows an entry where it shows the menu. */
 function withAppOfMenu(buttons: OwnButton[]): OwnButton[] {
-    const appOf = ({ modern, list }: OwnButton): string | null => {
+    const appOf = ({ modern, list }: OwnButton): App | null => {
         const menu = list === null ? undefined : buttons.find((each) => each.menu?.includes(list));
         return modern?.app ?? (menu ? appOf(menu) : null);
     };

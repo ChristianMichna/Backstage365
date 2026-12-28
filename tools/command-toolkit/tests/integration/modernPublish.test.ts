@@ -271,7 +271,7 @@ describe("publishing modern commands", () => {
         const { result, draft, run, stored } = await publish(change, { setUp: menuOfSecond });
         expect(proofOf({ result }).verdict).toBe("proven");
         const inMenu = ownButtons(draft).filter(({ list }) => list === listOf(draft, "D1"));
-        expect(inMenu.map(({ label, modern }) => [label, modern!.app])).toEqual(
+        expect(inMenu.map(({ label, modern }) => [label, modern!.app!.name])).toEqual(
             ["Uno", "Modern K2", "Neu", "Modern M1 drei"].map((label) => [label, SECOND.name]),
         );
         const base = await stored();

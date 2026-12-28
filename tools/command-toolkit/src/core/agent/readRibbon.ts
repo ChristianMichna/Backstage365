@@ -116,7 +116,7 @@ function barReport({ groups }: AppBar, own: Set<string>): BarButton[] {
         id: control.id,
         label: control.label,
         isOwn: own.has(control.id),
-        ...(control.modern && { modern: { onlyInApp: control.modern.app } }),
+        ...(control.modern && { modern: { onlyInApp: control.modern.app?.name ?? null } }),
         ...(control.menu && { entries: shownIn(control).map(report) }),
     });
     return groups.flatMap(({ list }) => shownIn({ menu: [list] })).map(report);
