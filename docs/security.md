@@ -35,11 +35,11 @@ below the folder the assistant names.
 
 In the settings of PPTB, as plain text. Whoever can read the profile of the user can read it.
 
-| Tool              | What                                                                                                              | Real data in it?                                                                     |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Testdata Designer | Saved collections, last 20 runs (names and ids of created records, messages), names of tables and columns, layout | What the user typed or derived from a record, and what a message of Dataverse quotes |
-| Command Toolkit   | Drafts, history of the ribbon of each table, last proposal of an AI, settings                                     | No records, but scripts and names of the customer                                    |
-| Plugin Toolkit    | Last folder, saved inputs with their expected results, and what must be put back after waiting for a click        | Yes, the inputs the user has saved and their results                                 |
+| Tool              | What                                                                                                                 | Real data in it?                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Testdata Designer | Saved collections, last 20 runs (names and ids of created records, messages), names of tables and columns, layout    | What the user typed or derived from a record, and what a message of Dataverse quotes |
+| Command Toolkit   | Drafts, history of the ribbon of each table, last proposal of an AI, settings                                        | No records, but scripts and names of the customer                                    |
+| Plugin Toolkit    | Last folder, settings, saved inputs with their expected results, and what must be put back after waiting for a click | Yes, the inputs the user has saved and their results                                 |
 
 On the computer, recordings and real clicks are only in memory, because they hold whatever the plug-in has seen. Those of the window are gone when it closes,
 those of an AI when PPTB closes.

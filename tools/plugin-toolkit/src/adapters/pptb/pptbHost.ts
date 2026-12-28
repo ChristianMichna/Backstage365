@@ -47,6 +47,9 @@ export const createPptbOpenPage =
     (url) =>
         utils.openInConnectionBrowser(url);
 
+/** The look the user has chosen for the ToolBox. */
+export const createPptbLook = (utils: Pick<ToolBoxAPI.UtilsAPI, "getCurrentTheme">) => () => utils.getCurrentTheme();
+
 export async function pptbEnvironment(connections: Pick<ToolBoxAPI.ConnectionsAPI, "getActiveConnection">): Promise<Environment | null> {
     const connection = await connections.getActiveConnection();
     return connection && { id: `${connection.id} ${connection.url}`, address: connection.url, name: connection.name, stage: connection.environment };

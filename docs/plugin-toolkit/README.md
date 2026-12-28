@@ -82,11 +82,11 @@ flowchart TB
 
 ## What it leaves where
 
-| Place                         | What                                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| The environment               | The helper, a managed solution "Plugin Toolkit". While somebody waits for a click also a step, notes and two settings          |
-| The settings of PPTB, on disk | The last folder, the language, saved inputs with their expected results, and what has to be put back after waiting for a click |
-| The folder of the project     | Nothing. The tool only reads there                                                                                             |
+| Place                         | What                                                                                                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| The environment               | The helper, a managed solution "Plugin Toolkit". While somebody waits for a click also a step, notes and two settings                    |
+| The settings of PPTB, on disk | The last folder, the language, the look, saved inputs with their expected results, and what has to be put back after waiting for a click |
+| The folder of the project     | Nothing. The tool only reads there                                                                                                       |
 
 ## In the code
 

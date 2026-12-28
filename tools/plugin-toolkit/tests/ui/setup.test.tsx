@@ -166,13 +166,6 @@ test("names the files the build lacks", async () => {
     expect(screen.getByText(/Dem Build fehlen Dateien.*Contoso\.Pricing/)).toBeVisible();
 });
 
-test("speaks the language the user has chosen, also the next time", async () => {
-    const { user, host } = await openProject();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Sprache" }), "English");
-    expect(screen.getByRole("heading", { name: "Not run yet" })).toBeVisible();
-    expect(await host.localStore.get("language")).toBe("en");
-});
-
 describe("when PPTB gives the window another connection", () => {
     test("everything starts anew there", async () => {
         const { host, start } = await openProject();

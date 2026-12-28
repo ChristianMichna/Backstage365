@@ -28,6 +28,9 @@ saved and checked again after every build, and the real clicks of a user run wit
    Ids the code makes itself and passes on in such a request do count, so save inputs like that without their result. "Check all" tries them with the newest
    build, always as trials, and says which ones do not come out as expected.
 
+The window speaks English, and is light or dark like the ToolBox, until the user picks something else in the settings. The look of the ToolBox counts when the
+tool opens.
+
 The tool refuses every connection that is not set to "Dev" in PPTB. Recordings hold real data and are gone when the window closes. Saved inputs stay in
 the settings of PPTB on your computer, one list for each environment and project, with the values you have entered and the results you expect.
 
