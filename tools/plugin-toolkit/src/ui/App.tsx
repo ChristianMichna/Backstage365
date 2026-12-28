@@ -173,7 +173,8 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
     const assembly = build?.assembly;
     useEffect(() => void stores.cases.getState().load(), [stores, environment, assembly]);
     const areCallersKnown = workspace.callers.status === "ready" || workspace.callers.status === "failed";
-    const isReady = helper.status === "ready" && helper.value.kind === "ready" && build !== null && !isSetup;
+    const ready = helper.status === "ready" && helper.value.kind === "ready" ? helper.value : null;
+    const isReady = ready !== null && build !== null && !isSetup;
     const ofProject = ofBuild(runs, build);
     const runsOf = (of: Target) => ofProject.filter((run) => isOfTarget(run, of));
     // What a class is asked for depends on what calls it.
@@ -317,6 +318,7 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
                             formId={formId}
                             onStart={start}
                             onOpenRecord={openRecord}
+                            onUpdateHelper={ready.hasUpdate ? () => setSetup(true) : null}
                         />
                     )}
                 </>

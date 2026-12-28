@@ -45,10 +45,12 @@ interface Props {
     formId: string;
     onStart: () => void;
     onOpenRecord: OpenRecordPage;
+    /** Null when the environment has the newest one. */
+    onUpdateHelper: (() => void) | null;
 }
 
 export function Workspace({ work, desk, runs, ofProject, debug, isDebugShown, capture, cases, known, build, environment, stops, ...rest }: Props) {
-    const { client, code, changed, formId, onStart, onOpenRecord } = rest;
+    const { client, code, changed, formId, onStart, onOpenRecord, onUpdateHelper } = rest;
     const m = useMessages();
     const [isHistoryOpen, setHistoryOpen] = useState(false);
     const { target, tried, draft, order, key, shown, earlier, compared } = work;
@@ -104,6 +106,7 @@ export function Workspace({ work, desk, runs, ofProject, debug, isDebugShown, ca
                 runs={work.runs}
                 call={work.call}
                 onCall={showCall}
+                onUpdateHelper={onUpdateHelper}
             >
                 <CaseList
                     store={cases}

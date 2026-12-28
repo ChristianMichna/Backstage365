@@ -55,6 +55,7 @@ export const de: Messages = {
             older: (version) => `In der Umgebung liegt Version ${version}. Sie ist zu alt für dieses Tool.`,
             newer: (version) => `In der Umgebung liegt Version ${version}. Sie ist neuer als dieses Tool. Bitte aktualisiere das Tool in PPTB.`,
             ready: "Installiert",
+            hasUpdate: "Installiert. Es gibt einen neuen Helfer, aber du kannst mit diesem weiterarbeiten.",
             install: "Helfer installieren",
             update: "Helfer aktualisieren",
             installing: "Wird installiert, das dauert etwa 20 Sekunden …",
@@ -112,6 +113,7 @@ export const de: Messages = {
         off: "Wartet gerade nicht",
         hint: (what, isListening) =>
             `Mach es jetzt in der App: ${what}. Der Aufruf erscheint hier von selbst und läuft mit deinem lokalen Code. ${isListening ? "Das dauert ein, zwei Sekunden, und bis zu einer halben Minute, wenn D365 das Speichern ablehnt." : "Das dauert in dieser Umgebung bis zu einer halben Minute."}`,
+        sooner: "Mit dem neuen Helfer sind es nur ein, zwei Sekunden.",
         isOff: "Dieser Step ist in der Umgebung ausgeschaltet. In der App löst ihn also nichts aus.",
         isOver: "Zehn Minuten lang kam kein Aufruf, deshalb wartet das Tool nicht mehr.",
         wait: "Wieder warten",

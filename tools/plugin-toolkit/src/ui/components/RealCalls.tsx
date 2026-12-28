@@ -17,6 +17,8 @@ interface Props {
     /** The one that is chosen. */
     call: RealCall | null;
     onCall: (call: RealCall) => void;
+    /** Leads to the newer helper. Null when the environment has it. */
+    onUpdateHelper: (() => void) | null;
 }
 
 /** Those one click has set off, the newest click first, but its calls in their order. */
@@ -35,7 +37,7 @@ function tell(run: Run | undefined, attempt: Attempt | undefined, m: Messages): 
     return { text: run.isNew ? `${m.calls.isNew}, ${text}` : text, tone: crash ? "bad" : "good" };
 }
 
-export function RealCalls({ step, environment, capture, attemptOf, runs, call, onCall }: Props) {
+export function RealCalls({ step, environment, capture, attemptOf, runs, call, onCall, onUpdateHelper }: Props) {
     const m = useMessages();
     const { calls, phase, isListening, isOver, failure, open, wait, stop } = capture;
     const { id, isActive } = step;
@@ -51,6 +53,14 @@ export function RealCalls({ step, environment, capture, attemptOf, runs, call, o
                     </strong>
                 </div>
                 {phase === "waiting" && <p className="hint">{m.calls.hint(m.step.on(step.message, step.table), isListening)}</p>}
+                {phase === "waiting" && !isListening && onUpdateHelper && (
+                    <>
+                        <p className="hint">{m.calls.sooner}</p>
+                        <button type="button" className="button" onClick={onUpdateHelper}>
+                            {m.setup.helper.update}
+                        </button>
+                    </>
+                )}
                 {!isActive && <p className="notice">{m.calls.isOff}</p>}
                 {isOver && <p className="notice">{m.calls.isOver}</p>}
                 {failure && <FailureNote of={failure} title={m.capture.failed} />}

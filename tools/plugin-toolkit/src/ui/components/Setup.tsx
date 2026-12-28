@@ -7,13 +7,15 @@ import { LoadState } from "./LoadState";
 
 function textOf(state: HelperState, environment: string, m: Messages["setup"]["helper"]): string {
     if (state.kind === "missing") return m.missing(environment);
-    return state.kind === "ready" ? m.ready : m[state.kind](state.version);
+    if (state.kind === "ready") return state.hasUpdate ? m.hasUpdate : m.ready;
+    return m[state.kind](state.version);
 }
 
 function HelperStep({ workspace, environment }: { workspace: WorkspaceState; environment: string }) {
     const { helper: m } = useMessages().setup;
-    const { helper, installing } = workspace;
+    const { helper, installing, isRemoving } = workspace;
     const kind = helper.status === "ready" ? helper.value.kind : null;
+    const hasUpdate = helper.status === "ready" && helper.value.kind === "ready" && helper.value.hasUpdate;
     const isBusy = installing.status === "loading";
     return (
         <section className="panel step" aria-labelledby="helper-step">
@@ -23,16 +25,23 @@ function HelperStep({ workspace, environment }: { workspace: WorkspaceState; env
                 <LoadState of={helper} onRetry={() => void workspace.checkHelper()} />
                 {helper.status === "ready" && <p>{textOf(helper.value, environment, m)}</p>}
                 {kind === "missing" && <p className="hint">{m.removeHint}</p>}
-                <LoadState of={installing} busy={kind === "ready" ? m.removing : m.installing} />
+                <LoadState of={installing} busy={isRemoving ? m.removing : m.installing} />
                 {(kind === "missing" || kind === "older") && !isBusy && (
                     <button type="button" className="button primary" onClick={() => void workspace.install()}>
                         {kind === "missing" ? m.install : m.update}
                     </button>
                 )}
                 {kind === "ready" && !isBusy && (
-                    <button type="button" className="button" onClick={() => void workspace.uninstall()}>
-                        {m.remove}
-                    </button>
+                    <div className="line wrap">
+                        {hasUpdate && (
+                            <button type="button" className="button" onClick={() => void workspace.install()}>
+                                {m.update}
+                            </button>
+                        )}
+                        <button type="button" className="button" onClick={() => void workspace.uninstall()}>
+                            {m.remove}
+                        </button>
+                    </div>
                 )}
             </div>
         </section>

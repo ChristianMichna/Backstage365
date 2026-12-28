@@ -32,6 +32,7 @@ export interface WorkspaceState {
     helper: Loadable<HelperState>;
     /** Of the helper, to or from the environment. */
     installing: Loadable<void>;
+    isRemoving: boolean;
     projects: Loadable<Project[]>;
     project: Project | null;
     build: Loadable<KnownBuild>;
@@ -59,8 +60,8 @@ export function createWorkspaceStore({ client, actions, files, localStore, loadE
     let asked = 0;
     return createStore<WorkspaceState>((set, get) => {
         /** Of the helper. What is there afterwards is up to the environment to say, also after an error. */
-        const change = async (work: Promise<void>) => {
-            set({ installing: { status: "loading" } });
+        const change = async (work: Promise<void>, isRemoving = false) => {
+            set({ installing: { status: "loading" }, isRemoving });
             const installing = await loaded(RUN_LIMIT_MS, work);
             set({ installing, helper: { status: "idle" } });
             await get().checkHelper();
@@ -83,6 +84,7 @@ export function createWorkspaceStore({ client, actions, files, localStore, loadE
             place: { status: "idle" },
             helper: { status: "idle" },
             installing: { status: "idle" },
+            isRemoving: false,
             projects: { status: "idle" },
             project: null,
             build: { status: "idle" },
@@ -104,7 +106,7 @@ export function createWorkspaceStore({ client, actions, files, localStore, loadE
                 if (!isKnown || helper.status === "ready") set({ helper });
             },
             install: () => change(installHelper(actions)),
-            uninstall: () => change(removeHelper(client, actions)),
+            uninstall: () => change(removeHelper(client, actions), true),
             async chooseFolder() {
                 const before = await localStore.get(FOLDER).catch(() => null);
                 try {

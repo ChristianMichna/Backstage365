@@ -47,6 +47,19 @@ test("does nothing in a production environment", async () => {
     expect(screen.queryByRole("button", { name: "Ordner wählen" })).toBeNull();
 });
 
+test("a helper from before does its work until the user wants the new one", async () => {
+    const { click, world, start } = await openProject((each) => (each.helper = "1.0.0.11"));
+    await start("Framework 2027");
+    expect(world.helper).toBe("1.0.0.11");
+    await click(/^Contoso\.Sales\.dll/);
+    world.delayMs = 50;
+    await click("Helfer aktualisieren");
+    expect(await screen.findByText(/^Wird installiert/)).toBeVisible();
+    expect(await screen.findByText("Installiert")).toBeVisible();
+    expect(world.helper).toBe(HELPER_VERSION);
+    expect(screen.queryByRole("button", { name: "Helfer aktualisieren" })).toBeNull();
+});
+
 test("a helper that is too old can be updated, a newer one asks for a newer tool", async () => {
     const { click } = openWindow((world) => (world.helper = "0.1.0.0"));
     await click("Helfer aktualisieren");

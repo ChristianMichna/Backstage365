@@ -69,7 +69,7 @@ function Keep({ draft, environment, isConfirmed, onDraft, onConfirm }: KeepProps
     );
 }
 
-interface Props extends KeepProps, Pick<ComponentProps<typeof RealCalls>, "capture" | "attemptOf" | "runs" | "call" | "onCall"> {
+interface Props extends KeepProps, Pick<ComponentProps<typeof RealCalls>, "capture" | "attemptOf" | "runs" | "call" | "onCall" | "onUpdateHelper"> {
     /** Of the form, so that the button that starts it can stand elsewhere. */
     id: string;
     /** With what the user has described for it. */

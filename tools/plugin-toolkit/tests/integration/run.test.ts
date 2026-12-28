@@ -170,6 +170,31 @@ test("has a recording without the code when the tool cannot read it", async () =
     expect(run.recording.steps.length).toBeGreaterThan(5);
 });
 
+test("speaks to the helper that is there, also after somebody else has updated it", async () => {
+    const { world, start } = await openRuns((each) => (each.helper = "1.0.0.11"));
+    expect((await start(CRASHING)).recording.crash).not.toBeNull();
+    world.helper = "1.0.10.0";
+    expect((await start(WORKING)).recording.crash).toBeNull();
+    expect(world.asked).toMatchObject([{ helper: "1.0.0.11" }, { helper: "1.0.10.0" }]);
+});
+
+test("does not go back to the helper from before an update, which some servers still have", async () => {
+    vi.useFakeTimers();
+    try {
+        const { host, world, workspace, start } = await openRuns((each) => (each.helper = "1.0.0.11"));
+        await workspace.getState().install();
+        const { execute } = host.actions;
+        let old = 3;
+        host.actions.execute = (...call) => (old-- > 0 ? Promise.reject(new Error("Error: PTK1-VERSION:1.0.0.11 (ISV)")) : execute(...call));
+        const run = start(CRASHING);
+        await vi.runAllTimersAsync();
+        expect((await run).recording.crash).not.toBeNull();
+        expect(world.asked).toMatchObject([{ helper: HELPER_VERSION }]);
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
 test("waits for the servers that still have the helper from before an update", async () => {
     vi.useFakeTimers();
     try {
