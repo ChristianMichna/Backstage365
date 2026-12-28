@@ -1,0 +1,83 @@
+import { expect, test } from "vitest";
+import { readRecording, type RawRecording } from "../../src/core/recording";
+import { placesOf, walk, type Way } from "../../src/core/walk";
+
+/** A plug-in with a constructor. Line 20 of its `Execute` calls `Add` twice, and then a lambda runs for two rows. */
+const RAW: RawRecording = {
+    durationMs: 9,
+    outputs: [],
+    target: [],
+    error: null,
+    methods: [".ctor", "Execute", "Add", "Execute lambda"].map((name) => ({ name: `Plugin.${name}`, file: "Plugin.cs" })),
+    events: [
+        ["e", 1, 0, 0],
+        ["l", 1, 10, 0],
+        ["e", 2, 1, 0],
+        ["l", 2, 20, 1],
+        ["e", 3, 2, 2],
+        ["l", 3, 30, 2],
+        ["e", 4, 2, 2],
+        ["l", 4, 30, 3],
+        ["l", 2, 21, 4],
+        ["e", 5, 3, 2],
+        ["l", 5, 22, 5],
+        ["l", 5, 23, 6],
+        ["e", 6, 3, 2],
+        ["l", 6, 22, 7],
+        ["l", 6, 23, 8],
+        ["l", 2, 24, 9],
+    ],
+};
+/** What a helper before 1.0.0.13 writes. */
+const OLD: RawRecording = { ...RAW, events: RAW.events.map((event) => (event[0] === "e" ? ["e", event[1], event[2]] : event)) };
+
+/** The line a way leads to, with the number of the call it is in. */
+function leadsTo(raw: RawRecording, from: string, way: Way, by: 1 | -1 = 1): string | undefined {
+    const recording = readRecording(raw);
+    const places = placesOf(recording, () => false);
+    const names = recording.steps.map(({ frame, line }) => `${frame}:${line}`);
+    return names[walk(recording, places, names.indexOf(from), way, by) ?? -1];
+}
+
+test("goes from the constructor to the method Dataverse calls next, and back", () => {
+    expect(leadsTo(RAW, "1:10", "over")).toBe("2:20");
+    expect(leadsTo(RAW, "2:20", "over", -1)).toBe("1:10");
+    // The constructor has not called it.
+    expect(leadsTo(RAW, "1:10", "into")).toBeUndefined();
+    expect(leadsTo(RAW, "1:10", "out")).toBeUndefined();
+    expect(leadsTo(OLD, "1:10", "over")).toBe("2:20");
+});
+
+test("takes a method that is called next for no part of the one before", () => {
+    expect(leadsTo(RAW, "2:20", "into")).toBe("3:30");
+    expect(leadsTo(RAW, "2:20", "over")).toBe("2:21");
+    expect(leadsTo(RAW, "3:30", "into")).toBeUndefined();
+    expect(leadsTo(RAW, "3:30", "over")).toBe("2:21");
+    expect(leadsTo(RAW, "4:30", "over", -1)).toBe("2:20");
+    expect(leadsTo(RAW, "4:30", "out")).toBe("2:21");
+});
+
+test("leaves a lambda for the line that runs it, not for its next round", () => {
+    expect(leadsTo(RAW, "2:21", "into")).toBe("5:22");
+    expect(leadsTo(RAW, "5:23", "into")).toBeUndefined();
+    expect(leadsTo(RAW, "5:23", "over")).toBe("2:24");
+    expect(leadsTo(RAW, "6:22", "over", -1)).toBe("2:21");
+    // The arrow keys go through all of them.
+    expect(leadsTo(RAW, "5:23", "any")).toBe("6:22");
+});
+
+test("goes on where another thread takes over, once nothing is left of the method", () => {
+    const events: RawRecording["events"] = [
+        ["e", 1, 1, 0],
+        ["l", 1, 20, 0],
+        ["e", 2, 2, 1],
+        ["l", 2, 30, 1],
+        ["e", 3, 2, 0],
+        ["l", 3, 31, 2],
+        ["l", 1, 21, 3],
+    ];
+    const raw = { ...RAW, events };
+    expect(leadsTo(raw, "1:20", "over")).toBe("1:21");
+    expect(leadsTo(raw, "3:31", "over")).toBe("1:21");
+    expect(leadsTo(raw, "3:31", "over", -1)).toBe("1:20");
+});

@@ -38,7 +38,7 @@ namespace PluginToolkit
                 Listen.Start(Guid.Parse(request.Step.Id), Guid.Parse(request.Listener), services);
                 return Wire.Write("");
             }
-            if (request.Do != "run") throw new InvalidPluginExecutionException("The helper does not know \"" + request.Do + "\". Update it.");
+            if (request.Do != "run") throw new InvalidPluginExecutionException("The helper does not know \"" + request.Do + "\". Update the tool or the helper.");
             var recording = Runner.Run(request, services);
             // A failed plug-in would not have kept anything either, and the change around a step is only made up.
             keep = request.Keep && request.Step == null && recording.Error == null;

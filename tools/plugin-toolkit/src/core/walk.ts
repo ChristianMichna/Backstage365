@@ -25,24 +25,41 @@ export const placesOf = (recording: Recording, isIdle: (step: Step) => boolean):
         return step && !isIdle(step);
     });
 
+/** Whether a call is another one or has led to it. Where the recording does not say who has called it, an earlier call counts as one that has. */
+function isAround({ callers }: Recording, outer: number, inner: number): boolean {
+    let frame = inner;
+    for (let caller = callers.get(frame); caller !== undefined; caller = callers.get(frame)) {
+        if (frame === outer) return true;
+        frame = caller;
+    }
+    return outer <= frame;
+}
+
 /** To the next line anywhere, in the same method, in the one it calls, or in the one that has called it. */
 export type Way = "any" | "over" | "into" | "out";
 
 /** Where a way leads from a step. Undefined when nothing is there. @param places See `placesOf`. */
-export function walk({ steps }: Recording, places: number[], from: number, way: Way, by: 1 | -1 = 1): number | undefined {
+export function walk(recording: Recording, places: number[], from: number, way: Way, by: 1 | -1 = 1): number | undefined {
+    const { steps, callers } = recording;
+    const frameOf = (number: number) => steps[number]?.frame ?? 0;
+    const own = frameOf(from);
     const ahead = by === 1 ? places.filter((each) => each > from) : places.filter((each) => each < from).toReversed();
-    /** A method that is called later has a higher number. */
-    const depthOf = (number: number) => (steps[number]?.frame ?? 0) - (steps[from]?.frame ?? 0);
     const [next] = ahead;
     switch (way) {
         case "any":
             return next;
         case "over":
-            return ahead.find((each) => depthOf(each) <= 0);
-        case "into":
-            return next !== undefined && depthOf(next) > 0 ? next : undefined;
+            return (
+                ahead.find((each) => isAround(recording, frameOf(each), own)) ??
+                // Such as from the constructor to `Execute`: no line of the build has called them.
+                ahead.find((each) => !callers.get(frameOf(each)))
+            );
+        case "into": {
+            const inner = next === undefined ? own : frameOf(next);
+            return (callers.size ? callers.get(inner) === own : inner > own) ? next : undefined;
+        }
         case "out":
-            return ahead.find((each) => depthOf(each) < 0);
+            return ahead.find((each) => frameOf(each) !== own && isAround(recording, frameOf(each), own));
     }
 }
 

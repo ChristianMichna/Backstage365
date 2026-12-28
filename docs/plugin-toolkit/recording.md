@@ -66,26 +66,34 @@ time. Running the code on the developer's computer instead would need a program 
 **The idea.** The recording already knows every line and every value. So the window does not stop the code, it only moves a mark through the recording. That
 also works backwards.
 
-Every call of a method gets a number, its frame, and a later call always has a higher one. That alone is enough for three ways:
-
-| Way       | Leads to                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------ |
-| Next line | the next step whose frame is not higher, so a method the line calls is passed over at once |
-| Step in   | the very next step, but only when its frame is higher                                      |
-| Step out  | the next step whose frame is lower                                                         |
-
-For the open calls that is not enough. When a line calls two methods, one after the other, the second has a higher number than the first, but is not called by
-it. So the helper notes with every call the frame that has made it (since version 1.0.0.13, for older ones the window leaves the open calls out):
+Every call of a method gets a number, its frame. The helper also notes the frame that has made it. The order alone would not do: when a line calls two methods, or
+a lambda runs once per row, the second call follows the first, but is not made by it.
 
 ```mermaid
 flowchart LR
-    execute["1 Execute<br/>line 16"] -- "called by 1" --> run["2 Run<br/>line 15"]
-    run -- "called by 2" --> read["3 ReadLimit<br/>is over"]
-    run -- "called by 2" --> log["4 Log<br/>line 40, in view"]
+    dataverse["Dataverse"] --> ctor["1 Constructor<br/>is over"]
+    dataverse --> execute["2 Execute<br/>line 16"]
+    execute --> run["3 Run<br/>line 15"]
+    run --> read["4 ReadLimit<br/>is over"]
+    run --> log["5 Log<br/>line 40, in view"]
 ```
 
-At line 40 the window goes back from 4 to 2 to 1, and shows the last line each of them has come to before. What stands before the part that is left out of a
-long run could be wrong by then, so there the way back ends.
+At line 40 the open calls are 5, 3 and 2, each with the last line it has come to. The ways follow them:
+
+| Way             | Leads to                                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------------------- |
+| Next line, back | the next or last line of the same method or of one that is open around it, so other calls are passed over |
+| Step in         | the very next line, but only when it stands in a method this one has called                               |
+| Step out        | the next line of a method that is open around it                                                          |
+
+When none of them has a line left, "Next line" goes on with the next call that no line of the build has made, such as from the constructor to `Execute`.
+
+What stays difficult:
+
+- **After an `await` or a `yield return`** a method goes on as a new call, and nothing in the recording says that it is the same one. So "Next line" leaves the method
+  there. The arrow keys and the slider go through the rest of it.
+- **A long run has a part that is left out.** Who has called a method may stand in there, and where its caller was by then. So the open calls end there.
+- **Helpers before version 1.0.0.13** do not note who has called. Then every earlier call counts as open, which is right most of the time, and the window shows no open calls.
 
 A breakpoint is only a mark: the window opens a run at the first time one of them was reached, and jumps between them. The build may spell the path of a file in
 another way than the disk (`c:\source`, `C:\Source`), so paths are compared without upper and lower case.
