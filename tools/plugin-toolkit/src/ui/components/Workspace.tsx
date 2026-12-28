@@ -45,7 +45,7 @@ interface Props {
     formId: string;
     onStart: () => void;
     onOpenRecord: OpenRecordPage;
-    /** Null when the environment has the newest one. */
+    /** See `RealCalls`. */
     onUpdateHelper: (() => void) | null;
 }
 

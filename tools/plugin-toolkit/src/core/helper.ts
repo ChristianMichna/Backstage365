@@ -13,32 +13,35 @@ const IS_HELPER = `uniquename eq ${textLiteral("plugkit_helper")}`;
 export const HELPER_VERSION = version;
 /** The oldest helper this tool can work with. A newer one only has to be installed for what it adds. */
 const OLDEST = "1.0.0.11";
+/** The first one that hears real calls at once, see `listening.ts`. */
+const LISTENS = "1.0.0.12";
 
-export type HelperState =
-    | { kind: "missing" }
-    /** With an update there is a newer one, but nobody needs it to go on. */
-    | { kind: "ready"; hasUpdate: boolean }
-    | { kind: "older" | "newer"; version: string };
+/** One that is ready does what the tool needs, also when it is not the one the tool brings along. */
+export type HelperState = { kind: "missing" } | { kind: "ready" | "older" | "newer"; version: string };
 
 function compareVersions(one: string, other: string): number {
     const [a, b] = [one, other].map((text) => text.split(".").map(Number));
     return a?.map((part, index) => part - (b?.[index] ?? 0)).find((difference) => difference !== 0) ?? 0;
 }
 
+export const hasUpdate = (installed: string): boolean => compareVersions(installed, version) < 0;
+export const canListen = (installed: string): boolean => compareVersions(installed, LISTENS) >= 0;
+
 /** A helper with another first number no longer understands this tool. */
 const fits = (other: string): boolean => compareVersions(other, OLDEST) >= 0 && parseInt(other) === parseInt(version);
 
-/** The version in the environment, as far as the tool knows. A helper only takes requests that name its own version. */
-let installed = version;
+/** The version in each environment, as far as the tool knows. A helper only takes requests that name its own version. */
+const known = new WeakMap<DataverseActions, string>();
 
-export async function loadHelperState(client: DataverseClient): Promise<HelperState> {
+/** @param actions Of the same environment. */
+export async function loadHelperState(client: DataverseClient, actions: DataverseActions): Promise<HelperState> {
     const url = collectionUrl("solutions", { select: ["version"], filter: IS_HELPER });
     const [solution] = await getRows<{ version: string }>(client, url);
     if (!solution) return { kind: "missing" };
-    const difference = compareVersions(solution.version, version);
-    if (!fits(solution.version)) return { kind: difference < 0 ? "older" : "newer", version: solution.version };
-    installed = solution.version;
-    return { kind: "ready", hasUpdate: difference < 0 };
+    const { version: installed } = solution;
+    if (!fits(installed)) return { kind: hasUpdate(installed) ? "older" : "newer", version: installed };
+    known.set(actions, installed);
+    return { kind: "ready", version: installed };
 }
 
 /** Dataverse installs one solution at a time and refuses every other one with this code. */
@@ -139,6 +142,7 @@ export const askHelper = async (actions: DataverseActions, request: HelperReques
  */
 export async function sendToHelper(actions: DataverseActions, request: object): Promise<string> {
     for (let tries = 1; ; tries++) {
+        const installed = known.get(actions) ?? version;
         try {
             const { Answer } = (await actions.execute(API, { Request: pack({ ...request, helper: installed }) })) as { Answer?: string };
             if (!Answer) throw new ProblemError("incomplete", "The answer of the helper is empty.");
@@ -151,7 +155,7 @@ export async function sendToHelper(actions: DataverseActions, request: object): 
             if (!other) throw error;
             if (tries === TRIES) throw new ProblemError("switching", `Dataverse still answers with version ${other} of the helper.`);
             // Somebody else has updated it.
-            if (fits(other) && compareVersions(other, installed) > 0) installed = other;
+            if (fits(other) && compareVersions(other, installed) > 0) known.set(actions, other);
             else await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
         }
     }

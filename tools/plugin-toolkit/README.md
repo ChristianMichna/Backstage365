@@ -13,7 +13,7 @@ Claude Code can start trial runs itself, read what happened and compare two runs
 saved and checked again after every build, and the real clicks of a user run with the new code by themselves.
 
 1. **Install the helper** into the environment, with one click. It is a managed solution of its own, "Plugin Toolkit". The tool can remove it again,
-   and nothing of it stays. A newer version of the tool goes on with the helper that is there. It says when there is a new one, and what it adds.
+   and nothing of it stays. A newer version of the tool goes on with the helper that is there. It says when there is a new one, and where you would miss it.
 2. **Choose the folder** of your project. The tool finds the newest build, and the Custom APIs and steps that call it. It reads files only there, and writes none.
 3. **Enter what it gets**, on the left. For a step you pick a record, see its values, and click those that change. "Open in D365" shows the record in the app.
    A class that is not registered yet first asks for the message, table and stage it is meant for.

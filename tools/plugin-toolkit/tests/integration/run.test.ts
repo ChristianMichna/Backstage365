@@ -178,6 +178,12 @@ test("speaks to the helper that is there, also after somebody else has updated i
     expect(world.asked).toMatchObject([{ helper: "1.0.0.11" }, { helper: "1.0.10.0" }]);
 });
 
+test("speaks to each environment in the version of its own helper", async () => {
+    const [one, other] = [await openRuns((each) => (each.helper = "1.0.0.11")), await openRuns()];
+    for (const { start } of [one, other, one]) expect((await start(CRASHING)).recording.crash).not.toBeNull();
+    expect(one.world.asked).toHaveLength(2);
+});
+
 test("does not go back to the helper from before an update, which some servers still have", async () => {
     vi.useFakeTimers();
     try {

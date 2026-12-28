@@ -660,6 +660,12 @@ describe("recording", () => {
     });
 });
 
+test("a helper from before is good enough for an AI", async () => {
+    const { world } = connect((each) => (each.helper = "1.0.0.11"));
+    expect(await resultOf(approve(FRAMEWORK))).toMatchObject({ outcome: "failed" });
+    expect(world.asked).toHaveLength(1);
+});
+
 describe("what keeps an AI from running anything", () => {
     test.each<[string, (world: FakeWorld) => void, RegExp]>([
         ["an environment that is not Dev", (world) => (world.environment.stage = "Production"), /Production.*only runs in Dev/],

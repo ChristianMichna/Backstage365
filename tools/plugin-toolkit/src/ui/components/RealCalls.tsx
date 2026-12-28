@@ -17,7 +17,7 @@ interface Props {
     /** The one that is chosen. */
     call: RealCall | null;
     onCall: (call: RealCall) => void;
-    /** Leads to the newer helper. Null when the environment has it. */
+    /** Leads to the newer helper. Null when the one in the environment hears calls at once, too. */
     onUpdateHelper: (() => void) | null;
 }
 

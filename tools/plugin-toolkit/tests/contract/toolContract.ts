@@ -8,7 +8,7 @@ import { loadColumns } from "../../src/core/columns";
 import { loadTables } from "../../src/core/tables";
 import { loadCustomApis } from "../../src/core/customApis";
 import { startDebugging, type Stop } from "../../src/core/debug";
-import { installHelper, loadHelperState, removeHelper, type Input } from "../../src/core/helper";
+import { HELPER_VERSION, hasUpdate, installHelper, loadHelperState, removeHelper, type Input } from "../../src/core/helper";
 import { isNoteOf, LISTENER } from "../../src/core/listening";
 import { checkNames } from "../../src/core/names";
 import { hasSameValues } from "../../src/core/recordedCall";
@@ -160,16 +160,17 @@ export function toolContract(open: () => Promise<ContractHost>, more: () => void
     let wasThere = false;
     beforeAll(async () => {
         host = await open();
-        const state = await loadHelperState(host.client);
+        const state = await loadHelperState(host.client, host.actions);
         wasThere = state.kind !== "missing";
-        if (state.kind !== "ready" || state.hasUpdate) await installHelper(host.actions);
+        if (state.kind === "missing" || hasUpdate(state.version)) await installHelper(host.actions);
+        else if (state.version !== HELPER_VERSION) throw new Error(`Somebody works with the newer helper ${state.version} there. Update this branch first.`);
     });
     afterAll(async () => {
-        if (wasThere && (await loadHelperState(host.client)).kind === "missing") await installHelper(host.actions);
+        if (wasThere && (await loadHelperState(host.client, host.actions)).kind === "missing") await installHelper(host.actions);
     });
 
     test("the helper arrives as a solution of its own", async () => {
-        expect(await loadHelperState(host.client)).toEqual({ kind: "ready", hasUpdate: false });
+        expect(await loadHelperState(host.client, host.actions)).toEqual({ kind: "ready", version: HELPER_VERSION });
     });
 
     test("a Custom API names its class and its parameters", async () => {
@@ -408,7 +409,7 @@ export function toolContract(open: () => Promise<ContractHost>, more: () => void
         } finally {
             await endCapture(host, ADDRESS);
         }
-        expect(await loadHelperState(host.client)).toEqual({ kind: "missing" });
+        expect(await loadHelperState(host.client, host.actions)).toEqual({ kind: "missing" });
         expect(await loadCustomApis(host.client, "PluginToolkit.Helper")).toEqual([]);
     });
 }

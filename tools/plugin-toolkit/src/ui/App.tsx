@@ -8,10 +8,11 @@ import { createDeskStore } from "../app/deskStore";
 import { enteredFor, undescribed } from "../app/draft";
 import { createRunStore, isOfTarget, orderKey, type Run, type RunState } from "../app/runStore";
 import { workOf } from "../app/work";
-import { createWorkspaceStore, type WorkspaceHost } from "../app/workspaceStore";
+import { createWorkspaceStore, isHelperReady, type WorkspaceHost } from "../app/workspaceStore";
 import type { KnownBuild } from "../core/build";
 import type { RealCall } from "../core/capture";
 import { isSameFile } from "../core/debug";
+import { canListen } from "../core/helper";
 import type { Environment, ProjectFiles } from "../core/ports";
 import { findCode, nameOf, targetsOf, type Target } from "../core/run";
 import { recordUrl } from "../core/webApi";
@@ -173,8 +174,7 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
     const assembly = build?.assembly;
     useEffect(() => void stores.cases.getState().load(), [stores, environment, assembly]);
     const areCallersKnown = workspace.callers.status === "ready" || workspace.callers.status === "failed";
-    const ready = helper.status === "ready" && helper.value.kind === "ready" ? helper.value : null;
-    const isReady = ready !== null && build !== null && !isSetup;
+    const isReady = isHelperReady(workspace) && build !== null && !isSetup;
     const ofProject = ofBuild(runs, build);
     const runsOf = (of: Target) => ofProject.filter((run) => isOfTarget(run, of));
     // What a class is asked for depends on what calls it.
@@ -318,7 +318,9 @@ function Workbench({ host, locale, onLocale, leftOn, onMoved }: Props) {
                             formId={formId}
                             onStart={start}
                             onOpenRecord={openRecord}
-                            onUpdateHelper={ready.hasUpdate ? () => setSetup(true) : null}
+                            onUpdateHelper={
+                                helper.status === "ready" && helper.value.kind === "ready" && !canListen(helper.value.version) ? () => setSetup(true) : null
+                            }
                         />
                     )}
                 </>

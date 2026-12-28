@@ -42,7 +42,7 @@ test("says that a new helper shows real calls sooner, only when there is one", a
     await screen.findByText("Wartet auf einen Klick in D365");
     expect(inputs().getByText(/Das dauert ein, zwei Sekunden/)).toBeVisible();
     cleanup();
-    await openWaiting((world) => (world.refusesNotes = true));
+    await openWaiting((world) => Object.assign(world, { helper: "1.0.0.12", refusesNotes: true }));
     expect(inputs().getByText(/bis zu einer halben Minute/)).toBeVisible();
     expect(inputs().queryByText(/Mit dem neuen Helfer/)).toBeNull();
 });

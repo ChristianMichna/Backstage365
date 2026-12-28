@@ -53,6 +53,10 @@ export interface WorkspaceState {
     findCallers: (inBackground?: boolean) => Promise<void>;
 }
 
+/** Nothing may run while the helper is being replaced. */
+export const isHelperReady = ({ helper, installing }: WorkspaceState): boolean =>
+    helper.status === "ready" && helper.value.kind === "ready" && installing.status !== "loading";
+
 const FOLDER = "folder";
 
 export function createWorkspaceStore({ client, actions, files, localStore, loadEnvironment }: WorkspaceHost): StoreApi<WorkspaceState> {
@@ -101,7 +105,7 @@ export function createWorkspaceStore({ client, actions, files, localStore, loadE
             async checkHelper() {
                 const isKnown = get().helper.status === "ready";
                 if (!isKnown) set({ helper: { status: "loading" } });
-                const helper = await loaded(QUERY_LIMIT_MS, loadHelperState(client));
+                const helper = await loaded(QUERY_LIMIT_MS, loadHelperState(client, actions));
                 // What is known stays until there is a better answer.
                 if (!isKnown || helper.status === "ready") set({ helper });
             },

@@ -30,22 +30,15 @@ test("brings the helper into an environment that has none, and knows it afterwar
     await state().open();
     expect(state().helper).toEqual({ status: "ready", value: { kind: "missing" } });
     await state().install();
-    expect(state().helper).toEqual({ status: "ready", value: { kind: "ready", hasUpdate: false } });
-});
-
-test.each([
-    ["1.0.0.11", true],
-    ["1.0.10.0", false],
-])("works with version %s of the helper as it is", async (version, hasUpdate) => {
-    const { state } = open((world) => (world.helper = version));
-    await state().open();
-    expect(state().helper).toEqual({ status: "ready", value: { kind: "ready", hasUpdate } });
+    expect(state().helper).toEqual({ status: "ready", value: { kind: "ready", version: HELPER_VERSION } });
 });
 
 test.each([
     ["1.0.0.9", "older"],
+    ["1.0.0.11", "ready"],
+    ["1.0.10.0", "ready"],
     ["2.0.0.0", "newer"],
-])("cannot work with version %s of the helper", async (version, kind) => {
+])("knows whether it can work with version %s of the helper", async (version, kind) => {
     const { state } = open((world) => (world.helper = version));
     await state().open();
     expect(state().helper).toEqual({ status: "ready", value: { kind, version } });
@@ -272,7 +265,7 @@ test("keeps the helper it knows while Dataverse does not answer", async () => {
     const { host, state } = await openProject();
     host.client.getJson = () => Promise.reject(new Error("Failed to fetch"));
     await state().checkHelper();
-    expect(state().helper).toEqual({ status: "ready", value: { kind: "ready", hasUpdate: false } });
+    expect(state().helper).toEqual({ status: "ready", value: { kind: "ready", version: HELPER_VERSION } });
 });
 
 test("keeps the build in view while a new one is being written", async () => {

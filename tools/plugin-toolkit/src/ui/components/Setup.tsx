@@ -1,13 +1,13 @@
 /** What has to be there before anything can run: the helper in the environment, and a build. */
-import type { WorkspaceState } from "../../app/workspaceStore";
-import type { HelperState } from "../../core/helper";
+import { isHelperReady, type WorkspaceState } from "../../app/workspaceStore";
+import { hasUpdate, type HelperState } from "../../core/helper";
 import { useMessages, type Messages } from "../i18n";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 
 function textOf(state: HelperState, environment: string, m: Messages["setup"]["helper"]): string {
     if (state.kind === "missing") return m.missing(environment);
-    if (state.kind === "ready") return state.hasUpdate ? m.hasUpdate : m.ready;
+    if (state.kind === "ready") return hasUpdate(state.version) ? m.hasUpdate : m.ready;
     return m[state.kind](state.version);
 }
 
@@ -15,7 +15,6 @@ function HelperStep({ workspace, environment }: { workspace: WorkspaceState; env
     const { helper: m } = useMessages().setup;
     const { helper, installing, isRemoving } = workspace;
     const kind = helper.status === "ready" ? helper.value.kind : null;
-    const hasUpdate = helper.status === "ready" && helper.value.kind === "ready" && helper.value.hasUpdate;
     const isBusy = installing.status === "loading";
     return (
         <section className="panel step" aria-labelledby="helper-step">
@@ -33,7 +32,7 @@ function HelperStep({ workspace, environment }: { workspace: WorkspaceState; env
                 )}
                 {kind === "ready" && !isBusy && (
                     <div className="line wrap">
-                        {hasUpdate && (
+                        {helper.status === "ready" && helper.value.kind === "ready" && hasUpdate(helper.value.version) && (
                             <button type="button" className="button" onClick={() => void workspace.install()}>
                                 {m.update}
                             </button>
@@ -51,8 +50,7 @@ function HelperStep({ workspace, environment }: { workspace: WorkspaceState; env
 function ProjectStep({ workspace }: { workspace: WorkspaceState }) {
     const { project: m } = useMessages().setup;
     const { projects, project, build } = workspace;
-    const isHelperReady = workspace.helper.status === "ready" && workspace.helper.value.kind === "ready";
-    const canChoose = isHelperReady && projects.status !== "loading";
+    const canChoose = isHelperReady(workspace) && projects.status !== "loading";
     const found = projects.status === "ready" ? projects.value : null;
     return (
         <section className="panel step" aria-labelledby="project-step">
@@ -124,8 +122,6 @@ export function Setup({ workspace, onBack }: { workspace: WorkspaceState; onBack
                 </section>
             </main>
         );
-    const { helper, build, installing } = workspace;
-    const isReady = helper.status === "ready" && helper.value.kind === "ready" && build.status === "ready" && installing.status !== "loading";
     return (
         <main className="setup">
             <div>
@@ -134,7 +130,7 @@ export function Setup({ workspace, onBack }: { workspace: WorkspaceState; onBack
             </div>
             <HelperStep workspace={workspace} environment={environment.name} />
             <ProjectStep workspace={workspace} />
-            {onBack && isReady && (
+            {onBack && isHelperReady(workspace) && workspace.build.status === "ready" && (
                 <button type="button" className="button primary" onClick={onBack}>
                     {m.setup.done}
                 </button>
