@@ -3,6 +3,7 @@
  * the ribbon, with everything in it. Whoever wants to know whether a button fits into a menu asks here.
  */
 import { elementsOf, withDescendants } from "../xml/xml";
+import type { AppBar } from "./appBar";
 import { addButton, setAction } from "./commandEditing";
 import { addCondition, canHaveCopy } from "./conditionEditing";
 import { imageOf, setImage, setText, textsOf, type TextAttribute } from "./editing";
@@ -32,8 +33,8 @@ export type Misfit =
     | "forOneApp"
     /** The button is classic, and the menu or something in it can only be modern. */
     | "holdsModern"
-    /** The button is classic, and nobody can tell yet whether the menu can become so. */
-    | "loading";
+    /** The button is classic, and without the bar nobody knows where the menu would have to stand as such a one. */
+    | "noBar";
 
 export const isMisfit = (fit: Fit): fit is Misfit => fit !== "fits" && fit !== "turnsClassic";
 
@@ -57,6 +58,7 @@ function canBeClassic(ribbon: OwnRibbon, menu: OwnButton, published: OwnRibbon):
         const written = ribbon.parts.filter(isActionOf(button)).flatMap(({ xml }) => elementsOf(xml).flatMap(elementsOf).flatMap(withDescendants));
         return (
             !old.has(button.id) &&
+            textsOf(ribbon, button, "LabelText").length > 0 &&
             written.every(({ name, attributes }) => Object.keys(attributes).every((attribute) => KNOWN[name]?.includes(attribute))) &&
             (button.menu === null || button.menu.length === 1) &&
             actions.every((action) => action.kind === "javascript" && action.unread === undefined) &&
@@ -78,10 +80,11 @@ function asClassic(ribbon: OwnRibbon, menu: OwnButton, base: Base & { surroundin
     const { barOf, published, prefix, surroundings } = base;
     const all = ownButtons(ribbon);
     const commands = ownCommands(ribbon);
+    const location = menu.location ?? "form";
     const ids = new Map<string, string>();
 
-    /** @param list Where an entry goes. The menu itself, without one, goes right beside the old one. */
-    function write(draft: OwnRibbon, old: OwnButton, location: BarLocation, list: string | null): { ribbon: OwnRibbon; button: ButtonName } | null {
+    /** @param into The list an entry goes into. The menu itself gets its place later. */
+    function write(draft: OwnRibbon, old: OwnButton, into: string | null): { ribbon: OwnRibbon; button: ButtonName } | null {
         const kind = old.menu ? "menu" : "button";
         const { ribbon: added, button } = addButton(draft, published, { kind, location, prefix, label: old.label, isModern: false }, surroundings);
         const texts = TEXTS.flatMap((attribute) => textsOf(ribbon, old, attribute).map((each) => ({ attribute, ...each })));
@@ -93,28 +96,39 @@ function asClassic(ribbon: OwnRibbon, menu: OwnButton, base: Base & { surroundin
             setImage(named, button, imageOf(ribbon, old)),
         );
         const whole = conditions.reduce((result, condition) => addCondition(result, button, condition, prefix, surroundings), acting);
-        // An own list is found without it.
-        const bar = list === null ? barOf(whole) : null;
-        const places: Place[] =
-            list === null
-                ? [
-                      { beside: old.id, side: "after" },
-                      { beside: old.id, side: "before" },
-                  ]
-                : [{ into: list }];
-        const placed = places.map((place) => moveButton(whole, bar, button, place, surroundings, published)).find((each) => each !== whole);
-        if (!placed) return null;
+        const placed = into === null ? whole : moveButton(whole, null, button, { into }, surroundings, published);
+        if (into !== null && placed === whole) return null;
         ids.set(old.id, button.id);
-        const into = ownButtons(placed).find(({ id }) => id === button.id)?.menu?.[0];
-        if (!old.menu || into === undefined) return { ribbon: placed, button };
-        old.menu.forEach((list) => ids.set(list, into));
-        const entries = old.menu.flatMap((list) => entriesOf(all, list));
-        const filled = entries.reduce<OwnRibbon | null>((result, entry) => result && (write(result, entry, location, into)?.ribbon ?? null), placed);
+        const list = ownButtons(placed).find(({ id }) => id === button.id)?.menu?.[0];
+        if (!old.menu || list === undefined) return { ribbon: placed, button };
+        old.menu.forEach((each) => ids.set(each, list));
+        const entries = old.menu.flatMap((each) => entriesOf(all, each));
+        const filled = entries.reduce<OwnRibbon | null>((result, entry) => result && (write(result, entry, list)?.ribbon ?? null), placed);
         return filled && { ribbon: filled, button };
     }
-    const written = write(ribbon, menu, menu.location ?? "form", null);
-    return written && { ribbon: deleteButton(written.ribbon, menu, surroundings), ids, menu: { id: written.button.id, was: menu.id } };
+
+    const written = write(ribbon, menu, null);
+    if (!written) return null;
+    const { button } = written;
+    const order = orderOf(barOf(ribbon));
+    const at = order.indexOf(menu.id);
+    const without = deleteButton(written.ribbon, menu, surroundings);
+    const [left, right] = [order[at - 1], order[at + 1]].map((beside) => (beside === undefined ? [] : [beside])) as [string[], string[]];
+    // Between its neighbours if possible, and otherwise beyond them.
+    const places: Place[] = [
+        ...left.map((beside) => ({ beside, side: "after" as const })),
+        ...right.map((beside) => ({ beside, side: "before" as const })),
+        ...left.map((beside) => ({ beside, side: "before" as const })),
+    ];
+    const bar = barOf(without);
+    const possible = places.map((place) => moveButton(without, bar, button, place, surroundings, published)).filter((each) => each !== without);
+    const wanted = order.map((id) => (id === menu.id ? button.id : id)).join();
+    const placed = possible.find((each) => orderOf(barOf(each)).join() === wanted) ?? possible[0];
+    return placed ? { ribbon: placed, ids, menu: { id: button.id, was: menu.id } } : null;
 }
+
+/** What the user sees in a bar, from left to right. */
+const orderOf = (bar: AppBar | null) => bar?.groups.flatMap(({ list }) => list.controls.flatMap(({ id, isHidden }) => (isHidden ? [] : id))) ?? [];
 
 /** The menu of the bar an own menu is in, or the menu itself. They can only change their kind together. */
 function outermost(menu: OwnButton, all: OwnButton[]): OwnButton {
@@ -131,7 +145,7 @@ function turned(ribbon: OwnRibbon, list: string, base: Base): Turned | Misfit {
     if (inner.modern?.app) return "forOneApp";
     // Without the bar, nobody knows where the menu stands.
     const bar = barOf(ribbon);
-    if (!bar || !surroundings) return "loading";
+    if (!bar || !surroundings) return "noBar";
     const menu = outermost(inner, own);
     const isInOther = menu.list !== null && isMenuOfModern(ribbon, bar, menu.list) !== null;
     const classic = !isInOther && canBeClassic(ribbon, menu, published) ? asClassic(ribbon, menu, { ...base, surroundings }) : null;

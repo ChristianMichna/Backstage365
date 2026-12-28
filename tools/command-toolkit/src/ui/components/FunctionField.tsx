@@ -69,7 +69,9 @@ export function FunctionField({ location, current, scripts: { scripts, functions
         }
         const { library, parameters } = current;
         const from = chosenFor ?? current.functionName;
-        const fits = next && String(next.takes) === String(functionIn(library, from)?.takes);
+        // Without names nobody knows whether they are the same.
+        const isKnown = next && (next.takes.length > 0 || !next.takesMore);
+        const fits = isKnown && String(next.takes) === String(functionIn(library, from)?.takes);
         // Picking the same one again can repair its address, but says nothing new about the values.
         if (!isIn(functionName)) setLeft(parameters.length && !fits ? { from, to: functionName, parameters } : null);
         onPick({ library: file, functionName });

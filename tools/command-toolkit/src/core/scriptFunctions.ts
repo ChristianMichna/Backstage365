@@ -47,6 +47,8 @@ interface Value {
     signature: Signature | null;
     /** Exported from a part of a bundle the tool does not follow, so that nobody knows whether it is a function. */
     isFromElsewhere?: true;
+    /** Several functions may stand behind the name, so that nobody knows what a call has to give. */
+    isUnsure?: true;
     members: Map<string, Value>;
     /** Set once it has turned out to be the same as another one, which stands for both from then on. */
     same: Value | null;
@@ -69,6 +71,12 @@ function memberOf(value: Value, name: string): Value {
     return member;
 }
 
+/** Notes what a function takes. The value may stand for several functions, and then nobody knows which one a call reaches. */
+function sign(value: Value, signature: Signature): void {
+    if (value.signature && JSON.stringify(value.signature) !== JSON.stringify(signature)) value.isUnsure = true;
+    value.signature = signature;
+}
+
 /** Notes that two names lead to the same value. */
 function unite(a: Value, b: Value): void {
     const pairs = [[a, b] as const];
@@ -77,7 +85,8 @@ function unite(a: Value, b: Value): void {
         if (one === other) continue;
         const [kept, gone] = one.members.size < other.members.size ? [other, one] : [one, other];
         gone.same = kept;
-        kept.signature ??= gone.signature;
+        if (gone.signature) sign(kept, gone.signature);
+        if (gone.isUnsure) kept.isUnsure = true;
         if (gone.isFromElsewhere) kept.isFromElsewhere = true;
         for (const [name, member] of gone.members) {
             const known = kept.members.get(name);
@@ -118,15 +127,41 @@ const parameterName = (pattern: Pattern): string => {
     return pattern.type === "Identifier" ? pattern.name : (PATTERNS[pattern.type] ?? "");
 };
 
-/** Whether a function begins with `if (name === void 0) { name = …; }`, as TypeScript writes a default value for old browsers. */
-const setsDefault = ({ body }: FunctionNode, name: string): boolean =>
-    body.type === "BlockStatement" &&
-    body.body.some((statement) => {
-        if (statement.type !== "IfStatement" || statement.test.type !== "BinaryExpression" || statement.test.operator !== "===") return false;
-        const { left, right } = statement.test;
-        const isUndefined = right.type === "UnaryExpression" ? right.operator === "void" : nameOf(right) === "undefined";
-        return left.type === "Identifier" && left.name === name && isUndefined;
-    });
+const isEmptyValue = (node: Node) => {
+    const { type, operator, value } = node as { type: string; operator?: string; value?: unknown };
+    return (type === "Literal" && value === null) || (type === "UnaryExpression" && operator === "void") || nameOf(node) === "undefined";
+};
+
+const childrenOf = (node: Node): Node[] =>
+    Object.values(node)
+        .flat()
+        .filter((each): each is Node => typeof (each as Node | null)?.type === "string");
+
+/** The expressions a node asks whether they are empty, or has another value for: `!note`, `note || ""`, `void 0 === note`, `note ? … : …`. */
+function testedBy(node: Node): Node[] {
+    const each = node as Statement | Expression;
+    switch (each.type) {
+        case "LogicalExpression":
+            return [each.left];
+        case "AssignmentExpression":
+            return /^(\|\||\?\?|&&)=$/.test(each.operator) ? [each.left] : [];
+        case "IfStatement":
+        case "ConditionalExpression":
+            return [each.test];
+        case "UnaryExpression":
+            return each.operator === "!" || each.operator === "typeof" ? [each.argument] : [];
+        case "BinaryExpression":
+            return [each.left, each.right].some(isEmptyValue) ? [each.left, each.right] : [];
+        default:
+            return [];
+    }
+}
+
+/** The names a function can do without. Rather one too many, because a wrong "missing" sends the user looking for nothing. */
+const testedIn = (node: Node): string[] => [
+    ...testedBy(node).flatMap((each) => (each.type === "Identifier" ? (nameOf(each) ?? []) : [])),
+    ...childrenOf(node).flatMap(testedIn),
+];
 
 export function functionsIn(script: string): ScriptFunction[] {
     const page = newValue();
@@ -134,7 +169,8 @@ export function functionsIn(script: string): ScriptFunction[] {
     function signatureOf(node: FunctionNode): Signature {
         const { params, start, end } = node;
         const own = params.filter(({ type }) => type !== "RestElement");
-        const needsValue = own.map((each) => each.type !== "AssignmentPattern" && !setsDefault(node, parameterName(each)));
+        const mayBeEmpty = new Set(testedIn(node.body));
+        const needsValue = own.map((each) => each.type !== "AssignmentPattern" && !mayBeEmpty.has(parameterName(each)));
         return {
             takes: own.map(parameterName),
             required: needsValue.lastIndexOf(true) + 1,
@@ -165,7 +201,7 @@ export function functionsIn(script: string): ScriptFunction[] {
     }
 
     function addFunction(value: Value | null, node: FunctionNode) {
-        if (value) currentOf(value).signature = signatureOf(node);
+        if (value) sign(currentOf(value), signatureOf(node));
     }
 
     /** Only the static methods can be called without an object of the class. */
@@ -191,8 +227,11 @@ export function functionsIn(script: string): ScriptFunction[] {
             case "CallExpression": {
                 const [first, ...others] = expression.arguments;
                 if (isFunction(expression.callee)) run(expression, scope, value);
-                // Such as `return __toCommonJS(exports)`.
-                else if (first && !others.length && !isFunction(first)) fill(value, first, scope);
+                else if (first && !others.length && !isFunction(first)) {
+                    // `return __toCommonJS(exports)` hands over the members. A function that comes back may be another one, as in `debounce(save)`.
+                    fill(value, first, scope);
+                    currentOf(value).isUnsure = true;
+                }
                 return;
             }
             case "ObjectExpression":
@@ -293,7 +332,8 @@ function reachable(page: Value): ScriptFunction[] {
             const inside = currentOf(member);
             // What stands behind "prototype" needs an object.
             if (!NAME.test(name) || name === "prototype") continue;
-            const signature = inside.signature ?? (inside.isFromElsewhere && !inside.members.size ? UNKNOWN : null);
+            const isUnknown = inside.signature ? inside.isUnsure : inside.isFromElsewhere && !inside.members.size;
+            const signature = isUnknown ? UNKNOWN : inside.signature;
             if (signature) found.push({ name: path + name, ...signature });
             if (!seen.has(inside)) objects.push({ path: `${path}${name}.`, value: inside });
             seen.add(inside);

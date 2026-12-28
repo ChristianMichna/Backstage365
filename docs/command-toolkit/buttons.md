@@ -62,8 +62,8 @@ flowchart TD
     q1 -- "no, the menu is classic" --> no["Stays outside,<br/>and the window says why"]
     q1 -- "no, the menu is modern" --> q2{"Published, for one app only,<br/>or something in it can<br/>only be modern?"}
     q2 -- yes --> no
-    q2 -- no --> q3{"Is the bar loaded,<br/>so that its place<br/>is known?"}
-    q3 -- "not yet" --> no
+    q2 -- no --> q3{"Is the bar there,<br/>so that its place<br/>is known?"}
+    q3 -- no --> no
     q3 -- yes --> turn["The menu becomes classic,<br/>then the button goes in"]
 ```
 
@@ -73,7 +73,8 @@ inside another new one takes the outer one along. All of it is one step for "Und
 classic button can do more than a modern one.
 
 Nothing may get lost on the way. A menu from the history can say more than the tool writes for a classic one, for example that it is switched off. The tool has a
-list of what it can carry over, and a menu with anything else stays modern.
+list of what it can carry over, and a menu with anything else stays modern. One thing does look different afterwards, because the app does it that way: without an
+icon, a modern button shows none, and a classic one a puzzle piece.
 
 The board and the preview ask the same function, `fitsInto`, so that they never say different things about the same button.
 
@@ -104,9 +105,14 @@ window calls the most important ones by the names developers know: `formContext`
 - A parameter the tool does not know stays word for word until the user changes the list.
 
 The script also says what a function takes, so the window lists the values under the names the function has for them. It marks those that still get nothing, also
-on the card of the click, and values the function does not use. A parameter with a default value may stay empty. When a function reads `arguments` or takes a
-rest parameter, any number is right. After a change to another function the values stay, and a note asks the user to check them, unless both functions name their
-parameters the same way.
+on the card of the click, and values the function does not use. After a change to another function the values stay, and a note asks the user to check them, unless
+both functions name their parameters the same way.
+
+A wrong mark would be worse than none, so nothing is marked as missing when
+
+- the parameter has a default value, or the function asks anywhere whether it is empty, as in `note || ""` or `void 0 === note`,
+- the function reads `arguments` or takes a rest parameter, or
+- the tool cannot tell which function the name stands for, such as after `C.approve = debounce(save)`.
 
 ## Hiding, moving and editing buttons of Microsoft
 

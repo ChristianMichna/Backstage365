@@ -227,7 +227,8 @@ export const de: Messages = {
             forOneApp: (buttons, menu) =>
                 `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü ist nur für eine App. Klassische Menüs stehen in jeder App.`,
             holdsModern: (buttons, menu) => `${cannotGo(buttons, menu)} ${areClassic(buttons)}, und dieses Menü oder etwas darin gibt es nur als modernes.`,
-            loading: (buttons, menu) => `${cannotGo(buttons, menu)} Die Leiste der App lädt noch. Erst danach kann dieses Menü ein klassisches werden.`,
+            noBar: (buttons, menu) =>
+                `${cannotGo(buttons, menu)} Dieses Menü müsste klassisch werden, und ohne die Leiste der App kennt das Tool seinen Platz nicht.`,
             otherApp: (buttons, menu) =>
                 `${cannotGo(buttons, menu)} ${buttons.length === 1 ? "Der Button ist" : "Sie sind"} für eine andere App als dieses Menü.`,
             classicMenu: (buttons, menu) => `${cannotGo(buttons, menu)} Dieses Menü ist klassisch, und moderne Buttons passen nicht hinein.`,

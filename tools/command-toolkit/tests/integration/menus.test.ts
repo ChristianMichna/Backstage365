@@ -14,6 +14,7 @@ import { ownChains } from "../../src/core/ribbon/ownChains";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { previewBar } from "../../src/core/ribbon/preview";
 import { asInApp } from "../support/bars";
+import { element } from "../../src/core/xml/xml";
 import { menu, mixedMenu, mixedOrder, placedIn, withParts } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
 import { action, EXPORT_MENU, inExportMenu, LAB, PROVEN } from "../support/publishing";
@@ -109,7 +110,6 @@ describe("a new modern menu", () => {
         const { state, draft, own, shown, move, menuId, into, arrives } = await withFullEntry();
         const before = draft();
         const idsBefore = everyControl(shown()).map(({ id }) => id);
-        for (let i = 0; i < 20; i++) state().fitsInto(into);
         expect(state().fitsInto(into)(R2)).toBe("turnsClassic");
         move(R2.id, { into });
 
@@ -175,9 +175,12 @@ describe("a new modern menu", () => {
 describe("a modern menu that takes a classic button in", () => {
     const D1 = { id: "cmdkit_mod.D1!cmdkit_lab!0", action: "cmdkit_mod.D1!cmdkit_lab!0" };
 
-    it("stays as it is when it comes from the history and says more than the ribbon can", async () => {
+    it.each<[string, (ribbon: OwnRibbon) => OwnRibbon]>([
+        ["is switched off", (ribbon) => withAttribute(ribbon, D1, "isdisabled", "true")],
+        ["has no label", (ribbon) => withAttribute(ribbon, D1, "LabelText", null)],
+    ])("stays as it is when it comes from the history and %s", async (_, change) => {
         const { own } = await openMenus();
-        const old = withAttribute(own(), D1, "isdisabled", "true");
+        const old = change(own());
         const { state, find, draft } = await openMenus((ribbon) => deleteButton(ribbon, D1, null));
         state().replaceDraft(old);
         const into = ownButtons(draft()).find(({ id }) => id === D1.id)!.menu![0]!;
@@ -186,6 +189,49 @@ describe("a modern menu that takes a classic button in", () => {
         state().moveButton(R2, { into });
         expect(draft()).toBe(before);
         expect(find(R2.id)?.label).toBe("Zwei");
+    });
+
+    it("stays as it is when it has a rule the ribbon cannot have in that place", async () => {
+        const { state, find, own, draft, nameOf } = await openMenus();
+        const id = state().addButton("Dokumente", null, "menu", true)!;
+        state().setCondition(nameOf(id), { kind: "value", column: "cmdkit_kind", value: "3", orUnknown: false, inverted: false });
+        const into = listOf(find(id));
+        expect(state().fitsInto(into)(R2)).toBe("turnsClassic");
+        const forDisplay = element("OrganizationSettingRule", { Setting: "IsSharepointEnabled" });
+        const parts = draft().parts.map((part) =>
+            part.xml.name === "EnableRule" && !own().parts.some(({ id: old }) => old === part.id)
+                ? { ...part, xml: { ...part.xml, children: [forDisplay] } }
+                : part,
+        );
+        state().replaceDraft({ ...draft(), parts });
+        expect(state().fitsInto(into)(R2)).toBe("holdsModern");
+    });
+
+    it.each([
+        ["form", R1],
+        ["view", V1],
+    ] as const)("keeps its place wherever a classic one can stand, on the %s", async (location, button) => {
+        const { state, find, shown } = await openMenus(undefined, location);
+        const order = () => {
+            const inBar = shown().groups.flatMap(({ list }) => list.controls);
+            return inBar.flatMap(({ id, label, isHidden }) => (isHidden || id === button.id ? [] : label === "Dokumente" ? [label] : [id]));
+        };
+        const moved: string[] = [];
+        for (const beside of order())
+            for (const side of ["before", "after"] as const) {
+                const place = { beside, side };
+                const id = state().addButton("Dokumente", place, "menu", true)!;
+                const before = String(order());
+                state().moveButton(button, { into: listOf(find(id)) });
+                const isRight = String(order()) === before;
+                state().undo();
+                state().undo();
+                if (isRight) continue;
+                state().addButton("Dokumente", place, "menu");
+                if (String(order()) === before) moved.push(`${side} ${beside}`);
+                state().undo();
+            }
+        expect(moved).toEqual([]);
     });
 
     it("goes to the nearest group for classic ones from one only modern ones can stand in", async () => {
@@ -206,7 +252,7 @@ describe("a modern menu that takes a classic button in", () => {
         await Promise.resolve();
         const menuId = state().addButton("Dokumente", null, "menu", true)!;
         const into = ownButtons(draft()).find(({ id }) => id === menuId)!.menu![0]!;
-        expect(state().fitsInto(into)(V1)).toBe("loading");
+        expect(state().fitsInto(into)(V1)).toBe("noBar");
         const before = draft();
         state().moveButton(V1, { into });
         expect(draft()).toBe(before);

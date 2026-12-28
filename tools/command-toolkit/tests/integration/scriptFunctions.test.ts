@@ -122,10 +122,28 @@ describe("the functions a button can call", () => {
             "function f(form, note) { if (note === void 0) { note = ''; } }",
             { takes: ["form", "note"], required: 1 },
         ],
+        ...[
+            "if (void 0 === note) { note = 'x'; }",
+            "void 0 === note && (note = 'x'), form.go(note);",
+            "return void 0 === note && (note = 'x'), form.go(note);",
+            "note = note || 'x';",
+            "var text = note || {};",
+            "note ??= 'x';",
+            "if (!note) note = 'x';",
+            "if (note == null) note = 'x';",
+            "if (typeof note === 'undefined') note = 'x';",
+            "note = typeof note !== 'undefined' ? note : 'x';",
+            "note = note ? note : 'x';",
+            "form.wait(function () { form.go(note || 'x'); });",
+        ].map((body): [string, string, Partial<ScriptFunction>] => [
+            `one that may be empty: ${body}`,
+            `function f(form, note) { ${body} }`,
+            { takes: ["form", "note"], required: 1 },
+        ]),
+        ["one that is compared with a value", "function f(form, note) { if (note === 'x') form.go(!form.busy || form.note); }", { required: 2 }],
         ["one that is taken apart", "function f({ data }, [first] = []) {}", { takes: ["{…}", "[…]"], required: 1 }],
         ["as many as there are", "function f(form, ...ids) {}", { takes: ["form"], required: 1, takesMore: true }],
         ["what it looks up itself", "function f(form) { return arguments[1]; }", { takes: ["form"], required: 1, takesMore: true }],
-        ["those of the last one with the name", "function f(a) {} f = function (a, b) {};", { takes: ["a", "b"] }],
     ])("tell what they take: %s", (_, script, takes) => {
         expect(functionsIn(script)).toEqual([expect.objectContaining({ name: "f", ...takes })]);
     });
@@ -140,6 +158,15 @@ describe("the functions a button can call", () => {
         ["a class", "class Order { static approve(form, id) {} } window.f = Order;"],
     ])("tell what they take through %s", (_, script) => {
         expect(functionsIn(script)[0]).toMatchObject({ name: expect.stringMatching(/approve$/) as string, takes: ["form", "id"] });
+    });
+
+    it.each([
+        ["a wrapper gives back another function", "var C = {}; C.approve = withContext(core); function core(context, form, id) {}"],
+        ["two functions get the same name", "var C = {}; C.approve = function (a) {}; var impl = function (a, b) {}; C.approve = impl;"],
+        ["a function gets another one later", "var C = {}; C.approve = function (a) {}; C.approve = function (a, b) {};"],
+        ["it depends on the page", "var C = {}; C.approve = window.old || function (a, b) {}; window.old = function (a) {};"],
+    ])("do not tell what they take when %s", (_, script) => {
+        expect(functionsIn(script)).toContainEqual({ name: "C.approve", takes: [], required: 0, takesMore: true });
     });
 
     it("do not tell what they take when they come from a part the tool cannot follow", () => {
