@@ -43,7 +43,7 @@ The secure configuration is not among them. The helper reads it itself, so that 
 | Field               | What it holds                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------- |
 | `durationMs`        | How long the plug-in ran                                                              |
-| `newId`             | The id of the record a step on Create is about                                        |
+| `newId`             | The id a step on Create has got for its record. Missing when the user has chosen one  |
 | `outputs`, `target` | Output parameters, and the columns of `Target` a step has changed before saving       |
 | `error`             | Type, message, and the event where it began                                           |
 | `methods`           | Name, file and lines of every recorded method. Events name a method by its place here |

@@ -19,7 +19,7 @@ flowchart LR
     page -- "dataverseAPI, toolboxAPI" --> host
     node -- "the same objects" --> host
     host -- "with token" --> dv[("Dataverse")]
-        host --- store & disk
+    host --- store & disk
     node -- "reads" --> disk
 ```
 

@@ -53,7 +53,7 @@ multiplies the number the user has already seen. When the last "for each" is tak
 
 ## Where cards stand
 
-When a link is drawn, the card with the lookup moves to the right of the card it points to, unless the user has put it somewhere or it stands well already. "Tidy up" arranges all of them.
+When a link is drawn, the card with the lookup moves to the right of the card it points to, unless the user has put it somewhere or it stands well already. A new card made from a lookup is put to the left of the card it was made from. "Tidy up" arranges all of them.
 
 ```mermaid
 flowchart LR

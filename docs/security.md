@@ -25,7 +25,7 @@ flowchart LR
 There is no arrow to us. The tools have no server, send no statistics and call no other address. Fonts and libraries are part of the package. PPTB is a program of its own
 with its own rules, and it loads the tools and their icons from the [marketplace](delivery.md). When a user connects an AI assistant, what the tools answer goes to that assistant and so to its provider: metadata, buttons with their scripts, lines of the source code of plug-ins and the values in recordings. PPTB also tells it the names and addresses of the connections.
 
-In the window, a tool reads and writes only files the user has picked. In a call of an AI, the Plugin Toolkit reads below the folder the assistant names.
+In the window, a tool reads and writes only files the user has picked, or reads below a folder they have picked. In a call of an AI, the Plugin Toolkit reads below the folder the assistant names.
 
 ## What is on the computer
 

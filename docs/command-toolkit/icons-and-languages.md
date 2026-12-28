@@ -46,7 +46,7 @@ flowchart LR
     who -- "has none" --> inst["Title of another installed language.<br/>The window says which one"]
 ```
 
-The feature is off at the start. Then a plain text changes for everybody. One with titles changes in the language of the user, if it has that one, and so does the text of a modern button that is published. The window says when there are other languages.
+The feature is off at the start. Then a plain text changes for everybody. One with titles changes in the language of the user, if it has that one, and so does the text of a published modern button, unless that is the first language of the environment. The window says when there are other languages.
 
 **Taking a language away is the hard part.** An import adds titles and never removes any (measured). Only a text that is missing in the published ribbon begins anew. So the
 publish goes in two steps: first a ribbon in which the buttons carry the text as plain words and the label is gone, then the one with the shorter label. Between

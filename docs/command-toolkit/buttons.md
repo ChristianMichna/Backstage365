@@ -21,8 +21,7 @@ only it has used, and nothing else.
 ## A new button
 
 The tool makes the action, the button and an empty command. The ids begin with the prefix of the publisher of the solution, and a number in them goes up until
-the id is free in the ribbon, in the published one and around it. New buttons go into the group with the most common buttons, which every table has, behind the own ones that
-are there. A new button is a [modern command](modern.md). With the setting for classic ones the window asks.
+the id is free in the ribbon, in the published one and around it. A new button stands right behind the selected one. Without one, such as in a bar with no own button yet, it goes into the group with the most common buttons, which every table has, behind the own ones that are there. A new button is a [modern command](modern.md). With the setting for classic ones the window asks. At the very top of the app it is always a classic one, see [Whole app](modern.md#whole-app).
 
 ## The order in the bar
 

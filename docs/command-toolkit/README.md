@@ -96,7 +96,7 @@ flowchart TB
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | The environment               | The published buttons. The solution `cmdkit_transport`, which carries a publish. `cmdkit_open`, the page for trial runs, once the user agrees |
 | The solution of the user      | The table, new pictures, the modern commands with their rules, and the ribbon of the whole app when that was published                        |
-| The settings of PPTB, on disk | Drafts and history for each environment and table, proposals of an AI, the settings, the layout, the language                                 |
+| The settings of PPTB, on disk | Drafts and history for each environment and table, proposals of an AI, the settings, the layout, the language, the look                       |
 
 The settings of the tool list both of its solutions and remove them again. The buttons stay.
 
