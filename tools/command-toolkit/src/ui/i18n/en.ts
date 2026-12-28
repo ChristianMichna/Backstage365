@@ -30,7 +30,6 @@ export interface Messages {
         place: string;
         placeHint: string;
         pickTable: string;
-        /** The entry above the tables for the bar at the very top. */
         /** Above the bar at the very top, which belongs to no table. */
         withoutTable: string;
     };
