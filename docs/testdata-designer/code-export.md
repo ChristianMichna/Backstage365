@@ -20,8 +20,9 @@ Everything that needs thinking happens before the model. A language only decides
 
 ## Values that do not exist yet
 
-The script contains fixed values, but some are known only when it runs: the run ID (new every time, or the cleanup would mix up the runs) the ids of records
-created shortly before, and the user who runs it with the [business unit](values.md#a-lookup-that-is-left-empty). The model puts a token in their place, inside the text, and each language turns it into an expression.
+The script contains fixed values, but some are known only when it runs: the run ID (new every time, or the cleanup would mix up the runs), the ids of
+records created shortly before, and the user who runs it with the [business unit](values.md#a-lookup-that-is-left-empty). The model puts a token in their place,
+inside the text, and each language turns it into an expression.
 
 ```mermaid
 flowchart LR
