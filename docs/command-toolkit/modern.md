@@ -56,9 +56,9 @@ flowchart TB
 
 In the extension for VS Code PPTB has no transactions, so the tool does not send modern commands there. New buttons are classic ones in that case.
 
-## Whole app
+## Global command bar
 
-The bar at the very top of every app belongs to no table. Its ribbon is the one without a table name, and the tool treats it as a table called "Whole app". It
+The bar at the very top of every app belongs to no table. Its ribbon is the one without a table name, and the tool treats it as a table of its own. On the start page it stands apart from the tables, under "Without a table". It
 also holds what somebody has given to all tables, where ids carry the placeholder `{!EntityLogicalName}`. Dataverse refuses modern commands there, so its
 buttons are always classic.
 
@@ -72,10 +72,10 @@ buttons are always classic.
 
 ## In the code
 
-| What              | Where                                                                                                                                                                                        |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rows become parts | [modernCommands.ts](../../tools/command-toolkit/src/core/ribbon/modernCommands.ts), [modernParts.ts](../../tools/command-toolkit/src/core/ribbon/modernParts.ts)                             |
-| Parts become rows | [modernRows.ts](../../tools/command-toolkit/src/core/ribbon/modernRows.ts), [modernRequests.ts](../../tools/command-toolkit/src/core/ribbon/modernRequests.ts)                               |
-| Rules and texts   | [modernRules.ts](../../tools/command-toolkit/src/core/ribbon/modernRules.ts), [modernTexts.ts](../../tools/command-toolkit/src/core/ribbon/modernTexts.ts)                                   |
-| Whole app         | [wholeApp.ts](../../tools/command-toolkit/src/core/ribbon/wholeApp.ts)                                                                                                                       |
-| Tests             | [modernCommands.test.ts](../../tools/command-toolkit/tests/integration/modernCommands.test.ts), [modernPublish.test.ts](../../tools/command-toolkit/tests/integration/modernPublish.test.ts) |
+| What               | Where                                                                                                                                                                                        |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rows become parts  | [modernCommands.ts](../../tools/command-toolkit/src/core/ribbon/modernCommands.ts), [modernParts.ts](../../tools/command-toolkit/src/core/ribbon/modernParts.ts)                             |
+| Parts become rows  | [modernRows.ts](../../tools/command-toolkit/src/core/ribbon/modernRows.ts), [modernRequests.ts](../../tools/command-toolkit/src/core/ribbon/modernRequests.ts)                               |
+| Rules and texts    | [modernRules.ts](../../tools/command-toolkit/src/core/ribbon/modernRules.ts), [modernTexts.ts](../../tools/command-toolkit/src/core/ribbon/modernTexts.ts)                                   |
+| Global command bar | [wholeApp.ts](../../tools/command-toolkit/src/core/ribbon/wholeApp.ts)                                                                                                                       |
+| Tests              | [modernCommands.test.ts](../../tools/command-toolkit/tests/integration/modernCommands.test.ts), [modernPublish.test.ts](../../tools/command-toolkit/tests/integration/modernPublish.test.ts) |

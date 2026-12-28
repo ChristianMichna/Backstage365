@@ -7,13 +7,13 @@ seconds, explains why a button is hidden, and says "published" only after it has
 
 ## The window
 
-| Area              | What it is for                                                                                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Left, "Location"  | The bars of the table: form, view, subgrid. Below them the own buttons of the open bar. For the bars of the whole app, choose "Whole app" on the start page |
-| Middle, chains    | One row per own button: the button, the conditions under which it appears, and what a click does. Selecting a card opens its details                        |
-| Bottom, "Preview" | The bar as the app draws it, for a situation the user picks. The buttons in it can be dragged, too. Those that do not show are listed with the reason       |
-| Right, details    | What can change about the selected card: texts, icon, place, one condition, one action                                                                      |
-| Top               | The table, the history, "Use with AI", the settings, the connected environment, and "Review and publish" with the number of open changes                    |
+| Area              | What it is for                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Left, "Location"  | The bars of the table: form, view, subgrid. Below them the own buttons of the open bar. The global command bar at the very top belongs to no table and stands apart on the start page |
+| Middle, chains    | One row per own button: the button, the conditions under which it appears, and what a click does. Selecting a card opens its details                                                  |
+| Bottom, "Preview" | The bar as the app draws it, for a situation the user picks. The buttons in it can be dragged, too. Those that do not show are listed with the reason                                 |
+| Right, details    | What can change about the selected card: texts, icon, place, one condition, one action                                                                                                |
+| Top               | The table, the history, "Use with AI", the settings, the connected environment, and "Review and publish" with the number of open changes                                              |
 
 What only experts need is off at the start and switched on in the settings, one by one or all of it: several languages, "or" and "not" in conditions, several
 actions per click, the trial run, technical names, new classic buttons, and what counts when a condition gets no answer. A switch only changes what the window
@@ -96,7 +96,7 @@ flowchart TB
 | Place                         | What                                                                                                                                          |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | The environment               | The published buttons. The solution `cmdkit_transport`, which carries a publish. `cmdkit_open`, the page for trial runs, once the user agrees |
-| The solution of the user      | The table, new pictures, the modern commands with their rules, and the ribbon of the whole app when that was published                        |
+| The solution of the user      | The table, new pictures, the modern commands with their rules, and the ribbon of the global command bar when that was published               |
 | The settings of PPTB, on disk | Drafts and history for each environment and table, proposals of an AI, the settings, the layout, the language, the look                       |
 
 The settings of the tool list both of its solutions and remove them again. The buttons stay.

@@ -21,7 +21,6 @@ import type { DataverseActions } from "../../src/core/ports";
 import { asInApp } from "../support/bars";
 import { PROVEN } from "../support/publishing";
 
-const APP = { ...WHOLE_APP, displayName: "Whole app" };
 const HELLO = { kind: "javascript" as const, library: "cmdkit_/lab.js", functionName: "cmdkit.hello", parameters: [] } satisfies NewAction;
 /** A button somebody has given to all tables. It is part of the same ribbon. */
 const FOR_ALL_TABLES = [
@@ -84,7 +83,7 @@ async function openTop({
     const { solutions } = state();
     const lab = solutions.status === "ready" ? solutions.value.find(({ name }) => name === "cmdkit_lab") : undefined;
     await state().selectSolution(lab!);
-    const open = () => state().openTable(APP, "top");
+    const open = () => state().openTable(WHOLE_APP, "top");
     await open();
     const own = () => {
         const { own } = state();
@@ -144,7 +143,7 @@ describe("the bar at the very top of every app", () => {
         expect(steps).toEqual(["check", "backup", "import", "publish", "refresh", "prove"]);
         expect(inSolution()).toHaveLength(1);
         const preview = asInApp(shown());
-        const inApp = await loadBar(client, APP, "top");
+        const inApp = await loadBar(client, WHOLE_APP, "top");
         expect(asInApp(inApp)).toEqual(preview);
         expect(entriesIn(everyControl(inApp).find(({ id }) => id === menu)!).map(({ label }) => label)).toEqual(["Eintrag"]);
         // No table has got anything of it.
@@ -155,13 +154,13 @@ describe("the bar at the very top of every app", () => {
         const top = await openTop();
         add(top, "Hilfe");
         await top.publish();
-        const [newest, original] = historyEntries(await top.history.load(APP.name));
+        const [newest, original] = historyEntries(await top.history.load(WHOLE_APP.name));
         expect([newest?.state, original?.state]).toEqual(["proven", "original"]);
-        const published = await loadOwnRibbon(top.client, APP.name);
+        const published = await loadOwnRibbon(top.client, WHOLE_APP.name);
         expect(changesBetween(newest!.ribbon!, published)).toEqual([]);
         expect(await top.publish(original!.ribbon!, published)).toEqual(PROVEN);
-        expect((await loadOwnRibbon(top.client, APP.name)).parts).toEqual([]);
-        expect(everyControl(await loadBar(top.client, APP, "top")).map(({ label }) => label)).toEqual(["Copilot", "Teams Chat"]);
+        expect((await loadOwnRibbon(top.client, WHOLE_APP.name)).parts).toEqual([]);
+        expect(everyControl(await loadBar(top.client, WHOLE_APP, "top")).map(({ label }) => label)).toEqual(["Copilot", "Teams Chat"]);
     });
 
     it("keeps what somebody has given to all tables", async () => {
@@ -176,7 +175,7 @@ describe("the bar at the very top of every app", () => {
         add(top, "Hilfe");
         expect(top.labels()).not.toContain("For all");
         expect(await top.publish()).toMatchObject({ kind: "written", proof: { environment: [], solution: [], app: { missing: [] } } });
-        expect(ownButtons(await loadOwnRibbon(top.client, APP.name)).map(({ label }) => label)).toEqual(expect.arrayContaining(["For all", "Hilfe"]));
+        expect(ownButtons(await loadOwnRibbon(top.client, WHOLE_APP.name)).map(({ label }) => label)).toEqual(expect.arrayContaining(["For all", "Hilfe"]));
     });
 
     describe("with a command that a button of a table runs too", () => {
@@ -214,7 +213,7 @@ describe("the bar at the very top of every app", () => {
         it("keeps it when going back to a version from before", async () => {
             const top = await openTop({ setUp });
             await ready(top);
-            top.state().replaceDraft({ table: APP.name, parts: [] });
+            top.state().replaceDraft({ table: WHOLE_APP.name, parts: [] });
             expect(idsIn(top.draft())).toEqual(["shared.Command", "shared.Rule"]);
         });
 
@@ -227,7 +226,7 @@ describe("the bar at the very top of every app", () => {
                 },
             });
             await ready(top);
-            top.state().replaceDraft({ table: APP.name, parts: [] });
+            top.state().replaceDraft({ table: WHOLE_APP.name, parts: [] });
             expect(top.draft().parts).toEqual([]);
             expect(await top.publish()).toMatchObject({ kind: "written", proof: { environment: [] } });
         });
@@ -249,9 +248,9 @@ describe("the bar at the very top of every app", () => {
         it("notices a table that began to use it after a publish nobody knows the end of", async () => {
             const top = await openTop({ setUp });
             const { parts } = top.own();
-            const base = { table: APP.name, parts: [] };
+            const base = { table: WHOLE_APP.name, parts: [] };
             // The one before brought the command after all.
-            expect(await top.publish(base, base, [{ table: APP.name, parts }])).toMatchObject({
+            expect(await top.publish(base, base, [{ table: WHOLE_APP.name, parts }])).toMatchObject({
                 kind: "blocked",
                 findings: [{ part: { id: "shared.Command" }, problem: { kind: "neededByTables" } }],
             });
@@ -259,7 +258,7 @@ describe("the bar at the very top of every app", () => {
 
         it("sends no draft that lacks it", async () => {
             const top = await openTop({ setUp });
-            expect(await top.publish({ table: APP.name, parts: [] })).toEqual({
+            expect(await top.publish({ table: WHOLE_APP.name, parts: [] })).toEqual({
                 kind: "blocked",
                 findings: [{ part: { kind: "CommandDefinition", id: "shared.Command" }, problem: { kind: "neededByTables" }, blocks: true }],
             });
@@ -273,7 +272,7 @@ describe("the bar at the very top of every app", () => {
             world.tables.ribbontabtocommandmaps!.push(PLACE_FOR_ALL);
         };
         const top = await openTop({ setUp });
-        expect(await top.publish({ table: APP.name, parts: [] })).toMatchObject({
+        expect(await top.publish({ table: WHOLE_APP.name, parts: [] })).toMatchObject({
             kind: "written",
             proof: { environment: [], app: { missing: [], unseen: [{ kind: "CustomAction", id: "all.Button.Action" }] } },
         });
@@ -289,7 +288,7 @@ describe("the bar at the very top of every app", () => {
         });
         const top = await openTop({ wrap });
         const id = add(top, "Hilfe");
-        expect(await top.publish()).toMatchObject({ kind: "failed", step: "check", message: "cmdkit_lab still lacks the ribbon of the whole app." });
+        expect(await top.publish()).toMatchObject({ kind: "failed", step: "check", message: "cmdkit_lab still lacks the ribbon of the global command bar." });
         top.state().setAction(top.nameOf(id), 0, { ...HELLO, functionName: "cmdkit.nothing" });
         await expect.poll(() => top.state().findings.status).toBe("ready");
         expect(await top.publish()).toMatchObject({ kind: "blocked", findings: [{ problem: { kind: "missing", what: "function" } }] });
@@ -313,7 +312,9 @@ describe("the bar at the very top of every app", () => {
         const [plain, selection, onForm] = [add(top, "Immer"), add(top, "Auswahl"), add(top, "Formular")];
         state().setCondition(nameOf(selection), { kind: "selection", minimum: 1, maximum: null, inverted: false });
         state().setCondition(nameOf(onForm), { kind: "formState", state: "Create", inverted: false });
-        const visible = previewBar(shown(), APP, { location: "top" }, new Set()).flatMap(({ control, visibility }) => (visibility.visible ? [control.id] : []));
+        const visible = previewBar(shown(), WHOLE_APP, { location: "top" }, new Set()).flatMap(({ control, visibility }) =>
+            visibility.visible ? [control.id] : [],
+        );
         // Whether a form is open depends on the page.
         expect(visible).toEqual(expect.arrayContaining([plain, onForm]));
         expect(visible).not.toContain(selection);

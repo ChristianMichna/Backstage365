@@ -177,7 +177,8 @@ export function ProposalView({ state, review, proposals, onLeave }: Props) {
                 </h1>
                 <p className="summary">{proposal.summary}</p>
                 <p className="hint">
-                    {ready ? tableText(ready.table, m) : proposal.table}, {m.places[proposal.location].name}, {m.history.when(proposal.proposedAt)}
+                    {proposal.location !== "top" && `${ready ? tableText(ready.table, m) : proposal.table}, `}
+                    {m.places[proposal.location].name}, {m.history.when(proposal.proposedAt)}
                 </p>
                 {ready && (
                     <div>

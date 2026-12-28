@@ -1,8 +1,8 @@
-/** The way to a ribbon: solution, table, place. */
+/** The way to a ribbon: solution, table, place. The bar at the very top needs no table. */
 import { useState } from "react";
 import type { Loadable, RibbonState } from "../../app/ribbonStore";
-import type { BarLocation } from "../../core/ribbon/location";
-import { barsOf, isWholeApp, WHOLE_APP } from "../../core/ribbon/wholeApp";
+import { BAR_LOCATIONS, type BarLocation } from "../../core/ribbon/location";
+import { isWholeApp, WHOLE_APP } from "../../core/ribbon/wholeApp";
 import type { TableState } from "../../app/tableStore";
 import type { Solution, Table } from "../../core/solutions";
 import { useMessages } from "../i18n";
@@ -25,7 +25,7 @@ interface Props {
 
 export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: Props) {
     const m = useMessages();
-    const [picked, setPicked] = useState<Table | null>(state.table);
+    const [picked, setPicked] = useState<Table | null>(state.table && !isWholeApp(state.table.name) ? state.table : null);
     /** "back": the user has just come back from adding a table. */
     const [mode, setMode] = useState<"pick" | "add" | "back">("pick");
     const { solution, solutions, tables } = state;
@@ -75,28 +75,14 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                         isFresh={mode === "back"}
                         title={m.start.tables}
                         footer={
-                            <>
-                                {solution && tables.status === "ready" && solution.name !== EVERYTHING && (
-                                    <button type="button" className="button" onClick={() => setMode("add")}>
-                                        <Icon name="plus" />
-                                        {m.addTable.open}
-                                    </button>
-                                )}
-                                {solution && tables.status === "ready" && (
-                                    <button
-                                        type="button"
-                                        className="row whole-app"
-                                        aria-pressed={picked !== null && isWholeApp(picked.name)}
-                                        onClick={() => setPicked(WHOLE_APP)}
-                                    >
-                                        <Icon name="top" size={18} />
-                                        <span className="row-text wrap">
-                                            <span>{m.start.wholeApp.name}</span>
-                                            <span className="secondary">{m.start.wholeApp.hint}</span>
-                                        </span>
-                                    </button>
-                                )}
-                            </>
+                            solution &&
+                            tables.status === "ready" &&
+                            solution.name !== EVERYTHING && (
+                                <button type="button" className="button" onClick={() => setMode("add")}>
+                                    <Icon name="plus" />
+                                    {m.addTable.open}
+                                </button>
+                            )
                         }
                         search={m.start.findTable}
                         entries={rowsOf(tables).map((each) => ({
@@ -115,22 +101,34 @@ export function StartScreen({ state, tables: tableStore, onAddTable, onOpen }: P
                         )}
                     </PickList>
                 )}
-                <section className="start-column" aria-label={m.start.place}>
-                    <h2>{m.start.place}</h2>
-                    <p className="hint">{chosen ? m.start.placeHint : m.start.pickTable}</p>
-                    <div className="pick-list">
-                        {barsOf(chosen?.name ?? "").map((location) => (
-                            <button key={location} type="button" className="row place" disabled={!chosen} onClick={() => chosen && onOpen(chosen, location)}>
-                                <Icon name={location} size={18} />
-                                <span className="row-text">
-                                    <span>{m.places[location].name}</span>
-                                    <span className="secondary">{m.places[location].hint}</span>
-                                </span>
-                            </button>
+                <div className="start-column">
+                    <section aria-label={m.start.place}>
+                        <h2>{m.start.place}</h2>
+                        <p className="hint">{chosen ? m.start.placeHint : m.start.pickTable}</p>
+                        {BAR_LOCATIONS.map((location) => (
+                            <PlaceButton key={location} location={location} onOpen={chosen && (() => onOpen(chosen, location))} />
                         ))}
-                    </div>
-                </section>
+                    </section>
+                    <section aria-label={m.start.withoutTable}>
+                        <h2>{m.start.withoutTable}</h2>
+                        <PlaceButton location="top" onOpen={solution && mode !== "add" ? () => onOpen(WHOLE_APP, "top") : null} />
+                    </section>
+                </div>
             </div>
         </main>
+    );
+}
+
+/** @param props.onOpen Null while something else has to be chosen first. */
+function PlaceButton({ location, onOpen }: { location: BarLocation; onOpen: (() => void) | null }) {
+    const { name, hint } = useMessages().places[location];
+    return (
+        <button type="button" className="row place" disabled={!onOpen} onClick={() => onOpen?.()}>
+            <Icon name={location} size={18} />
+            <span className="row-text">
+                <span>{name}</span>
+                <span className="secondary">{hint}</span>
+            </span>
+        </button>
     );
 }

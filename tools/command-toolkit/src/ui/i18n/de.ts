@@ -13,7 +13,7 @@ export const de: Messages = {
         place: "Ort",
         placeHint: "Deine Buttons sind sofort da, alle anderen kommen kurz danach.",
         pickTable: "Wähle zuerst eine Tabelle.",
-        wholeApp: { name: "Ganze App", hint: "keine Tabelle: die globale Befehlsleiste ganz oben" },
+        withoutTable: "Ohne Tabelle",
     },
     addTable: {
         open: "Weitere Tabelle aufnehmen",
@@ -640,7 +640,7 @@ export const de: Messages = {
         },
         ofWholeApp: {
             safetyHint:
-                "Dauert 30 bis 90 Sekunden. Hat jemand die Buttons geändert, seit du sie geladen hast, wird nichts gesendet. Danach zeigt jede App deine Buttons. Die Solution nimmt alles mit, was jemand der ganzen App oder allen Tabellen gegeben hat.",
+                "Dauert 30 bis 90 Sekunden. Hat jemand die Buttons geändert, seit du sie geladen hast, wird nichts gesendet. Danach zeigt jede App deine Buttons. Die Solution nimmt alles mit, was jemand der globalen Befehlsleiste oder allen Tabellen gegeben hat.",
             publish: { running: "Globale Befehlsleiste wird veröffentlicht", done: "Globale Befehlsleiste veröffentlicht", hint: "Für jede App" },
         },
         background: "Weiterarbeiten",
