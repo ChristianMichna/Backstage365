@@ -13,7 +13,7 @@ seconds, explains why a button is hidden, and says "published" only after it has
 | Middle, chains    | One row per own button: the button, the conditions under which it appears, and what a click does. Selecting a card opens its details                                                  |
 | Bottom, "Preview" | The bar as the app draws it, for a situation the user picks. The buttons in it can be dragged, too. Those that do not show are listed with the reason                                 |
 | Right, details    | What can change about the selected card: texts, icon, place, one condition, one action                                                                                                |
-| Top               | The table, the history, "Use with AI", the settings, the connected environment, and "Review and publish" with the number of open changes                                              |
+| Top               | The table, the app whose buttons the window shows, the history, "Use with AI", the settings, the connected environment, and "Review and publish" with the number of open changes      |
 
 What only experts need is off at the start and switched on in the settings, one by one or all of it: several languages, "or" and "not" in conditions, several
 actions per click, the trial run, technical names, new classic buttons, and what counts when a condition gets no answer. A switch only changes what the window

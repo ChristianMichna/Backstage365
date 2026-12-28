@@ -56,6 +56,42 @@ flowchart TB
 
 In the extension for VS Code PPTB has no transactions, so the tool does not send modern commands there. New buttons are classic ones in that case.
 
+## A version for one app
+
+A command can be there for every app with the table, or for one app only (`appmoduleid`). Teams use both together: the table gets the button, and then one app
+gets the same button with a function of its own. Dataverse has no word for that. It goes by the `name` of the rows, which is not the unique name:
+
+```mermaid
+flowchart LR
+    subgraph rows["Rows with the same name, table and bar"]
+        all["Check credit<br/>for every app"]
+        own["Check credit<br/>only Sales Hub"]
+    end
+    own --> sales["Sales Hub<br/>shows only its own version"]
+    all --> others["Every other app<br/>shows the one of the table"]
+    all -. "left out by the server" .-> sales
+```
+
+What was measured about it:
+
+- It works for a button, a whole menu, a group in a menu and a single entry. The place does not matter, but upper and lower case of the name do.
+- A version that is `hidden` still takes the place, so the app shows neither. One that is `isdisabled` does not count, and the one of the table comes back.
+- The version of a menu does not get the entries of the original. Without entries of its own it is empty.
+
+**What the tool makes of it.** The user chooses an app beside the table. The bar, the list and the preview are then the ones of this app, and "Every app" shows
+only what all of them share. A button of the table cannot change while an app is open, because that change would reach every app. The user first says which of
+the two they mean:
+
+- **"Change it only for …"** makes a copy with the same name and the id of the app in its unique name. A menu is copied with everything the app shows in it;
+  what the app already had of its own in there moves along. Conditions and texts are shared parts until somebody changes one of them.
+- **"Use the button of the table again"** deletes the copy.
+
+From then on both live on their own: a later change of the one for every app does not arrive in the copy. A new button never gets a name that is still in use
+for one app, or it would be hidden there from the start.
+
+The [proof](publishing.md) of a change for every app looks into an app without an own version. When every app has one, nobody can see the change, and the tool
+says so.
+
 ## Global command bar
 
 The bar at the very top of every app belongs to no table. Its ribbon is the one without a table name, and the tool treats it as a table of its own. On the start
@@ -65,7 +101,8 @@ page it stands apart from the tables, under "Without a table". It also holds wha
 ## Limits
 
 - A modern command calls one function. Several actions or a URL are for classic ones.
-- The bar of a modern button is the one it was added in. For which app it is can be chosen until it is published.
+- The bar of a modern button is the one it was added in. For which app it is can be chosen until it is published. A button of the table can get a
+  version for one app at any time. Classic buttons are the same in every app.
 - A modern button for a subgrid does not show in the lists of the "Related" tab. A classic one does.
 - Commands of installed solutions and those for all tables are shown and explained, but cannot be changed.
 - Buttons of both kinds cannot stand in the same menu.
@@ -77,5 +114,6 @@ page it stands apart from the tables, under "Without a table". It also holds wha
 | Rows become parts  | [modernCommands.ts](../../tools/command-toolkit/src/core/ribbon/modernCommands.ts), [modernParts.ts](../../tools/command-toolkit/src/core/ribbon/modernParts.ts)                             |
 | Parts become rows  | [modernRows.ts](../../tools/command-toolkit/src/core/ribbon/modernRows.ts), [modernRequests.ts](../../tools/command-toolkit/src/core/ribbon/modernRequests.ts)                               |
 | Rules and texts    | [modernRules.ts](../../tools/command-toolkit/src/core/ribbon/modernRules.ts), [modernTexts.ts](../../tools/command-toolkit/src/core/ribbon/modernTexts.ts)                                   |
+| Versions per app   | [appVersions.ts](../../tools/command-toolkit/src/core/ribbon/appVersions.ts)                                                                                                                 |
 | Global command bar | [wholeApp.ts](../../tools/command-toolkit/src/core/ribbon/wholeApp.ts)                                                                                                                       |
 | Tests              | [modernCommands.test.ts](../../tools/command-toolkit/tests/integration/modernCommands.test.ts), [modernPublish.test.ts](../../tools/command-toolkit/tests/integration/modernPublish.test.ts) |
