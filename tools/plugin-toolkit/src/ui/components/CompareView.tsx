@@ -10,6 +10,7 @@ import { nameOf } from "../../core/run";
 import { changedCalls, verdictOf, type CallChange } from "../comparison";
 import { fileName, firstLine } from "../file";
 import { useMessages, type Messages } from "../i18n";
+import { toneOf } from "../tone";
 import { Diff } from "./Diff";
 import { FailureNote } from "./LoadState";
 
@@ -41,10 +42,11 @@ function Outcome({ run, plain }: { run: Run; plain: (text: string) => string }) 
     const m = useMessages();
     const { crash } = run.recording;
     const step = crashStep(run);
+    const refused = refusedOf(run.recording).length;
     if (!crash)
         return (
             <>
-                <strong className="mark good">{m.result.success}</strong>
+                <strong className={`mark ${toneOf(run.recording)}`}>{refused ? m.result.refused(refused, run.recording.skipped > 0) : m.result.success}</strong>
                 {run.keep && <div className="hint">{m.result.kept}</div>}
             </>
         );
