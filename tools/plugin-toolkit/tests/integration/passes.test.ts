@@ -279,6 +279,25 @@ describe("a lambda in a loop", () => {
         expect(passesOf(recording, "Plugin.cs", code)(0).get(42)).toEqual({ closest: 2, inPass: 2 });
     });
 
+    test("does not count for the last round when it runs behind the loop", () => {
+        const code = codeFrom11(
+            "do",
+            "{",
+            "    page++;",
+            "    names = names.Concat(rows.Select(row =>",
+            "    {",
+            "        return row + page;",
+            "    }));",
+            "}",
+            "while (page < 2);",
+            "return names.ToList();",
+        );
+        const paging: Event[] = [...lines(13, 14, 19, 13, 14, 19, 20), ["e", 2, 2, 1], ["l", 2, 16, 0], ["e", 3, 2, 1], ["l", 3, 16, 0]];
+        expect(beside(paging, 1, code, [16])).toEqual({ 13: 0, 14: 1, 16: null, 19: 2, 20: 6 });
+        expect(beside(paging, 4, code, [16])).toEqual({ 13: 3, 14: 4, 16: null, 19: 5, 20: 6 });
+        expect(beside(paging, 6, code, [16])).toEqual({ 13: 3, 14: 4, 16: 7, 19: 5, 20: 6 });
+    });
+
     test("shows the closest time of one that runs after its method", () => {
         const code = codeFrom11("var wanted = limit;", "return all.Where(amount =>", "{", "    return amount > wanted;", "});");
         // The method twice, and then what each of them has returned, both called by somebody else.

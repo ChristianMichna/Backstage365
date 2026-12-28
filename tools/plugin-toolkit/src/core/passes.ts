@@ -15,7 +15,7 @@ interface Loop extends Lines {
 interface Round extends Loop {
     at: number;
     from: number;
-    /** The step the next round begins with. */
+    /** The step the method goes on with after it. */
     until: number;
 }
 
@@ -111,8 +111,13 @@ export function passesOf(recording: Recording, file: string, lines: string[]): (
         loops
             .filter((loop) => isInside(steps[at]?.line ?? 0, loop) && isSameMethod(loop.of, steps[at]))
             .map((loop) => {
-                const own = (starts.get(loop) ?? []).filter((each) => steps[each]?.frame === steps[at]?.frame);
-                return { ...loop, at, from: own.findLast((each) => each <= at) ?? 0, until: own.find((each) => each > at) ?? steps.length };
+                const isOwn = (each: number) => steps[each]?.frame === steps[at]?.frame;
+                const own = (starts.get(loop) ?? []).filter(isOwn);
+                const next = own.find((each) => each > at) ?? steps.length;
+                // The last round is over when the method goes on behind the loop. A filter below the loop is not behind it when a `finally` in it still follows.
+                const last = steps.findLastIndex(({ line }, each) => each < next && isOwn(each) && isInside(line, loop));
+                const left = steps.findIndex((_, each) => each > last && isOwn(each));
+                return { ...loop, at, from: own.findLast((each) => each <= at) ?? 0, until: left < 0 ? next : left };
             });
     const isInRound = (time: number, { at, from, until }: Round) => time >= from && time < until && !isLeftOut(time, at);
 
@@ -129,7 +134,10 @@ export function passesOf(recording: Recording, file: string, lines: string[]): (
     /** Whether a step runs the method of a call, or a lambda in the code of it, which has the same name. */
     const isPartOf = (step: Step | undefined, { step: { method }, lines: all }: Call) =>
         step?.method === method && isInside(step.first, all) && isInside(step.first + step.length, all);
-    /** False when it is known to belong to another call of the method. Nobody knows that of a lambda that runs when its method is over, or without the callers. */
+    /**
+     * False when another call of the method has run it. Nobody knows that of a lambda that runs when its method is over, or without the callers. One that is
+     * handed on to a call of the same method counts for that call.
+     */
     const canBeOf = (time: number, call: Call) => {
         for (let frame = steps[time]?.frame; frame; frame = callers.get(frame))
             if (isSameMethod(frames.get(frame), call.step)) return frame === call.step.frame;
