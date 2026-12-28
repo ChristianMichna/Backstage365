@@ -1,5 +1,5 @@
 /** Lets the user choose a column and the value it must have. */
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { Loadable, RibbonState } from "../../app/ribbonStore";
 import type { Column } from "../../core/columns";
 import { ALWAYS_KNOWN } from "../../core/screens";
@@ -32,8 +32,8 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
     const { conditionEditor: m } = useMessages();
     /** Null for the list of them. */
     const [name, setName] = useFollowing(demand?.column ?? null, demand);
-    /** What the user has chosen for a new condition, which only begins with a value. */
-    const [isNewOpposite, setIsNewOpposite] = useState(false);
+    /** What the user has chosen. It goes out with the value, which another column does not have yet. */
+    const [{ orUnknown, inverted }, setComparison] = useFollowing(demand ?? { orUnknown: false, inverted: false }, demand);
     const isIdle = columns.status === "idle";
     useEffect(() => {
         if (isIdle) void load();
@@ -64,10 +64,13 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
     const column = known.find((each) => each.name === name);
     const current = demand?.column === name ? demand.value : null;
     const isText = columns.status === "ready" && !column?.values;
-    // A missing value is another value too.
-    const { orUnknown, inverted } = demand ?? { orUnknown: isNewOpposite, inverted: isNewOpposite };
-    const compare = (opposite: boolean) => (demand ? onChange({ ...demand, inverted: opposite, orUnknown: !orUnknown }) : setIsNewOpposite(opposite));
     const choose = (value: string) => value !== current && onChange({ kind: "value", column: name, value, orUnknown, inverted });
+    const compare = (opposite: boolean) => {
+        // A missing value is another value too, so the answer for it turns around as well.
+        const comparison = { orUnknown: !orUnknown, inverted: opposite };
+        if (current === null) setComparison(comparison);
+        else onChange({ kind: "value", column: name, value: current, ...comparison });
+    };
     return (
         <>
             <div className="picked-file">

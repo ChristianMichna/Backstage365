@@ -828,6 +828,7 @@ export const de: Messages = {
         whereAtTop: "Deine Buttons findest du rechts oben, auf jeder Seite der App.",
         failed: "Das hat nicht geklappt.",
         noApp: "In dieser Umgebung gibt es keine App.",
+        noOtherApp: (table) => `Keine andere App enthält ${table}.`,
         which: "Welche App?",
         notInApp: (table) => `Keine App enthält ${table}. Ansehen kannst du die Leiste trotzdem in jeder.`,
         oldBar: "Zeigt dein Browser noch die alte Leiste, lösche dort die Websitedaten: F12, Anwendung, Speicher.",

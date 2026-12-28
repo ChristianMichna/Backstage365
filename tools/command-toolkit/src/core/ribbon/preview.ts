@@ -11,7 +11,7 @@ import { conditionKey, DEPTHS, type Check, type Condition } from "./conditions";
 import type { BarLocation } from "./location";
 
 export type Situation = {
-    /** Those of the record on the form or of the selected row. Without them the tool takes every rule about a value as met. */
+    /** Those of the record on the form or of the selected row. Without them the tool takes every rule about a value as met, except about the status. */
     values?: RecordValues;
     /** The forms or views the user may have open. */
     screens?: Screen[];

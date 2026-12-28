@@ -442,6 +442,17 @@ describe("a value that must not be there", () => {
         expect(details().getByText(/^Ist die Spalte leer/)).toBeVisible();
     });
 
+    it("goes out with the value after the user has picked another column", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await add(user, "ist gleich", /^Big/);
+        await click(user, "Andere Spalte");
+        await pickRow(user, "Spalte", /^Status\s*statecode/);
+        await user.click(choice("Vergleich", "ist nicht gleich"));
+        expect(asked("Eins & <Zwei>")).toEqual(["Kind ist „Big“"]);
+        await pickRow(user, "Wert", /^Active/);
+        expect(asked("Eins & <Zwei>")).toEqual(["Status ist nicht „Active“"]);
+    });
+
     it("adds up with others", async () => {
         const { user } = await openWindow(/^Formular/);
         await add(user, "ist nicht gleich", /^Big/);

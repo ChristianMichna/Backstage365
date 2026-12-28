@@ -709,6 +709,7 @@ export interface Messages {
         whereAtTop: string;
         failed: string;
         noApp: string;
+        noOtherApp: (table: string) => string;
         which: string;
         notInApp: (table: string) => string;
         /** After a publish. Measured: a reload is not enough, it takes both the service worker and the local storage. */
@@ -1607,6 +1608,7 @@ export const en: Messages = {
         whereAtTop: "You find your buttons at the top right, on every page of the app.",
         failed: "That did not work.",
         noApp: "There is no app in this environment.",
+        noOtherApp: (table) => `No other app contains ${table}.`,
         which: "Which app?",
         notInApp: (table) => `No app holds ${table}. You can still look at its bar in any of them.`,
         oldBar: "If your browser still shows the old bar, clear the site data there: F12, Application, Storage.",

@@ -49,9 +49,9 @@ the display group, the other one the enable group. The window then does not offe
 ## No answer
 
 A column may be empty or not on the form, and a function may fail. What counts then is a setting of the rule, `Default`. Left out it means yes, and it is
-inverted together with the answer. New conditions of the tool count as not met then. Experts can change that with a plain question, "met" or "not met", and the
-tool works out what to write. In a ribbon from elsewhere, `Default` is often missing. Then a typing error in the name of a function shows the button to
-everybody.
+inverted together with the answer. New conditions of the tool count as not met then. Only "does not equal" counts as met, because an empty column has another
+value, too. Experts can change that with a plain question, "met" or "not met", and the tool works out what to write. In a ribbon from elsewhere, `Default` is
+often missing. Then a typing error in the name of a function shows the button to everybody.
 
 The app only knows the value of a column that is on the open form or in the view. The tool looks that up and says on which forms and in which views the column
 is missing. `statecode` is the exception, the app always has it.

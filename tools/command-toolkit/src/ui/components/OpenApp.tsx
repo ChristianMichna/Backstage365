@@ -12,7 +12,8 @@ function Asking({ question, look, install, open }: OpenAppState & { question: No
     const section = useRef<HTMLElement>(null);
     const { table, environment, goal, apps, page, isOpening, failure } = question;
     const nowhere = () => {
-        if (goal.kind === "app" || goal.kind === "otherApp") return m.noApp;
+        if (goal.kind === "app") return m.noApp;
+        if (goal.kind === "otherApp") return m.noOtherApp(table.displayName);
         if (goal.onlyInApp) return t.notInItsApp(goal.onlyInApp.name);
         if (goal.workedOn) return t.notInThisApp(goal.workedOn.name);
         return goal.notInApps.length ? t.everyAppHasOwn : m.noApp;
