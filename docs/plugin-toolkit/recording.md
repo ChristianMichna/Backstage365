@@ -118,12 +118,13 @@ ones. So every line shows its time in the same round, also when that comes only 
 | 13   | 1                    | nothing          |
 | 14   | 1, 2                 | the second time  |
 
-The recording knows no loops. The window sees one where a method goes back to a line it has already run, without a line above it in between: that line is the head, and the last line that has run in one
-of the rounds is the end. In the same way a method shows the values of the call in view, not of another one. Behind a loop, every line shows its last time.
+The recording knows no loops. The window sees one where a method goes back to a line it has already run, without a line above it in between: that line is the
+head. The code says where the loop ends. The recording cannot, because a round that leaves the loop, by `break`, `return` or an exception, can go on further down
+than all rounds before it. In the same way a method shows the values of the call in view, not of another one. Behind a loop, every line shows its last time.
 
 A method with an `await` or a `yield return` goes on as a new call, so nobody can tell its calls and the rounds between them apart. There every line shows the time
 that is the closest to the line in view: the last one before it, which can be one of the round before, or else the first one after it. The same goes for a method that
-is not open: until the loop calls it again, it shows its last call.
+is not open: until the loop calls it again, every line shows its last time.
 
 ## What must not break
 

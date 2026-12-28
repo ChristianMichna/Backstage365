@@ -1,11 +1,12 @@
 /** Which time of a line belongs beside the code: a loop runs its lines many times, and those of different rounds do not fit together. */
+import { codeOnly, loopsIn } from "./code";
 import { visitsOf } from "./lineNotes";
 import { hasGap, type Recording, type Step } from "./recording";
 import { openCalls } from "./walk";
 
 interface Loop {
     head: number;
-    /** The last line that has run in one of its rounds. */
+    /** The last line that belongs to it. */
     last: number;
 }
 
@@ -24,8 +25,11 @@ export interface Time {
     inPass: number | null;
 }
 
-/** The loops of a file, as the run shows them: it goes back to a line it has come from. */
-function loopsOf({ steps }: Recording, file: string): Loop[] {
+/**
+ * The loops of a file, as the run shows them: it goes back to a line it has come from. Where such a loop ends is in the code, because a round that leaves it
+ * goes on further down than those that go back. What goes back without a loop in the code ends with the last line of its rounds.
+ */
+function loopsOf({ steps }: Recording, file: string, code: string[]): Loop[] {
     const lasts = new Map<number, number>();
     /** By the frame, the lines it has run. */
     const lines = new Map<number, number[]>();
@@ -39,7 +43,10 @@ function loopsOf({ steps }: Recording, file: string): Loop[] {
         before.push(line);
         lines.set(frame, before);
     }
-    return [...lasts].map(([head, last]) => ({ head, last }));
+    const written = lasts.size ? loopsIn(codeOnly(code)) : [];
+    // The innermost one begins last.
+    const endOf = (head: number) => written.findLast(({ first, last }) => first <= head && head <= last)?.last ?? 0;
+    return [...lasts].map(([head, last]) => ({ head, last: Math.max(last, endOf(head)) }));
 }
 
 const isAround = (line: number, { head, last }: Loop) => head <= line && line <= last;
@@ -55,7 +62,7 @@ const canPause = (code: string[], { first, length }: Step) =>
 export function passesOf(recording: Recording, file: string, code: string[]): (step: number | null) => Map<number, Time> {
     const { steps } = recording;
     const visits = visitsOf(recording, file);
-    const loops = loopsOf(recording, file);
+    const loops = loopsOf(recording, file, code);
 
     const isLeftOut = (one: number, other: number) => {
         const [first, second] = [steps[Math.min(one, other)], steps[Math.max(one, other)]];

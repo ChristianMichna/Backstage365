@@ -50,6 +50,54 @@ test("a head over several lines is one loop", () => {
     expect(beside(loop, 4)).toEqual({ 11: 0, 12: 1, 13: 4, 14: 2, 15: 3, 16: 10 });
 });
 
+describe("a round that leaves its loop", () => {
+    /** The code from line 11 on. */
+    const codeFrom11 = (...own: string[]) => [...Array<string>(10).fill("Do();"), ...own, ...Array<string>(31 - own.length).fill("Do();")];
+
+    test("does not show what the guard has done in the round before", () => {
+        const code = codeFrom11(
+            "foreach (var name in new[] { a, b, null })",
+            "{",
+            "    if (IsKnown(name))",
+            "    {",
+            '        trace.Trace("skip }");',
+            "        continue;",
+            "    }",
+            "    sum += name.Length;",
+            "}",
+        );
+        // Both known names go on at 13, the third one fails at 18.
+        const crashed = lines(11, 12, 13, 15, 16, 11, 12, 13, 15, 16, 11, 12, 13, 18);
+        expect(beside(crashed, 13, code)).toEqual({ 11: 10, 12: 11, 13: 12, 15: null, 16: null, 18: 13 });
+        expect(beside(crashed, 2, code)).toEqual({ 11: 0, 12: 1, 13: 2, 15: 3, 16: 4, 18: null });
+    });
+
+    test("ends a loop without brackets with its statement", () => {
+        const code = codeFrom11(
+            "foreach (var row in rows)",
+            "    if (IsOther(row))",
+            "        Skip();",
+            "    else",
+            "    {",
+            "        found = row;",
+            "        break;",
+            "    }",
+        );
+        const found = lines(11, 12, 13, 11, 12, 16, 17, 19);
+        expect(beside(found, 1, code)).toEqual({ 11: 0, 12: 1, 13: 2, 16: null, 17: null, 19: 7 });
+        expect(beside(found, 5, code)).toEqual({ 11: 3, 12: 4, 13: null, 16: 5, 17: 6, 19: 7 });
+    });
+
+    test.each([
+        ["an endless loop", ["while (true)", "{", "    if (IsOther())", "        continue;", "    Take();", "}", "Do();"]],
+        ["a loop with its condition at the end", ["do", "{", "    if (IsOther())", "        continue;", "    Take();", "}", "while (Next());"]],
+    ])("knows the end of %s, whose head does not run", (_, code) => {
+        const left = lines(13, 14, 13, 14, 13, 15, 20);
+        expect(beside(left, 0, codeFrom11(...code))).toEqual({ 13: 0, 14: 1, 15: null, 20: 6 });
+        expect(beside(left, 5, codeFrom11(...code))).toEqual({ 13: 4, 14: null, 15: 5, 20: 6 });
+    });
+});
+
 test("a filter that runs before the finally above it is no loop", () => {
     // Two rounds from 11 to 16, with the finally block at 13 and the filter at 14.
     const retried = lines(11, 12, 14, 13, 15, 16, 11, 12, 14, 13, 15, 16, 11, 17);

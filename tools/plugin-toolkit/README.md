@@ -79,9 +79,9 @@ are open at that moment, each with its line: a click shows what its variables he
 In a loop, the values beside the code are those of the round in view. A line that has not run in that round is paler and has none.
 In a method with an `await` or a `yield return`, a value can be from the round before.
 
-A run opens at the first breakpoint it has come to, otherwise at the line where it has failed. Breakpoints stay until the window closes, move with their
-statement when the next build has other lines, and change nothing in the run. You cannot change a variable on the way or let the code go on differently: change
-the code or the inputs, and start again.
+A run opens at the first breakpoint it has come to, otherwise at the line where it has failed. Breakpoints stay until the window closes and move with their
+statement when the next build has other lines. When the statement was deleted, its mark is gone. They change nothing in the run. You cannot change a variable on
+the way or let the code go on differently: change the code or the inputs, and start again.
 
 ### Real calls of a step
 

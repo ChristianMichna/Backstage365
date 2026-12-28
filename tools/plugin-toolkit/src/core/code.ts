@@ -26,6 +26,29 @@ export function closingOf(code: string[], from: { line: number; column: number }
     return null;
 }
 
+/** Where a statement ends, with every `else`, `catch` and `finally` that belongs to it, and the `while (…)` of a `do`. */
+function endOf(text: string, from: number): number {
+    let open = 0;
+    let hasConditionAtEnd = text.startsWith("do", from);
+    for (let at = from; at < text.length; at++) {
+        const sign = text.charAt(at);
+        if ("([{".includes(sign)) open++;
+        if (")]}".includes(sign)) open--;
+        if (open > 0 || !";}".includes(sign)) continue;
+        const next = /^\s*(\w*)/.exec(text.slice(at + 1, at + 500))?.[1] ?? "";
+        if (hasConditionAtEnd && next === "while") hasConditionAtEnd = false;
+        else if (!["else", "catch", "finally"].includes(next)) return at;
+    }
+    return text.length;
+}
+
+/** The loops of a file, each from its first to its last line. The first line is 1. @param code The file as `codeOnly` leaves it. */
+export function loopsIn(code: string[]): { first: number; last: number }[] {
+    const text = code.join("\n");
+    const lineOf = (at: number) => text.slice(0, at).split("\n").length;
+    return [...text.matchAll(/\b(?:for|foreach|while|do)\b/g)].map(({ index }) => ({ first: lineOf(index), last: lineOf(endOf(text, index)) }));
+}
+
 export interface Excerpt {
     /** The first and the last line inside the class. */
     first: number;
