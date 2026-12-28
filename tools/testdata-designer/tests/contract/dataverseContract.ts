@@ -263,7 +263,7 @@ export function describeDataverseContract(name: string, createClient: () => Prom
             it("finds the first record by a text column, whatever the case, and says nothing when there is none", async () => {
                 const client = await createClient();
                 const find = (value: string | number | boolean, column = "uniquename") =>
-                    collection(client, existingRecordUrl("solutions", "solutionid", column, value));
+                    collection(client, recordsUrl("solutions", ["solutionid"], column, value, 1));
                 const [exact] = await find("Default");
                 expect(typeof exact?.solutionid).toBe("string");
                 expect(await find("DEFAULT")).toEqual([exact]);
@@ -273,8 +273,8 @@ export function describeDataverseContract(name: string, createClient: () => Prom
             it("takes a limit: the first N matches, never more", async () => {
                 const client = await createClient();
                 // Every environment has several unmanaged solutions (at least Default and Active).
-                const two = await collection(client, existingRecordUrl("solutions", "solutionid", "ismanaged", false, 2));
-                const one = await collection(client, existingRecordUrl("solutions", "solutionid", "ismanaged", false, 1));
+                const two = await collection(client, recordsUrl("solutions", ["solutionid"], "ismanaged", false, 2));
+                const one = await collection(client, recordsUrl("solutions", ["solutionid"], "ismanaged", false, 1));
                 expect(two).toHaveLength(2);
                 expect(one).toHaveLength(1);
             });
@@ -282,35 +282,39 @@ export function describeDataverseContract(name: string, createClient: () => Prom
             it("offers the values to choose an existing record from, in order, and the ones that contain a text, whatever the case", async () => {
                 const client = await createClient();
                 const units = await loadTableDetail(client, "businessunit");
-                const all = await findValues(client, units.table, "name", "");
+                const find = async (text: string) => (await findValues(client, units.table, "name", text)).values;
+                const all = await find("");
                 expect(all.length).toBeGreaterThan(0);
                 expect(all).toEqual([...all].sort((a, b) => a.localeCompare(b)));
                 const [first = ""] = all;
-                expect(await findValues(client, units.table, "name", first.slice(1).toUpperCase())).toContain(first);
-                expect(await findValues(client, units.table, "name", "O'Brien & Sons #1 100% +plus")).toEqual([]);
+                expect(await find(first.slice(1).toUpperCase())).toContain(first);
+                expect(await find("O'Brien & Sons #1 100% +plus")).toEqual([]);
                 // The queries for users and teams have a condition of their own.
                 for (const [table, column] of [
                     ["systemuser", "fullname"],
                     ["team", "name"],
                 ] as const)
-                    expect((await findValues(client, (await loadTableDetail(client, table)).table, column, "")).length).toBeGreaterThan(0);
+                    expect((await findValues(client, (await loadTableDetail(client, table)).table, column, "")).values.length).toBeGreaterThan(0);
+            });
+
+            it("finds the record of each value it offers", async () => {
+                const client = await createClient();
+                for (const [name, column] of [
+                    ["businessunit", "name"],
+                    ["systemuser", "fullname"],
+                    ["team", "name"],
+                ] as const) {
+                    const { table } = await loadTableDetail(client, name);
+                    const [value = ""] = (await findValues(client, table, column, "")).values;
+                    const [found] = await collection(client, existingRecordUrl(table, column, value));
+                    expect(found?.[table.primaryIdColumn], name).toMatch(GUID);
+                    expect(await collection(client, existingRecordUrl(table, column, "No record has this name"))).toEqual([]);
+                }
             });
 
             it("takes a quote and other special characters in the value as text", async () => {
                 const client = await createClient();
-                expect(await collection(client, existingRecordUrl("solutions", "solutionid", "uniquename", "O'Brien & Sons #1 100% +plus"))).toEqual([]);
-            });
-
-            it("looks a user up by the name, which a record cannot be created with, and says nothing for a name nobody has", async () => {
-                const client = await createClient();
-                // Every environment has a user; its name is read first, then searched for.
-                const [anyone] = await collection(client, "systemusers?$select=fullname&$top=1");
-                const name = String(anyone?.fullname);
-                expect(name.length).toBeGreaterThan(0);
-                const [found] = await collection(client, existingRecordUrl("systemusers", "systemuserid", "fullname", name));
-                expect(typeof found?.systemuserid).toBe("string");
-                expect(await collection(client, existingRecordUrl("systemusers", "systemuserid", "fullname", "No user has this name"))).toEqual([]);
-                expect(await collection(client, existingRecordUrl("teams", "teamid", "name", "No team has this name"))).toEqual([]);
+                expect(await collection(client, recordsUrl("solutions", ["solutionid"], "uniquename", "O'Brien & Sons #1 100% +plus", 1))).toEqual([]);
             });
 
             it("knows the signed-in user and the business unit, and finds the same for the id of that user", async () => {
@@ -361,7 +365,7 @@ export function describeDataverseContract(name: string, createClient: () => Prom
 
             it("filters by a yes/no column and returns at most one record", async () => {
                 const client = await createClient();
-                const visible = await collection(client, existingRecordUrl("solutions", "solutionid", "isvisible", true));
+                const visible = await collection(client, recordsUrl("solutions", ["solutionid"], "isvisible", true, 1));
                 expect(visible).toHaveLength(1);
             });
         });

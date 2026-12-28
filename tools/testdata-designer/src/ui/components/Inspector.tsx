@@ -13,6 +13,7 @@ import { FieldValue } from "./FieldValue";
 import { Icon } from "./Icon";
 import { LinkInspector } from "./LinkInspector";
 import { LinkSuggestions } from "./LinkSuggestions";
+import { NewCardButton } from "./NewCardButton";
 import { PartyItem } from "./PartyItem";
 import { RequiredMark } from "./RequiredMark";
 import { Select } from "./Select";
@@ -463,16 +464,7 @@ function NewTargets({ own, onlyExisting, tables, lookup, displayName, onAdd }: N
                 </span>
             )}
             {tables.map((table) => (
-                <button
-                    key={table}
-                    type="button"
-                    className="chip new"
-                    aria-label={(onlyExisting(table) ? m.columnList.linkToExisting : m.columnList.linkToNewCard)(lookup, displayName(table))}
-                    onClick={() => onAdd(table)}
-                >
-                    {!onlyExisting(table) && <Icon name="plus" size={12} />}
-                    {(onlyExisting(table) ? m.columnList.chooseExisting : m.columnList.newCard)(displayName(table))}
-                </button>
+                <NewCardButton key={table} lookup={lookup} table={displayName(table)} onlyExisting={onlyExisting(table)} onClick={() => onAdd(table)} />
             ))}
         </span>
     );

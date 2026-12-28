@@ -1,13 +1,14 @@
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { messageOf } from "../../core/errors";
 import type { ColumnInfo, TableDetail } from "../../core/metadata";
-import { MAX_FOUND_VALUES } from "../../core/run";
+import { MAX_FOUND_VALUES, type FoundValues } from "../../core/run";
 import { useMessages } from "../i18n/useMessages";
 import { overlayHost } from "../overlayHost";
 import { useFloatingList } from "../useFloatingList";
 
 /** Reads the values the records of a table have in a text column, with `text` only the ones that contain it. */
-export type FindValues = (table: TableDetail["table"], column: string, text: string) => Promise<string[]>;
+export type FindValues = (table: TableDetail["table"], column: string, text: string) => Promise<FoundValues>;
 
 interface ExistingValueProps {
     table: TableDetail["table"];
@@ -20,7 +21,7 @@ interface ExistingValueProps {
 /** How long the user has to stop typing before the environment is asked. */
 const PAUSE_MS = 250;
 
-type Found = { of: string; values: string[] } | { of: string; error: string };
+type Found = ({ of: string } & FoundValues) | { of: string; error: string };
 
 /**
  * The value that finds an existing record, chosen from the records of the environment: the list opens with the first ones, typing
@@ -42,16 +43,24 @@ export function ExistingValue({ table, column, value, onChange, findValues }: Ex
         setActive(-1);
     };
     const { control: input, list, placement } = useFloatingList<HTMLInputElement, HTMLDivElement>(open, close);
-    const search = draft?.trim() ?? "";
+    /** What counts when the user is done: the typed text without the spaces around it, or the value as it was. */
+    const typed = draft?.trim() ?? value;
+    const search = draft === null ? "" : typed;
     const name = column.logicalName;
 
     useEffect(() => {
         if (!open) return;
         let current = true;
+        const show = (next: Found) => {
+            if (!current) return;
+            setFound(next);
+            // The marked entry was one of the list before.
+            setActive(-1);
+        };
         const ask = () =>
             findValues(table, name, search).then(
-                (values) => current && setFound({ of: search, values }),
-                (error: unknown) => current && setFound({ of: search, error: error instanceof Error ? error.message : String(error) }),
+                (answer) => show({ of: search, ...answer }),
+                (error: unknown) => show({ of: search, error: messageOf(error) }),
             );
         const timer = setTimeout(() => void ask(), search === "" ? 0 : PAUSE_MS);
         return () => {
@@ -84,7 +93,7 @@ export function ExistingValue({ table, column, value, onChange, findValues }: Ex
               ? m.valuesFailed(found.error)
               : values.length === 0
                 ? m.valuesNone(search)
-                : values.length === MAX_FOUND_VALUES
+                : found.more
                   ? m.valuesMore(MAX_FOUND_VALUES)
                   : null;
 
@@ -92,7 +101,7 @@ export function ExistingValue({ table, column, value, onChange, findValues }: Ex
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             if (!open) show();
             else setActive(Math.max(0, Math.min(values.length - 1, active + (event.key === "ArrowDown" ? 1 : -1))));
-        } else if (event.key === "Enter") commit(values[active] ?? draft ?? value);
+        } else if (event.key === "Enter") commit(values[active] ?? typed);
         else if (event.key === "Escape" && open) {
             // Only the list closes, not the dialog or selection the key would otherwise reach.
             event.stopPropagation();
@@ -127,7 +136,7 @@ export function ExistingValue({ table, column, value, onChange, findValues }: Ex
                     setActive(-1);
                     show();
                 }}
-                onBlur={() => commit(draft ?? value)}
+                onBlur={() => commit(typed)}
                 onKeyDown={onKeyDown}
             />
             {open &&

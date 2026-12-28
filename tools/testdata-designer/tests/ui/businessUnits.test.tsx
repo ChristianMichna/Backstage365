@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
+import { demoEnvironment } from "../../src/adapters/fake/fixtures/demoEnvironment";
 import type { PlanRules } from "../../src/core/plan";
 import { App } from "../../src/ui/App";
 import { editCard } from "../support/inspector";
@@ -13,10 +14,11 @@ import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 import { memoryPreferences } from "../support/memoryPreferences";
 
-async function setup(options: { rules?: PlanRules; unreadable?: string } = {}) {
+async function setup(options: { rules?: PlanRules; unreadable?: string; teams?: string[] } = {}) {
     const user = userEvent.setup();
     const { preferences, saved } = memoryPreferences();
-    const demo = createFakeDataverseClient();
+    const teams = options.teams?.map((name, i) => ({ teamid: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, name, teamtype: 0 }));
+    const demo = createFakeDataverseClient(teams ? { ...demoEnvironment, records: { ...demoEnvironment.records, team: teams } } : demoEnvironment);
     const { unreadable } = options;
     const client = !unreadable
         ? demo
@@ -62,6 +64,17 @@ describe("a business unit for the test data", () => {
         expect(within(await card("Unternehmenseinheit")).getByText("Contoso Nord")).toBeTruthy();
         expect(screen.queryByRole("listbox")).toBeNull();
         expect(screen.getByRole("button", { name: "Lauf starten" }).getAttribute("aria-disabled")).not.toBe("true");
+    });
+
+    it("is chosen in the column list of a card too", async () => {
+        const { user, add, card } = await setup();
+        await add("Team");
+        await user.click(within(await card("Team")).getByRole("button", { name: "Spalten von Team" }));
+        const list = within(await screen.findByRole("dialog", { name: "Spalten von Team" }));
+        await user.click(await list.findByRole("button", { name: "Unternehmenseinheit mit einem vorhandenen Datensatz aus Unternehmenseinheit verknüpfen" }));
+        expect(within(await card("Unternehmenseinheit")).getByText("vorhanden")).toBeTruthy();
+        // The list would lie over the field that asks which one.
+        expect(screen.queryByRole("dialog", { name: "Spalten von Team" })).toBeNull();
     });
 
     it("cannot be a new one: the box is ticked and says where that is allowed", async () => {
@@ -130,6 +143,22 @@ describe("the list of existing records", () => {
         expect(await screen.findByText("Kein Datensatz enthält „Team Prod“.")).toBeTruthy();
         await user.keyboard("{Enter}");
         expect(within(await card("Team")).getByText("Team Prod")).toBeTruthy();
+    });
+
+    it("leaves out the spaces around a typed name, which the search ignores too", async () => {
+        const { user, value } = await teamValue();
+        await user.type(value, " Team Prod {Enter}");
+        expect(value.value).toBe("Team Prod");
+        await user.clear(value);
+        await user.type(value, "  {Enter}");
+        expect(value.value).toBe("");
+    });
+
+    it("says that there are more than it shows, also when several records have the same name", async () => {
+        const names = ["Alpha", "Alpha", ...Array.from({ length: 58 }, (_, i) => `Team ${String(i + 10)}`)];
+        const { offered } = await teamValue({ teams: names });
+        expect(await screen.findByText("Nur die ersten 50. Tippe, um andere zu finden.")).toBeTruthy();
+        expect(offered().slice(0, 2)).toEqual(["Alpha", "Team 10"]);
     });
 
     it("goes back to the chosen value on Escape", async () => {

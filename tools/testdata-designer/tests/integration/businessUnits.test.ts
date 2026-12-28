@@ -58,6 +58,16 @@ describe("a business unit on a plan", () => {
         expect(writer.requests[0]?.values).toMatchObject({ "businessunitid@odata.bind": `/businessunits(${NORTH})` });
     });
 
+    it("is not taken when it is disabled, because Dataverse assigns nothing to it", async () => {
+        const { writer, plan, run } = setup(false);
+        await plan.getState().addTable("team");
+        await plan.getState().connectNew("n1", "businessunitid", "businessunit");
+        plan.getState().setExisting("n2", "name", "Contoso Alt");
+        await run.getState().start();
+        expect(run.getState().failures).toMatchObject([{ message: "No businessunit record with name = Contoso Alt found." }]);
+        expect(writer.requests).toEqual([]);
+    });
+
     it("cannot become a new one while the setting is off, and can once it is on", async () => {
         const { plan, node } = setup(false);
         await plan.getState().addTable("businessunit");

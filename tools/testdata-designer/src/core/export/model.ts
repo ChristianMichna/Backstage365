@@ -21,7 +21,7 @@ import {
     type PlanNode,
     type Scenario,
 } from "../plan";
-import { existingCardsInUse, recordsUrl } from "../run/existing";
+import { existingCardsInUse, existingRecordUrl } from "../run/existing";
 import { OWN_RECORDS, ownBindings, ownRecordsUrl } from "../run/ownRecords";
 import { lookupBinding, partyBinding, statusOnCreate, webApiValues } from "../run/requestBody";
 import { statusSteps } from "../run/statusSteps";
@@ -142,7 +142,7 @@ export function buildModel(
         const { column, value } = node.existing as { column: string; value: string | number | boolean };
         return {
             variable: names.get(node.id) as string,
-            url: recordsUrl(detail.table.entitySetName, [detail.table.primaryIdColumn], column, value, size),
+            url: existingRecordUrl(detail.table, column, value, size),
             idColumn: detail.table.primaryIdColumn,
             size,
         };
