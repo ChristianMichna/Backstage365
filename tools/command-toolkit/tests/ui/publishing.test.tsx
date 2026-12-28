@@ -1,5 +1,5 @@
-import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { bar, openWindow, type, undo } from "../support/openWindow";
 import { BUSY } from "../support/publishing";
@@ -81,6 +81,24 @@ describe("before the publish", () => {
         expect(document.activeElement).toHaveTextContent("Uno &amp; &lt;Zwei&gt;");
         await click(window, "Nur Änderungen");
         expect(rowsOf(LABEL_PART)).toHaveLength(5);
+    });
+
+    it("shows both states below each other where two columns do not fit, and offers nothing else", async () => {
+        onTestFinished(() => void vi.unstubAllGlobals());
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                constructor(private readonly onResize: (entries: unknown[]) => void) {}
+                observe() {
+                    this.onResize([{ contentRect: { width: 400 } }]);
+                }
+                disconnect() {}
+            },
+        );
+        const window = await renamed();
+        await click(window, "Prüfen und veröffentlichen 1");
+        await waitFor(() => expect(screen.queryByRole("button", { name: "Nebeneinander" })).toBeNull());
+        expect(rowsOf(LABEL_PART)).toHaveLength(6);
     });
 
     it("shows modern buttons apart from the whole XML, because they are no part of it", async () => {

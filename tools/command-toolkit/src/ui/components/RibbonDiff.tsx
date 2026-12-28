@@ -138,13 +138,18 @@ function Whole({ blocks, isInline, name, ids }: WholeProps) {
     );
 }
 
+/** Below this, half of the width is too little for a line of XML. */
+const TWO_COLUMNS = 600;
+
 /** What a button is comes first, then what it does, then what it says. */
 const KINDS = ["CustomAction", "HideCustomAction", "GroupTemplate", "CommandDefinition", "TabDisplayRule", "DisplayRule", "EnableRule", "LocLabel"];
 const byKind = (a: RibbonChange, b: RibbonChange) => KINDS.indexOf(a.part.kind) - KINDS.indexOf(b.part.kind);
 
 export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
     const m = useMessages();
-    const [isInline, setIsInline] = useState(false);
+    const [wantsInline, setWantsInline] = useState(false);
+    const [isNarrow, setIsNarrow] = useState(false);
+    const isInline = wantsInline || isNarrow;
     const [isWhole, setIsWhole] = useState(false);
     const body = useRef<HTMLDivElement>(null);
     const { blocks, groups } = useMemo(() => {
@@ -160,6 +165,12 @@ export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
     const ids = new Map(groups.flatMap(({ parts: [first] }, index) => (first && idOf ? [[first, idOf(index)] as const] : [])));
     const modern = blocks.filter((block) => block.isModern);
 
+    useEffect(() => {
+        if (!body.current) return;
+        const observer = new ResizeObserver(([entry]) => entry && setIsNarrow(entry.contentRect.width < TWO_COLUMNS));
+        observer.observe(body.current);
+        return () => observer.disconnect();
+    }, []);
     // In a long ribbon the change would be somewhere below.
     useEffect(() => {
         if (isWhole) body.current?.querySelector(".changed")?.scrollIntoView({ block: "center" });
@@ -172,19 +183,23 @@ export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
                 <span className="pill visible">+{changed.filter((row) => row.after).length}</span>
                 <span className="pill bad">−{changed.filter((row) => row.before).length}</span>
                 <span className="space" />
-                <div className="segments" role="group" aria-label={m.changes.extent}>
-                    {[false, true].map((whole) => (
-                        <button key={String(whole)} type="button" aria-pressed={whole === isWhole} onClick={() => setIsWhole(whole)}>
-                            {whole ? m.changes.fullXml : m.changes.onlyChanges}
-                        </button>
-                    ))}
-                </div>
-                <div className="segments" role="group" aria-label={m.changes.view}>
-                    {[false, true].map((inline) => (
-                        <button key={String(inline)} type="button" aria-pressed={inline === isInline} onClick={() => setIsInline(inline)}>
-                            {inline ? m.changes.inline : m.changes.sideBySide}
-                        </button>
-                    ))}
+                <div className="diff-switches">
+                    <div className="segments" role="group" aria-label={m.changes.extent}>
+                        {[false, true].map((whole) => (
+                            <button key={String(whole)} type="button" aria-pressed={whole === isWhole} onClick={() => setIsWhole(whole)}>
+                                {whole ? m.changes.fullXml : m.changes.onlyChanges}
+                            </button>
+                        ))}
+                    </div>
+                    {!isNarrow && (
+                        <div className="segments" role="group" aria-label={m.changes.view}>
+                            {[false, true].map((inline) => (
+                                <button key={String(inline)} type="button" aria-pressed={inline === isInline} onClick={() => setWantsInline(inline)}>
+                                    {inline ? m.changes.inline : m.changes.sideBySide}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </div>
             <div className={`diff-names label${isInline ? " inline" : ""}`}>
