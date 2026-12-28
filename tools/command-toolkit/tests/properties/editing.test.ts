@@ -180,7 +180,7 @@ function showsEveryChange(before: OwnRibbon, after: OwnRibbon) {
         expect(inOrder.join("")).toBe(ribbonText(ribbon));
     }
     for (const change of changes) {
-        const { rows } = blockOf(blocks, change)!;
+        const { rows } = blockOf(blocks, change);
         for (const side of ["before", "after"] as const) {
             const lines = rows.flatMap((row) => row[side] ?? []);
             expect(lines.length ? writeXml(parseXml(lines.map(({ text }) => text.trim()).join(""))) : null).toBe(change[side] && writeXml(change[side]));

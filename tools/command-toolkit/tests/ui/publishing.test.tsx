@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { bar, openWindow, type, undo } from "../support/openWindow";
@@ -68,7 +68,9 @@ describe("before the publish", () => {
             screen.getAllByRole<HTMLTableElement>("table").map((table) => [...table.rows].map((row) => [...row.cells].map((cell) => cell.textContent)));
         const hidden = Number.parseInt((await screen.findByText(/^\d+ unveränderte Zeilen ausgeblendet$/)).textContent);
         const shown = rows().flat().length;
+        const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
         await click(window, "Ganzes XML");
+        expect(scroll.mock.contexts[0]).toHaveTextContent("Uno &amp; &lt;Zwei&gt;");
         expect(screen.queryByText(/ausgeblendet$/)).toBeNull();
         expect(rows().flat()).toHaveLength(hidden + shown);
         const lines = rows()[0]!;
@@ -85,20 +87,29 @@ describe("before the publish", () => {
 
     it("shows both states below each other where two columns do not fit, and offers nothing else", async () => {
         onTestFinished(() => void vi.unstubAllGlobals());
+        let resizeTo: (width: number) => void = () => {};
         vi.stubGlobal(
             "ResizeObserver",
             class {
-                constructor(private readonly onResize: (entries: unknown[]) => void) {}
-                observe() {
-                    this.onResize([{ contentRect: { width: 400 } }]);
+                constructor(onResize: (entries: unknown[]) => void) {
+                    resizeTo = (width) => act(() => onResize([{ contentRect: { width } }]));
                 }
+                observe() {}
                 disconnect() {}
             },
         );
         const window = await renamed();
         await click(window, "Prüfen und veröffentlichen 1");
-        await waitFor(() => expect(screen.queryByRole("button", { name: "Nebeneinander" })).toBeNull());
+        const isOffered = () => screen.queryByRole("button", { name: "Nebeneinander" }) !== null;
+        expect(isOffered()).toBe(true);
+        resizeTo(590);
+        expect(isOffered()).toBe(false);
         expect(rowsOf(LABEL_PART)).toHaveLength(6);
+        // The scrollbar that has gone with the second column must not bring it back.
+        resizeTo(605);
+        expect(isOffered()).toBe(false);
+        resizeTo(660);
+        expect(isOffered()).toBe(true);
     });
 
     it("shows modern buttons apart from the whole XML, because they are no part of it", async () => {

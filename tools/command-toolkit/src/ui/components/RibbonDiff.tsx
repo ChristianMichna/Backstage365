@@ -6,6 +6,7 @@ import type { RibbonChange } from "../../core/ribbon/ribbonChanges";
 import { blockOf, ribbonDiff, type DiffBlock, type DiffLine, type DiffRow } from "../../core/ribbon/ribbonDiff";
 import { groupText } from "../changeText";
 import { useMessages } from "../i18n";
+import { useFitsTwice } from "../useFitsTwice";
 
 interface Props {
     before: OwnRibbon;
@@ -138,11 +139,6 @@ function Whole({ blocks, isInline, name, ids }: WholeProps) {
     );
 }
 
-/** Below this, half of the width is too little for a line of XML. */
-const TWO_COLUMNS = 600;
-/** One column is shorter, so scrollbars may go with it. The width this gives back must not bring the second column back, or both would alternate. */
-const SCROLLBARS = 40;
-
 /** What a button is comes first, then what it does, then what it says. */
 const KINDS = ["CustomAction", "HideCustomAction", "GroupTemplate", "CommandDefinition", "TabDisplayRule", "DisplayRule", "EnableRule", "LocLabel"];
 const byKind = (a: RibbonChange, b: RibbonChange) => KINDS.indexOf(a.part.kind) - KINDS.indexOf(b.part.kind);
@@ -150,15 +146,15 @@ const byKind = (a: RibbonChange, b: RibbonChange) => KINDS.indexOf(a.part.kind) 
 export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
     const m = useMessages();
     const [wantsInline, setWantsInline] = useState(false);
-    const [isNarrow, setIsNarrow] = useState(false);
-    const isInline = wantsInline || isNarrow;
     const [isWhole, setIsWhole] = useState(false);
     const body = useRef<HTMLDivElement>(null);
+    const fitsTwice = useFitsTwice(body);
+    const isInline = wantsInline || !fitsTwice;
     const { blocks, groups } = useMemo(() => {
         const all = ribbonDiff(before, after);
         const shown = (changes ?? groupChanges(before, after)).map((group) => ({
             group,
-            parts: [...group.changes].sort(byKind).flatMap((change) => blockOf(all, change) ?? []),
+            parts: [...group.changes].sort(byKind).map((change) => blockOf(all, change)),
         }));
         return { blocks: all, groups: shown };
     }, [before, after, changes]);
@@ -167,14 +163,6 @@ export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
     const ids = new Map(groups.flatMap(({ parts: [first] }, index) => (first && idOf ? [[first, idOf(index)] as const] : [])));
     const modern = blocks.filter((block) => block.isModern);
 
-    useEffect(() => {
-        if (!body.current) return;
-        const observer = new ResizeObserver(([entry]) => {
-            if (entry) setIsNarrow((was) => entry.contentRect.width < TWO_COLUMNS + (was ? SCROLLBARS : 0));
-        });
-        observer.observe(body.current);
-        return () => observer.disconnect();
-    }, []);
     // In a long ribbon the change would be somewhere below.
     useEffect(() => {
         if (isWhole) body.current?.querySelector(".changed")?.scrollIntoView({ block: "center" });
@@ -195,7 +183,7 @@ export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
                             </button>
                         ))}
                     </div>
-                    {!isNarrow && (
+                    {fitsTwice && (
                         <div className="segments" role="group" aria-label={m.changes.view}>
                             {[false, true].map((inline) => (
                                 <button key={String(inline)} type="button" aria-pressed={inline === isInline} onClick={() => setWantsInline(inline)}>

@@ -33,6 +33,8 @@ export interface DiffBlock {
 
 const keyOf = ({ kind, id }: PartName) => `${kind}|${id}`;
 
+const openingTag = (element: XmlElement) => writeXml({ ...element, children: [] }).replace(/ \/>$/, ">");
+
 /** One element per line, indented by its depth. Blank text between elements means nothing and is left out. */
 function linesOf(node: XmlNode, indent = ""): string[] {
     if (node.kind !== "element") {
@@ -40,8 +42,7 @@ function linesOf(node: XmlNode, indent = ""): string[] {
         return lines.filter((line) => line.trim()).map((line) => indent + line.trim());
     }
     const inside = node.children.flatMap((child) => linesOf(child, `${indent}  `));
-    const empty = writeXml({ ...node, children: [] });
-    return inside.length ? [indent + empty.replace(/ \/>$/, ">"), ...inside, `${indent}</${node.name}>`] : [indent + empty];
+    return inside.length ? [indent + openingTag(node), ...inside, `${indent}</${node.name}>`] : [indent + writeXml({ ...node, children: [] })];
 }
 
 /** A part of a ribbon, or one of the tags around the parts. */
@@ -60,7 +61,7 @@ function piecesOf(ribbon: OwnRibbon): Piece[] {
     const addTag = (text: string, indent: string) => add({ key: text, part: null, isModern: false, indent, xml: null }, [text]);
     const walk = (element: XmlElement, indent = "") => {
         if (!CONTAINERS.has(element.name)) return void addPart(partOf(element), false, indent);
-        addTag(writeXml({ ...element, children: [] }).replace(/ \/>$/, ">"), indent);
+        addTag(openingTag(element), indent);
         for (const child of elementsOf(element)) walk(child, `${indent}  `);
         addTag(`</${element.name}>`, indent);
     };
@@ -153,4 +154,8 @@ export function ribbonDiff(before: OwnRibbon, after: OwnRibbon): DiffBlock[] {
 }
 
 /** The block that shows a change. */
-export const blockOf = (blocks: DiffBlock[], { part }: RibbonChange): DiffBlock | undefined => blocks.find(({ key }) => key === keyOf(part));
+export function blockOf(blocks: DiffBlock[], { part }: RibbonChange): DiffBlock {
+    const block = blocks.find(({ key }) => key === keyOf(part));
+    if (!block) throw new Error(`The comparison does not show ${keyOf(part)}.`);
+    return block;
+}

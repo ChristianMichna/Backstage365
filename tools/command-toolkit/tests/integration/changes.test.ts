@@ -131,7 +131,7 @@ describe("the diff", () => {
         const { state, own, draft } = await openLab();
         state().setText(buttonOf("R1"), LABEL, "Eins");
         const change = changesBetween(own(), draft()).find(({ part }) => part.kind === "LocLabel");
-        const { rows } = blockOf(ribbonDiff(own(), draft()), change!)!;
+        const { rows } = blockOf(ribbonDiff(own(), draft()), change!);
         expect(rows.map(({ isChanged }) => isChanged)).toEqual([false, false, true, false, false]);
         expect(rows[2]!.before!.text).toBe('    <Title description="Eins &amp; &lt;Zwei&gt;" languagecode="1033" />');
         expect(rows[2]!.after!.text).toBe('    <Title description="Eins" languagecode="1033" />');
