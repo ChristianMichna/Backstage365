@@ -150,6 +150,10 @@ describe("the functions a button can call", () => {
             "note !== `` && form.go();",
             "switch (note) { case undefined: return; }",
             "if (isEmpty(note)) return;",
+            "i(note) || form.go(note);",
+            "if ((0, u.isEmpty)(note)) return;",
+            "if (hasValue(note)) form.go(note);",
+            "if (String(note).trim() === '') return;",
             "form.wait(function () { form.go(note || 'x'); });",
         ].map((body): [string, string, Partial<ScriptFunction>] => [
             `one that may be empty: ${body}`,
@@ -182,6 +186,7 @@ describe("the functions a button can call", () => {
         ["a wrapper gives back another function", "var C = {}; C.approve = withContext(core); function core(context, form, id) {}"],
         ["two functions get the same name", "var C = {}; C.approve = function (a) {}; var impl = function (a, b) {}; C.approve = impl;"],
         ["a function gets a value of its own later", "var C = {}; C.approve = function (a, b) {}; C.approve = C.approve.bind(C, 1);"],
+        ["a wrapper gets them all", "var C = wrapAll({ approve: function (context, form, id) {} });"],
         ["it is one of two", "var C = {}; C.approve = window.x ? function (a) {} : function (a, b) {};"],
         ["a function gets another one later", "var C = {}; C.approve = function (a) {}; C.approve = function (a, b) {};"],
         ["it depends on the page", "var C = {}; C.approve = window.old || function (a, b) {}; window.old = function (a) {};"],

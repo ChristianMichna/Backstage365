@@ -178,15 +178,31 @@ function everythingIn(node: Node, partsOf: (node: Node) => Node[]): Node[] {
     return all;
 }
 
-/** `a && !b` asks about both, and `(log(), a)`, as minifiers write it, about its last part. */
-const partsOfCondition = (node: Node): Node[] => {
+/**
+ * What a condition asks about: both in `a && !b`, the last part of `(log(), a)`, as minifiers write it, and what goes into a function, such as
+ * `isEmpty(a)`. That one may have any name in a bundle. `a.b` asks about something else.
+ */
+function partsOfCondition(node: Node): Node[] {
     const each = node as Expression;
-    if (each.type === "LogicalExpression") return [each.left, each.right];
-    if (each.type === "SequenceExpression") return each.expressions.slice(-1);
-    if (each.type === "ConditionalExpression") return [each.consequent, each.alternate];
-    if (each.type === "AssignmentExpression") return [each.right];
-    return each.type === "UnaryExpression" && each.operator === "!" ? [each.argument] : [];
-};
+    switch (each.type) {
+        case "LogicalExpression":
+            return [each.left, each.right];
+        case "SequenceExpression":
+            return each.expressions.slice(-1);
+        case "ConditionalExpression":
+            return [each.consequent, each.alternate];
+        case "AssignmentExpression":
+            return [each.right];
+        case "UnaryExpression":
+            return each.operator === "!" ? [each.argument] : [];
+        case "CallExpression":
+            return [each.callee, ...each.arguments].filter(({ type }, index) => index > 0 || type === "MemberExpression");
+        case "MemberExpression":
+            return each.object.type === "CallExpression" ? [each.object] : [];
+        default:
+            return [];
+    }
+}
 
 /** The names a function can do without. Rather one too many, because a wrong "missing" sends the user looking for nothing. */
 const testedIn = (body: Node): string[] =>
@@ -262,6 +278,9 @@ export function functionsIn(script: string): ScriptFunction[] {
                 else {
                     // `return __toCommonJS(exports)` hands over the members. A function that comes back may be another one, as in `debounce(save)`.
                     if (first && !others.length && !isFunction(first)) fill(value, first, scope);
+                    // The same holds for functions written right into the call. Bundles hand over a name.
+                    if (first?.type === "ObjectExpression" && !/^(freeze|seal)$/.test(nameOf(expression.callee) ?? ""))
+                        for (const { name } of entriesOf(first)) currentOf(memberOf(value, name)).isUnsure = true;
                     currentOf(value).isUnsure = true;
                 }
                 return;
