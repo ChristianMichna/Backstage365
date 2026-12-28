@@ -4,14 +4,14 @@
  */
 import type { RecordValues } from "../records";
 import { privilegeKey, type Rights } from "../rights";
-import { isNowhere, type Screen } from "../screens";
+import { ALWAYS_KNOWN, isNowhere, type Screen } from "../screens";
 import type { Table, TableTrait } from "../solutions";
 import { shownIn, type AppBar, type BarControl } from "./appBar";
 import { conditionKey, DEPTHS, type Check, type Condition } from "./conditions";
 import type { BarLocation } from "./location";
 
 export type Situation = {
-    /** Those of the record on the form or of the selected row. Without them the tool takes every rule about a value as met. */
+    /** Those of the record on the form or of the selected row. Without them the tool takes every rule about a value as met, except about the status. */
     values?: RecordValues;
     /** The forms or views the user may have open. */
     screens?: Screen[];
@@ -44,7 +44,8 @@ export type HiddenReason =
     /** The own ribbon hides it. */
     | { kind: "hiddenForAll" };
 
-export type Visibility = { visible: true } | { visible: false; reason: HiddenReason };
+/** `isAssumed`: only because of something the tool cannot know. */
+export type Visibility = { visible: true; isAssumed: boolean } | { visible: false; reason: HiddenReason };
 
 export interface PreviewButton {
     control: BarControl;
@@ -106,10 +107,31 @@ const EMAIL_A_LINK = "Mscrm.SendShortcutSelected.AlwaysEnabled";
 const allOf = (answers: Answer[]): Answer => (answers.includes("no") ? "no" : answers.includes("assumed") ? "assumed" : "yes");
 const anyOf = (answers: Answer[]): Answer => (answers.includes("yes") ? "yes" : answers.includes("assumed") ? "assumed" : "no");
 
-function valueAnswer({ column, value, orUnknown, inverted }: Extract<Check, { kind: "value" }>, { values, screens = [] }: Situation): Answer {
+type ValueCheck = Extract<Check, { kind: "value" }>;
+
+/** No record that is over has this number, in any table. */
+const ACTIVE = "0";
+/** Microsoft's tables whose records are open in no other status, as its documentation says. A draft of a product can be edited, too, but has another number. */
+const ONE_OPEN_STATUS = ["account", "contact", "lead", "opportunity", "incident"];
+
+/** Tables made in an environment have an active and an inactive status. Activities have several that are open, such as "Scheduled". */
+const hasOneOpenStatus = ({ name, traits }: Table) => ONE_OPEN_STATUS.includes(name) || (name.includes("_") && !traits.includes("IsActivity"));
+
+/** The situation tells the status of the record, too, as far as there is only one it can be. */
+function statusAnswer({ value, inverted }: ValueCheck, situation: Situation, table: Table): Answer {
+    // Another way to write it, such as by its name.
+    if (!/^\d+$/.test(value)) return "assumed";
+    if (situation.location !== "form" || situation.record === "new") return "assumed";
+    if (situation.record === "existing") return hasOneOpenStatus(table) ? known((value === ACTIVE) !== inverted) : "assumed";
+    return value === ACTIVE ? known(inverted) : "assumed";
+}
+
+function valueAnswer(check: ValueCheck, situation: Situation, table: Table): Answer {
+    const { column, value, orUnknown, inverted } = check;
+    const { values, screens = [] } = situation;
     if (isNowhere(column, screens)) return known(orUnknown);
     const found = values?.get(column);
-    if (!found) return "assumed";
+    if (!found) return column === ALWAYS_KNOWN ? statusAnswer(check, situation, table) : "assumed";
     // The app takes an empty column for one without an answer, unless the rule asks for that.
     if (found.value === null && value !== "") return known(orUnknown);
     // Nobody has seen yet how the app reads another way to write a choice, such as "true".
@@ -128,7 +150,7 @@ function privilegeAnswer(check: Extract<Check, { kind: "privilege" }>, { rights 
 }
 
 function answer(check: Check, situation: Situation, table: Table): Answer {
-    if (check.kind === "value") return valueAnswer(check, situation);
+    if (check.kind === "value") return valueAnswer(check, situation, table);
     const plain = plainAnswer(check, situation, table);
     if (!check.inverted || plain === "assumed") return plain;
     return plain === "yes" ? "no" : "yes";
@@ -195,12 +217,21 @@ export type Previewed = Pick<BarControl, "command" | "conditions" | "menu" | "is
 
 export function visibilityOf(control: Previewed, table: Table, situation: Situation, answeredNo: ReadonlySet<string>): Visibility {
     if (control.isHidden) return { visible: false, reason: { kind: "hiddenForAll" } };
-    const unmet = control.conditions.find((condition) => answerTo(condition, table, situation, answeredNo) === "no");
+    const answers = control.conditions.map((condition) => answerTo(condition, table, situation, answeredNo));
+    const unmet = control.conditions[answers.indexOf("no")];
     if (unmet) return { visible: false, reason: { kind: "condition", condition: unmet } };
     const hasSelection = selectedIn(situation) > 0;
     if (control.menu?.length && !shownIn(control).length) return { visible: false, reason: { kind: "emptyMenu" } };
     if (hasSelection && !mindsSelection(control)) return { visible: false, reason: { kind: "ignoresSelection" } };
-    return { visible: true };
+    return { visible: true, isAssumed: answers.includes("assumed") };
+}
+
+/** What becomes of an entry in its menus, the outermost first. */
+export function visibilityWithin(menus: Array<{ label: string; visibility: Visibility }>, own: Visibility): Visibility {
+    if (!own.visible) return own;
+    const closed = menus.find(({ visibility }) => !visibility.visible);
+    if (closed) return { visible: false, reason: { kind: "menu", label: closed.label } };
+    return { visible: true, isAssumed: [own, ...menus.map(({ visibility }) => visibility)].some((each) => each.visible && each.isAssumed) };
 }
 
 /** Buttons of a bar, or entries of a menu, as the app would show them. */

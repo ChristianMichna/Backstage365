@@ -37,7 +37,7 @@ describe("a table the solution does not have", () => {
         await user.click(await column("Eigene Buttons").findByRole("button", { name: "Neuer Button" }));
         await type(user, "Beschriftung", "Anrufen{Enter}");
         await publish(user);
-        expect(await screen.findByRole("heading", { name: /^Angekommen/ })).toBeVisible();
+        expect(await screen.findByRole("heading", { name: /^Veröffentlicht, nach/ })).toBeVisible();
     });
 
     it("says why it is not confirmed, whatever is picked by then, and is in the list when it got there all the same", async () => {
@@ -147,7 +147,7 @@ describe("a table the solution does not have", () => {
             const { user, world } = await publishWithoutTable();
             expect(screen.queryByRole("button", { name: "Nochmal versuchen" })).toBeNull();
             await user.click(button("Aufnehmen und veröffentlichen"));
-            expect(await screen.findByRole("heading", { name: /^Angekommen/ })).toBeVisible();
+            expect(await screen.findByRole("heading", { name: /^Veröffentlicht, nach/ })).toBeVisible();
             expect(world.tables.solutioncomponents).toHaveLength(1);
         });
 
@@ -189,11 +189,11 @@ describe("a table the solution does not have", () => {
             await user.click(button("Zurück zum Entwurf"));
             world.tables.solutioncomponents = components!;
             await publish(user);
-            expect(await screen.findByRole("heading", { name: /^Angekommen/ })).toBeVisible();
+            expect(await screen.findByRole("heading", { name: /^Veröffentlicht, nach/ })).toBeVisible();
             sent.length = 0;
             release();
             await settled();
-            expect(screen.getByRole("heading", { name: /^Angekommen/ })).toBeVisible();
+            expect(screen.getByRole("heading", { name: /^Veröffentlicht, nach/ })).toBeVisible();
             expect(sent).toEqual(["AddSolutionComponent"]);
         });
     });

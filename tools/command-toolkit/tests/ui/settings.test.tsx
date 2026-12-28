@@ -167,10 +167,10 @@ it("lets experts say what counts while the value of a column is not known", asyn
     await user.click(chain.getByRole("button", { name: "Bedingung hinzufügen" }));
     await user.click(within(details().getByRole("region", { name: "Neu" })).getByRole("button", { name: /^Spaltenwert/ }));
     await user.click(await details().findByRole("button", { name: /^Name/ }));
-    await type(user, "ist gleich", "Contoso{Enter}");
+    await type(user, "Wert", "Contoso{Enter}");
     expect(choice("Bedingung trifft nicht zu")).toHaveAttribute("aria-pressed", "true");
     // The text the user leaves with the click counts too.
-    await type(user, "ist gleich", "Fabrikam");
+    await type(user, "Wert", "Fabrikam");
     await user.click(choice("Bedingung trifft zu"));
     expect(details().getByRole("heading", { name: "Name ist „Fabrikam“" })).toBeVisible();
     expect(choice("Bedingung trifft zu")).toHaveAttribute("aria-pressed", "true");

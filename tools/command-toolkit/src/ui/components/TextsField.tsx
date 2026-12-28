@@ -23,6 +23,8 @@ interface LanguageChoice {
 
 export interface TextsProps {
     texts: Array<{ attribute: TextAttribute; values: ButtonText[] }>;
+    /** The label everybody sees until the next publish. Empty for a button nobody has published. */
+    published: ButtonText[];
     /** What references to texts of Microsoft say. */
     readable: Record<string, string>;
     languages: LanguageChoice;
@@ -35,7 +37,7 @@ export interface TextsProps {
     onText: (field: Field, value: string, isTyping: boolean, languages: string[]) => void;
 }
 
-export function TextsField({ texts, readable, languages: { known, load, chosen, onChoose }, isModern, isNew, isFresh, onText }: TextsProps) {
+export function TextsField({ texts, published, readable, languages: { known, load, chosen, onChoose }, isModern, isNew, isFresh, onText }: TextsProps) {
     const { details: m, locale } = useMessages();
     const canTranslate = useFeature("languages");
     const { installed: ofEnvironment, own } = known.status === "ready" ? known.value : { installed: [], own: null };
@@ -55,6 +57,14 @@ export function TextsField({ texts, readable, languages: { known, load, chosen, 
     const offered = canTranslate && ofEnvironment.length ? all : isOnlyForOwn ? ofEnvironment : [];
     // A text for everybody is taken for one in the language the environment was made in.
     const others = ofEnvironment.filter((each) => !(used.length ? used : isOnlyForOwn ? [own] : ofEnvironment.slice(0, 1)).includes(each));
+    const readingOf = (text: string) => readable[text] ?? text;
+    const label = texts.find(({ attribute }) => attribute === "LabelText")?.values ?? [];
+    const isLabelNew = published.length > 0 && textIn(label, language) !== textIn(published, language);
+    /** What the label still says in the other languages after a change in this one. */
+    const kept = all.flatMap((each) => {
+        const text = textIn(label, each);
+        return isLabelNew && each !== language && text && text === textIn(published, each) ? [{ language: nameOf(each), text: readingOf(text) }] : [];
+    });
     return (
         <>
             {canTranslate && <LoadState of={known} what={m.language} onRetry={load} />}
@@ -70,10 +80,11 @@ export function TextsField({ texts, readable, languages: { known, load, chosen, 
                 const isPlain = values.some((each) => each.language === null);
                 const field = { attribute, language };
                 const text = textIn(values, language);
-                const shown = readable[text] ?? text;
+                const shown = readingOf(text);
+                const labelHere = textIn(label, language);
+                const isMicrosofts = attribute !== "LabelText" && isReference(text) && labelHere !== "" && !isReference(labelHere);
                 const instead = ofEnvironment.map((each) => textIn(values, each)).find(Boolean);
-                // Who brings the old text back keeps the one of Microsoft, in every language.
-                const change = (isTyping: boolean) => (value: string) => onText(field, value === shown ? text : value, isTyping, offered);
+                const change = (isTyping: boolean) => (value: string) => onText(field, value, isTyping, offered);
                 const isFollowed =
                     attribute === "LabelText" &&
                     texts.some((other) => other.attribute !== attribute && followersOf(values, other.values, language, offered).length);
@@ -87,6 +98,8 @@ export function TextsField({ texts, readable, languages: { known, load, chosen, 
                             onChange={change(false)}
                         />
                         {isFollowed && <p className="hint">{m.sameTooltip}</p>}
+                        {isMicrosofts && <p className="hint">{m.stillMicrosofts}</p>}
+                        {attribute === "LabelText" && kept.length > 0 && <p className="hint">{m.stillSays(kept)}</p>}
                         {isPlain && text && (all.length > 1 || (isModern && ofEnvironment.length > 1 && !isOnlyForOwn)) && (
                             <p className="hint">{offered.length && !isReference(text) ? m.everyLanguage : m.alwaysEveryLanguage}</p>
                         )}

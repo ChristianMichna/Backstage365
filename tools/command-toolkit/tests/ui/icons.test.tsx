@@ -67,10 +67,17 @@ describe("the icon of a button", () => {
 
     it("can be taken away, and then the app shows its puzzle piece", async () => {
         const { user } = await openPicker();
-        await user.click(details().getByRole("button", { name: /^Ohne Symbol/ }));
+        await user.click(details().getByRole("button", { name: /^Ohne Symbol.*Puzzleteil/ }));
         for (const pictures of shownAt("Eins & <Zwei>")) expect(pictures.join()).toContain("/uclient/resources/images/Puzzle.svg");
         await user.click(details().getByRole("button", { name: "Fertig" }));
         expect(details().getByText("Ohne Symbol")).toBeVisible();
+    });
+
+    it("promises no puzzle piece for a modern button", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await user.click(screen.getByRole("button", { name: "Neuer Button" }));
+        await user.click(details().getByRole("button", { name: "Symbol ändern" }));
+        expect(details().getByRole("button", { name: /^Ohne Symbol.*nur die Beschriftung/ })).toBeVisible();
     });
 
     it("offers each of Microsoft's pictures once, and none that nobody would see", async () => {

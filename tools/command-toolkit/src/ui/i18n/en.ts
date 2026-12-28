@@ -89,6 +89,7 @@ export interface Messages {
         /** At a button of Microsoft this ribbon has moved. */
         ofMicrosoft: string;
         modern: string;
+        modernHint: string;
         elsewhere: string;
         forAllTables: string;
         changes: string;
@@ -170,6 +171,7 @@ export interface Messages {
         /** Names the key that does the same. */
         withKey: (text: string) => string;
         visible: string;
+        probablyVisible: string;
         hidden: string;
         inMenu: (label: string) => string;
         notInBar: string;
@@ -198,9 +200,11 @@ export interface Messages {
         takeIn: string;
         addTo: string;
         noConditions: string;
+        likeItsMenu: string;
         menuWithoutConditions: string;
         onlyWithoutSelection: string;
-        allMet: string;
+        /** `assumed`: how many of them the tool cannot know. */
+        allMet: (assumed: number, all: number) => string;
         met: (met: number, all: number) => string;
         noAction: string;
         incomplete: string;
@@ -235,6 +239,9 @@ export interface Messages {
         findColumn: string;
         otherColumn: string;
         value: string;
+        comparison: string;
+        equals: string;
+        differs: string;
         add: string;
         /** What counts while the app does not know the value, or the function gives no answer. */
         noAnswer: Record<"value" | "javascript" | "opposite", { title: string; met: string; notMet: string }>;
@@ -245,6 +252,7 @@ export interface Messages {
         mustNotHold: string;
         /** For somebody who has not switched on the feature. */
         combineHint: string;
+        orHint: string;
         orElse: string;
         orElseHint: string;
         orElseHintSome: string;
@@ -253,6 +261,7 @@ export interface Messages {
         /** Which buttons a change is for. */
         goesFor: string;
         onlyThis: string;
+        othersKeep: string;
         all: (count: number) => string;
     };
     /** Buttons that switch a feature for experts on. */
@@ -313,6 +322,7 @@ export interface Messages {
         hints: Record<"webResources" | "microsoft", string>;
         none: string;
         noneHint: string;
+        noneHintModern: string;
         /** The own icon of a button of Microsoft. */
         original: string;
         upload: string;
@@ -416,9 +426,11 @@ export interface Messages {
         functionName: string;
         address: string;
         notInBarHint: string;
-        hiddenBecause: string;
+        hiddenBecause: (reason: string) => string;
+        hiddenBecauseUnmet: (condition: string) => string;
         ignoresSelectionHint: string;
         visibleNow: string;
+        probablyVisibleNow: string;
         allConditions: string;
         texts: Record<TextAttribute, string>;
         language: string;
@@ -433,12 +445,16 @@ export interface Messages {
         /** The same, where it cannot begin to differ. */
         alwaysEveryLanguage: string;
         languageHint: string;
+        /** Under the tooltips, after the label has changed. */
+        stillMicrosofts: string;
+        /** Under the label, for the other languages. */
+        stillSays: (texts: Array<{ language: string; text: string }>) => string;
         /** Under the label. */
         sameTooltip: string;
         moreLanguages: (languages: string) => string;
         inLanguage: (field: string, language: string) => string;
         place: string;
-        placeAfter: (position: number, before: string) => string;
+        placeAfter: (before: string) => string;
         placeFirst: string;
         firstAtTop: string;
         toTheLeft: string;
@@ -693,11 +709,14 @@ export interface Messages {
     };
     openApp: {
         open: string;
+        openIn: (app: string) => string;
+        otherApp: string;
         opening: string;
         where: (table: string) => string;
         whereAtTop: string;
         failed: string;
         noApp: string;
+        noOtherApp: (table: string) => string;
         which: string;
         notInApp: (table: string) => string;
         /** After a publish. Measured: a reload is not enough, it takes both the service worker and the local storage. */
@@ -714,7 +733,7 @@ export interface Messages {
         or: string;
         always: string;
         never: string;
-        assumed: string;
+        assumed: (met: boolean) => string;
         inRecord: (values: string) => string;
         nowhere: Record<"form" | "view", string>;
         column: (name: string) => string;
@@ -725,6 +744,7 @@ export interface Messages {
         selection: (minimum: number, maximum: number | null) => string;
         selectionKind: string;
         value: (column: string, value: string) => string;
+        notValue: (column: string, value: string) => string;
         valueKind: string;
         script: string;
         /** What a user with them may do, by their names without "prv". The ones every table has are about its records in general. */
@@ -870,6 +890,7 @@ export const en: Messages = {
         isNew: "new",
         ofMicrosoft: "Microsoft",
         modern: "modern",
+        modernHint: "Made as in Microsoft’s command designer, so it is not in the ribbon XML.",
         elsewhere: "Location not known",
         forAllTables: "For all tables",
         changes: "More changes",
@@ -958,6 +979,7 @@ export const en: Messages = {
         removeAction: "Remove action",
         withKey: (text) => `${text} (Del)`,
         visible: "visible now",
+        probablyVisible: "probably visible",
         hidden: "not visible now",
         inMenu: (label) => `in the menu “${label}”`,
         notInBar: "missing in the app",
@@ -984,9 +1006,10 @@ export const en: Messages = {
         takeIn: "Existing button",
         addTo: "Add to the menu",
         noConditions: "Always visible",
+        likeItsMenu: "Visible when the menu is visible",
         onlyWithoutSelection: "Only while no row is selected",
         menuWithoutConditions: "With a selected row, only when an entry has a rule about the selection",
-        allMet: "All are met",
+        allMet: (assumed, all) => (assumed === 0 ? "All are met" : assumed === all ? "Assumed: all are met" : `All are met, ${assumed} of them assumed`),
         met: (met, all) => `${met} of ${all}`,
         noAction: "Does nothing",
         incomplete: "no action yet",
@@ -1033,7 +1056,10 @@ export const en: Messages = {
         column: "Column",
         findColumn: "Find a column",
         otherColumn: "Another column",
-        value: "equals",
+        value: "Value",
+        comparison: "Comparison",
+        equals: "equals",
+        differs: "does not equal",
         add: "Add",
         noAnswer: {
             value: {
@@ -1058,6 +1084,7 @@ export const en: Messages = {
         mustHold: "must be met",
         mustNotHold: "must not be met",
         combineHint: "Should another condition be enough too? Or should the opposite count?",
+        orHint: "Should another condition be enough too?",
         orElse: "Or another condition",
         orElseHint: "Then it is enough that one of them is met.",
         orElseHintSome:
@@ -1066,6 +1093,7 @@ export const en: Messages = {
         followsLater: "When somebody changes the value, the bar only follows after saving.",
         goesFor: "Change applies to",
         onlyThis: "Only this button",
+        othersKeep: "The others keep the condition they have.",
         all: (count) => `All ${count} buttons`,
     },
     switchOn: { languages: "Show languages", combining: "Show “or” and “not”", actions: "Show more actions" },
@@ -1146,6 +1174,7 @@ export const en: Messages = {
         hints: { webResources: "Only web resources of the type SVG are listed.", microsoft: "The names are short, such as “Save” or “Delete”." },
         none: "No icon",
         noneHint: "The app then shows a puzzle piece.",
+        noneHintModern: "The app then shows only the label.",
         original: "Original from Microsoft",
         upload: "Upload an SVG",
         uploading: "Creating …",
@@ -1170,7 +1199,7 @@ export const en: Messages = {
         atTop: { appName: "Name of the app", buttons: { search: "Search", add: "New", filter: "Filter", settings: "Settings", help: "Help" } },
         records: { existing: "Existing record", new: "New record", inactive: "Inactive record" },
         realRecord: "Real record",
-        seenBy: (name) => `Seen by: ${name ?? "me"}`,
+        seenBy: (name) => `Rights of: ${name ?? "me"}`,
         seenByHint: "Shows the bar with the privileges of this user",
         findUser: "Find a user",
         me: "Me",
@@ -1251,10 +1280,12 @@ export const en: Messages = {
         address: "URL",
         notInBarHint:
             "The button is saved in Dataverse, but the app does not have it. It may be hidden, its command may be missing, or the app has not picked up the change.",
-        hiddenBecause: "Not visible because",
+        hiddenBecause: (reason) => `Not visible: ${reason}`,
+        hiddenBecauseUnmet: (condition) => `Not visible because this condition is not met: ${condition}`,
         ignoresSelectionHint:
             "As soon as a row is selected, the app hides every button without a rule about the selection. A rule “any number of rows” keeps it visible.",
         visibleNow: "Visible in this situation",
+        probablyVisibleNow: "Probably visible in this situation. The tool assumes what it cannot know.",
         allConditions: "Conditions",
         texts: { LabelText: "Label", ToolTipTitle: "Tooltip title", ToolTipDescription: "Tooltip description" },
         language: "Language",
@@ -1265,14 +1296,16 @@ export const en: Messages = {
         oneLanguage: "This environment has only one language installed.",
         alwaysEveryLanguage: "Shows in every language, also after a change.",
         everyLanguage: "Shows in every language right now.",
+        stillMicrosofts: "Still the text of Microsoft.",
+        stillSays: (texts) => `In other languages it still says: ${texts.map(({ language, text }) => `${language} “${text}”`).join(", ")}.`,
         sameTooltip: "The tooltip says the same and changes along with it.",
         languageHint: "The list and the preview show the language you use the app in. A tooltip that you empty goes away in every language.",
         moreLanguages: (languages) => `This environment also has: ${languages}.`,
         inLanguage: (field, language) => `${field} (${language})`,
         place: "Position in the bar",
-        placeAfter: (position, before) => `Position ${position}, after “${before}”`,
-        placeFirst: "Position 1, at the start",
-        firstAtTop: "Position 1, after “Help”",
+        placeAfter: (before) => `After “${before}”`,
+        placeFirst: "At the start",
+        firstAtTop: "After “Help”",
         toTheLeft: "To the left",
         toTheRight: "To the right",
         delete: "Delete button",
@@ -1477,7 +1510,7 @@ export const en: Messages = {
         background: "Keep working",
         places: { environment: "Environment", solution: "Solution", app: "App" },
         verdicts: {
-            proven: { title: (time) => `It has arrived, after ${time}`, hint: "Every change was found in the environment and in the app." },
+            proven: { title: (time) => `Published, after ${time}`, hint: "Every change was found in the environment and in the app." },
             notVisible: {
                 title: () => "Published, but the app does not show everything",
                 hint: "Nothing is missing. For a part of your changes, the data of the app does not tell whether they have arrived.",
@@ -1510,7 +1543,7 @@ export const en: Messages = {
         inApp: "The bar holds all of your changes.",
         notInApp: "The bar does not have these parts, or still has the old ones:",
         notVisible: "Its data does not tell anything about:",
-        onlyOwnLanguage: "The bar shows your changes in your language. In another one, only a user who has it can see them:",
+        onlyOwnLanguage: "The bar shows your changes in your language. Only users with another language see these texts, so the tool does not:",
         isRepeat: "The app shows this state. Nobody knows whether it has shown another one before.",
         notRead: "Could not be looked up:",
         failed: {
@@ -1541,7 +1574,7 @@ export const en: Messages = {
         },
         othersHint: "Other users may still see the old bar until their app gets the new one.",
         retry: "Try again",
-        goBack: "Back to the state before",
+        goBack: "Take this publish back",
         goOn: "Keep working",
     },
     trial: {
@@ -1580,11 +1613,14 @@ export const en: Messages = {
     },
     openApp: {
         open: "See it in the app",
+        openIn: (app) => `See it in “${app}”`,
+        otherApp: "See it in another app",
         opening: "Opening …",
         where: (table) => `The app opens with the list of ${table}. To see the bar of the form, open a record there.`,
         whereAtTop: "You find your buttons at the top right, on every page of the app.",
         failed: "That did not work.",
         noApp: "There is no app in this environment.",
+        noOtherApp: (table) => `No other app contains ${table}.`,
         which: "Which app?",
         notInApp: (table) => `No app holds ${table}. You can still look at its bar in any of them.`,
         oldBar: "If your browser still shows the old bar, clear the site data there: F12, Application, Storage.",
@@ -1619,7 +1655,7 @@ export const en: Messages = {
         or: " or ",
         always: "Always met",
         never: "Never met",
-        assumed: "assumed",
+        assumed: (met) => (met ? "Assumed: yes" : "Assumed: no"),
         inRecord: (values) => `In the record: ${values}`,
         nowhere: { form: "on no form", view: "in no view" },
         column: (name) => name,
@@ -1634,6 +1670,7 @@ export const en: Messages = {
         },
         selectionKind: "Selection",
         value: (column, value) => (value ? `${column} is “${value}”` : `${column} is empty`),
+        notValue: (column, value) => (value ? `${column} is not “${value}”` : `${column} is not empty`),
         valueKind: "Column value",
         script: "JavaScript",
         privileges: {

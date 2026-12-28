@@ -8,7 +8,7 @@ import { draftBar } from "../core/ribbon/draftBar";
 import type { BarLocation } from "../core/ribbon/location";
 import { ownMenusOf, type Chain } from "../core/ribbon/ownChains";
 import type { OwnRibbon } from "../core/ribbon/ownRibbon";
-import { answerTo, visibilityOf, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
+import { answerTo, visibilityOf, visibilityWithin, type Answer, type Previewed, type Situation, type Visibility } from "../core/ribbon/preview";
 import { nextGroup } from "../core/ribbon/placing";
 import type { RecordValues } from "../core/records";
 import { isNowhere, type Screen } from "../core/screens";
@@ -119,10 +119,10 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
         return { command: button.command, conditions, menu };
     };
     return chains.map((chain) => {
-        const own = visibilityOf(previewed(chain), table, situation, answeredNo);
+        const visibilityHere = (each: Previewed) => visibilityOf(each, table, situation, answeredNo);
         const menus = chain.control ? chain.menus : ownMenusOf(chain, chains).map((each) => ({ ...previewed(each), label: each.button.label }));
-        const menu = own.visible && menus.find((each) => !visibilityOf(each, table, situation, answeredNo).visible);
-        const visibility: Visibility = menu ? { visible: false, reason: { kind: "menu", label: menu.label } } : own;
+        const around = menus.map((each) => ({ label: each.label, visibility: visibilityHere(each) }));
+        const visibility = visibilityWithin(around, visibilityHere(previewed(chain)));
         return { chain, conditions: conditionStates(chain.conditions, assumptions), visibility, status: statusOf(chain, visibility, inApp) };
     });
 }

@@ -180,6 +180,9 @@ function textReader(metadata: AppMetadata, table: Table): (text: string) => stri
     };
 }
 
+/** Dataverse adds these conditions to every command, so nobody has to write or read them. */
+export const IN_EVERY_COMMAND = ["Mscrm.OutlookRenderTypeWeb", "Mscrm.GlobalTab"];
+
 /** The conditions of a command. A rule the data does not explain stays visible by its name. */
 function conditionReader(ribbon: RawRibbon, table: string): (command: string) => Condition[] {
     const read = (type: Condition["type"], rules: RawRules | undefined) => (id: string) => {
@@ -190,7 +193,8 @@ function conditionReader(ribbon: RawRibbon, table: string): (command: string) =>
         const found = ribbon.Commands?.[table]?.[command];
         // Not the same as a command without rules: nobody knows what it asks for.
         if (!found) return [{ type: "enable", id: command, checks: [unknownRule(command)] }];
-        return [...found.DisplayRules.map(read("display", ribbon.DisplayRules)), ...found.EnableRules.map(read("enable", ribbon.EnableRules))];
+        const display = found.DisplayRules.filter((rule) => !IN_EVERY_COMMAND.includes(rule));
+        return [...display.map(read("display", ribbon.DisplayRules)), ...found.EnableRules.map(read("enable", ribbon.EnableRules))];
     };
 }
 
@@ -265,9 +269,6 @@ function writtenAs(raw: RawControl): XmlElement | undefined {
     return element(ControlType, attributes, sections.length ? [element("Menu", { Id: ribbonId(Menu?.Id ?? "") }, sections)] : []);
 }
 
-/** Dataverse adds these conditions to every command, so nobody has to write them. */
-export const IN_EVERY_COMMAND = ["Mscrm.OutlookRenderTypeWeb", "Mscrm.GlobalTab"];
-
 /**
  * A command the way a ribbon writes it. Null when the app says something about a click that the tool cannot write.
  * @param defined The rules there are. Some of Microsoft's commands name one that belongs to another table, and nothing asks for it.
@@ -308,7 +309,9 @@ function commandsIn({ Ribbons }: AppMetadata, table: string): AppBar["commands"]
 function textsIn(metadata: AppMetadata, table: Table, location: BarLocation): AppBar["texts"] {
     const readable = textReader(metadata, table);
     const texts = rawControls(metadata, location).flatMap(({ control }) => TEXTS.flatMap((name) => control[name] ?? []));
-    return Object.fromEntries(texts.flatMap((text) => (readable(text) === text ? [] : [[text, readable(text)]])));
+    // Microsoft breaks some of its tooltips into lines, and no field shows that.
+    const inOneLine = (text: string) => text.replace(/\s*(<br\s*\/?>\s*)+/gi, " ");
+    return Object.fromEntries(texts.flatMap((text) => (readable(text) === text ? [] : [[text, inOneLine(readable(text))]])));
 }
 
 function groupsFrom(metadata: AppMetadata, table: Table, location: BarLocation): BarGroup[] {

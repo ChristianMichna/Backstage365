@@ -32,6 +32,25 @@ describe("the languages of a button", () => {
         await user.click(choice("Sprache", "Deutsch"));
         await open(user, /^Zwei/);
         expect(choice("Sprache", "Deutsch")).toHaveAttribute("aria-pressed", "true");
+        // The name of a new one is for the user first.
+        await user.click(screen.getByRole("button", { name: "Neuer Button" }));
+        expect(choice("Sprache", "Englisch")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("tell which of them still say the old label", async () => {
+        const { user } = await openWindow(/^Formular/, ({ tables }) => {
+            const label = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!;
+            label.rdx = String(label.rdx).replace("</Titles>", '<Title description="Eins" languagecode="1031" /></Titles>');
+        });
+        const hint = () => details().queryByText(/^In anderen Sprachen steht noch/);
+        expect(hint()).toBeNull();
+        await type(user, "Beschriftung", "One{Enter}");
+        expect(hint()).toHaveTextContent("In anderen Sprachen steht noch: Deutsch „Eins“.");
+        await user.click(choice("Sprache", "Deutsch"));
+        expect(hint()).toBeNull();
+        await type(user, "Beschriftung", "Uno{Enter}");
+        await user.click(choice("Sprache", "Englisch"));
+        expect(hint()).toBeNull();
     });
 
     it("of a new button say the same until the user translates them", async () => {

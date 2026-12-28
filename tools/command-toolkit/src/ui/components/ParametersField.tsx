@@ -1,5 +1,5 @@
 /** Lets the user choose what a function gets: values the app fills in, and values that are always the same. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BarLocation } from "../../core/ribbon/location";
 import { filledIn, type FilledIn, type Fixed, type Parameter } from "../../core/ribbon/parameters";
 import { focusAround } from "../focusAround";
@@ -94,6 +94,11 @@ interface Props {
 export function ParametersField({ location, parameters, unread, onChange }: Props) {
     const { parameters: m } = useMessages();
     const [isAdding, setIsAdding] = useState(false);
+    const picker = useRef<HTMLDivElement>(null);
+    // It opens at the end of the panel, below what the user sees.
+    useEffect(() => {
+        if (isAdding) picker.current?.scrollIntoView({ block: "nearest" });
+    }, [isAdding]);
     /** The one the user has just added and will want to fill in, until the focus is there. */
     const [fresh, setFresh] = useState<number | null>(null);
     const without = (index: number) => parameters.filter((_, at) => at !== index);
@@ -133,24 +138,26 @@ export function ParametersField({ location, parameters, unread, onChange }: Prop
                 {m.add}
             </button>
             {isAdding && (
-                <PickList
-                    title={m.which}
-                    search={m.find}
-                    entries={[...OWN, ...OFFERS[location].map(filledIn)].map((parameter) => ({
-                        key: `${parameter.element} ${parameter.value}`,
-                        name: parameterName(parameter, location, m),
-                        technicalName: parameter.element === "CrmParameter" ? parameter.value : m.ownHint,
-                        selected: false,
-                        pick: (event) => {
-                            focusAround(event);
-                            setIsAdding(false);
-                            if (parameter.element === "StringParameter" || parameter.element === "IntParameter") setFresh(parameters.length);
-                            onChange([...parameters, parameter]);
-                        },
-                    }))}
-                >
-                    {null}
-                </PickList>
+                <div ref={picker}>
+                    <PickList
+                        title={m.which}
+                        search={m.find}
+                        entries={[...OWN, ...OFFERS[location].map(filledIn)].map((parameter) => ({
+                            key: `${parameter.element} ${parameter.value}`,
+                            name: parameterName(parameter, location, m),
+                            technicalName: parameter.element === "CrmParameter" ? parameter.value : m.ownHint,
+                            selected: false,
+                            pick: (event) => {
+                                focusAround(event);
+                                setIsAdding(false);
+                                if (parameter.element === "StringParameter" || parameter.element === "IntParameter") setFresh(parameters.length);
+                                onChange([...parameters, parameter]);
+                            },
+                        }))}
+                    >
+                        {null}
+                    </PickList>
+                </div>
             )}
         </section>
     );

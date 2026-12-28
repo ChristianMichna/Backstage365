@@ -94,11 +94,11 @@ export function ConditionPicker({ button, canJoin, offers, sources, onNew, onTak
         ));
     return (
         <Panel kicker={m.kicker(button)} title={asking ? m.kinds[asking].title : m.title}>
-            {canJoin && !asking && (canCombine ? <p className="hint">{m.allMustHold}</p> : <FeatureHint feature="combining" text={m.allMustHoldSimple} />)}
             <section className="offers" aria-label={m.new}>
                 {!asking && <span className="label">{m.new}</span>}
                 <NewDemand kinds={KINDS[sources.location]} sources={sources} onAsk={setAsking} onNew={onNew} />
             </section>
+            {canJoin && !asking && (canCombine ? <p className="hint">{m.allMustHold}</p> : <FeatureHint feature="combining" text={m.allMustHoldSimple} />)}
             {own.length + microsofts.length > 0 && <p className="hint">{m.hint}</p>}
             {own.length > 0 && (
                 <section className="offers" aria-label={m.own}>

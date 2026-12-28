@@ -28,7 +28,7 @@ import {
 } from "../core/ribbon/commandEditing";
 import { addCondition, changeCondition, makeCondition, type ConditionChange, type Demand } from "../core/ribbon/conditionEditing";
 import { draftBar, lacksOriginals } from "../core/ribbon/draftBar";
-import { setText, switchOn, textFrom, textsOf, type TextField } from "../core/ribbon/editing";
+import { setText, switchOn, textFrom, textIn, textsOf, type TextField } from "../core/ribbon/editing";
 import { hide } from "../core/ribbon/hiding";
 import { webResourceImage } from "../core/ribbon/icon";
 import { belongsTo, type BarLocation } from "../core/ribbon/location";
@@ -517,7 +517,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
 
         /** Every letter starts again from the state before the first one, so that nothing is left of the ones between. A publish that ends meanwhile makes a new start. */
         function typeText(button: ButtonName, field: TextField, value: string, isTyping: boolean, languages: string[]) {
-            const { own, edits, surroundings } = get();
+            const { own, bar, edits, surroundings } = get();
             const name = [button.action, button.id, field.attribute, field.language].join("|");
             const before = typing?.field === name && typing.after === edits ? typing.before : edits;
             const from = draftOf({ own, edits: before });
@@ -527,7 +527,11 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             const isUnnamed = field.attribute === "LabelText" && label?.language === null && label.text === givenNames.get(button.id);
             const target = isUnnamed ? { ...field, language: null } : field;
             // Without its last text a tooltip is taken away. The user who empties the field mostly wants to write another one.
-            const typed = isTyping && !textFrom(value) ? from : setText(from, button, target, value, surroundings, languages);
+            const isEmptied = isTyping && !textFrom(value);
+            // Whoever brings the old text back keeps the one of Microsoft, in every language.
+            const old = textIn(textsOf(from, button, field.attribute), target.language);
+            const isBack = bar.status === "ready" && bar.value.texts[old] === value;
+            const typed = isEmptied || isBack ? from : setText(from, button, target, value, surroundings, languages);
             const draft = isTyping ? typed : settled(typed);
             const after = changesBetween(from, draft).length ? { draft, past: [...(before?.past ?? []), from] } : before;
             if (after !== edits) showDraft(after, isTyping);

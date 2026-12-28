@@ -22,7 +22,7 @@ import { actionsOf, otherChanges, ownChains, ownMenusOf, type Chain } from "../.
 import { ownButtons, type OwnButton } from "../../core/ribbon/ownButtons";
 import type { OwnRibbon } from "../../core/ribbon/ownRibbon";
 import { changesBetween } from "../../core/ribbon/ribbonChanges";
-import { previewBar, previewOf, situationWith, type PreviewButton, type Situation } from "../../core/ribbon/preview";
+import { previewBar, previewOf, situationWith, visibilityWithin, type Situation } from "../../core/ribbon/preview";
 import { fitsApp, type Place } from "../../core/ribbon/placing";
 import { givenImage, restyledBy, type IconOwner } from "../../core/ribbon/restyling";
 import { BUILT_IN } from "../../core/ribbon/surroundings";
@@ -59,7 +59,7 @@ import { CommandDesigner } from "./CommandDesigner";
 import { ButtonEditor, IconField, PlaceField } from "./ButtonEditor";
 import { TEXT_ATTRIBUTES } from "./TextsField";
 import { ChainBoard, type Removal } from "./ChainBoard";
-import { ConditionEditor, isCombined } from "./ConditionEditor";
+import { ConditionEditor, isCombined, isOpposite } from "./ConditionEditor";
 import { ConditionPicker } from "./ConditionPicker";
 import { ConditionDetails, DoneButton, Findings, OtherButtonDetails, OwnButtonDetails, Panel } from "./Details";
 import { DetailsPanel } from "./DetailsPanel";
@@ -75,9 +75,13 @@ import { TrialRun } from "./TrialRun";
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** What a condition is about. Different privileges and columns add up. Null for one that adds up with any other. */
+/**
+ * What a condition is about. Different privileges and columns add up, and so do values a column must not have. Null for one that adds up
+ * with any other.
+ */
 function subjectOf(demand: Demand): string | null {
-    if (demand.kind === "anyOf" || isCombined(demand)) return null;
+    if (demand.kind === "value" && isOpposite(demand)) return `${demand.kind} ${demand.column} not ${demand.value}`;
+    if (demand.kind === "anyOf" || isOpposite(demand)) return null;
     if (demand.kind === "privilege") return `${demand.kind} ${demand.privilege} ${demand.table}`;
     return demand.kind === "value" ? `${demand.kind} ${demand.column}` : demand.kind;
 }
@@ -291,9 +295,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
      * asked again, because it may get something else.
      */
     const addNew = ({ button, conditions }: Chain, demand: SingleDemand) => {
+        const subject = subjectOf(demand);
         const isSame = (each: Condition) => {
             const has = ribbon && demandIn(ribbon, each);
-            return has && subjectOf(has) === subjectOf(demand);
+            return subject !== null && has && subjectOf(has) === subject;
         };
         const same = demand.kind === "javascript" ? undefined : conditions.find(isSame);
         // The user has chosen the value, while the others only begin with a usual one.
@@ -306,11 +311,12 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     const [outermost] = around;
     const menus = previewOf(around, table, situation, answeredNo);
     const looks = around.map((menu, index) => {
-        const closed = menus.slice(0, index + 1).find(({ visibility }) => !visibility.visible)?.control;
-        const entries = previewOf(entriesIn(menu), table, situation, answeredNo).map((entry): PreviewButton =>
-            closed && entry.visibility.visible ? { ...entry, visibility: { visible: false, reason: { kind: "menu", label: closed.label } } } : entry,
-        );
-        return { menu, entries, isOpen: !closed };
+        const outer = menus.slice(0, index + 1).map(({ control: { label }, visibility }) => ({ label, visibility }));
+        const entries = previewOf(entriesIn(menu), table, situation, answeredNo).map(({ control, visibility }) => ({
+            control,
+            visibility: visibilityWithin(outer, visibility),
+        }));
+        return { menu, entries, isOpen: outer.every(({ visibility }) => visibility.visible) };
     });
     const openedMenus = looks.filter((each) => each.isOpen);
 
@@ -330,7 +336,12 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         setIsOpen(false);
         (center.current?.querySelector<HTMLElement>('article [aria-pressed="true"]') ?? center.current)?.focus();
     };
-    const pickNew = (id: string | null) => id !== null && open({ button: id, isNew: true });
+    const pickNew = (id: string | null) => {
+        if (id === null) return;
+        // The first text of a button is one in the language the user works in.
+        setLanguage(null);
+        open({ button: id, isNew: true });
+    };
     const add = ({ kind, isModern }: Pick<NewButton, "kind" | "isModern">) => {
         // New ones go into the bar. For the entries of a menu there is a place of its own.
         const inThisBar = chains.map(({ chain }) => chain);
@@ -440,6 +451,10 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const menus = [...chain.menus, ...ownMenusOf(chain, everyChain).map(({ button }) => button)];
         return isModernGroup(list ?? "") || (menus.length > 0 && menus.every((menu) => !menu.modern?.app));
     };
+    const publishedLabel = (button: OwnButton) => {
+        const before = base && ownButtons(base).find(({ id, location: place }) => id === button.id && place === button.location);
+        return before ? textsOf(base, before, "LabelText") : [];
+    };
     const editor = (draft: OwnRibbon, chain: Chain) => {
         const { button } = chain;
         const original = originalOf(button, allButtons);
@@ -456,6 +471,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 }}
                 readable={appBar?.texts ?? {}}
                 texts={TEXT_ATTRIBUTES.map((attribute) => ({ attribute, values: textsOf(draft, button, attribute) }))}
+                published={publishedLabel(button)}
                 place={moving && appBar ? placeIn(appBar, button.id, assumptions) : null}
                 isAtTop={location === "top"}
                 appChoice={
@@ -552,13 +568,14 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         );
     };
 
-    const iconPicker = (draft: OwnRibbon, button: IconOwner & { label: string }, original?: BarControl) => {
+    const iconPicker = (draft: OwnRibbon, button: IconOwner & Pick<OwnButton, "label" | "modern">, original?: BarControl) => {
         const given = givenImage(draft, button);
         return (
             <IconPicker
                 key={button.id}
                 button={button.label}
                 isAtTop={location === "top"}
+                isModern={button.modern !== undefined}
                 current={given ?? original?.written?.attributes.ModernImage ?? null}
                 isOriginal={original && given === null}
                 icons={state.icons}
@@ -913,7 +930,12 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
             {panel && (isDrawerOpen || !isDrawer) && (
                 <>
                     <Splitter panel="details" isOver={isDrawer} />
-                    <DetailsPanel onClose={isDrawer ? close : null}>{panel}</DetailsPanel>
+                    <DetailsPanel
+                        about={[selection?.button, selection?.openedAs ?? selection?.condition, selection?.choosing].join("|")}
+                        onClose={isDrawer ? close : null}
+                    >
+                        {panel}
+                    </DetailsPanel>
                 </>
             )}
             {areDetailsClosed && !isNarrow && (

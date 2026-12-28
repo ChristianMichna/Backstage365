@@ -20,7 +20,7 @@ and takes proposals of an AI.
 - a time limit of 30 seconds for every query,
 - each own button as a chain (button, conditions, click), and a preview of the bar for a situation (new, existing or inactive record; number of selected rows)
   with the reason for every missing button. The preview is tested against what the real app showed for a table with one button per kind of rule. What depends on
-  the user, a record's values or a script is assumed to be met and marked as such. With a real record picked, the values count (`src/core/records.ts`), and so
+  the user, a record's values or a script is assumed to be met and marked as such, except the status, which the situation tells as far as it can. With a real record picked, the values count (`src/core/records.ts`), and so
   do the rights of any user (`src/core/rights.ts`). A column that is on no form or view has no value in the app, and the condition says so (`src/core/screens.ts`). For a subgrid this is not yet compared with the real
   app,
 - a check of the own ribbon, because Dataverse takes most broken ones without an error: every part against Microsoft's schema, and every name it
@@ -52,7 +52,7 @@ and takes proposals of an AI.
   shows then: the text of another installed language,
 - conditions (`src/core/ribbon/conditionEditing.ts`): a new one asks for the state of the form, the value of a column, the number of selected rows, a privilege on the table or on the record of the form, or a function of the user, and the tool picks
   the rule for it. Changing one that other buttons have too is only for this button, unless the user says otherwise. Rules of Microsoft never change.
-  Experts can ask for the opposite, and for one of several conditions (`OrRule`). The tool picks the type of rule that the schema allows for all of them,
+  That a column must not have a value is a usual question. Experts can ask for the opposite of the others, too, and for one of several conditions (`OrRule`). The tool picks the type of rule that the schema allows for all of them,
 - settings (`src/app/settingsStore.ts`): what only experts need stays out of the window until the user switches it on, one by one or all of it. The choice is
   kept on the user's computer and never changes a ribbon,
 - menus (flyouts): a new one takes in buttons of the bar and gets new entries, which change places, go back into the bar and are deleted like any button.

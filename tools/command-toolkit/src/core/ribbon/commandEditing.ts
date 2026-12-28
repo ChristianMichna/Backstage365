@@ -117,8 +117,8 @@ function withOwnCommand(ribbon: OwnRibbon, button: ButtonName, known: Record<str
 }
 
 /**
- * Whether the command of a button names a condition itself. Dataverse adds some to every command, and a few commands of Microsoft name one that
- * belongs to another table. Nobody can take those away.
+ * Whether the command of a button names a condition itself. A few commands of Microsoft name one that belongs to another table. Nobody can take
+ * that away.
  * @param known What the commands of the bar are made of.
  */
 export const namesCondition = (ribbon: OwnRibbon, { command }: Pick<OwnButton, "command">, known: Record<string, XmlElement>, { type, id }: ConditionName) => {

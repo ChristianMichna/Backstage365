@@ -13,6 +13,7 @@ function Asking({ question, look, install, open }: OpenAppState & { question: No
     const { table, environment, goal, apps, page, isOpening, failure } = question;
     const nowhere = () => {
         if (goal.kind === "app") return m.noApp;
+        if (goal.kind === "otherApp") return m.noOtherApp(table.displayName);
         if (goal.onlyInApp) return t.notInItsApp(goal.onlyInApp.name);
         if (goal.workedOn) return t.notInThisApp(goal.workedOn.name);
         return goal.notInApps.length ? t.everyAppHasOwn : m.noApp;
@@ -22,7 +23,12 @@ function Asking({ question, look, install, open }: OpenAppState & { question: No
     // The button that led here is out of use now.
     useEffect(() => section.current?.focus(), [isAboutPage]);
     return (
-        <section ref={section} tabIndex={-1} className="open-app" aria-label={{ app: m.open, trial: t.title, designer: designer.title }[goal.kind]}>
+        <section
+            ref={section}
+            tabIndex={-1}
+            className="open-app"
+            aria-label={{ app: m.open, otherApp: m.otherApp, trial: t.title, designer: designer.title }[goal.kind]}
+        >
             <LoadState of={apps} onRetry={() => void look(table, environment, goal)} />
             {failure && (
                 <p className="failure" role="alert">

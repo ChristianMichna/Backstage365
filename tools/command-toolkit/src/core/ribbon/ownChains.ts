@@ -1,6 +1,6 @@
 /** An own button as a chain: the button, what must hold for it to appear, and what a click does. */
 import { elementsOf, type XmlElement } from "../xml/xml";
-import { everyPlace, type AppBar, type BarControl } from "./appBar";
+import { everyPlace, IN_EVERY_COMMAND, type AppBar, type BarControl } from "./appBar";
 import { checksOfXml, conditionKey, webResourceName, unknownRule, type Condition } from "./conditions";
 import { entriesOf, ownButtons, type OwnButton } from "./ownButtons";
 import { sameBar } from "./location";
@@ -111,7 +111,9 @@ export function ownCommands(ribbon: OwnRibbon, known = new Map<string, Condition
                     .filter((element) => element.name === name)
                     .flatMap(elementsOf);
             const conditions = (type: Condition["type"], name: string) =>
-                inside(name).map((rule) => (rule.name === FORMULA ? byFormula : conditionOf(type, rule.attributes.Id ?? "")));
+                inside(name)
+                    .filter((rule) => !IN_EVERY_COMMAND.includes(rule.attributes.Id ?? ""))
+                    .map((rule) => (rule.name === FORMULA ? byFormula : conditionOf(type, rule.attributes.Id ?? "")));
             return [id, { conditions: [...conditions("display", "DisplayRules"), ...conditions("enable", "EnableRules")], actions: actionsOf(xml) }];
         }),
     );
