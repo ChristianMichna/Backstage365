@@ -13,14 +13,14 @@ import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
 import { pick } from "../support/pick";
 
-async function setup(openWith: string | null = null) {
+async function setup(openWith: string | null = null, client = createFakeDataverseClient()) {
     const user = userEvent.setup();
     const writer = createFakeDataverseWriter();
     const { files, saved } = memoryFiles(openWith);
     render(
         <App
             invocation={createNoInvocation()}
-            client={createFakeDataverseClient()}
+            client={client}
             writer={writer}
             hostMode="light"
             locale="de"
@@ -139,6 +139,23 @@ describe("existing record on a card", () => {
         expect(await screen.findByText("3 von 3 angelegt")).toBeTruthy();
         // Only the quotes are created, in one request.
         expect(writer.requests.map((r) => [r.method, r.table, r.size])).toEqual([["createMany", "quote", 3]]);
+    });
+
+    it("tells a record that could not be looked up from one that is not there", async () => {
+        const client = createFakeDataverseClient();
+        const refusing = {
+            ...client,
+            getJson: (url: string) => (url.startsWith("pricelevels?") ? Promise.reject(new Error("Keine Berechtigung.")) : client.getJson(url)),
+        };
+        const { user } = await setup(COLLECTION, refusing);
+        await user.click(screen.getByRole("button", { name: "Importieren" }));
+        await screen.findByRole("group", { name: "Karte Price List" });
+        await user.click(await screen.findByRole("button", { name: "Lauf starten" }));
+        const dialog = within(screen.getByRole("dialog", { name: "Datensätze anlegen?" }));
+        const problem = await dialog.findByRole("alert");
+        expect(problem.textContent).toContain("konnten nicht nachgeschlagen werden");
+        expect(problem.textContent).toContain("Price List: Keine Berechtigung.");
+        expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Anlegen" }).disabled).toBe(true);
     });
 
     it("names a record that cannot be found before the run, which cannot start without it", async () => {

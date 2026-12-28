@@ -52,7 +52,8 @@ It contains the names of tables and columns and what the user has typed. It cont
 ## Recent runs
 
 The last 20 runs are kept with the names and ids of their records, up to 100 for each card, the names and messages of refused ones, and the full name of the
-user a run acted as. That is enough to open a record again after a restart, or to look up the prefix of a run. Other values are not kept. A run that was deleted is marked and stays in the list.
+user a run acted as. That is enough to open a record again after a restart, or to look up the prefix of a run. Other values
+are not kept. A run that was deleted is marked and stays in the list.
 
 A link to a record uses the address of the environment the run belongs to, not of the one that is connected now.
 

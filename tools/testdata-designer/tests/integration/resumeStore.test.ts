@@ -187,6 +187,17 @@ describe("continuing a run in the store", () => {
         expect(values("contact").map((v) => v.firstname)).toEqual(["Bei Alt"]);
     });
 
+    it("takes only the status from a card whose records all exist", async () => {
+        const { writer, plan, run } = await setup(true);
+        writer.failNext("contact", "Ein Plug-in hat abgelehnt.", "update");
+        await run.getState().start({ environmentUrl: ENVIRONMENT });
+        // Too long for the run prefix, but no record is created with it any more.
+        plan.getState().setField("n1", "lastname", { kind: "fixed", value: "x".repeat(50) });
+        expect(run.getState().continuation()).toEqual({ corrected: [], issues: [] });
+        plan.getState().setStatus("n1", null);
+        expect(run.getState().continuation()).toEqual({ corrected: ["n1"], issues: [] });
+    });
+
     it("lists a record that only needed its status under the name it was created with", async () => {
         const { writer, plan, run } = await setup(true);
         plan.getState().setCount("n1", 1);

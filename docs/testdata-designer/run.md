@@ -129,6 +129,7 @@ window says so before.
 
 ## Limits
 
+- A card that was deleted after the start and replaced by a new one of the same table can get its id. "Continue run" then takes it for the old one, and names it.
 - Between the check of the connection and the request a moment remains. PPTB offers no way to send a request to a named environment.
 - One question is asked below the check: the name of the id column, once for each kind of activity and right after a create.
 - When the answer is uncertain, the record may exist although the tool shows it as failed. The [cleanup](cleanup.md) finds it by its prefix.
