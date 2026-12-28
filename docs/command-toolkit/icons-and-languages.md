@@ -27,11 +27,11 @@ flowchart TB
 
 ### An own picture
 
-"Upload an SVG" makes a web resource in the solution of the user, at once and without a publish. The tool checks first that the file is an SVG, because Dataverse
-takes any content and the app then shows nothing. If a web resource with this name exists and has another content, nothing is overwritten.
+"Upload an SVG" makes a web resource in the solution of the user, at once and without a publish. The tool checks first that the file is an SVG, because
+Dataverse takes any content and the app then shows nothing. If a web resource with this name exists and has another content, nothing is overwritten.
 
-Another icon for a button of Microsoft writes the button once more in its place, with everything else as it was, see [Drafts](drafts.md#editing-a-button-of-microsoft).
-A menu of Microsoft keeps its icon, because the app would no longer fill a copy of it.
+Another icon for a button of Microsoft writes the button once more in its place, with everything else as it was, see
+[Drafts](drafts.md#editing-a-button-of-microsoft). A menu of Microsoft keeps its icon, because the app would no longer fill a copy of it.
 
 ## Texts in several languages
 
@@ -46,11 +46,12 @@ flowchart LR
     who -- "has none" --> inst["Title of another installed language.<br/>The window says which one"]
 ```
 
-The feature is off at the start. Then a plain text changes for everybody. One with titles changes in the language of the user, if it has that one, and so does the text of a published modern button, unless that is the first language of the environment. The window says when there are other languages.
+The feature is off at the start. Then a plain text changes for everybody. One with titles changes in the language of the user, if it has that one, and so does
+the text of a published modern button, unless that is the first language of the environment. The window says when there are other languages.
 
-**Taking a language away is the hard part.** An import adds titles and never removes any (measured). Only a text that is missing in the published ribbon begins anew. So the
-publish goes in two steps: first a ribbon in which the buttons carry the text as plain words and the label is gone, then the one with the shorter label. Between
-the two nobody sees an empty button.
+**Taking a language away is the hard part.** An import adds titles and never removes any (measured). Only a text that is missing in the published ribbon begins
+anew. So the publish goes in two steps: first a ribbon in which the buttons carry the text as plain words and the label is gone, then the one with the shorter
+label. Between the two nobody sees an empty button.
 
 ```mermaid
 sequenceDiagram
@@ -67,8 +68,8 @@ sequenceDiagram
 
 ## Limits
 
-- The proof after a publish sees only the texts in the language of the user, because the app gives nobody the others. The verdict then says "seen in the app in your
-  language".
+- The proof after a publish sees only the texts in the language of the user, because the app gives nobody the others. The verdict then says "seen in the app in
+  your language".
 - The language of the tool itself is a setting of its own and has nothing to do with these. It starts in English.
 
 ## In the code

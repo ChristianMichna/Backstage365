@@ -1,11 +1,12 @@
 # Collections and runs
 
-What the tool remembers between two sessions, and how it avoids losing any of it. There is no database: everything is in the settings PPTB keeps for the tool on this
-computer.
+What the tool remembers between two sessions, and how it avoids losing any of it. There is no database: everything is in the settings PPTB keeps for the tool on
+this computer.
 
 ## Saving next to another window
 
-PPTB can have the tool open twice. When both save "the whole library", the second would throw away what the first has saved. So nobody writes what they had in memory:
+PPTB can have the tool open twice. When both save "the whole library", the second would throw away what the first has saved. So nobody writes what they had in
+memory:
 
 ```mermaid
 sequenceDiagram
@@ -19,13 +20,13 @@ sequenceDiagram
     Note over S: has the changes of both
 ```
 
-The list of recent runs is simpler and does not do this: it is read once and written as a whole. Two windows that both run a plan can therefore lose runs of each other
-in this list. The records are not affected.
+The list of recent runs is simpler and does not do this: it is read once and written as a whole. Two windows that both run a plan can therefore lose runs of
+each other in this list. The records are not affected.
 
 When both have changed the same collection, the last one to save wins.
 
-Within one window the changes wait for each other. Two windows that write at the very same moment can still collide, because PPTB has no lock for settings. Nobody
-clicks that fast in two windows.
+Within one window the changes wait for each other. Two windows that write at the very same moment can still collide, because PPTB has no lock for settings.
+Nobody clicks that fast in two windows.
 
 ## What cannot be read stays
 
@@ -42,28 +43,29 @@ Somebody who opens an older version of the tool for a moment does not lose the c
 
 ## The file
 
-An exported collection (`.tdg.json`) is what the library holds for it, without the id and the time of an entry. It is meant for sharing, so it is written in a way that shows small changes as small
-ones in git. Reading it is strict. The first thing that is wrong is named with its place in the file, and nothing is loaded. A file in
-`tests/golden` makes sure that collections saved today can still be opened by every later version.
+An exported collection (`.tdg.json`) is what the library holds for it, without the id and the time of an entry. It is meant for sharing, so it is written in a
+way that shows small changes as small ones in git. Reading it is strict. The first thing that is wrong is named with its place in the file, and nothing is
+loaded. A file in `tests/golden` makes sure that collections saved today can still be opened by every later version.
 
 It contains the names of tables and columns and what the user has typed. It contains no metadata, no created records and nothing to sign in with.
 
 ## Recent runs
 
-The last 20 runs are kept with the names and ids of their records, up to 100 for each card, and messages of refused ones. That is enough to open a record again after a
-restart, or to look up the prefix of a run. Other values are not kept. A run that was deleted is marked and stays in the list.
+The last 20 runs are kept with the names and ids of their records, up to 100 for each card, and messages of refused ones. That is enough to open a record again
+after a restart, or to look up the prefix of a run. Other values are not kept. A run that was deleted is marked and stays in the list.
 
 A link to a record uses the address of the environment the run belongs to, not of the one that is connected now.
 
 ## For people without the tool
 
-A plan can leave the tool as a picture (SVG), as Mermaid text or described in sentences, for a ticket or a wiki. As [code](code-export.md) it can even run without it.
+A plan can leave the tool as a picture (SVG), as Mermaid text or described in sentences, for a ticket or a wiki. As [code](code-export.md) it can even run
+without it.
 
 ## What must not break
 
 - The library: read, change one entry, write. Never write from memory.
-- A new field in a plan must be optional when reading, because collections without it are already saved. When an older version of the tool would create something else
-  without the field, the README of the tool says so.
+- A new field in a plan must be optional when reading, because collections without it are already saved. When an older version of the tool would create
+  something else without the field, the README of the tool says so.
 - A failing test with the golden file means that saved collections of users would be read in another way. Correct the code, not the file.
 
 ## In the code

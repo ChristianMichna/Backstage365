@@ -32,8 +32,8 @@ cannot write is kept as JSON, word for word, in an element of its own (`AppRule`
 Classic buttons and modern ones cannot share a rule. When a condition is taken over from one kind to the other, the button gets a copy, and where the other kind
 has no such rule, it is not offered.
 
-**Power Fx.** A formula can decide about the click or the visibility. The tool shows that there is one and cannot read what it says. A function can take its place,
-and a formula for the visibility can be removed. For writing one, a link opens Microsoft's command designer for the same table and app.
+**Power Fx.** A formula can decide about the click or the visibility. The tool shows that there is one and cannot read what it says. A function can take its
+place, and a formula for the visibility can be removed. For writing one, a link opens Microsoft's command designer for the same table and app.
 
 ## Sending
 
@@ -46,9 +46,10 @@ flowchart TB
 ```
 
 - **The tool chooses the ids of new rows.** So a new button can point to a new rule in the same transaction.
-- **Some things Dataverse only takes at the beginning.** The app a command belongs to cannot change later, so a command for another app is deleted and made anew with
-  the same id. The name of a row never changes either, and Dataverse says nothing when somebody tries.
-- **Rules that are left over count again.** A button that went by a formula may still be linked with old rules. They are taken off when the button goes by rules again.
+- **Some things Dataverse only takes at the beginning.** The app a command belongs to cannot change later, so a command for another app is deleted and made anew
+  with the same id. The name of a row never changes either, and Dataverse says nothing when somebody tries.
+- **Rules that are left over count again.** A button that went by a formula may still be linked with old rules. They are taken off when the button goes by rules
+  again.
 - **Emptying one text deletes the others.** When a tooltip goes away, Dataverse forgets the other texts of the row in every language (measured). So the tool
   sends them all again.
 - A deleted rule that a button in the draft still needs stops everything. Without its rule the button would show for everybody.
@@ -57,14 +58,14 @@ In the extension for VS Code PPTB has no transactions, so the tool does not send
 
 ## Whole app
 
-The bar at the very top of every app belongs to no table. Its ribbon is the one without a table name, and the tool treats it as a table called "Whole app". It also
-holds what somebody has given to all tables, where ids carry the placeholder `{!EntityLogicalName}`. Dataverse refuses modern commands there, so its buttons are always
-classic.
+The bar at the very top of every app belongs to no table. Its ribbon is the one without a table name, and the tool treats it as a table called "Whole app". It
+also holds what somebody has given to all tables, where ids carry the placeholder `{!EntityLogicalName}`. Dataverse refuses modern commands there, so its
+buttons are always classic.
 
 ## Limits
 
 - A modern command calls one function. Several actions or a URL are for classic ones.
-- For which app a button is and in which bar it stands can only be chosen until it is published.
+- The bar of a modern button is the one it was added in. For which app it is can be chosen until it is published.
 - A modern button for a subgrid does not show in the lists of the "Related" tab. A classic one does.
 - Commands of installed solutions and those for all tables are shown and explained, but cannot be changed.
 - Buttons of both kinds cannot stand in the same menu.

@@ -21,7 +21,10 @@ only it has used, and nothing else.
 ## A new button
 
 The tool makes the action, the button and an empty command. The ids begin with the prefix of the publisher of the solution, and a number in them goes up until
-the id is free in the ribbon, in the published one and around it. A new button stands right behind the selected one. Without one, such as in a bar with no own button yet, it goes into the group with the most common buttons, which every table has, behind the own ones that are there. A new button is a [modern command](modern.md). With the setting for classic ones the window asks. At the very top of the app it is always a classic one, see [Whole app](modern.md#whole-app).
+the id is free in the ribbon, in the published one and around it. A new button stands right behind the selected one, or behind its menu when an entry is
+selected. Without room there it goes on to the next free place. When nothing is selected, such as in a bar with no own button yet, it goes into the group with
+the most common buttons, which every table has, behind the own ones that are there. A new button is a [modern command](modern.md). With the setting for classic
+ones the window asks. At the very top of the app it is always a classic one, see [Whole app](modern.md#whole-app).
 
 ## The order in the bar
 
@@ -37,16 +40,16 @@ flowchart TB
 ```
 
 - With the same number, own buttons stand behind those of Microsoft, and modern ones before all (measured). So the tool avoids equal numbers.
-- An action has a number as well. Dataverse works the actions off by it and drops one whose place does not exist yet, without a word. So an action that builds on
-  another one never gets a lower number.
+- An action has a number as well. Dataverse works the actions off by it and drops one whose place does not exist yet, without a word. So an action that builds
+  on another one never gets a lower number.
 
 ## Menus
 
-A menu is a button that holds a list. New menus are empty and take buttons of the bar or new entries. Menus of Microsoft take own entries, too. The app shows no menu
-without entries, and none whose entries are all hidden for everybody, and the preview does the same.
+A menu is a button that holds a list. New menus are empty and take buttons of the bar or new entries. Menus of Microsoft take own entries, too. The app shows no
+menu without entries, and none whose entries are all hidden for everybody, and the preview does the same.
 
-Entries can be written inside of the menu or added to it by actions of their own. The app sorts the first kind by their order and the second by their number. When
-the user moves an entry of an own menu, the tool writes all of them inside, because only then their order is free.
+Entries can be written inside of the menu or added to it by actions of their own. The app sorts the first kind by their order and the second by their number.
+When the user moves an entry of an own menu, the tool writes all of them inside, because only then their order is free.
 
 ## What a click does
 
@@ -77,8 +80,9 @@ window calls the most important ones by the names developers know: `formContext`
 ## Hiding, moving and editing buttons of Microsoft
 
 These cannot be changed where they are defined. How the tool makes an own version of them, and the way back, is on the page
-[Drafts](drafts.md#editing-a-button-of-microsoft). To hide one for everybody, a `HideCustomAction` is enough. The app then has no data about it any more. So that the
-window can still name it, its text and icon are read from the bar of `contact`, which has the same standard buttons (for `contact` itself, of `account`).
+[Drafts](drafts.md#editing-a-button-of-microsoft). To hide one for everybody, a `HideCustomAction` is enough. The app then has no data about it any more. So
+that the window can still name it, its text and icon are read from the bar of `contact`, which has the same standard buttons (for `contact` itself, of
+`account`).
 
 ## What must not break
 

@@ -85,9 +85,10 @@ flowchart TB
 
 - **`ribbonStore` holds the published ribbon and the list of states since.** A change is a function that takes a ribbon and gives back a new one. Undo goes back
   one state in that list.
-- **Every slot of the store knows whether it is loading.** The own buttons and the bar load side by side, so that work can begin while the slower one is on its way.
-  An answer that comes after a newer question is dropped.
-- **No query keeps the user waiting longer than 30 seconds.** Publishing, and installing or removing a solution, take the time they need. PPTB cannot cancel a request, so the tool stops waiting and ignores the late answer.
+- **Every slot of the store knows whether it is loading.** The own buttons and the bar load side by side, so that work can begin while the slower one is on its
+  way. An answer that comes after a newer question is dropped.
+- **No query keeps the user waiting longer than 30 seconds.** Publishing, and installing or removing a solution, take the time they need. PPTB cannot cancel a
+  request, so the tool stops waiting and ignores the late answer.
 - **Before a publish or an upload begins, the connection is looked up again.** PPTB can connect an open window with another environment. The tool then refuses.
 
 ## What it leaves where

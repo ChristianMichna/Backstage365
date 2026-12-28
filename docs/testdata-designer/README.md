@@ -49,14 +49,16 @@ flowchart TB
 
 ![The confirmation names the environment, the number of records per table and what reacts to them](../images/testdata-designer-confirm.png)
 
-The confirmation is the last moment without consequences, so everything that could surprise stands there: the environment, the records for each table, what reacts to the new records and, one click further, an estimate of requests, time and storage. To know what reacts, the tool looks for plug-in steps, workflows and cloud flows on the tables of the plan. Plug-ins can
-be skipped for the run, and the records can be created as another user.
+The confirmation is the last moment without consequences, so everything that could surprise stands there: the environment, the records for each table, what
+reacts to the new records and, one click further, an estimate of requests, time and storage. To know what reacts, the tool looks for plug-in steps, workflows
+and cloud flows on the tables of the plan. Plug-ins can be skipped for the run, and the records can be created as another user.
 
 ### After the run
 
 ![The run tab lists the records created last](../images/testdata-designer-run.png)
 
-The tab lists the 50 records created last, and each can be opened from there. "Recent runs" keeps up to 100 for each card. A refused one has the message of Dataverse, and for the usual kinds a sentence that says what probably happened.
+The tab lists the 50 records created last, and each can be opened from there. "Recent runs" keeps up to 100 for each card. A refused one has the message of
+Dataverse, and for the usual kinds a sentence that says what probably happened.
 
 ## Inside
 

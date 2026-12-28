@@ -5,8 +5,8 @@ inside either of them.
 
 ## One door
 
-The helper has a single Custom API, `plugkit_Run`, with one text in (`Request`) and one text out (`Answer`). Whatever the helper learns goes into that text. The definition
-in Dataverse never has to change.
+The helper has a single Custom API, `plugkit_Run`, with one text in (`Request`) and one text out (`Answer`). Whatever the helper learns goes into that text. The
+definition in Dataverse never has to change.
 
 ```mermaid
 flowchart TB

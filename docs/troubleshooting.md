@@ -1,7 +1,7 @@
 # Troubleshooting
 
-By what somebody sees. Each entry says what is behind it and where to go on. The tools try to explain most of this on their own. If a message does not help, it is a better idea to
-improve the message than to add a line here.
+By what somebody sees. Each entry says what is behind it and where to go on. The tools try to explain most of this on their own. If a message does not help, it
+is a better idea to improve the message than to add a line here.
 
 ## Setting up
 

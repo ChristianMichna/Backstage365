@@ -26,8 +26,8 @@ flowchart LR
 | Privilege on the record | `RecordPrivilegeRule` | enable               | The user may edit this very record |
 | Own function            | `CustomRule`          | enable               | A function returns true            |
 
-The window calls the groups by what they mean: "Belongs here" for display rules and "Possible right now" for enable rules. For today's app both do the same, they
-hide the button. The difference only decides which kinds of rules are allowed there, so the tool chooses the group and nobody has to know it.
+The window calls the groups by what they mean: "Belongs here" for display rules and "Possible right now" for enable rules. For today's app both do the same,
+they hide the button. The difference only decides which kinds of rules are allowed there, so the tool chooses the group and nobody has to know it.
 
 ## And, or, not
 
@@ -49,7 +49,9 @@ the display group, the other one the enable group. The window then does not offe
 ## No answer
 
 A column may be empty or not on the form, and a function may fail. What counts then is a setting of the rule, `Default`. Left out it means yes, and it is
-inverted together with the answer. New conditions of the tool count as not met then. Experts can change that with a plain question, "met" or "not met", and the tool works out what to write. In a ribbon from elsewhere, `Default` is often missing. Then a typing error in the name of a function shows the button to everybody.
+inverted together with the answer. New conditions of the tool count as not met then. Experts can change that with a plain question, "met" or "not met", and the
+tool works out what to write. In a ribbon from elsewhere, `Default` is often missing. Then a typing error in the name of a function shows the button to
+everybody.
 
 The app only knows the value of a column that is on the open form or in the view. The tool looks that up and says on which forms and in which views the column
 is missing. `statecode` is the exception, the app always has it.
@@ -57,7 +59,8 @@ is missing. `statecode` is the exception, the app always has it.
 ## Which conditions can be taken over
 
 The picker also offers the conditions that other buttons of the same bar have. Of Microsoft's rules it shows only those that make sense for any button: a single
-question about the form state, the selection, a privilege without a table, or the relationship. Rules that mean the same are shown once, the most used first. A modern button is offered none of Microsoft's, because it cannot name a rule of the ribbon.
+question about the form state, the selection, a privilege without a table, or the relationship. Rules that mean the same are shown once, the most used first. A
+modern button is offered none of Microsoft's, because it cannot name a rule of the ribbon.
 
 ## What the app does and no rule says
 

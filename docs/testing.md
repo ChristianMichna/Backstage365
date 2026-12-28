@@ -3,8 +3,8 @@
 **The problem.** The tools change real environments, but the tests cannot use one: it is slow, nobody may break it, and CI has no account for it. Tests against
 a made-up Dataverse in turn are only as good as that one.
 
-**The idea.** Test the whole tool through its public entrances against a Dataverse in memory, and have one suite of tests make sure that this Dataverse answers like the real
-one.
+**The idea.** Test the whole tool through its public entrances against a Dataverse in memory, and have one suite of tests make sure that this Dataverse answers
+like the real one.
 
 ## Which kind of test?
 
@@ -28,8 +28,8 @@ flowchart LR
 | Helper      | `helper/Tests` of the Plugin Toolkit | The same. Runs the woven samples on the machine                                   |
 | Shared      | `scripts/tests`                      | In every pull request. A moved file breaks a link of this wiki                    |
 
-Most tests are integration tests. They do what a user would do, such as "load, change the text, publish", and look at the result. So the code inside can be rebuilt
-without touching them. There are no mocks of our own functions.
+Most tests are integration tests. They do what a user would do, such as "load, change the text, publish", and look at the result. So the code inside can be
+rebuilt without touching them. There are no mocks of our own functions.
 
 ## The fake
 

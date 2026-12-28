@@ -1,10 +1,10 @@
 # Values
 
-**The problem.** Dataverse refuses a record for one wrong value. Filling in every column by hand is what the tool should save, but test data that is only random does not test
-what the user has in mind.
+**The problem.** Dataverse refuses a record for one wrong value. Filling in every column by hand is what the tool should save, but test data that is only random
+does not test what the user has in mind.
 
-**The idea.** Fill in as little as possible. Required columns get a sensible value from their metadata, the others stay empty. Whoever wants more types it into one box, which
-takes plain texts and a few short forms.
+**The idea.** Fill in as little as possible. Required columns get a sensible value from their metadata, the others stay empty. Whoever wants more types it into
+one box, which takes plain texts and a few short forms.
 
 ## Where a value comes from
 
@@ -19,8 +19,8 @@ flowchart TB
     r -- no --> empty["Left out"]
 ```
 
-A sensible value fits the type, the length, the range and the options. The name of a column helps with texts: something with "city" gets a city. No table is treated
-in a special way, so the tables of a customer work as well as those of Microsoft.
+A sensible value fits the type, the length, the range and the options. The name of a column helps with texts: something with "city" gets a city. No table is
+treated in a special way, so the tables of a customer work as well as those of Microsoft.
 
 ## The box
 
@@ -37,13 +37,15 @@ in a special way, so the tables of a customer work as well as those of Microsoft
 | `file(png)`                     | picture, text      | A small file that is really valid. Also `txt`, `csv` and `pdf` for a text column     |
 | `Consulting; Training`          | several choices    | Both                                                                                 |
 
-A text that looks like a form of another type of column, such as `seq(1)` in a text, stays a text. What does not fit is a problem in the tab "Problems" before the run, with the
-card and the column.
+A text that looks like a form of another type of column, such as `seq(1)` in a text, stays a text. What does not fit is a problem in the tab "Problems" before
+the run, with the card and the column.
 
 ## Nobody gets mail
 
-Test records can start real automation. That is why invented addresses lead nowhere: mail and web addresses end in `example.invalid`, a domain that is reserved for this, and
-phone numbers are from the ranges the authorities keep for films and books. When such an address is too long for its column, it is shortened before the domain or left out, because a cut one could belong to somebody. One gap is known: with extreme values, a phone number is cut when its column is shorter than 13 characters.
+Test records can start real automation. That is why invented addresses lead nowhere: mail and web addresses end in `example.invalid`, a domain that is reserved
+for this, and phone numbers are from the ranges the authorities keep for films and books. When such an address is too long for its column, it is shortened
+before the domain or left out, because a cut one could belong to somebody. One gap is known: with extreme values, a phone number is cut when its column is
+shorter than 13 characters.
 
 ## Extreme values
 
@@ -58,8 +60,9 @@ With this switch the records go through the limits of every column that has no s
 | Several choices   | All of them, only the first, only the last                                                                                     |
 | Any               | Also empty, when it is not required                                                                                            |
 
-There is no chance in it: record 1 takes the first value, record 2 the second, and after the last it starts again. So a failure can be repeated. Optional columns that hold internal codes are left out. These are columns on no form, deprecated ones, and numbers for time zone or language. Dataverse refuses everything that is not in its own
-list there.
+There is no chance in it: record 1 takes the first value, record 2 the second, and after the last it starts again. So a failure can be repeated. Optional
+columns that hold internal codes are left out. These are columns on no form, deprecated ones, and numbers for time zone or language. Dataverse refuses
+everything that is not in its own list there.
 
 ## What must not break
 

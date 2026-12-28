@@ -1,7 +1,7 @@
 # Facts about Dataverse
 
-What Dataverse and the model-driven app really do, where the documentation is silent or says something else. Everything here was measured in a Dev environment in December 2026
-unless it says otherwise. Microsoft can change it, and the [contract tests](testing.md#against-a-real-environment) are how we would notice.
+What Dataverse and the model-driven app really do, where the documentation is silent or says something else. Everything here was measured in a Dev environment
+in December 2026 unless it says otherwise. Microsoft can change it, and the [contract tests](testing.md#against-a-real-environment) are how we would notice.
 
 ## Command bar
 
@@ -51,5 +51,5 @@ unless it says otherwise. Microsoft can change it, and the [contract tests](test
 
 ## Adding a fact
 
-Only what was seen in a real environment, with what follows from it. If the tools depend on it, it also needs an assertion in the contract suite. When a fact changes, change
-the line. The old one stays in git.
+Only what was seen in a real environment, with what follows from it. If the tools depend on it, it also needs an assertion in the contract suite. When a fact
+changes, change the line. The old one stays in git.

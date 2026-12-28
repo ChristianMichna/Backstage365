@@ -1,27 +1,29 @@
 # Decisions
 
-Why the tools are built this way and not another. Each entry has what we chose, what else was possible, and what the choice costs. A decision can be changed: then it is replaced here,
-and the reason for the change is written down.
+Why the tools are built this way and not another. Each entry has what we chose, what else was possible, and what the choice costs. A decision can be changed:
+then it is replaced here, and the reason for the change is written down.
 
 ## All tools
 
 ### They run in the Power Platform ToolBox
 
 - **Instead of** a web app, a desktop program of our own or an extension for the browser.
-- **Because** PPTB signs in, keeps connections and tokens and brings a server for AI assistants. We need no server, no app registration and no answer to where a token is.
+- **Because** PPTB signs in, keeps connections and tokens and brings a server for AI assistants. We need no server, no app registration and no answer to where a
+  token is.
 - **It costs** dealing with a [host](host.md) that has its own mind, and every user has to install it.
 
 ### One repository, no shared code of the windows
 
 - **Instead of** three repositories, or a common library of components.
-- **Because** packages, checks and delivery are the same work for all three. The windows are not: of 122 components only the overview for AI users was nearly the same when we counted.
-  A library would tie them together without saving much.
+- **Because** packages, checks and delivery are the same work for all three. The windows are not: of 122 components only the overview for AI users was nearly
+  the same when we counted. A library would tie them together without saving much.
 - **It costs** doing the same correction three times now and then.
 
 ### A fake that is tested against the real thing
 
 - **Instead of** mocks in each test, or tests against an environment only.
-- **Because** mocks repeat what the author believes about Dataverse, and an environment is slow, can be broken by one test for all others and needs an account in CI.
+- **Because** mocks repeat what the author believes about Dataverse, and an environment is slow, can be broken by one test for all others and needs an account
+  in CI.
 - **It costs** writing a small Dataverse, and running the [contract](testing.md#the-fake) by hand.
 
 ### A deployment is started by hand
@@ -39,13 +41,15 @@ and the reason for the change is written down.
 ### An AI proposes, the user decides
 
 - **Instead of** giving an assistant the same rights as the user.
-- **Because** a wrong ribbon or a thousand records are made in a second and noticed by a team. Plug-in runs are the exception, because Dataverse rolls them back.
+- **Because** a wrong ribbon or a thousand records are made in a second and noticed by a team. Plug-in runs are the exception, because Dataverse rolls them
+  back.
 - **It costs** that an assistant cannot do everything while nobody is there.
 
 ### The wiki is in the repository
 
 - **Instead of** the wiki tab of GitHub.
-- **Because** a page changes in the same pull request as the code, is reviewed with it, and a test finds dead links. On GitHub's free plan the tab exists only for public repositories.
+- **Because** a page changes in the same pull request as the code, is reviewed with it, and a test finds dead links. On GitHub's free plan the tab exists only
+  for public repositories.
 - **It costs** a pull request for a typing error.
 
 ## Testdata Designer
@@ -67,14 +71,16 @@ and the reason for the change is written down.
 ### Publishing with a small solution of our own
 
 - **Instead of** exporting the solution of the user, changing it and importing it again.
-- **Because** an export of a large solution can take very long, and importing it touches everything in it. The ribbon alone takes [less than a minute](command-toolkit/publishing.md).
+- **Because** an export of a large solution can take very long, and importing it touches everything in it. The ribbon alone takes [less than a
+  minute](command-toolkit/publishing.md).
 - **It costs** building the solution file ourselves, and reading it back to be sure that it is right.
 
 ### "Published" is proven
 
 - **Instead of** believing the answer of the import.
 - **Because** Dataverse reports success for changes that never reach the app. Other tools had shown us that.
-- **It costs** time with every publish, and depending on `GetClientMetadata`, which Microsoft does not document. That is why nothing but the bar and the proof uses it.
+- **It costs** time with every publish, and depending on `GetClientMetadata`, which Microsoft does not document. That is why nothing but the bar and the proof
+  uses it.
 
 ### No editor for Power Fx
 
@@ -99,7 +105,8 @@ and the reason for the change is written down.
 ### An error is the answer
 
 - **Instead of** deleting afterwards what a run has created.
-- **Because** only Dataverse can undo everything, also what other plug-ins have done in between. It does so when an operation [fails](plugin-toolkit/trial-run.md#why-the-answer-has-to-be-an-error).
+- **Because** only Dataverse can undo everything, also what other plug-ins have done in between. It does so when an operation
+  [fails](plugin-toolkit/trial-run.md#why-the-answer-has-to-be-an-error).
 - **It costs** packing the whole recording into the text of an error.
 
 ### The build is rewritten to be recorded
@@ -110,4 +117,5 @@ and the reason for the change is written down.
 
 ## Adding a decision
 
-When a pull request chooses between ways that are both reasonable, and somebody will ask later. Four lines are enough: the choice, what else was possible, why, and what it costs.
+When a pull request chooses between ways that are both reasonable, and somebody will ask later. Four lines are enough: the choice, what else was possible, why,
+and what it costs.

@@ -1,7 +1,7 @@
 # Power Platform ToolBox
 
-The tools live in the [Power Platform ToolBox](https://www.powerplatformtoolbox.com/), PPTB for short. It signs in, holds the connections and shows each tool in a window. This page
-collects what we had to learn about it. All of it belongs into `src/adapters/pptb`, and nothing else in a tool should have to know it.
+The tools live in the [Power Platform ToolBox](https://www.powerplatformtoolbox.com/), PPTB for short. It signs in, holds the connections and shows each tool in
+a window. This page collects what we had to learn about it. All of it belongs into `src/adapters/pptb`, and nothing else in a tool should have to know it.
 
 ```mermaid
 flowchart LR
@@ -30,8 +30,8 @@ flowchart LR
 | `dist/index.html`   | The window     | PPTB loads it from files into a closed-off frame, where modules cause trouble. So it is one classic script, placed at the end of the page |
 | `dist/headless.cjs` | Calls of an AI | Runs in Node without a page. PPTB loads it once and keeps it, so a new build needs a restart of PPTB or another folder                    |
 
-A window may load only its own files. Exceptions are declared in `package.json` (`cspExceptions`) and shown to the user. The Command Toolkit has the only one: the font with Microsoft's icons
-from the user's own environment.
+A window may load only its own files. Exceptions are declared in `package.json` (`cspExceptions`) and shown to the user. The Command Toolkit has the only one:
+the font with Microsoft's icons from the user's own environment.
 
 ## What surprises
 
@@ -57,10 +57,12 @@ Each tool has a store for small values on the computer. It is not shared between
 environment where it matters. There is no lock and no message when another window writes. What has to survive that is read again just before each write, see
 [Collections and runs](testdata-designer/collections.md#saving-next-to-another-window).
 
+The Command Toolkit starts light or dark like PPTB until the user picks a look.
+
 ## Versions
 
-`features.minAPI` in `package.json` says which PPTB a tool needs: 1.2.2 for the Testdata Designer and the Command Toolkit, 1.2.9 for the Plugin Toolkit, which reads files. When
-something is missing in an older one, the tool says so or does without it.
+`features.minAPI` in `package.json` says which PPTB a tool needs: 1.2.2 for the Testdata Designer and the Command Toolkit, 1.2.9 for the Plugin Toolkit, which
+reads files. When something is missing in an older one, the tool says so or does without it.
 
 ## Trying a tool in the real PPTB
 

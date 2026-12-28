@@ -1,10 +1,10 @@
 # Designing a plan
 
-**The problem.** A plan is changed from many sides: by mouse, keyboard, the command palette, undo, pasted cards, an imported file and an AI. Each could break a rule, such as
-two cards that wait for each other.
+**The problem.** A plan is changed from many sides: by mouse, keyboard, the command palette, undo, pasted cards, an imported file and an AI. Each could break a
+rule, such as two cards that wait for each other.
 
-**The idea.** A plan is plain data, and a small set of pure functions is the only way to change it, apart from the [positions](#where-cards-stand). Whoever wants something calls the same function and gets a new plan or a
-reason why not.
+**The idea.** A plan is plain data, and a small set of pure functions is the only way to change it, apart from the [positions](#where-cards-stand). Whoever
+wants something calls the same function and gets a new plan or a reason why not.
 
 ```mermaid
 flowchart LR
@@ -28,12 +28,13 @@ Undo needs no code for a single kind of change: the store keeps the plan from be
 | Many-to-many  | Dotted line      | A row in the table between the two                                                 |
 | Participant   | Dash-dot line    | From, To, Cc … of an activity                                                      |
 
-Participants look like lookups to the user and are something else for Dataverse: rows of the table `activityparty` with a number for the role. They are created in the same
-request as the activity, because a completed one refuses them.
+Participants look like lookups to the user and are something else for Dataverse: rows of the table `activityparty` with a number for the role. They are created
+in the same request as the activity, because a completed one refuses them.
 
 ## Drawing a link
 
-The user can drag from the row of a lookup, then it is clear which one is meant. Dragging from card to card is easier, but two tables may be connected in several ways:
+The user can drag from the row of a lookup, then it is clear which one is meant. Dragging from card to card is easier, but two tables may be connected in
+several ways:
 
 ```mermaid
 flowchart TB
@@ -48,12 +49,14 @@ flowchart TB
 
 The tool asks and does not guess, because the answer decides which record is created first and how many there are.
 
-The first link of a card to one that creates records means "for each": three contacts linked to two accounts are six. Every further one hands the records out. So adding a second lookup never
-multiplies the number the user has already seen. When the last "for each" is taken away, the next link takes over, for the same reason.
+The first link of a card to one that creates records means "for each": three contacts linked to two accounts are six. Every further one hands the records out.
+So adding a second lookup never multiplies the number the user has already seen. When the last "for each" is taken away, the next link takes over, for the same
+reason.
 
 ## Where cards stand
 
-When a link is drawn, the card with the lookup moves to the right of the card it points to, unless the user has put it somewhere or it stands well already. A new card made from a lookup is put to the left of the card it was made from. "Tidy up" arranges all of them.
+When a link is drawn, the card with the lookup moves to the right of the card it points to, unless the user has put it somewhere or it stands well already. A
+new card made from a lookup is put to the left of the card it was made from. "Tidy up" arranges all of them.
 
 ```mermaid
 flowchart LR
@@ -74,7 +77,8 @@ request. Dates are left out, because dates from last year seldom make a good tes
 
 ## What must not break
 
-- Only the pure functions in `core/plan` change a plan: `commands.ts`, and `layout.ts` for the positions. A rule added to a command must be in `brokenPlanRule` too, or a file could bring in what the canvas refuses.
+- Only the pure functions in `core/plan` change a plan: `commands.ts`, and `layout.ts` for the positions. A rule added to a command must be in `brokenPlanRule`
+  too, or a file could bring in what the canvas refuses.
 - No circles. Parents are created first, and with a circle there is no first one.
 - A card for an existing record has no count, columns, status or lookups of its own. The run reads it and changes none of its columns.
 
