@@ -55,6 +55,8 @@ export interface PreviewOptions {
     seed: number;
     /** Dates are generated around this moment. */
     now: Date;
+    /** Records that exist already, by `<card>#<number>`: they stay as they were created, whatever their card says now, and so do the values others take from them. */
+    kept?: ReadonlyMap<string, PreviewRecord>;
     /** Only the first records of each card, for a quick look at large plans. */
     maxPerCard?: number;
 }
@@ -112,7 +114,8 @@ function cardRecords(
             values[name] = name === prefix ? runPrefix(runId) + String(value) : value;
         }
         for (const [name, value] of Object.entries(attachmentValues(node, detail, number, prefix))) values[name] = value;
-        return { nodeId: node.id, number, values, links };
+        const record = { nodeId: node.id, number, values, links };
+        return options.kept?.get(recordKey(record)) ?? record;
     });
 }
 

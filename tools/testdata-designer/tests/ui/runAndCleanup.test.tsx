@@ -64,7 +64,7 @@ describe("the confirmation", () => {
         expect(before(cards, dialog.getByText("Namen beginnen mit"))).toBe(true);
         expect(foldedAway(dialog.getByText("Schätzung"))).toBe(true);
         expect(foldedAway(dialog.getByText("Als Benutzer ausführen (optional)"))).toBe(true);
-        await user.click(dialog.getByText("Dauer, Last und Lauf als anderer Benutzer"));
+        await user.click(dialog.getByText("Lauf als anderer Benutzer, Dauer und Last"));
         expect(foldedAway(dialog.getByText("Schätzung"))).toBe(false);
     });
 });

@@ -15,6 +15,7 @@ import {
     associationPairs,
     buildPlan,
     INITIAL_STATE,
+    initialStatus,
     participantsByRecord,
     prefixColumn,
     runPrefix,
@@ -74,6 +75,8 @@ export interface RunResult {
 export interface ResumeState {
     done: ReadonlyMap<string, string>;
     statusOnly: ReadonlyMap<string, string>;
+    /** The records of both as they were created, which the plan may not say any more. */
+    made: ReadonlyMap<string, PreviewRecord>;
 }
 
 export interface RunOptions {
@@ -108,7 +111,7 @@ export async function executeRun(
     writer: DataverseWriter,
     options: RunOptions,
 ): Promise<RunResult> {
-    const { runId, records } = previewRun(scenario, tables, options);
+    const { runId, records } = previewRun(scenario, tables, { ...options, kept: options.resume?.made });
     const nodes = new Map(scenario.nodes.map((n) => [n.id, n]));
     const ids = new Map<string, string>();
     const result: RunResult = { runId, created: 0, associated: 0, failed: 0, skipped: 0, aborted: false };
@@ -132,7 +135,7 @@ export async function executeRun(
         }
     }
     // The records of an earlier part of this run: their ids are what the records still to create point to.
-    const resume = options.resume ?? { done: new Map<string, string>(), statusOnly: new Map<string, string>() };
+    const resume = options.resume ?? { done: new Map<string, string>(), statusOnly: new Map<string, string>(), made: new Map() };
     for (const [key, id] of [...resume.done, ...resume.statusOnly]) ids.set(key, id);
 
     /** `<navigation property>@odata.bind` for each lookup, or null when a parent record is missing. */
@@ -244,10 +247,13 @@ export async function executeRun(
         }
         const statusTargets = created.flatMap(({ item, id }) => {
             const { detail, node, record } = item;
-            if (!node.status || node.status.state === INITIAL_STATE) return [];
+            // The create request takes a record to an active status; one that exists already may have got stuck on the way to another.
+            const stuck = resume.statusOnly.has(recordKey(item.ref));
+            const status = node.status ?? (stuck ? initialStatus(detail) : null);
+            if (!status || (status.state === INITIAL_STATE && !stuck)) return [];
             const prefix = prefixColumn(detail);
             const subject = (prefix ? String(record.values[prefix]) : runPrefix(runId)).slice(0, SUBJECT_LENGTH);
-            return [{ detail, id, status: node.status, subject }];
+            return [{ detail, id, status, subject }];
         });
         const statusFailures = await moveToStatus(writer, givenUp, statusTargets, { signal: options.signal, headers: options.headers });
         return prepared.map((p): RunEvent => {
