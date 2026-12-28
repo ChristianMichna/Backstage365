@@ -24,7 +24,7 @@ The tool makes the action, the button and an empty command. The ids begin with t
 the id is free in the ribbon, in the published one and around it. A new button stands right behind the selected one, or behind its menu when an entry is
 selected. Without room there it goes on to the next free place. When nothing is selected, such as in a bar with no own button yet, it goes into the group with
 the most common buttons, which every table has, behind the own ones that are there. A new button is a [modern command](modern.md). With the setting for classic
-ones the window asks. At the very top of the app it is always a classic one, see [Whole app](modern.md#whole-app).
+ones the window asks. At the very top of the app it is always a classic one, see [Global command bar](modern.md#global-command-bar).
 
 ## The order in the bar
 

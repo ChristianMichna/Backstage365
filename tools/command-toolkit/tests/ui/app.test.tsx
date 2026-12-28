@@ -58,6 +58,27 @@ describe("finding a table", () => {
         expect(await screen.findByRole("article", { name: "V1" })).toBeVisible();
     });
 
+    it("offers the global command bar apart from the tables, without picking one", async () => {
+        const user = userEvent.setup();
+        render(<App host={{ ...createFakeHost(), loadEnvironment: () => Promise.resolve(null) }} language="de" />);
+        const top = () => region("Ohne Tabelle").getByRole("button", { name: /^Globale Befehlsleiste/ });
+        const form = () => region("Ort").getByRole("button", { name: /^Formular/ });
+        expect(top()).toBeDisabled();
+        await user.click(await screen.findByRole("button", { name: /^cmdkit_lab/ }));
+        expect(region("Tabelle").queryByRole("button", { name: /^Globale Befehlsleiste/ })).toBeNull();
+        expect(form()).toBeDisabled();
+        await user.click(await screen.findByRole("button", { name: "Weitere Tabelle aufnehmen" }));
+        await user.click(top());
+        expect(await findBar()).toBeVisible();
+
+        // Back on the start page it does not count as a table.
+        await user.click(screen.getByRole("button", { name: /^Globale Befehlsleiste cmdkit_lab/ }));
+        expect(form()).toBeDisabled();
+        await user.click(await screen.findByRole("button", { name: /^Command Lab/ }));
+        await user.click(form());
+        expect(await screen.findByRole("button", { name: /^Command Lab cmdkit_lab/ })).toBeVisible();
+    });
+
     it("says so when a solution has no tables", async () => {
         const user = userEvent.setup();
         render(

@@ -16,9 +16,6 @@ async function openTop(change?: (world: FakeWorld) => void) {
     const window = await openWindow(/^Formular/, change);
     const click = async (name: string | RegExp) => window.user.click(await screen.findByRole("button", { name }));
     await click(/Tabelle wechseln|^Command Lab/);
-    await click(/^Ganze App/);
-    // Its other bars belong to tables.
-    expect(within(screen.getByRole("region", { name: "Ort" })).getAllByRole("button")).toHaveLength(1);
     await click(/^Globale Befehlsleiste/);
     await screen.findByRole("group", { name: "Leiste" });
     return { ...window, click };
@@ -85,7 +82,7 @@ describe("the bar at the very top", () => {
 
         await click("Weiterarbeiten");
         await click("Verlauf");
-        expect(await screen.findByRole("heading", { name: "Verlauf von Ganze App" })).toBeVisible();
+        expect(await screen.findByRole("heading", { name: "Verlauf der globalen Befehlsleiste" })).toBeVisible();
         const strip = () => within(screen.getByRole("list", { name: "Leiste" })).queryAllByRole("listitem");
         // The state before is the one to go back to.
         expect(strip()).toEqual([]);

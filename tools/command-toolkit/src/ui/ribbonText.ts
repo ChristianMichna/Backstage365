@@ -125,8 +125,8 @@ export const screenAt = (location: BarLocation | null) => (location === "form" ?
 export const recordText = (values: RecordValues, { checks: m }: Messages) =>
     values.size ? m.inRecord([...values].map(([column, { value }]) => m.value(column, value ?? "")).join(m.and)) : null;
 
-/** What the window calls a table, or the whole app in the place of one. */
-export const tableText = (table: Table, m: Messages) => (isWholeApp(table.name) ? m.start.wholeApp.name : table.displayName);
+/** What the window calls a table, or the bar at the very top in the place of one. */
+export const tableText = (table: Table, m: Messages) => (isWholeApp(table.name) ? m.places.top.name : table.displayName);
 
 export function reasonText(reason: HiddenReason, m: Messages): string {
     switch (reason.kind) {

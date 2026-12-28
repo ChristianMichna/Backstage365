@@ -543,7 +543,7 @@ export function describePublishContract(
         }, 60_000);
 
         it("brings buttons to the very top of every app, puts them into the solution, and takes them away again", async () => {
-            const top = { ...WHOLE_APP, displayName: "Whole app" };
+            const top = WHOLE_APP;
             const before = await loadOwnRibbon(client, top.name);
             const barBefore = await loadBar(client, top, "top");
             const surroundings = await loadSurroundings(client, before);
