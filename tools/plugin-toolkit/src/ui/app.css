@@ -1157,7 +1157,7 @@ pre.bad {
     gap: 8px;
     height: 24px;
     padding-right: 14px;
-    color: var(--line-off);
+    color: var(--text-secondary);
     font: 400 12px/1 var(--font-mono);
 }
 
@@ -1168,7 +1168,7 @@ button.breakpoint {
 button.breakpoint::before {
     width: 11px;
     height: 11px;
-    border: 1.5px solid var(--surface-active);
+    border: 1.5px solid var(--line-off);
     border-radius: 50%;
     content: "";
 }
@@ -1230,7 +1230,7 @@ button.breakpoint[aria-pressed="true"]::before {
     flex: none;
     width: 52px;
     padding-right: 14px;
-    color: var(--line-off);
+    color: var(--text-secondary);
     text-align: right;
 }
 

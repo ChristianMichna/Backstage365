@@ -57,7 +57,7 @@ Each tool has a store for small values on the computer. It is not shared between
 environment where it matters. There is no lock and no message when another window writes. What has to survive that is read again just before each write, see
 [Collections and runs](testdata-designer/collections.md#saving-next-to-another-window).
 
-The Command Toolkit starts light or dark like PPTB until the user picks a look.
+All three tools start light or dark like PPTB until the user picks a look.
 
 ## Versions
 

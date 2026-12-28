@@ -12,7 +12,7 @@ const dark = new Map([...light, ...rolesOf(read("theme/graphit.css"))]);
 /** Each text with the surfaces it stands on. */
 const TEXTS: Array<[text: string, surfaces: string[]]> = [
     ["text", ["background", "surface", "surface-raised", "accent-surface", "good-surface", "warn-surface", "bad-surface"]],
-    ["text-secondary", ["background", "surface", "surface-raised", "accent-surface", "warn-surface", "bad-surface"]],
+    ["text-secondary", ["background", "surface", "surface-raised", "accent-surface", "good-surface", "warn-surface", "bad-surface"]],
     ["accent-text", ["surface", "surface-raised", "accent-surface", "warn-surface", "bad-surface"]],
     ["on-accent", ["accent-fill"]],
     ["good", ["surface", "good-surface"]],
