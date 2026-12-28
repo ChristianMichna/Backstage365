@@ -45,7 +45,7 @@ an existing record, how many rows are selected, which record, which user, which 
 ```mermaid
 flowchart TB
     rule["Check of a rule"] --> kind{"Can the tool know?"}
-    kind -- "selection, form state,<br/>table, app" --> calc["Works it out"]
+    kind -- "selection, form state,<br/>status, table, app" --> calc["Works it out"]
     kind -- "value of a record" --> rec["Reads the chosen record"]
     kind -- "privilege" --> rights["Reads the rights of the chosen user"]
     kind -- "JavaScript function" --> ass["Cannot know"]
@@ -57,14 +57,15 @@ flowchart TB
     yn --> all{"All checks<br/>of the button"}
     a --> all
     all -- "one says no" --> hidden["Hidden, with the reason"]
-    all -- "none says no, some assumed" --> maybe["Shown, and the user can<br/>say that it is not met"]
+    all -- "none says no, some assumed" --> maybe["Probably visible, and the user<br/>can say that it is not met"]
     all -- "all say yes" --> shown["Shown"]
 ```
 
 At the very top of the app and in a subgrid some checks are about the page around the bar, which the tool does not know. They are assumed too.
 
-The status of a record needs no record: on the form, "existing record" stands for an active one, and "inactive record" for one that is not. Which number an
-inactive one has differs from table to table, so a rule that asks for such a number stays assumed.
+The status of a record needs no record: on the form, "existing record" stands for an active one, and "inactive record" for one that is not. Which
+number an inactive one has differs from table to table, so a rule that asks for such a number stays assumed. In some tables an open record can have several, such
+as a scheduled appointment. The tool then assumes the answer for an existing record, too.
 
 The answer has three values on purpose. A tool that says "visible" where it only guesses is worse than one that says it guesses. So a button that shows only
 as long as an assumption holds is "probably visible".

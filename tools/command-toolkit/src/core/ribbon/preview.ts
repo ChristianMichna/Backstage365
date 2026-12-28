@@ -109,24 +109,29 @@ const anyOf = (answers: Answer[]): Answer => (answers.includes("yes") ? "yes" : 
 
 type ValueCheck = Extract<Check, { kind: "value" }>;
 
-/** Dataverse gives every table this number for its active records. The ones for the others differ. */
+/** No record that is over has this number, in any table. */
 const ACTIVE = "0";
+/** Microsoft's tables whose records are open in no other status, as its documentation says. A draft of a product can be edited, too, but has another number. */
+const ONE_OPEN_STATUS = ["account", "contact", "lead", "opportunity", "incident"];
+
+/** Tables made in an environment have an active and an inactive status. Activities have several that are open, such as "Scheduled". */
+const hasOneOpenStatus = ({ name, traits }: Table) => ONE_OPEN_STATUS.includes(name) || (name.includes("_") && !traits.includes("IsActivity"));
 
 /** The situation tells the status of the record, too, as far as there is only one it can be. */
-function statusAnswer({ value, inverted }: ValueCheck, situation: Situation): Answer {
+function statusAnswer({ value, inverted }: ValueCheck, situation: Situation, table: Table): Answer {
     // Another way to write it, such as by its name.
     if (!/^\d+$/.test(value)) return "assumed";
     if (situation.location !== "form" || situation.record === "new") return "assumed";
-    if (situation.record === "existing") return known((value === ACTIVE) !== inverted);
+    if (situation.record === "existing") return hasOneOpenStatus(table) ? known((value === ACTIVE) !== inverted) : "assumed";
     return value === ACTIVE ? known(inverted) : "assumed";
 }
 
-function valueAnswer(check: ValueCheck, situation: Situation): Answer {
+function valueAnswer(check: ValueCheck, situation: Situation, table: Table): Answer {
     const { column, value, orUnknown, inverted } = check;
     const { values, screens = [] } = situation;
     if (isNowhere(column, screens)) return known(orUnknown);
     const found = values?.get(column);
-    if (!found) return column === ALWAYS_KNOWN ? statusAnswer(check, situation) : "assumed";
+    if (!found) return column === ALWAYS_KNOWN ? statusAnswer(check, situation, table) : "assumed";
     // The app takes an empty column for one without an answer, unless the rule asks for that.
     if (found.value === null && value !== "") return known(orUnknown);
     // Nobody has seen yet how the app reads another way to write a choice, such as "true".
@@ -145,7 +150,7 @@ function privilegeAnswer(check: Extract<Check, { kind: "privilege" }>, { rights 
 }
 
 function answer(check: Check, situation: Situation, table: Table): Answer {
-    if (check.kind === "value") return valueAnswer(check, situation);
+    if (check.kind === "value") return valueAnswer(check, situation, table);
     const plain = plainAnswer(check, situation, table);
     if (!check.inverted || plain === "assumed") return plain;
     return plain === "yes" ? "no" : "yes";

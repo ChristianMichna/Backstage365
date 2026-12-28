@@ -93,6 +93,7 @@ it("shows a tooltip of Microsoft without its line breaks, and says that it is st
     // Whoever only looks changes nothing.
     await user.click(description());
     await user.type(description(), "!{Backspace}{Enter}");
+    await user.type(description(), "!{Escape}");
     expect(details().getAllByText("Noch der Text von Microsoft.")).not.toHaveLength(0);
     await user.clear(description());
     await user.type(description(), "Legt ihn still{Enter}");

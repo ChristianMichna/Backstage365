@@ -70,7 +70,7 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                     return designerUrl(client, app, table, goal.place);
             }
         }
-        /** Not one that the user has not asked for by its name. */
+        /** The app to open without asking. When the one the user works on no longer holds the table, they choose. */
         const onlyApp = ({ apps, goal }: Question) => {
             if (apps.status !== "ready" || apps.value.apps.length !== 1) return undefined;
             const [app] = apps.value.apps;

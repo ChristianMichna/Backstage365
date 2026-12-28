@@ -13,7 +13,7 @@ import { loadColumns } from "../../src/core/columns";
 import { findRecords, loadRecord, valuesIn } from "../../src/core/records";
 import { loadRights } from "../../src/core/rights";
 import { loadScreens } from "../../src/core/screens";
-import { loadSolutions, loadTables } from "../../src/core/solutions";
+import { loadSolutions, loadTables, type Table } from "../../src/core/solutions";
 import realApp from "../fixtures/realApp.json";
 
 async function open(situation: Situation, change: (world: FakeWorld) => void = () => {}) {
@@ -112,13 +112,13 @@ describe("the preview with a real record", () => {
 });
 
 describe("a condition about a column the app does not have at hand", () => {
-    const answers = async (attributes: string, situation: Situation = EXISTING) => {
+    const answers = async (attributes: string, situation: Situation = EXISTING, as: Partial<Table> = {}) => {
         const { table, chain } = await open(situation, ({ tables }) => {
             tables.ribbonrules!.find((row) => row.ruleid === "cmdkit.lab.F4.Enable")!.ruledefinition =
                 `<EnableRule Id="cmdkit.lab.F4.Enable"><ValueRule ${attributes} /></EnableRule>`;
         });
         const { form } = await loadScreens(createFakeDataverseClient(demoWorld()), "cmdkit_lab");
-        return answerTo(chain("F4").conditions[0]!, table, { ...situation, screens: form }, new Set());
+        return answerTo(chain("F4").conditions[0]!, { ...table, ...as }, { ...situation, screens: form }, new Set());
     };
 
     it("counts the way the rule says for a missing answer", async () => {
@@ -145,6 +145,16 @@ describe("a condition about a column the app does not have at hand", () => {
         ["nor the selected one", rows(1), 'Value="0"', "assumed"],
     ] as const)("knows the status from the situation: %s", async (_, situation, value, expected) => {
         expect(await answers(`Field="statecode" ${value} Default="false"`, situation)).toBe(expected);
+    });
+
+    it.each<[string, Partial<Table>, string]>([
+        ["an account", { name: "account" }, "no"],
+        // An appointment is open when it is scheduled, and so is the draft of a product.
+        ["an activity", { traits: ["IsActivity"] }, "assumed"],
+        ["a product", { name: "product" }, "assumed"],
+    ])("knows only of some tables that a record is open in no other status: %s", async (_, as, expected) => {
+        expect(await answers('Field="statecode" Value="2" Default="false"', EXISTING, as)).toBe(expected);
+        expect(await answers('Field="statecode" Value="0" Default="false"', INACTIVE, as)).toBe("no");
     });
 });
 
