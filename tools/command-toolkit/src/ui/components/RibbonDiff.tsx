@@ -140,6 +140,8 @@ function Whole({ blocks, isInline, name, ids }: WholeProps) {
 
 /** Below this, half of the width is too little for a line of XML. */
 const TWO_COLUMNS = 600;
+/** One column is shorter, so scrollbars may go with it. The width this gives back must not bring the second column back, or both would alternate. */
+const SCROLLBARS = 40;
 
 /** What a button is comes first, then what it does, then what it says. */
 const KINDS = ["CustomAction", "HideCustomAction", "GroupTemplate", "CommandDefinition", "TabDisplayRule", "DisplayRule", "EnableRule", "LocLabel"];
@@ -167,7 +169,9 @@ export function RibbonDiff({ before, after, changes, names, idOf }: Props) {
 
     useEffect(() => {
         if (!body.current) return;
-        const observer = new ResizeObserver(([entry]) => entry && setIsNarrow(entry.contentRect.width < TWO_COLUMNS));
+        const observer = new ResizeObserver(([entry]) => {
+            if (entry) setIsNarrow((was) => entry.contentRect.width < TWO_COLUMNS + (was ? SCROLLBARS : 0));
+        });
         observer.observe(body.current);
         return () => observer.disconnect();
     }, []);

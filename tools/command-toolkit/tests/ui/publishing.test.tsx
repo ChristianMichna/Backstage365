@@ -108,8 +108,8 @@ describe("before the publish", () => {
         await click(window, "Prüfen und veröffentlichen 1");
         await click(window, "Ganzes XML");
         expect(screen.getByRole("table", { name: "RibbonDiffXml" })).not.toHaveTextContent("Freigeben");
-        expect(screen.getByRole("heading", { name: "Moderne Buttons" })).toBeVisible();
-        expect(screen.getByRole("table", { name: "Moderne Buttons" })).toHaveTextContent("Freigeben");
+        expect(screen.getByRole("heading", { name: "Moderne Buttons (nicht im RibbonDiffXml)" })).toBeVisible();
+        expect(screen.getByRole("table", { name: "Moderne Buttons (nicht im RibbonDiffXml)" })).toHaveTextContent("Freigeben");
     });
 
     it("names a new button that does nothing yet, and lets the user discard everything and take that back", async () => {

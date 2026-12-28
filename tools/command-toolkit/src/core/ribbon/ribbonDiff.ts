@@ -67,14 +67,19 @@ function piecesOf(ribbon: OwnRibbon): Piece[] {
     walk(ribbonXml(ribbon));
     next = 1;
     for (const part of ofModern(ribbon).parts) addPart(part, true);
-    // A broken ribbon may hold a part twice. The last one counts, as everywhere, so it is the one that keeps its plain key.
+    return pieces;
+}
+
+/** By key. A broken ribbon may hold a part twice. The last one counts, as everywhere, so it is the one that keeps its plain key. */
+function byKey(pieces: Piece[]): Map<string, Piece> {
+    const all = new Map<string, Piece>();
     const later = new Map<string, number>();
     for (const piece of [...pieces].reverse()) {
         const count = later.get(piece.key) ?? 0;
         later.set(piece.key, count + 1);
-        if (count) piece.key += `|${count}`;
+        all.set(count ? `${piece.key}|${count}` : piece.key, piece);
     }
-    return pieces;
+    return new Map([...all].reverse());
 }
 
 /** The whole ribbon as text, written the same way as in a diff. */
@@ -128,10 +133,7 @@ function rowsOf(before: DiffLine[], after: DiffLine[]): DiffRow[] {
  * means nothing.
  */
 export function ribbonDiff(before: OwnRibbon, after: OwnRibbon): DiffBlock[] {
-    const [old, current] = [before, after].map((ribbon) => new Map(piecesOf(ribbon).map((piece) => [piece.key, piece]))) as [
-        Map<string, Piece>,
-        Map<string, Piece>,
-    ];
+    const [old, current] = [byKey(piecesOf(before)), byKey(piecesOf(after))];
     const keys = [...current.keys()];
     let previous = "";
     for (const key of old.keys()) {

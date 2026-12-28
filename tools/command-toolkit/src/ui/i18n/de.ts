@@ -622,7 +622,7 @@ export const de: Messages = {
         onlyChanges: "Nur Änderungen",
         fullXml: "Ganzes XML",
         hiddenLines: (count) => (count === 1 ? "1 unveränderte Zeile ausgeblendet" : `${count} unveränderte Zeilen ausgeblendet`),
-        modern: "Moderne Buttons",
+        modern: "Moderne Buttons (nicht im RibbonDiffXml)",
         sideBySide: "Nebeneinander",
         inline: "Untereinander",
         inEnvironment: "In der Umgebung",
