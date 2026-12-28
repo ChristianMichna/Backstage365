@@ -10,6 +10,8 @@ import { createPlanStore } from "../../src/app/planStore";
 import { createRunStore } from "../../src/app/runStore";
 import { createTableDetails } from "../../src/app/tableDetails";
 import { en } from "../../src/ui/i18n/en";
+import { cleanupQueries } from "../../src/core/plan";
+import { deleteLastRun } from "../support/deleteLastRun";
 import { memoryFiles } from "../support/memoryFiles";
 
 const now = new Date("2026-12-17T10:00:00Z");
@@ -38,9 +40,9 @@ async function ranPlan() {
 
 describe("delete the records of the last run", () => {
     it("deletes children before parents, so no lookup blocks a delete", async () => {
-        const { writer, cleanup } = await ranPlan();
+        const { writer, run, cleanup } = await ranPlan();
         expect(writer.records.size).toBe(6);
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         expect(finished(cleanup).result).toMatchObject({ deleted: 6, failed: [], aborted: false });
         expect(writer.records.size).toBe(0);
         expect(writer.requests.filter((r) => r.method === "delete").map((r) => r.table)).toEqual([
@@ -54,9 +56,9 @@ describe("delete the records of the last run", () => {
     });
 
     it("reports a record Dataverse refuses to delete and goes on with the others", async () => {
-        const { writer, cleanup } = await ranPlan();
+        const { writer, run, cleanup } = await ranPlan();
         writer.failNext("new_anfrage", "Locked by a plug-in", "delete");
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         const { result } = finished(cleanup);
         // One request is refused; its parent cannot go either, because the record still points to it.
         expect(result.failed.map((f) => f.table)).toEqual(["new_anfrage", "contact"]);
@@ -67,13 +69,13 @@ describe("delete the records of the last run", () => {
 
     it("asks for nothing a second time: what is gone stays gone, and a new run starts over", async () => {
         const { writer, plan, run, cleanup } = await ranPlan();
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         const requests = writer.requests.length;
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         expect(writer.requests.length).toBe(requests);
         await run.getState().start();
         expect(writer.records.size).toBe(6);
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         expect(writer.records.size).toBe(0);
         expect(plan.getState().scenario.nodes).toHaveLength(2);
     });
@@ -85,7 +87,7 @@ describe("delete the records of the last run", () => {
         writer.failNext("account", "Status refused", "update");
         await run.getState().start();
         expect(run.getState().failures.some((f) => f.outcome === "failed" && f.id)).toBe(true);
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         // The second run is gone, the account that failed at its status step too; the first run is left alone.
         expect([...writer.records.values()].filter((r) => r.table === "account")).toEqual([]);
         expect(writer.records.size).toBe(6);
@@ -94,7 +96,7 @@ describe("delete the records of the last run", () => {
     it("sends no delete for a record the host named no id for, and deletes the others", async () => {
         const { writer, plan, run, cleanup } = await ranPlan();
         // The records of the first run are out of the way: only the second run, with an account, counts here.
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         await plan.getState().addTable("account");
         const create = writer.create.bind(writer);
         const createMany = writer.createMany.bind(writer);
@@ -108,7 +110,7 @@ describe("delete the records of the last run", () => {
         };
         const before = writer.requests.length;
         await run.getState().start();
-        await cleanup.getState().deleteLastRun();
+        await deleteLastRun(cleanup, run);
         expect(finished(cleanup).result).toMatchObject({ deleted: 6, failed: [] });
         const deletes = writer.requests.slice(before).filter((r) => r.method === "delete");
         expect(deletes.map((r) => r.table)).not.toContain("account");
@@ -119,9 +121,9 @@ describe("delete the records of the last run", () => {
     });
 
     it("stops when asked to: no request after the stop, and the parents are left alone", async () => {
-        const { writer, cleanup } = await ranPlan();
+        const { writer, run, cleanup } = await ranPlan();
         const release = writer.hold();
-        const deleting = cleanup.getState().deleteLastRun();
+        const deleting = deleteLastRun(cleanup, run);
         cleanup.getState().abortDelete();
         release();
         await deleting;
@@ -129,23 +131,14 @@ describe("delete the records of the last run", () => {
         expect(writer.records.size).toBeGreaterThan(0);
         expect([...writer.records.values()].filter((r) => r.table === "contact")).toHaveLength(2);
     });
-
-    it("does nothing without a run", async () => {
-        const client = createFakeDataverseClient();
-        const writer = createFakeDataverseWriter();
-        const plan = createPlanStore(createTableDetails(client), memoryFiles().files, en.defaults);
-        const cleanup = createCleanupStore(writer, createFakeDataverseClient(), createRunStore(writer, plan), () => now);
-        await cleanup.getState().deleteLastRun();
-        expect(cleanup.getState().deleting.status).toBe("idle");
-        expect(writer.requests).toEqual([]);
-    });
 });
 
 describe("the bulk-delete job", () => {
     it("is one job with a query per table in delete order, for the run prefix", async () => {
         const { writer, run, cleanup } = await ranPlan();
         const { ran, runId } = run.getState();
-        await cleanup.getState().createBulkDeleteJob(ran?.scenario ?? { id: "", name: "", nodes: [], edges: [] }, ran?.tables ?? {}, runId);
+        if (!ran) throw new Error("no run");
+        await cleanup.getState().createBulkDeleteJob(cleanupQueries(ran.scenario, ran.tables, runId), runId);
         expect(cleanup.getState().job).toMatchObject({ status: "created", name: `Testdata cleanup ${runId ?? ""}` });
         expect(writer.bulkDeleteJobs).toEqual([
             {
@@ -164,7 +157,7 @@ describe("the bulk-delete job", () => {
         writer.failNext("bulkdelete", "No privilege to create bulk delete jobs", "execute");
         const { ran } = run.getState();
         if (!ran) throw new Error("no run");
-        await cleanup.getState().createBulkDeleteJob(ran.scenario, ran.tables, null);
+        await cleanup.getState().createBulkDeleteJob(cleanupQueries(ran.scenario, ran.tables, null), null);
         expect(cleanup.getState().job).toMatchObject({ status: "failed", error: "No privilege to create bulk delete jobs" });
     });
 });

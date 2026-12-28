@@ -1,6 +1,6 @@
 /**
  * The "Aufräumen" tab: the FetchXML per table for D365 bulk-delete jobs, in delete order, for the
- * last run or for every run, ready to copy.
+ * chosen run or for every run, ready to copy.
  */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -34,8 +34,9 @@ async function setup() {
     const add = async (name: string) => user.click(await screen.findByRole("button", { name: `${name} zur Fläche hinzufügen` }));
     const card = (name: string) => within(screen.getByRole("main", { name: "Plan" })).findByRole("group", { name: `Karte ${name}` });
     const openCleanup = () => user.click(screen.getByRole("tab", { name: /^Aufräumen/ }));
+    const chooseEverything = () => user.click(screen.getByRole("radio", { name: /^Alle Testdaten dieser Tabellen, auch die von Kollegen/ }));
     const steps = () => within(screen.getByRole("list", { name: "Löschreihenfolge" })).getAllByRole("listitem");
-    return { user, copied, add, card, openCleanup, steps };
+    return { user, copied, add, card, openCleanup, chooseEverything, steps };
 }
 
 describe("cleanup tab", () => {
@@ -46,34 +47,39 @@ describe("cleanup tab", () => {
     });
 
     it("lists the tables in delete order with a query for every run before the first run", async () => {
-        const { user, add, openCleanup, steps } = await setup();
+        const { user, add, openCleanup, chooseEverything, steps } = await setup();
         await add("Kontakt");
         await add("Anfrage");
         await within(await editCard(user, "Kontakt")).findByRole("combobox", { name: "Status" });
         await bindLookup(user, await editCard(user, "Anfrage"), "Kunde", "Kontakt");
         await openCleanup();
+        await chooseEverything();
 
         expect(steps().map((li) => within(li).getByRole("heading").textContent)).toEqual(["1. Anfrage", "2. Kontakt"]);
         expect(steps()[1]?.textContent).toContain('value="TDG-%"');
     });
 
-    it("says its scope before the first run and shows the steps for D365", async () => {
-        const { add, openCleanup } = await setup();
+    it("chooses nothing by itself before the first run, and shows the steps for D365 with the choice", async () => {
+        const { add, openCleanup, chooseEverything } = await setup();
         await add("Kontakt");
         await openCleanup();
 
-        expect(screen.getByText("Umfang: alle Läufe, Namen beginnen mit TDG-%")).toBeTruthy();
+        expect(screen.getByRole("radio")).toHaveProperty("checked", false);
+        expect(screen.queryByRole("button", { name: "Massenlöschauftrag anlegen" })).toBeNull();
+        await chooseEverything();
+        expect(screen.getByRole("button", { name: "Massenlöschauftrag anlegen" })).toBeTruthy();
         const help = screen.getByText("Selbst in Dynamics 365 löschen");
         expect(within(help.closest("details") as HTMLElement).getByText(/^Öffne Einstellungen > Datenverwaltung/)).toBeTruthy();
     });
 
     it("copies every query at once, in delete order", async () => {
-        const { user, copied, add, openCleanup } = await setup();
+        const { user, copied, add, openCleanup, chooseEverything } = await setup();
         await add("Kontakt");
         await add("Anfrage");
         await within(await editCard(user, "Kontakt")).findByRole("combobox", { name: "Status" });
         await bindLookup(user, await editCard(user, "Anfrage"), "Kunde", "Kontakt");
         await openCleanup();
+        await chooseEverything();
         await user.click(screen.getByRole("button", { name: "Alle FetchXML-Abfragen kopieren" }));
 
         expect(copied).toHaveLength(1);
@@ -82,7 +88,7 @@ describe("cleanup tab", () => {
     });
 
     it("narrows the queries to the last run and copies one", async () => {
-        const { user, copied, add, openCleanup, steps } = await setup();
+        const { user, copied, add, openCleanup, chooseEverything, steps } = await setup();
         await add("Kontakt");
         await within(await editCard(user, "Kontakt")).findByRole("combobox", { name: "Status" });
         await user.click(screen.getByRole("button", { name: "Lauf starten" }));
@@ -91,11 +97,11 @@ describe("cleanup tab", () => {
         const runId = /Lauf-ID ([2-9A-HJ-NP-Z]{5})/.exec(screen.getByText(/^Lauf-ID/).textContent)?.[1] ?? "?";
         await openCleanup();
 
-        expect(screen.getByRole("radio", { name: `Letzter Lauf ${runId}` })).toHaveProperty("checked", true);
-        expect(screen.getByText(`Umfang: nur dieser Lauf, Namen beginnen mit TDG-${runId}-%`)).toBeTruthy();
+        expect(screen.getByRole("radio", { name: new RegExp(`^${runId} ?heute, .*1 Datensatz ?Kontakt 1$`) })).toHaveProperty("checked", true);
+        await screen.findByRole("list", { name: "Löschreihenfolge" });
         await user.click(within(steps()[0] as HTMLElement).getByRole("button", { name: "FetchXML für Kontakt kopieren" }));
         expect(copied).toEqual([expect.stringContaining(`value="TDG-${runId}-%"`)]);
-        await user.click(screen.getByRole("radio", { name: "Alle Läufe" }));
+        await chooseEverything();
         expect(steps()[0]?.textContent).toContain('value="TDG-%"');
         expect(within(steps()[0] as HTMLElement).getByRole("button").textContent).toBe("Kopieren");
     });
@@ -110,6 +116,7 @@ describe("cleanup tab", () => {
         await user.click(within(await card("Kontakt")).getByRole("button", { name: /entfernen/ }));
         await openCleanup();
 
+        await screen.findByRole("list", { name: "Löschreihenfolge" });
         expect(steps().map((li) => within(li).getByRole("heading").textContent)).toEqual(["1. Kontakt"]);
     });
 });

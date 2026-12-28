@@ -89,8 +89,8 @@ describe("the cleanup tab", () => {
     it("offers to delete the records of the run first and folds away how to do it by hand", async () => {
         await runPlan();
         await user.click(screen.getByRole("button", { name: "Diesen Lauf aufräumen" }));
-        const remove = screen.getByRole("button", { name: "Die 4 Datensätze des letzten Laufs löschen" });
-        expect(before(remove, screen.getByRole("button", { name: "Massenlöschauftrag anlegen" }))).toBe(true);
+        const remove = screen.getByRole("button", { name: /^4 Datensätze von \w+ löschen$/ });
+        expect(before(remove, screen.getByRole("button", { name: "Stattdessen Massenlöschauftrag anlegen" }))).toBe(true);
         const byHand = screen.getByText("Selbst in Dynamics 365 löschen");
         expect(before(remove, byHand)).toBe(true);
         expect(foldedAway(screen.getByText(/Mit einem Massenlöschauftrag löscht Dataverse/))).toBe(true);

@@ -11,6 +11,7 @@ import { createRunLogStore } from "../../src/app/runLogStore";
 import { createRunStore, type RunStore } from "../../src/app/runStore";
 import { createTableDetails } from "../../src/app/tableDetails";
 import { en } from "../../src/ui/i18n/en";
+import { deleteLastRun } from "../support/deleteLastRun";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryPreferences } from "../support/memoryPreferences";
 import { singlesOnly } from "../support/singlesOnly";
@@ -64,9 +65,10 @@ describe("continuing a run in the store", () => {
         // A failure that holds the id of a record that exists: the list for cleanup and the log read it.
         expect(run.getState().failures).toHaveLength(1);
         expect(run.getState().failures[0]).toMatchObject({ outcome: "failed", id: expect.any(String) as string });
-        await createCleanupStore(writer, client, run, () => now)
-            .getState()
-            .deleteLastRun();
+        await deleteLastRun(
+            createCleanupStore(writer, client, run, () => now),
+            run,
+        );
         expect(writer.records.size).toBe(0);
     });
 
@@ -87,9 +89,10 @@ describe("continuing a run in the store", () => {
         const { writer, run, client } = await setup();
         writer.failNext("contact", "Ein Plug-in hat abgelehnt.");
         await run.getState().start({ environmentUrl: ENVIRONMENT });
-        await createCleanupStore(writer, client, run, () => now)
-            .getState()
-            .deleteLastRun();
+        await deleteLastRun(
+            createCleanupStore(writer, client, run, () => now),
+            run,
+        );
         expect(run.getState().resumable).toBe(false);
     });
 
