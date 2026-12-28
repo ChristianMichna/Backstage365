@@ -71,7 +71,7 @@ with a debugger, but also backwards, and as often as you like without starting a
 After an `await` or a `yield return` a method goes on as a call of its own. F10 leaves it there, and the arrow keys go through the rest.
 
 The slider goes to any moment, and its dots are the breakpoints. A line that has run several times says which time you see. Above the code stand the methods that
-are open at that moment, each with its line: a click shows what its variables held then. That needs the helper 1.0.0.13.
+are open at that moment, each with its line: a click shows what its variables held then. That needs the helper 1.0.0.14.
 
 A run opens at the first breakpoint it has come to, otherwise at the line where it has failed. Breakpoints stay until the window closes, and change nothing in the
 run. You cannot change a variable on the way or let the code go on differently: change the code or the inputs, and start again.

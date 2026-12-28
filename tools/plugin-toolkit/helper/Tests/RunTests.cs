@@ -21,6 +21,17 @@ public class RunTests
         return new Sandbox().Record(request);
     }
 
+    /// <summary>Right after an update Dataverse can have the same version of the helper twice in one process.</summary>
+    [Fact]
+    public void Records_the_lines_also_when_the_helper_is_loaded_a_second_time()
+    {
+        var helper = typeof(RunTests).Assembly;
+        var second = Assembly.Load(File.ReadAllBytes(helper.Location));
+        Assert.All([helper, second, helper], each => Assert.NotEqual(0, each.GetType(typeof(RunTests).FullName!)!.GetMethod(nameof(LinesOfARun))!.Invoke(null, null)));
+    }
+
+    public static int LinesOfARun() => Shape("local").Events("l").Count();
+
     [Fact]
     public void Lists_the_plugin_classes_of_a_build()
     {

@@ -5,7 +5,7 @@ type Event =
           "e",
           frame: number,
           method: number,
-          /** The frame that has called it. Missing where that one may be over, and from a helper before 1.0.0.13. */ caller?: number,
+          /** The frame that has called it. Missing where that one may be over, and from a helper before 1.0.0.14. */ caller?: number,
       ]
     | ["l", frame: number, line: number, ms: number]
     | ["v", frame: number, name: string, type: string, text: string]

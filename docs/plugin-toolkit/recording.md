@@ -96,7 +96,7 @@ What stays difficult:
 - **After an exception** the method that was running may be over, and nothing says so before the next line of a method around it. Code outside the build can catch the
   exception and call a method again, like a library that retries. The helper then notes no caller rather than a wrong one, and the open calls end there. That also
   holds for what a `finally` block calls while the exception is on its way. An exception filter runs while the method that has thrown is still open, so what it calls is noted for the method of the filter.
-- **Helpers before version 1.0.0.13** do not note who has called. Then every earlier call counts as open, which is right most of the time, and the window shows no open calls.
+- **Helpers before version 1.0.0.14** do not note who has called. Then every earlier call counts as open, which is right most of the time, and the window shows no open calls.
 
 A breakpoint is only a mark: the window opens a run at the first time one of them was reached, and jumps between them. The build may spell the path of a file in
 another way than the disk (`c:\source`, `C:\Source`), so paths are compared without upper and lower case.

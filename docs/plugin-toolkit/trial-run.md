@@ -75,8 +75,9 @@ flowchart LR
     r2 -.- p
 ```
 
-The same happens to the helper itself. After an update the process still has the old one, so the woven code asks for the helper by a name made of the id of its
-build. The library that rewrites the code (Mono.Cecil) is packed inside the helper, so that one file is all that has to be installed.
+The same happens to the helper itself. After an update the process still has the old one, and at times even the new one twice. So the woven code asks for the
+helper by a name that each copy makes up when it is loaded. Otherwise it would report its lines to a copy that knows nothing of the run, and the recording would
+have none. The library that rewrites the code (Mono.Cecil) is packed inside the helper, so that one file is all that has to be installed.
 
 ## What must not break
 
