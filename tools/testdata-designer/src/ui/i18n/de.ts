@@ -26,6 +26,8 @@ export const de: Messages = {
     },
     defaults: { collection: "Neue Sammlung", scenario: "Szenario 1", copyOf: (name: string) => `${name} (Kopie)` },
 
+    otherEnvironment: (opened, now) =>
+        `Dieses Fenster gehört zu ${opened}. Die ToolBox hat es inzwischen ${now === null ? "getrennt" : `mit ${now} verbunden`}. Deshalb hat das Tool dort nichts gelesen und nichts geändert. Verbinde es wieder mit ${opened}, oder speichere deinen Plan und öffne das Tool neu.`,
     fileDialogs: { collectionType: "Testdata-Sammlung", importTitle: "Sammlung importieren" },
     explorer: {
         label: "Tabellen-Explorer",
@@ -539,8 +541,6 @@ export const de: Messages = {
         ],
         continueHint:
             "Der Lauf behält seine Lauf-ID und seine Werte. Bereits angelegte Datensätze bleiben, fehlgeschlagene Datensätze und Statusschritte werden erneut versucht, bestehende Verknüpfungen werden nicht ein zweites Mal gemacht. Ein Datensatz, dessen Antwort verloren ging (Zeitüberschreitung oder Serverfehler, bei einem Stapel bis zu 100 Datensätze), kann schon existieren: er wird neu angelegt. Danach lohnt ein Blick in den Reiter Aufräumen.",
-        continueElsewhere: (url) =>
-            `Dieser Lauf wurde in ${url ?? "einer anderen Umgebung"} gestartet. Verbinde dich mit dieser Umgebung, um ihn fortzusetzen.`,
         continueConfirm: "Fortsetzen",
         estimateLabel: "Schätzung",
         estimateRequests: (total, reads, creates, steps, links) =>
@@ -580,6 +580,7 @@ export const de: Messages = {
         progressLabel: "Fortschritt des Laufs",
         cleanUpRun: "Diesen Lauf aufräumen",
         abort: "Lauf abbrechen",
+        nothingNew: (reason) => `Es wurde nichts Neues angelegt. ${reason}`,
         interrupted: (reason) => `Der Lauf wurde unterbrochen: ${reason}`,
         failuresLabel: "Fehler",
         recentLabel: "Zuletzt angelegt",

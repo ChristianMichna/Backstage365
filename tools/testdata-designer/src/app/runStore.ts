@@ -4,6 +4,9 @@
  * new seed, so the next run gets a new run id and the preview shows the next run.
  */
 import { createStore } from "zustand/vanilla";
+import { aroundWriter } from "../core/aroundWriter";
+import { abortWhenMoved, movedReason } from "../core/boundEnvironment";
+import { messageOf } from "../core/errors";
 import { createRunId } from "../core/generate";
 import type { TableDetail } from "../core/metadata";
 import { totalRecords, type Scenario } from "../core/plan";
@@ -38,7 +41,7 @@ const EVENT_INTERVAL_MS = 100;
 interface StartOptions {
     skipPlugins?: boolean;
     runAs?: string;
-    /** Where the run goes, so it can be continued only there. */
+    /** Where the run goes, for the links to its records. */
     environmentUrl?: string;
 }
 
@@ -54,7 +57,6 @@ interface Session {
     statusOnly: Map<string, string>;
     /** Set when records of the run are being or were deleted from the tool: the run cannot be continued any more. */
     deleted: boolean;
-    environmentUrl: string | null;
 }
 
 /** What the read-back after a run found: the calculated and rollup columns of the first records of each card. */
@@ -77,8 +79,12 @@ export interface RunState {
     /** Every created record: the answer to an AI, the run log and the cleanup read it once the run is finished. */
     records: CreatedEvent[];
     result: RunResult | null;
-    /** Set when the run stopped on an unexpected error rather than a failed record. */
+    /** Set when the run stopped on an unexpected error rather than a failed record, or because the window got another connection on the way. */
     error: string | null;
+    /** Why the last start or continuation did not even begin: the window has another connection. The run before it is untouched. */
+    refusal: string | null;
+    /** True from the click until the connection is checked: no other run may begin, and the plan of an AI cannot be discarded. */
+    checking: boolean;
     /** The environment the run was started for; null when the start did not say. */
     environmentUrl: string | null;
     /** True when the run finished but did not create everything (aborted, interrupted, or with failed records): `resume` can continue it. */
@@ -99,9 +105,8 @@ export interface RunState {
     /**
      * Continues the run that finished without everything created: the same run id, values and headers; only what is missing is
      * created (records that failed or were never sent, status steps that failed, links not made). Failed records are tried again.
-     * Does nothing in another environment than the run started in (`environmentUrl` is where the tool is connected now).
      */
-    resume(environmentUrl: string | undefined): Promise<void>;
+    resume(): Promise<void>;
     /** The read-back of the last run (see `readComputed`); starts again when the run is continued or a new one begins. */
     readBack: ReadBackState;
     /** True once the records of the last run are being deleted: there is nothing left to read back. */
@@ -158,6 +163,19 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                         : s.failures,
             }));
         };
+        /** True when the window still has its connection. Asked before anything of the last run is replaced: a refusal must leave it as it is. */
+        async function mayBegin() {
+            if (get().checking) return false;
+            set({ checking: true });
+            try {
+                await client?.getEnvironment();
+                set({ refusal: null, checking: false });
+                return true;
+            } catch (error) {
+                set({ refusal: messageOf(error), checking: false });
+                return false;
+            }
+        }
         /** Runs the plan of `ran` (a first run, or the rest of one) and records how it ended. */
         async function runIt(
             scenario: Scenario,
@@ -166,12 +184,14 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
             headers: Promise<RequestHeaders | undefined> | RequestHeaders | undefined,
             again?: ResumeState,
         ) {
-            controller = new AbortController();
+            const work = new AbortController();
+            controller = work;
             waiting = [];
-            const signal = controller.signal;
+            const { signal } = work;
+            const watched = abortWhenMoved(work);
             const running = Promise.resolve(headers).then((h) =>
-                executeRun(scenario, tables, writer, {
-                    client,
+                executeRun(scenario, tables, aroundWriter(writer, watched), {
+                    ...(client && { client: { ...client, getJson: (url: string) => watched(() => client.getJson(url)) } }),
                     ...(h ? { headers: h } : {}),
                     seed: current.seed,
                     now: current.started,
@@ -191,10 +211,10 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                 const result = await running;
                 applyEvents();
                 // A continued run reports the links of the part before it too, and everything created so far.
-                set((s) => ({ result: { ...result, created: s.created, associated: current.linked.size } }));
+                set((s) => ({ result: { ...result, created: s.created, associated: current.linked.size }, error: movedReason(signal) }));
             } catch (error) {
                 applyEvents();
-                set({ error: error instanceof Error ? error.message : String(error) });
+                set({ error: messageOf(error) });
             } finally {
                 controller = null;
                 const { result, error, failures } = get();
@@ -216,6 +236,8 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
             records: [],
             result: null,
             error: null,
+            refusal: null,
+            checking: false,
             environmentUrl: null,
             resumable: false,
             automation: null,
@@ -251,7 +273,9 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
             },
             async start(options) {
                 if (get().status === "running") return;
+                // The plan the user confirmed, whatever happens to it during the check.
                 const { scenario, tables, seed } = plan.getState();
+                if (!(await mayBegin())) return;
                 const started = now();
                 set({
                     status: "running",
@@ -279,7 +303,6 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                     linked: new Set(),
                     statusOnly: new Map(),
                     deleted: false,
-                    environmentUrl: options?.environmentUrl ?? null,
                 };
                 const current = session;
                 const headers = runHeaders(client, options).then((h) => {
@@ -295,21 +318,19 @@ export function createRunStore(writer: DataverseWriter, plan: PlanStore, now: ()
                 reads++;
                 set({ resumable: false, recordsGone: true, readBack: { status: "idle" } });
             },
-            async resume(environmentUrl) {
+            async resume() {
                 const { status, resumable, ran, records, failures } = get();
                 if (status === "running" || !resumable || !ran || !session) return;
-                // A run is continued only where it started: the records it built on are in that environment.
-                if (session.environmentUrl !== null && environmentUrl !== session.environmentUrl) return;
                 const current = session;
+                // Its records can be deleted during the check.
+                if (!(await mayBegin()) || !get().resumable) return;
                 // Everything that failed is tried again, so the list starts empty, except records that exist but are not in their status:
                 // only their failure knows their id (cleanup and the run log need it) until a part of the run takes them there.
                 const keep = failures.filter((f) => f.outcome === "failed" && f.id && !f.link);
                 reads++;
                 set({ status: "running", failures: keep, result: null, error: null, resumable: false, readBack: { status: "idle" } });
-                await runIt(ran.scenario, ran.tables, current, current.headers, {
-                    done: new Map(records.map((e) => [recordKey(e), e.id])),
-                    statusOnly: current.statusOnly,
-                });
+                const again = { done: new Map(records.map((e) => [recordKey(e), e.id])), statusOnly: current.statusOnly };
+                await runIt(ran.scenario, ran.tables, current, current.headers, again);
             },
             abort() {
                 controller?.abort();

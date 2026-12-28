@@ -14,6 +14,7 @@ import { createNoInvocation } from "./adapters/browser/noInvocation";
 import { createBrowserFileStore } from "./adapters/browser/browserFileStore";
 import { createBrowserPreferences } from "./adapters/browser/browserPreferences";
 import { systemClock } from "./adapters/systemClock";
+import { bindToEnvironment } from "./core/boundEnvironment";
 import { createGovernor } from "./core/governor";
 import { createFakeDataverseClient } from "./adapters/fake/fakeDataverseClient";
 import { createFakeDataverseWriter } from "./adapters/fake/fakeDataverseWriter";
@@ -44,10 +45,14 @@ async function start() {
     const governor = createGovernor(systemClock);
     // In a plain browser the demo client reads back what the demo writer created.
     const demoWriter = createFakeDataverseWriter();
-    const client = governor.client(
+    const bound = bindToEnvironment(
         inPptb ? createPptbDataverseClient(window.dataverseAPI, window.toolboxAPI) : createFakeDataverseClient(undefined, demoWriter),
+        inPptb ? createPptbDataverseWriter(window.dataverseAPI) : demoWriter,
+        // In the language the window has when it happens: App keeps the one of the page up to date.
+        (...names) => CATALOGS[chooseLocale(document.documentElement.lang)].otherEnvironment(...names),
     );
-    const writer = governor.writer(inPptb ? createPptbDataverseWriter(window.dataverseAPI) : demoWriter);
+    const client = governor.client(bound.client);
+    const writer = governor.writer(bound.writer);
     const files = inPptb ? createPptbFileStore(window.toolboxAPI.fileSystem, CATALOGS[locale].fileDialogs) : createBrowserFileStore();
     const clipboard = inPptb ? createPptbClipboard(window.toolboxAPI.utils) : createBrowserClipboard();
     const links = inPptb ? createPptbLinkOpener(window.toolboxAPI.utils) : createBrowserLinkOpener();

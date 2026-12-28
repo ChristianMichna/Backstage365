@@ -51,7 +51,12 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
     const m = messages.run;
     const state = useStore(run);
     const deleted = useStore(log, (s) => s.entries.find((e) => e.runId === state.runId)?.deleted);
-    if (state.status === "idle") return <p className="dock-note">{m.idle}</p>;
+    const refusal = state.refusal && (
+        <p className="dock-note" role="alert">
+            {m.nothingNew(state.refusal)}
+        </p>
+    );
+    if (state.status === "idle") return refusal || <p className="dock-note">{m.idle}</p>;
 
     const tableOf = Object.fromEntries((state.ran?.scenario.nodes ?? []).map((n) => [n.id, n.table]));
     const linked = state.result?.associated ?? 0;
@@ -87,6 +92,7 @@ export function RunPanel({ run, log, labels, onOpenCleanup, onSelect, environmen
                 )}
             </div>
             <div className="fields-scroll">
+                {refusal}
                 {state.error && (
                     <p className="dock-note" role="alert">
                         {m.interrupted(state.error)}

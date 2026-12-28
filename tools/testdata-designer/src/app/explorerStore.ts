@@ -88,7 +88,7 @@ export function createExplorerStore(client: DataverseClient, details: TableDetai
         async load() {
             const thisLoad = ++latestLoad;
             const isStale = () => thisLoad !== latestLoad;
-            details.clear(); // the connection may have changed
+            details.clear();
             solutionTables = new Map();
             latestSolutionPick++;
             set({ status: "loading", error: null, detail: { status: "idle", table: null }, solution: null });

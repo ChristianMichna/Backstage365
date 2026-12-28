@@ -14,13 +14,13 @@ is a better idea to improve the message than to add a line here.
 
 ## All tools
 
-| You see                                                               | Behind it                                                                  | What helps                                                                        |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| "Dataverse is installing … another solution"                          | Only one solution at a time (`0x80071151`), whoever has started it         | Wait a minute                                                                     |
-| No answer within 30 seconds, in the Command Toolkit or Plugin Toolkit | The [limit](host.md#what-surprises) for a query. The request may still run | Try again. If it stays, look for a query without `$select` or a filter            |
-| The connection is another one, in the same two                        | PPTB has given the window a new one while it was open                      | Connect the old environment again, or open the tool anew                          |
-| An AI gets no answer from `run` or `cleanup` of the Testdata Designer | The window waits for the user, and the client gives up earlier             | Raise the time limit of the client to several minutes, see [AI connection](ai.md) |
-| The marketplace shows no update                                       | A merge deploys nothing                                                    | [Delivery](delivery.md): the workflow "Deploy" has to run                         |
+| You see                                                               | Behind it                                                                  | What helps                                                                                             |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| "Dataverse is installing … another solution"                          | Only one solution at a time (`0x80071151`), whoever has started it         | Wait a minute                                                                                          |
+| No answer within 30 seconds, in the Command Toolkit or Plugin Toolkit | The [limit](host.md#what-surprises) for a query. The request may still run | Try again. If it stays, look for a query without `$select` or a filter                                 |
+| The window belongs to another environment than the connected one      | PPTB has given the window a new one while it was open                      | Connect the old environment again, or open the tool anew. In the Testdata Designer save the plan first |
+| An AI gets no answer from `run` or `cleanup` of the Testdata Designer | The window waits for the user, and the client gives up earlier             | Raise the time limit of the client to several minutes, see [AI connection](ai.md)                      |
+| The marketplace shows no update                                       | A merge deploys nothing                                                    | [Delivery](delivery.md): the workflow "Deploy" has to run                                              |
 
 ## Testdata Designer
 

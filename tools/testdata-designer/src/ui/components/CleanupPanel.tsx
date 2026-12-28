@@ -134,6 +134,7 @@ export function CleanupPanel({ plan, run, cleanup, environment, clipboard, table
                                     {m.deleted(shown.result.deleted, shown.result.failed.length)}
                                     {!shown.result.aborted && left === 0 && ` ${m.deleteConfirmed}`}
                                 </p>
+                                {shown.refusal && <p role="alert">{shown.refusal}</p>}
                                 {shown.result.failed.length > 0 && (
                                     <ul>
                                         {shown.result.failed.slice(0, 20).map((f) => (

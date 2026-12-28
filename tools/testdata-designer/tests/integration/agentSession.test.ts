@@ -13,6 +13,7 @@ import { createRunStore } from "../../src/app/runStore";
 import { createTableDetails } from "../../src/app/tableDetails";
 import type { DataverseClient, DataverseWriter, InvocationHost, Preferences } from "../../src/core/ports";
 import { singlesOnly } from "../support/singlesOnly";
+import { DEV, PROD, switchableHost } from "../support/switchableHost";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryPreferences } from "../support/memoryPreferences";
 
@@ -38,7 +39,7 @@ function setup(
 ) {
     const client = clientOverride ?? createFakeDataverseClient();
     const planStore = createPlanStore(createTableDetails(client), memoryFiles().files, { collection: "New", scenario: "Scenario" });
-    const runStore = createRunStore(runsOn ?? writer, planStore, () => now);
+    const runStore = createRunStore(runsOn ?? writer, planStore, () => now, client);
     const answers: Array<Record<string, unknown>> = [];
     const host: InvocationHost = {
         getLaunch: () => Promise.resolve(launch),
@@ -54,7 +55,7 @@ function setup(
         host,
         plan: planStore,
         run: runStore,
-        cleanup: createCleanupStore(writer, runStore),
+        cleanup: createCleanupStore(runsOn ?? writer, client, runStore),
         log,
         logWaitMs: 50,
         client,
@@ -214,6 +215,9 @@ describe("an AI launches the tool", () => {
         const { session, runStore, answers, answered } = setup({ action: "run", plan }, writer);
         await session.getState().open();
         const running = runStore.getState().start();
+        // Right after the click, while the tool still asks the ToolBox for the connection.
+        await session.getState().decline();
+        await expect.poll(() => runStore.getState().status).toBe("running");
         await session.getState().decline();
         expect(session.getState().status).toBe("running");
         release();
@@ -265,7 +269,7 @@ describe("an AI launches the tool", () => {
             host: { getLaunch: () => Promise.reject(new Error("No launch context.")), returnData: () => Promise.resolve() },
             plan: planStore,
             run,
-            cleanup: createCleanupStore(createFakeDataverseWriter(), run),
+            cleanup: createCleanupStore(createFakeDataverseWriter(), client, run),
             log: createRunLogStore({ preferences: memoryPreferences().preferences, client, run }),
             client,
             now: () => now,
@@ -319,27 +323,38 @@ describe("an AI asks for a cleanup", () => {
     });
 
     it("creates no job when the connection changed while the user decided", async () => {
-        const client = createFakeDataverseClient();
-        let url = "https://contoso-dev.crm4.dynamics.com";
-        const switching: DataverseClient = { ...client, getEnvironment: () => Promise.resolve({ name: "Somewhere", url }) };
-        const { session, writer, answers } = setup(cleanup, createFakeDataverseWriter(), false, null, undefined, switching);
+        const { client, writer, written, connect } = switchableHost();
+        const { session, answers } = setup(cleanup, written, false, null, writer, client);
         await session.getState().open();
-        url = "https://contoso-prod.crm4.dynamics.com";
+        connect(PROD);
         await session.getState().confirmCleanup();
-        expect(writer.bulkDeleteJobs).toEqual([]);
-        expect(answers).toEqual([{ status: "error", error: expect.stringContaining("connection changed") as string }]);
+        expect(written.bulkDeleteJobs).toEqual([]);
+        expect(answers).toEqual([{ status: "error", error: "Opened for Contoso DEV (Demo), connected to Contoso PROD." }]);
     });
 
-    it("answers the AI when the connection cannot be read on confirm", async () => {
-        const client = createFakeDataverseClient();
-        let broken = false;
-        const flaky: DataverseClient = { ...client, getEnvironment: () => (broken ? Promise.reject(new Error("host gone")) : client.getEnvironment()) };
-        const { session, writer, answers } = setup(cleanup, createFakeDataverseWriter(), false, null, undefined, flaky);
+    it("tells the AI that the connection changed when it did before the user was asked", async () => {
+        const { client, writer, written, connect } = switchableHost();
+        await client.getEnvironment();
+        const { session, answers } = setup(cleanup, written, false, null, writer, client);
+        connect(PROD);
         await session.getState().open();
-        broken = true;
-        await session.getState().confirmCleanup();
-        expect(writer.bulkDeleteJobs).toEqual([]);
-        expect(answers).toEqual([{ status: "error", error: expect.stringContaining("connection changed") as string }]);
+        expect(session.getState().status).toBe("invalid");
+        expect(answers).toEqual([{ status: "error", error: "Opened for Contoso DEV (Demo), connected to Contoso PROD." }]);
+    });
+
+    it("keeps the plan of an AI open when its run is refused because the connection changed", async () => {
+        const { client, writer, written, connect } = switchableHost();
+        const { session, runStore, answers, answered } = setup({ action: "run", plan }, written, false, null, writer, client);
+        await session.getState().open();
+        connect(PROD);
+        await runStore.getState().start();
+        expect(session.getState().status).toBe("proposed");
+        expect(answers).toEqual([]);
+
+        connect(DEV);
+        await runStore.getState().start();
+        await answered();
+        expect(answers[0]).toMatchObject({ status: "success" });
     });
 
     it("refuses a plan whose tables cannot carry the run prefix, and a launch without a connection", async () => {

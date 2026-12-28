@@ -3,22 +3,24 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createNoInvocation } from "../../src/adapters/browser/noInvocation";
-import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
-import { createFakeDataverseWriter } from "../../src/adapters/fake/fakeDataverseWriter";
+import type { DataverseWriter } from "../../src/core/ports";
 import { App } from "../../src/ui/App";
+import { CATALOGS } from "../../src/ui/i18n";
 import { editCard } from "../support/inspector";
 import { memoryClipboard } from "../support/memoryClipboard";
 import { memoryFiles } from "../support/memoryFiles";
 import { memoryLinks } from "../support/memoryLinks";
+import { PROD, switchableHost } from "../support/switchableHost";
 
-async function setupAfterRun(count = 1) {
+/** `use` changes the writer below the binding to the environment. */
+async function setupAfterRun(count = 1, use?: (writer: DataverseWriter) => DataverseWriter) {
     const user = userEvent.setup();
-    const writer = createFakeDataverseWriter();
+    const { client, writer: bound, written: writer, connect } = switchableHost({ use, message: CATALOGS.de.otherEnvironment });
     render(
         <App
             invocation={createNoInvocation()}
-            client={createFakeDataverseClient()}
-            writer={writer}
+            client={client}
+            writer={bound}
             hostMode="light"
             locale="de"
             files={memoryFiles().files}
@@ -39,7 +41,7 @@ async function setupAfterRun(count = 1) {
     await user.click(within(confirm).getByRole("button", { name: "Anlegen" }));
     await screen.findByText(/^\d+ von \d+ angelegt$/);
     await user.click(screen.getByRole("tab", { name: /^Aufräumen/ }));
-    return { user, writer };
+    return { user, writer, connect };
 }
 
 describe("cleaning up from the tool", () => {
@@ -61,6 +63,24 @@ describe("cleaning up from the tool", () => {
         expect(writer.records.size).toBe(0);
         // Nothing is left to delete, so the button is gone.
         expect(screen.queryByRole("button", { name: /Datens(atz|ätze) des letzten Laufs löschen$/ })).toBeNull();
+    });
+
+    it("says why it stopped when the ToolBox gives the window another connection on the way", async () => {
+        let onDelete = () => {};
+        const { user, writer, connect } = await setupAfterRun(20, (host) => ({
+            ...host,
+            delete: async (table, id) => {
+                await host.delete(table, id);
+                onDelete();
+            },
+        }));
+        onDelete = () => connect(PROD);
+        await user.click(await screen.findByRole("button", { name: "Die 20 Datensätze des letzten Laufs löschen" }));
+        await user.click(within(screen.getByRole("dialog", { name: "Datensätze löschen?" })).getByRole("button", { name: "Löschen" }));
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).toContain("Die ToolBox hat es inzwischen mit Contoso PROD verbunden.");
+        expect(screen.getByText(/^Angehalten, \d+ Datensätze sind noch da\./)).toBeTruthy();
+        expect(writer.records.size).toBeGreaterThan(10);
     });
 
     it("says on the run and in the recent runs that the records are gone", async () => {
