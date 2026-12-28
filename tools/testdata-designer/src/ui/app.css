@@ -558,7 +558,11 @@
             --xy-edge-stroke: var(--accent-line);
         }
 
-        & .react-flow__edge.edge-assign .react-flow__edge-path {
+        & .react-flow__edge.edge-match {
+            --xy-edge-stroke: var(--accent-line);
+        }
+
+        & .react-flow__edge:is(.edge-assign, .edge-match) .react-flow__edge-path {
             stroke-dasharray: var(--link-dash);
         }
 
@@ -640,6 +644,11 @@
 
         & .legend-each {
             stroke: var(--accent-line);
+        }
+
+        & .legend-match {
+            stroke: var(--accent-line);
+            stroke-dasharray: var(--link-dash);
         }
 
         & .legend-spread {
@@ -1930,6 +1939,11 @@
         font-family: var(--font-sans);
         font-size: 12px;
 
+        &.match {
+            border-style: dashed;
+            background: transparent;
+        }
+
         &.spread {
             border-color: var(--muted);
             border-style: dashed;
@@ -1946,7 +1960,7 @@
         font-size: 12px;
     }
 
-    /* The choice on a link between "for each" and "in turn": two cards with a picture, and what the plan creates. */
+    /* The choice on a link between "matching", "for each" and "in turn": a card for each, and what the plan creates. */
     .mode-choice {
         display: flex;
         flex-direction: column;
@@ -2009,6 +2023,13 @@
     .mode-title,
     .mode-total {
         font-weight: 700;
+    }
+
+    /* The cards a matching lookup goes through, on lines of their own. */
+    .mode-path {
+        display: block;
+        margin-top: 4px;
+        color: var(--ink);
     }
 
     .mode-picture {
@@ -2374,6 +2395,11 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        /* The word for its records goes to a second line where both do not fit, or it would be cut off with the name. */
+        &.lookup-target {
+            white-space: normal;
+        }
     }
 
     .icon-btn {

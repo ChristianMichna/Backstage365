@@ -136,8 +136,10 @@ export const en = {
         chipEachTitle: "Creates records for each record of the card this lookup points to.",
         chipSpread: "in turn",
         chipSpreadTitle: "Does not change the count: the records of the card this lookup points to are handed out one after the other.",
+        chipMatch: "matching",
+        chipMatchTitle: "Does not change the count: each record gets the one that its other links lead to.",
         helpChange: "Change",
-        helpChangeLabel: (lookup: string) => `Change ${lookup}: for each or in turn`,
+        helpChangeLabel: (lookup: string) => `Change ${lookup}: how its records are linked`,
         helpEach: (count: number, parent: string, combined: boolean) =>
             combined
                 ? `Creates ${count.toLocaleString("en-US")} ${recordNoun(count)} for every record of ${parent}, in every combination with the other “for each” lookups.`
@@ -146,9 +148,13 @@ export const en = {
             total === 1
                 ? `All records use the one record of ${parent}.`
                 : `Records take turns using the ${total.toLocaleString("en-US")} records of ${parent}.`,
+        helpChance: (parent: string, total: number) => `Each gets one of the ${total.toLocaleString("en-US")} records of ${parent} by chance.`,
+        helpMatch: (child: string, parent: string, via: string) => `Each ${child} gets the ${parent} of its ${via}.`,
         legendLabel: "Lookup links",
         legendEach: "For each",
         legendEachText: "every parent record gets its own child records.",
+        legendMatch: "Matching",
+        legendMatchText: "child records get the parent record that their other links lead to.",
         legendSpread: "In turn",
         legendSpreadText: "child records take turns using the parent records.",
         legendAssociation: "Many-to-many",
@@ -163,6 +169,7 @@ export const en = {
         associationAria: (a: string, b: string, relationship: string) => `Many-to-many link ${a} ↔ ${b} (${relationship})`,
         partyAria: (activity: string, participant: string, list: string) => `${participant} takes part in ${activity} (${list})`,
         edgeSpread: "in turn",
+        edgeMatch: "matching",
         unlink: (lookup: string) => `Unlink ${lookup}`,
         unlinkTitle: "Unlink",
         pickTarget: (lookup: string) => `Target of ${lookup}`,
@@ -258,6 +265,7 @@ export const en = {
             existingRecord: "existing record",
             forEach: "for each parent record",
             spreadAcross: "the parent records in turn",
+            matching: "the parent record that the other links lead to",
             linkAll: "all with all",
             linkTurn: "in turn",
             linkSentence: (child: string, parent: string, column: string, mode: string) => `${child} points to ${parent} through ${column} (${mode})`,
@@ -314,6 +322,10 @@ export const en = {
             removeParty: "Remove link",
             sharedAncestor: (cards: readonly string[]) => `Only combinations whose records belong to the same ${listOf(cards)} record are created.`,
             question: (child: string, parent: string) => `How many ${child} per ${parent}?`,
+            questionPool: (child: string, parent: string) => `Which ${parent} for each ${child}?`,
+            /** `via` is the first card of the way that leads to the parent. */
+            matchTitle: (parent: string, via: string) => `The ${parent} of its ${via}`,
+            matchDetail: (child: string, parent: string, via: string) => `Every ${child} gets the ${parent} that its ${via} belongs to:`,
             eachTitle: (parent: string, count: number, child: string) => `Every ${parent} gets ${count.toLocaleString("en-US")} × ${child}`,
             eachDetail: (parent: string, count: number, child: string, parents: number) =>
                 `${count.toLocaleString("en-US")} × ${child} for each ${parent} record (${parents.toLocaleString("en-US")} in the plan).`,
@@ -321,6 +333,7 @@ export const en = {
                 `${count.toLocaleString("en-US")} × ${child} for each ${parent} record, in every combination with the other “for each” links.`,
             spreadTitle: (count: number, child: string, parent: string) => `${count.toLocaleString("en-US")} × ${child} in total, ${parent} in turn`,
             spreadTitleOpen: (parent: string) => `${parent} in turn`,
+            chanceTitle: (parent: string) => `${parent} by chance`,
             spreadDetail: (parent: string, parents: number) =>
                 parents === 1
                     ? `They all use the one record of ${parent}.`
@@ -524,10 +537,13 @@ export const en = {
         none: "No problems. The plan can run.",
         label: "Problems",
         warningTag: "Warning",
-        warnings: {
-            "many-records": (records: number, limit: number) =>
-                `This plan creates ${records.toLocaleString("en-US")} records, more than ${limit.toLocaleString("en-US")}. The run takes a while: check the counts and the “for each” lookups. It can still start.`,
-        },
+        manyRecords: (records: number, limit: number) =>
+            `This plan creates ${records.toLocaleString("en-US")} records, more than ${limit.toLocaleString("en-US")}. The run takes a while: check the counts and the “for each” lookups. It can still start.`,
+        /** `to` is the card a lookup points to, `via` the other linked card whose own `to` would be the fitting one. */
+        canDiffer: (to: string, via: string) => `${to} can differ from the ${to} of its ${via}.`,
+        countOnceMatched: (records: number, card: string) => `Matching them makes it ${records.toLocaleString("en-US")} × ${card}.`,
+        match: "Match them",
+        matchTitle: "Every record then gets the one that its other links lead to.",
         issues: {
             "metadata-failed": () => "The table's metadata could not be loaded.",
             "unknown-column": (c) => `The column “${c}” does not exist in this environment.`,
@@ -571,6 +587,7 @@ export const en = {
         cycle: "This connection would form a loop. Parents are created before their children.",
         "no-free-lookup": "Neither of these two cards has a free lookup to the other.",
         "not-bound": "This lookup is not bound to a card.",
+        "no-match": "No other link of this card leads to the card this lookup points to.",
         "not-editable": "This column does not take a fixed value.",
         "invalid-value": "The value does not fit this column.",
         "invalid-status": "This status reason does not belong to this status.",

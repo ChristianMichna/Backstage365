@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useStore } from "zustand";
-import { isScale, MANY_RECORDS_WARNING_THRESHOLD, MAX_SCALE, planWarnings, totalRecords, type Scenario } from "../../core/plan";
+import { createsManyRecords, isScale, MANY_RECORDS_WARNING_THRESHOLD, MAX_SCALE, totalRecords, type Scenario } from "../../core/plan";
 import { Icon } from "./Icon";
 import type { DeriveStore } from "../../app/deriveStore";
 import type { LibraryStore } from "../../app/libraryStore";
@@ -57,7 +57,7 @@ export function PlanBar({
     const cards = scenario.nodes.length;
     const links = scenario.edges.length;
     const records = useMemo(() => totalRecords(scenario), [scenario]);
-    const tooMany = useMemo(() => planWarnings(scenario).length > 0, [scenario]);
+    const tooMany = useMemo(() => createsManyRecords(scenario), [scenario]);
     const problem = useStore(store, (s) => s.problem);
     const libraryProblem = useStore(library, (s) => s.problem);
     const unsaved = useUnsavedChanges(library, store);

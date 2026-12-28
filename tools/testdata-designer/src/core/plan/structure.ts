@@ -6,14 +6,14 @@
  * combination. With one multiplier that is count times the parent's total. With several, every combination of parent
  * records is created, except where the parents share an ancestor card (for example both descend from the same account):
  * then only combinations whose records belong to the same ancestor record exist, so the number is a sum over the
- * consistent combinations, not a plain product. Records of the other lookups are handed out in turn.
+ * consistent combinations, not a plain product. Records of the other lookups are handed out in turn, or follow the card's other links (matching).
  *
  * Counting those combinations is cut off as soon as the card is over MAX_RECORDS_PER_CARD: such a card is blocked from
  * running anyway, so its exact number is not worth the time. A cut total is only a lower bound and is flagged in
  * `truncated`; callers say "more than" instead of the number.
  */
 import { deriveSeed, seededRandom } from "../generate/random";
-import { setMultipliers } from "./commands";
+import { matchPath } from "./matching";
 import type { ExistingPool, PlanEdge, PlanNode, Scenario } from "./model";
 
 /**
@@ -58,6 +58,8 @@ interface Graph {
     /** The cards a card's records descend from through any lookup, itself included; cards for existing records are left out. */
     ancestorsOf(nodeId: string): Set<string>;
     shapeOf(nodeId: string): Shape;
+    /** The way a matching lookup follows (see `matchPath`); null for the other lookups and where nothing leads there. */
+    wayOf(edge: PlanEdge): readonly PlanEdge[] | null;
 }
 
 function ancestry(scenario: Scenario, nodes: ReadonlyMap<string, PlanNode>): (nodeId: string) => Set<string> {
@@ -88,25 +90,6 @@ export function sharedAncestors(scenario: Scenario, nodeId: string): string[] {
     return [...new Set(parents.flatMap((a, i) => parents.slice(i + 1).flatMap((b) => commonCards(a, b))))];
 }
 
-/**
- * What switching the card's bound lookups to cards that create records (ticked or not) would make of its records: for
- * each such lookup the card's total, and whether that total is cut off, if only that lookup's choice were flipped.
- */
-export function multiplierOptions(scenario: Scenario, nodeId: string): Array<{ edge: PlanEdge; checked: boolean; total: number | null; truncated: boolean }> {
-    const existing = new Set(scenario.nodes.filter((n) => n.existing).map((n) => n.id));
-    const chosen = multipliersOf(scenario, nodeId);
-    return scenario.edges
-        .filter((e) => e.from === nodeId && !existing.has(e.to))
-        .map((edge) => {
-            const checked = chosen.some((e) => e.column === edge.column);
-            const next = (checked ? chosen.filter((e) => e.column !== edge.column) : [...chosen, edge]).map((e) => e.column);
-            const result = setMultipliers(scenario, nodeId, next);
-            if (!result.ok) return { edge, checked, total: null, truncated: false };
-            const structure = planStructure(result.scenario);
-            return { edge, checked, total: structure.totals.get(nodeId) ?? 0, truncated: structure.truncated.has(nodeId) };
-        });
-}
-
 const cache = new WeakMap<Scenario, PlanStructure>();
 
 /** The structure of a scenario. Scenarios are never changed in place, so the answer is kept per scenario object. */
@@ -121,10 +104,12 @@ export function planStructure(scenario: Scenario): PlanStructure {
 function build(scenario: Scenario): PlanStructure {
     const nodes = new Map(scenario.nodes.map((n) => [n.id, n]));
     const shapes = new Map<string, Shape>();
+    const ways = new Map(scenario.edges.filter((e) => e.mode === "match").map((e) => [e.id, matchPath(scenario, e)]));
     const graph: Graph = {
         nodes,
         scenario,
         ancestorsOf: ancestry(scenario, nodes),
+        wayOf: (edge) => ways.get(edge.id) ?? null,
         shapeOf: (nodeId) => {
             const known = shapes.get(nodeId);
             if (known) return known;
@@ -151,6 +136,15 @@ function poolNumber(pool: ExistingPool, edge: PlanEdge, number: number, seed: nu
     return Math.floor(seededRandom(deriveSeed(seed, `${edge.id}#${String(number)}`)).next() * pool.size) + 1;
 }
 
+/** The record of its card that a lookup without "for each" gives to the record `number`: the one the other links lead to, or the next in turn. */
+function given(graph: Graph, edge: PlanEdge, number: number, seed: number): number {
+    const path = graph.wayOf(edge);
+    return path ? followed(graph, path, number, seed) : assigned(graph, edge, number, seed);
+}
+
+const followed = (graph: Graph, path: readonly PlanEdge[], number: number, seed: number): number =>
+    path.reduce((at, e) => graph.shapeOf(e.from).link(e, at, seed), number);
+
 /** The record of `target` the record `number` points to when the lookup hands the target's records out in turn. */
 function assigned(graph: Graph, edge: PlanEdge, number: number, seed: number): number {
     const existing = graph.nodes.get(edge.to)?.existing;
@@ -171,7 +165,7 @@ function cardShape(graph: Graph, node: PlanNode): Shape {
     const { count } = node;
     const multipliers = multipliersOf(graph.scenario, node.id);
     if (multipliers.length === 0)
-        return { total: fixedTotal(graph.scenario, count), truncated: false, link: (edge, number, seed) => assigned(graph, edge, number, seed) };
+        return { total: fixedTotal(graph.scenario, count), truncated: false, link: (edge, number, seed) => given(graph, edge, number, seed) };
     const parents = multipliers.map((e) => graph.shapeOf(e.to));
     const combos = combinations(graph, multipliers, parents, combinationLimit(count));
     const total = count * combos.size;
@@ -181,7 +175,7 @@ function cardShape(graph: Graph, node: PlanNode): Shape {
         truncated: total > 0 && (combos.truncated || parents.some((p) => p.truncated)),
         link: (edge, number, seed) => {
             const position = multipliers.findIndex((e) => e.id === edge.id);
-            return position < 0 ? assigned(graph, edge, number, seed) : combos.at(Math.floor((number - 1) / count), position);
+            return position < 0 ? given(graph, edge, number, seed) : combos.at(Math.floor((number - 1) / count), position);
         },
     };
 }

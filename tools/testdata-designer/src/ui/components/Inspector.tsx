@@ -2,7 +2,21 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { PlanStore } from "../../app/planStore";
 import type { OwnRecord, TableDetail } from "../../core/metadata";
-import { cardCount, clampCount, MAX_COUNT, MAX_POOL, MIN_COUNT, multipliersOf, onlyExisting, recordTotals, type ExistingRecord } from "../../core/plan";
+import {
+    cardCount,
+    clampCount,
+    MAX_COUNT,
+    MAX_POOL,
+    MIN_COUNT,
+    multipliersOf,
+    onlyExisting,
+    recordTotals,
+    type ExistingRecord,
+    linkMode,
+    hasLinkModes,
+    matchPath,
+    type PlanEdge,
+} from "../../core/plan";
 import { addColumn, cardModel, columnChoices, findableColumns, MAX_NEW_CARDS } from "../cardModel";
 import { useMessages } from "../i18n/useMessages";
 import { useCollapseFocus } from "../useCollapseFocus";
@@ -11,6 +25,7 @@ import { DraftInput } from "./DraftInput";
 import { ExistingValue, type FindValues } from "./ExistingValue";
 import { FieldValue } from "./FieldValue";
 import { Icon } from "./Icon";
+import { LinkModeChip } from "./LinkModeChip";
 import { LinkInspector } from "./LinkInspector";
 import { LinkSuggestions } from "./LinkSuggestions";
 import { NewCardButton } from "./NewCardButton";
@@ -73,6 +88,10 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
     const hide = useRef<HTMLButtonElement>(null);
     const panelId = useId();
     useCollapseFocus("inspector", open, rail, hide);
+    // What is picked next is read from its start.
+    useEffect(() => {
+        if (root.current) root.current.scrollTop = 0;
+    }, [selected, link]);
     // Where the focus goes after the next render: a row that was just added, or an add list after a removal. What needs the
     // metadata of a new card comes some renders later: the focus waits for it, unless the user puts it somewhere else.
     const focusNext = useRef<string | null>(null);
@@ -128,6 +147,16 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
     const addable = node && model && table ? columnChoices(node, table, model).filter((c) => !c.onCard) : [];
     // The cards this card is created for each record of: its count is per record (or combination of records) of them.
     const multipliers = node ? multipliersOf(scenario, node.id) : [];
+    /** What a bound lookup does, in one sentence. */
+    const helpOf = (edge: PlanEdge) => {
+        const parent = labels[edge.to] ?? "";
+        const mode = linkMode(scenario, edge);
+        const via = mode === "match" && matchPath(scenario, edge)?.[0]?.to;
+        if (via) return m.helpMatch(labels[edge.from] ?? "", parent, labels[via] ?? "");
+        const pool = scenario.nodes.find((n) => n.id === edge.to)?.existing?.pool;
+        if (pool) return pool.order === "random" ? m.helpChance(parent, pool.size) : m.helpSpread(parent, pool.size);
+        return mode === "perParent" ? m.helpEach(node?.count ?? 1, parent, multipliers.length > 1) : m.helpSpread(parent, totals.get(edge.to) ?? 0);
+    };
     const perParents = multipliers.map((e) => labels[e.to] ?? "");
     const totals = recordTotals(scenario);
     const cardNumber = node ? cardCount(scenario, node) : 0;
@@ -278,9 +307,7 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                             const name = row.lookup?.displayName ?? row.column;
                                             const unknown = table?.lookups !== undefined && row.lookup === null;
                                             const edge = row.current;
-                                            // A lookup to an existing record has no "for each": there is only one record to point to.
-                                            const choosable = edge !== null && !scenario.nodes.find((n) => n.id === edge.to)?.existing;
-                                            const each = edge !== null && multipliers.some((e) => e.id === edge.id);
+                                            const choosable = edge !== null && hasLinkModes(scenario, edge);
                                             return (
                                                 <li key={row.column} data-lookup={row.column} className="inspector-item">
                                                     <span className="inspector-name" title={name}>
@@ -288,16 +315,9 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                                         {row.required && <RequiredMark label={m.requiredTag} />}
                                                     </span>{" "}
                                                     {edge ? (
-                                                        <span className="inspector-value" title={`→ ${labels[edge.to] ?? ""}`}>
+                                                        <span className="inspector-value lookup-target" title={`→ ${labels[edge.to] ?? ""}`}>
                                                             → {labels[edge.to]}
-                                                            {choosable && (
-                                                                <span
-                                                                    className={`lookup-mode ${each ? "each" : "spread"}`}
-                                                                    title={each ? m.chipEachTitle : m.chipSpreadTitle}
-                                                                >
-                                                                    {each ? m.chipEach : m.chipSpread}
-                                                                </span>
-                                                            )}
+                                                            <LinkModeChip scenario={scenario} edge={edge} />
                                                         </span>
                                                     ) : row.candidates.length > 0 ? (
                                                         <Select
@@ -356,9 +376,7 @@ export function Inspector({ plan, labels, displayName, findValues, open, drawer 
                                                     )}
                                                     {edge && choosable && (
                                                         <p className="lookup-help">
-                                                            {each
-                                                                ? m.helpEach(node.count, labels[edge.to] ?? "", multipliers.length > 1)
-                                                                : m.helpSpread(labels[edge.to] ?? "", totals.get(edge.to) ?? 0)}{" "}
+                                                            {helpOf(edge)}{" "}
                                                             <button
                                                                 type="button"
                                                                 className="link-btn"

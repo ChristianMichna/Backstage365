@@ -65,6 +65,7 @@ export function diagramFile(
         existingRecord: m.existingRecord,
         forEach: m.forEach,
         spreadAcross: m.spreadAcross,
+        matching: m.matching,
         linkAll: m.linkAll,
         linkTurn: m.linkTurn,
         linkSentence: m.linkSentence,

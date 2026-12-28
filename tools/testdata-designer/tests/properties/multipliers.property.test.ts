@@ -17,13 +17,22 @@ beforeAll(async () => {
     tables.t = await loadTableDetail(createFakeDataverseClient(), "contact");
 });
 
-/** Plans whose edges point to earlier cards, with any mix of "for each" and "spread" lookups, several of each per card. */
+/** Plans whose edges point to earlier cards, with any mix of "for each", "spread" and "matching" lookups, several of each per card. */
 const scenarioArb = fc.integer({ min: 2, max: 6 }).chain((size) =>
     fc
         .record({
             counts: fc.array(fc.integer({ min: 1, max: 3 }), { minLength: size, maxLength: size }),
             scale: fc.integer({ min: 1, max: 2 }),
-            links: fc.array(fc.record({ from: fc.integer({ min: 1, max: size - 1 }), to: fc.nat(), perParent: fc.boolean() }), { maxLength: 10 }),
+            links: fc.array(
+                fc.record({
+                    from: fc.integer({ min: 1, max: size - 1 }),
+                    to: fc.nat(),
+                    mode: fc.constantFrom("perParent" as const, "assign" as const, "match" as const),
+                }),
+                {
+                    maxLength: 10,
+                },
+            ),
         })
         .map(({ counts, scale, links }): Scenario => {
             const edges: PlanEdge[] = links.map((link, i) => ({
@@ -32,7 +41,7 @@ const scenarioArb = fc.integer({ min: 2, max: 6 }).chain((size) =>
                 to: `n${(link.to % link.from) + 1}`,
                 column: `lookup${i}`,
                 targetTable: "t",
-                mode: link.perParent ? "perParent" : "assign",
+                mode: link.mode,
             }));
             const nodes = counts.map((count, i) => ({ id: `n${i + 1}`, table: "t", alias: null, count, position: { x: 0, y: 0 }, fields: {}, status: null }));
             return { id: "s1", name: "S", nodes, edges, ...(scale > 1 ? { scale } : {}) };
@@ -95,6 +104,23 @@ describe("cards created for each of several parents", () => {
                     // Every combination once per `count` consecutive records, in the order of the parents' numbers.
                     expect(chunks.every((chunk) => chunk.every((c) => c.join() === chunk[0]?.join()))).toBe(true);
                     expect(chunks.map((chunk) => chunk[0])).toEqual(expected);
+                }
+            }),
+        );
+    });
+
+    it("give a matching lookup the record that the other links of the same record lead to", async () => {
+        await fc.assert(
+            fc.property(scenarioArb, (scenario) => {
+                fc.pre(totalRecords(scenario) <= 300);
+                const { records } = previewRun(scenario, tables, { seed: 1, now: new Date("2026-12-16T09:00:00Z") });
+                const reach = descent(records);
+                for (const edge of scenario.edges.filter((e) => e.mode === "match")) {
+                    for (const record of records.filter((r) => r.nodeId === edge.from)) {
+                        const others = Object.values(record.links).filter((l) => l.nodeId !== edge.to);
+                        const reached = others.flatMap((l) => [...(reach(l.nodeId, l.number).get(edge.to) ?? [])]);
+                        if (reached.length > 0) expect(reached).toContain(record.links[edge.column]?.number);
+                    }
                 }
             }),
         );

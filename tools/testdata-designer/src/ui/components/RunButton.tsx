@@ -5,7 +5,7 @@ import type { PlanStore } from "../../app/planStore";
 import type { RunStore } from "../../app/runStore";
 import { runPrefixOf } from "../../core/generate";
 import { REQUESTS_PER_WINDOW, type UnresolvedRecord } from "../../core/run";
-import { MANY_RECORDS_WARNING_THRESHOLD, planWarnings, recordTotals, totalRecords } from "../../core/plan";
+import { createsManyRecords, MANY_RECORDS_WARNING_THRESHOLD, recordTotals, totalRecords } from "../../core/plan";
 import type { Clipboard, EnvironmentInfo } from "../../core/ports";
 import { recordNames } from "../recordNames";
 import { runBlocker } from "../runBlocker";
@@ -52,7 +52,7 @@ export function RunButton({ plan, run, environment, labels, displayName, problem
     const seed = useStore(plan, (s) => s.seed);
     const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
     const total = totalRecords(scenario);
-    const manyRecords = planWarnings(scenario).length > 0;
+    const manyRecords = createsManyRecords(scenario);
     // Cheap (at most 100 records per card), so every card is computed when the dialog opens, not when it expands.
     const names = useMemo(() => (open ? recordNames(scenario, tables, seed, LISTED_RECORDS) : new Map<string, string[]>()), [open, scenario, tables, seed]);
     const toggle = (id: string) =>

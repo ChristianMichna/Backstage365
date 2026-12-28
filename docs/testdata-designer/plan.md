@@ -51,7 +51,7 @@ only together with the activity.
 
 ## How many records?
 
-A lookup is either "for each" (this many for every parent record) or "in turn" (the parents are handed out one after the other). With one "for each" the numbers
+A lookup is "for each" (this many for every parent record), "in turn" (the parents are handed out one after the other) or ["matching"](#which-parent). With one "for each" the numbers
 multiply. With several it gets interesting.
 
 **Parents that have nothing to do with each other** give every combination:
@@ -80,6 +80,28 @@ come from this one calculation.
 A card may create at most 10,000 records. For parents with a common ancestor the counting stops there, because every combination has to be looked at. The window
 then says "more than" instead of a number. The scale factor of a plan multiplies the cards without a "for each" parent, and the rest grows with them.
 
+## Which parent?
+
+An order points to its customer and to a request, and the request belongs to a customer, too. Handed out in turn, the two customers would differ, and a test
+would stumble over data nobody could enter by hand. "Matching" follows the other links of the record instead:
+
+```mermaid
+flowchart LR
+    order["Order"] -- "for each" --> request["Request"] --> contact["Contact"] --> customer["Customer"]
+    order -. "matching" .-> customer
+```
+
+- It is chosen by itself as soon as such a way exists, also when the link that closes it is made further up. Chosen by itself it never changes a count: a
+  lookup that is "for each" stays so, and a user who has chosen "in turn" where the way was there keeps it.
+- When a user matches the only "for each" lookup of a card, the first link of the way becomes "for each" instead (or, when that one matches itself, the link it follows), so the card is still counted per record of
+  something. Its count can change with that: one order per customer becomes one order per request.
+- With several ways the one that begins with "for each" counts, because the records are made for what it points to, then the shortest.
+- A pool of existing records matches, too, in turn or by chance. A card for one existing record has nothing to choose.
+- Two lookups straight to the same card do not match: the customer and the broker of a request may well be two different contacts.
+- While nothing leads there any more, a matching lookup hands out its parents in turn. The file keeps the choice.
+- For the plans in which two records do differ, the tab "Problems" says so and offers to match them, with the new count where it changes. It looks at the
+  records of the plan, so a plan with one customer gets no warning. The warning stops no run.
+
 ## Chance that repeats
 
 The values are random, but every one comes from a seed:
@@ -98,10 +120,11 @@ flowchart TB
 
 ## In the code
 
-| What                     | Where                                                                                                                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Shape of a plan          | [model.ts](../../tools/testdata-designer/src/core/plan/model.ts), [collection.ts](../../tools/testdata-designer/src/core/plan/collection.ts)                                                                             |
-| Levels                   | [planner.ts](../../tools/testdata-designer/src/core/plan/planner.ts)                                                                                                                                                     |
-| Numbers and combinations | [structure.ts](../../tools/testdata-designer/src/core/plan/structure.ts)                                                                                                                                                 |
-| Records and values       | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts), [random.ts](../../tools/testdata-designer/src/core/generate/random.ts) |
-| Tests                    | [multipliers.property.test.ts](../../tools/testdata-designer/tests/properties/multipliers.property.test.ts), [seedStability.test.ts](../../tools/testdata-designer/tests/integration/seedStability.test.ts)              |
+| What                     | Where                                                                                                                                                                                                                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shape of a plan          | [model.ts](../../tools/testdata-designer/src/core/plan/model.ts), [collection.ts](../../tools/testdata-designer/src/core/plan/collection.ts)                                                                                                                                                                |
+| Levels                   | [planner.ts](../../tools/testdata-designer/src/core/plan/planner.ts)                                                                                                                                                                                                                                        |
+| Numbers and combinations | [structure.ts](../../tools/testdata-designer/src/core/plan/structure.ts)                                                                                                                                                                                                                                    |
+| Matching                 | [matching.ts](../../tools/testdata-designer/src/core/plan/matching.ts), [warnings.ts](../../tools/testdata-designer/src/core/plan/warnings.ts)                                                                                                                                                              |
+| Records and values       | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts), [random.ts](../../tools/testdata-designer/src/core/generate/random.ts)                                                                                    |
+| Tests                    | [matchingLinks.test.ts](../../tools/testdata-designer/tests/integration/matchingLinks.test.ts), [multipliers.property.test.ts](../../tools/testdata-designer/tests/properties/multipliers.property.test.ts), [seedStability.test.ts](../../tools/testdata-designer/tests/integration/seedStability.test.ts) |

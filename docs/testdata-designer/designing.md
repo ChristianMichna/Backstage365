@@ -49,7 +49,8 @@ flowchart TB
 
 The tool asks and does not guess, because the answer decides which record is created first and how many there are.
 
-The first link of a card to one that creates records means "for each": three contacts linked to two accounts are six. Every further one hands the records out.
+The first link of a card to one that creates records means "for each": three contacts linked to two accounts are six. Every further one hands the records out, or
+[matches](plan.md#which-parent) when the card reaches the same records through another link.
 So adding a second lookup never multiplies the number the user has already seen. When the last "for each" is taken away, the next link takes over, for the same
 reason.
 
