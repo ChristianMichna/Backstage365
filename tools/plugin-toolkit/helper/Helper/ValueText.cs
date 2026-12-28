@@ -189,12 +189,14 @@ namespace PluginToolkit
             Page(text, query.PageInfo, depth + 1);
         }
 
-        /// <summary>A query that has not asked for a page has one all the same, with zeros.</summary>
+        /// <summary>Every query has a page, also one that has not asked for any. LINQ sets the number 1 by itself.</summary>
         static void Page(StringBuilder text, PagingInfo page, int depth)
         {
-            if (page == null || (page.PageNumber == 0 && page.Count == 0)) return;
-            NewLine(text, depth).Append("page: ").Append(page.PageNumber).Append(", ").Append(page.Count).Append(" per page");
-            if (page.PagingCookie != null) NewLine(text, depth).Append("paging cookie: ").Append(page.PagingCookie);
+            if (page == null) return;
+            var size = page.Count > 0 ? page.Count + " per page" : null;
+            var number = page.PageNumber > 1 || (page.PageNumber == 1 && size != null) ? page.PageNumber.ToString() : null;
+            if (number != null || size != null) NewLine(text, depth).Append("page: ").Append(string.Join(", ", new[] { number, size }.Where(part => part != null)));
+            if (!string.IsNullOrEmpty(page.PagingCookie)) NewLine(text, depth).Append("paging cookie: ").Append(page.PagingCookie);
         }
 
         static void Link(StringBuilder text, LinkEntity link, int depth, int length)

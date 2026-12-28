@@ -253,7 +253,9 @@ public class RunTests
             [
                 "con_setting\n  columns: \n  page: 1, 50 per page",
                 "con_setting\n  columns: \n  page: 2, 50 per page\n  paging cookie: <cookie page=\"1\"/>",
-                "con_setting\n  columns: null\n  page: 3, 10 per page",
+                "con_setting\n  columns: null\n  page: 3",
+                "con_setting\n  columns: null\n  page: 10 per page",
+                "Query: con_setting\n    columns: *",
             ],
             requests);
     }

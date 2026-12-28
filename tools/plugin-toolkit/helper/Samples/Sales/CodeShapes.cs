@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Client;
 using Microsoft.Xrm.Sdk.Query;
 
 namespace Contoso.Sales
@@ -303,8 +304,11 @@ namespace Contoso.Sales
             query.PageInfo.PageNumber++;
             query.PageInfo.PagingCookie = "<cookie page=\"1\"/>";
             found += service.RetrieveMultiple(query).Entities.Count;
-            var simple = new QueryByAttribute("con_setting") { PageInfo = new PagingInfo { PageNumber = 3, Count = 10 } };
-            return found + service.RetrieveMultiple(simple).Entities.Count;
+            var simple = new QueryByAttribute("con_setting") { PageInfo = new PagingInfo { PageNumber = 3 } };
+            found += service.RetrieveMultiple(simple).Entities.Count;
+            simple.PageInfo = new PagingInfo { Count = 10 };
+            found += service.RetrieveMultiple(simple).Entities.Count;
+            return found + new OrganizationServiceContext(service).CreateQuery("con_setting").ToList().Count;
         }
 
         static int Long()
