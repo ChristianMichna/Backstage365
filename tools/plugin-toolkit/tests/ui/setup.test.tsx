@@ -34,7 +34,9 @@ test("the setup names the project that is open", async () => {
 test("takes the helper out of the environment again", async () => {
     const { click, world } = await openProject();
     await click(/Contoso$/);
+    world.delayMs = 50;
     await click("Aus der Umgebung entfernen");
+    expect(await screen.findByText(/^Wird entfernt/)).toBeVisible();
     expect(await screen.findByRole("button", { name: "Helfer installieren" })).toBeVisible();
     expect(world.helper).toBeNull();
     // Without it nothing can run.
