@@ -20,9 +20,15 @@ updates:
           interval: weekly
       open-pull-requests-limit: 5
       groups:
+          # The packages of .NET itself have its version number, so they move together. A package goes into the first group that fits.
+          dotnet:
+              patterns: ["System.*"]
           small-updates:
               update-types: [minor, patch]
     - package-ecosystem: github-actions
       directory: /
       schedule:
           interval: weekly
+      groups:
+          actions:
+              patterns: ["*"]
