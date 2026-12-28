@@ -7,6 +7,7 @@ import type { SingleDemand } from "../../core/ribbon/conditionEditing";
 import { focusAround } from "../focusAround";
 import { useMessages } from "../i18n";
 import { useFollowing } from "../useFollowing";
+import { Choices } from "./Choices";
 import { LoadState } from "./LoadState";
 import { NewText } from "./NewText";
 import { NoAnswerField } from "./NoAnswerField";
@@ -31,6 +32,8 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
     const { conditionEditor: m } = useMessages();
     /** Null for the list of them. */
     const [name, setName] = useFollowing(demand?.column ?? null, demand);
+    /** What the user has chosen for a column without a value. It goes out with the value. */
+    const [chosen, setChosen] = useFollowing(demand ?? { orUnknown: false, inverted: false }, demand);
     const isIdle = columns.status === "idle";
     useEffect(() => {
         if (isIdle) void load();
@@ -60,9 +63,15 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
 
     const column = known.find((each) => each.name === name);
     const current = demand?.column === name ? demand.value : null;
+    const { orUnknown, inverted } = demand?.column === name ? demand : chosen;
     const isText = columns.status === "ready" && !column?.values;
-    const { orUnknown = false, inverted = false } = demand ?? {};
     const choose = (value: string) => value !== current && onChange({ kind: "value", column: name, value, orUnknown, inverted });
+    const compare = (opposite: boolean) => {
+        // A missing value is another value too, so the answer for it turns around as well.
+        const comparison = { orUnknown: !orUnknown, inverted: opposite };
+        if (current === null) setChosen(comparison);
+        else onChange({ kind: "value", column: name, value: current, ...comparison });
+    };
     return (
         <>
             <div className="picked-file">
@@ -81,6 +90,15 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
                 </button>
             </div>
             {loadState}
+            <Choices
+                name={m.comparison}
+                look="wide"
+                of={[false, true].map((opposite) => ({
+                    text: opposite ? m.differs : m.equals,
+                    isChosen: inverted === opposite,
+                    choose: () => compare(opposite),
+                }))}
+            />
             {column?.values && (
                 <div className="editor" role="group" aria-label={m.value}>
                     <span className="label">{m.value}</span>

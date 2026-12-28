@@ -22,6 +22,8 @@ interface Props {
     button: string;
     /** The bar at the very top draws Microsoft's icons in its own way. */
     isAtTop: boolean;
+    /** The app draws a modern button without an icon in another way than a classic one. */
+    isModern: boolean;
     /** What the button has now. Null for no icon, or one nobody knows. */
     current: string | null;
     /** Whether a button of Microsoft has its own icon. Missing for own buttons. */
@@ -43,6 +45,7 @@ interface Props {
 export function IconPicker({
     button,
     isAtTop,
+    isModern,
     current,
     isOriginal,
     icons,
@@ -184,7 +187,7 @@ export function IconPicker({
             <button type="button" className="button two-lines" aria-pressed={isOriginal ?? current === null} onClick={() => onPick(null)}>
                 <span className="row-text wrap">
                     <span>{isOriginal === undefined ? m.none : m.original}</span>
-                    {isOriginal === undefined && <span className="secondary">{m.noneHint}</span>}
+                    {isOriginal === undefined && <span className="secondary">{isModern ? m.noneHintModern : m.noneHint}</span>}
                 </span>
             </button>
             <DoneButton onDone={onDone} />

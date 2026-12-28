@@ -195,7 +195,7 @@ describe("the trial run", () => {
         await user.click(await screen.findByRole("button", { name: "Vorschau 1" }));
         await press("Ausprobieren");
         expect(trial().queryByText(/mit deinen eigenen Rechten/)).toBeNull();
-        await press("Gesehen von: mir");
+        await press("Rechte von: mir");
         await press("Dan Jump");
         expect(trial().getByText("Du probierst mit deinen eigenen Rechten aus, nicht mit denen von Dan Jump.")).toBeVisible();
     });

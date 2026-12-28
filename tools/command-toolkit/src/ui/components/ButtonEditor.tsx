@@ -187,7 +187,7 @@ export function PlaceField({
     const back = toBefore && ({ beside: toBefore.id, side: "before" } as const);
     const forth = toAfter && ({ beside: toAfter.id, side: "after" } as const);
     const title = inMenu ? m.placeInMenu : m.place;
-    const inBar = before ? m.placeAfter(position, before.label) : (first ?? m.placeFirst);
+    const inBar = before ? m.placeAfter(before.label) : (first ?? m.placeFirst);
     return (
         <div role="group" aria-label={title}>
             <span className="label">{title}</span>

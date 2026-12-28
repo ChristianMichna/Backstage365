@@ -116,6 +116,16 @@ describe("the board", () => {
         expect(chain("Menu").getByText("gerade zu sehen")).toBeVisible();
     });
 
+    it("shows an entry without conditions only as surely as its menu", async () => {
+        const free = '<CommandDefinition Id="own.Free"><EnableRules /><DisplayRules /><Actions /></CommandDefinition>';
+        const xml = menu("own.Flyout", "A").replace('Id="own.Flyout.A" Command="cmdkit.lab.R1.Command"', 'Id="own.Flyout.A" Command="own.Free"');
+        const { world } = await publish((ribbon) => withParts(ribbon, free, xml));
+        await openWindow(/^Formular/, (demo) => Object.assign(demo, world));
+        expect(chain("Menu").getByText("wahrscheinlich zu sehen")).toBeVisible();
+        expect(chain("A").getByText("wahrscheinlich zu sehen")).toBeVisible();
+        expect(chain("A").getByText("Zu sehen, wenn das Menü zu sehen ist")).toBeVisible();
+    });
+
     it("moves entries across the sections of a menu", async () => {
         const second = '<MenuSection Id="own.Second"><Controls Id="own.Second.Controls">$1</Controls></MenuSection>';
         const { world } = await publish((ribbon) =>

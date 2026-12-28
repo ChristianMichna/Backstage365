@@ -96,6 +96,7 @@ function join(parts: Phrase[], by: "and" | "or", m: Messages["checks"]): Phrase 
 
 function phraseOf(check: Check, m: Messages["checks"]): Phrase {
     if (check.kind === "formState" && check.state === "Create" && check.inverted) return { text: m.saved };
+    if (check.kind === "value" && check.inverted) return { text: m.notValue(check.column, check.value) };
     const { text, by } = plainText(check, m);
     // The text of a rule the tool cannot judge does not say what it asks, so it cannot say the opposite either.
     const isOpposite = check.kind === "tableProperty" ? check.expected === check.inverted : check.kind !== "other" && check.inverted;

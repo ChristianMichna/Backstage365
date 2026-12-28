@@ -64,7 +64,7 @@ const tools = {
         await button(page, "Review and publish").click();
         await shoot("changes");
         await button(page, /^Publish to/).click();
-        await page.getByRole("heading", { name: /^It has arrived/ }).waitFor();
+        await page.getByRole("heading", { name: /^Published, after/ }).waitFor();
         await shoot("published");
     },
     async "plugin-toolkit"(page, shoot) {

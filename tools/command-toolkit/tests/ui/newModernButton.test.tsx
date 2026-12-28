@@ -29,7 +29,7 @@ async function calls(user: User, label: string) {
 async function publishes(user: User) {
     await click(user, screen, /^Prüfen und veröffentlichen/);
     await click(user, screen, "In Contoso veröffentlichen");
-    expect(await screen.findByRole("heading", { level: 1, name: /^Angekommen/ })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: /^Veröffentlicht, nach/ })).toBeVisible();
     await click(user, screen, "Weiterarbeiten");
 }
 

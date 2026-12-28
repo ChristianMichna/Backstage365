@@ -166,10 +166,15 @@ function Preview({ app, loading, buttons, menus, chains, situation, record, sele
                     </div>
                 )}
                 {record && <RecordPicker {...record} />}
-                <span className="secondary">{hint}</span>
+                {/* Beside the title, so that the bar stays where it is. */}
+                {loading.status === "ready" && loading.outdated ? <LoadState of={loading} onRetry={onRetry} /> : <span className="secondary">{hint}</span>}
                 <PanelToggle panel="preview" />
             </div>
-            <LoadState of={loading} onRetry={onRetry} />
+            {loading.status !== "ready" && (
+                <div className={loading.status === "failed" ? undefined : "bar-place"}>
+                    <LoadState of={loading} onRetry={onRetry} />
+                </div>
+            )}
             {loading.status === "ready" && (
                 <>
                     <div className={["bar", expanded && "expanded", isAtTop && "at-top"].filter(Boolean).join(" ")}>

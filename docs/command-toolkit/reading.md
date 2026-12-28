@@ -45,7 +45,7 @@ an existing record, how many rows are selected, which record, which user, which 
 ```mermaid
 flowchart TB
     rule["Check of a rule"] --> kind{"Can the tool know?"}
-    kind -- "selection, form state,<br/>table, app" --> calc["Works it out"]
+    kind -- "selection, form state,<br/>status, table, app" --> calc["Works it out"]
     kind -- "value of a record" --> rec["Reads the chosen record"]
     kind -- "privilege" --> rights["Reads the rights of the chosen user"]
     kind -- "JavaScript function" --> ass["Cannot know"]
@@ -57,13 +57,18 @@ flowchart TB
     yn --> all{"All checks<br/>of the button"}
     a --> all
     all -- "one says no" --> hidden["Hidden, with the reason"]
-    all -- "none says no, some assumed" --> maybe["Shown, and the user can<br/>say that it is not met"]
+    all -- "none says no, some assumed" --> maybe["Probably visible, and the user<br/>can say that it is not met"]
     all -- "all say yes" --> shown["Shown"]
 ```
 
 At the very top of the app and in a subgrid some checks are about the page around the bar, which the tool does not know. They are assumed too.
 
-The answer has three values on purpose. A tool that says "visible" where it only guesses is worse than one that says it guesses.
+The status of a record needs no record: on the form, "existing record" stands for an active one, and "inactive record" for one that is not. Which
+number an inactive one has differs from table to table, so a rule that asks for such a number stays assumed. In some tables an open record can have several, such
+as a scheduled appointment. The tool then assumes the answer for an existing record, too.
+
+The answer has three values on purpose. A tool that says "visible" where it only guesses is worse than one that says it guesses. So a button that shows only
+as long as an assumption holds is "probably visible".
 
 Much of what the app does is not in any rule and was found by watching the real app:
 
@@ -72,6 +77,8 @@ Much of what the app does is not in any rule and was found by watching the real 
 - Only the sequence of the button itself decides about its place. The one of its action does not. With the same number, own buttons stand behind Microsoft's,
   among own ones the sequence of the action decides after all, and modern commands stand before all of them.
 - The rules `Mscrm.HideOnModern` and `Mscrm.HideOnCommandBar` keep a button out of the data of the app altogether.
+- Dataverse adds the rule `Mscrm.OutlookRenderTypeWeb` to every command, and `Mscrm.GlobalTab` at the very top. They are always met, and no ribbon has to name
+  them. So the tool leaves them out, and a button of Microsoft has as many conditions before the first change as after it.
 - Some of Microsoft's scripts and features said no in every try. They are in a list in the code, because without it the preview would show buttons nobody has.
 
 `tests/fixtures/realApp.json` holds what the real app showed in many situations, and the preview has to give the same. Whoever changes a rule of the preview

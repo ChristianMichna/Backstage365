@@ -204,18 +204,18 @@ describe("after the publish", () => {
     it("says that everything has arrived, and offers the way back", async () => {
         const window = await renamed();
         await send(window);
-        expect(await heading(/^Angekommen, nach .+ s$/)).toHaveFocus();
+        expect(await heading(/^Veröffentlicht, nach .+ s$/)).toHaveFocus();
         expect(screen.getAllByRole("listitem").map((step) => step.textContent)).toHaveLength(6);
         for (const place of ["Umgebung", "Solution", "App"]) expect(screen.getByRole("region", { name: place })).toBeVisible();
         expect(region("App").getByText("Die Leiste enthält alle deine Änderungen.")).toBeVisible();
         expect(screen.queryByRole("button", { name: "Nochmal versuchen" })).toBeNull();
 
-        await click(window, "Zurück zum Stand davor");
+        await click(window, "Veröffentlichung zurücknehmen");
         expect(await heading("1 Änderung")).toBeVisible();
         expect(screen.getByRole("button", { name: /^Eins & <Zwei>/ })).toHaveTextContent("„Uno & <Zwei>“ ist jetzt „Eins & <Zwei>“");
         await vi.waitFor(() => expect(screen.getByRole("button", { name: "In Contoso veröffentlichen" })).toBeEnabled());
         await click(window, "In Contoso veröffentlichen");
-        expect(await heading(/^Angekommen/)).toBeVisible();
+        expect(await heading(/^Veröffentlicht, nach/)).toBeVisible();
         await click(window, "Weiterarbeiten");
         expect(await screen.findByRole("button", { name: "Prüfen und veröffentlichen" })).toBeDisabled();
         await screen.findByRole("group", { name: "Leiste" });
@@ -230,7 +230,7 @@ describe("after the publish", () => {
         expect(region("App").getByText("cmdkit.lab.R1.Label (LocLabel)")).toBeVisible();
         window.world.appRefreshes = true;
         await click(window, "Nochmal versuchen");
-        expect(await heading(/^Angekommen/)).toBeVisible();
+        expect(await heading(/^Veröffentlicht, nach/)).toBeVisible();
     });
 
     it("says what went wrong, and keeps the draft", async () => {
@@ -268,7 +268,7 @@ describe("after the publish", () => {
         expect(screen.queryByRole("button", { name: "Nochmal versuchen" })).toBeNull();
         release();
         await click(window, "Ergebnis ansehen");
-        expect(await heading(/^Angekommen/)).toBeVisible();
+        expect(await heading(/^Veröffentlicht, nach/)).toBeVisible();
         await click(window, "Weiterarbeiten");
         expect(await screen.findByRole("button", { name: "Prüfen und veröffentlichen 1" })).toBeEnabled();
     });
@@ -301,6 +301,10 @@ describe("when somebody else has published", () => {
         expect(await heading("Nichts gesendet: Jemand anderes hat veröffentlicht")).toBeVisible();
         expect(rowsOf("LocLabel cmdkit.lab.R3.Label")[2]![3]).toContain('description="Tre"');
         await click(window, "Meine Änderungen daraufsetzen");
+        // The user sees what goes out now, and can send it at once.
+        expect(await heading("1 Änderung")).toBeVisible();
+        expect(screen.getByRole("button", { name: "In Contoso veröffentlichen" })).toBeVisible();
+        await click(window, "Zurück zum Entwurf");
         await screen.findByRole("group", { name: "Leiste" });
         await vi.waitFor(() => expect(screen.getByRole("article", { name: "Tre" })).toBeVisible());
         expect(screen.getByRole("article", { name: "Uno & <Zwei>" })).toBeVisible();
@@ -327,9 +331,9 @@ describe("when somebody else has published", () => {
         expect(screen.getByText(/was er gesendet hat, kann aktiv sein/)).toBeVisible();
         expect(screen.queryByText(/^Es gibt nichts zu veröffentlichen/)).toBeNull();
         await click(window, "In Contoso veröffentlichen");
-        expect(await heading(/^Angekommen/)).toBeVisible();
+        expect(await heading(/^Veröffentlicht, nach/)).toBeVisible();
         expect(window.world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!.rdx).toContain("Eins");
-        expect(screen.queryByRole("button", { name: "Zurück zum Stand davor" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Veröffentlichung zurücknehmen" })).toBeNull();
         await click(window, "Weiterarbeiten");
         expect(await screen.findByRole("button", { name: "Prüfen und veröffentlichen" })).toBeDisabled();
     });
@@ -366,6 +370,7 @@ describe("when somebody else has published", () => {
         expect(screen.getByText("Von deinen eigenen Änderungen ist schon aktiv: Uno & <Zwei>.")).toBeVisible();
         expect(screen.queryByText(/^Ihr habt denselben Teil geändert/)).toBeNull();
         await click(window, "Meine Änderungen daraufsetzen");
+        if (again) await click(window, "Zurück zum Entwurf");
         expect(await screen.findByRole("article", { name: "Tre" })).toBeVisible();
         expect(screen.getByRole("article", { name: label })).toBeVisible();
         expect(screen.getByRole("button", { name: left })).toBeVisible();

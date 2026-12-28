@@ -406,7 +406,8 @@ describe("the preview of a draft", () => {
     });
 
     it("does not show a button the app does not have, unless the change may bring it there", async () => {
-        const rule = '<DisplayRule Id="Mscrm.OutlookRenderTypeWeb" />';
+        // Dataverse adds the first one to every command, so nobody has to read it.
+        const rule = '<DisplayRule Id="Mscrm.OutlookRenderTypeWeb" /><DisplayRule Id="Mscrm.CanWritePrimary" />';
         const { state, world, shown } = await openLab((ribbon) => edited(ribbon, "cmdkit.lab.R1.Command", "<DisplayRules>", `<DisplayRules>${rule}`));
         const [{ Groups } = {}] = (world.bars.Form as AppMetadata).Ribbons![0]!.Layout!.Tabs!.Tab!;
         for (const { Controls } of Groups!.Group!) Controls!.Items = Controls!.Items!.filter(({ Id }) => !Id.endsWith(R1.id));

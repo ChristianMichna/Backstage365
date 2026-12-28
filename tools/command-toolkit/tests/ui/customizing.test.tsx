@@ -53,15 +53,51 @@ describe("a button of Microsoft", () => {
     });
 });
 
-it("offers to take away what the command asks for, but not what Dataverse adds to every command", async () => {
+describe("the conditions of a button of Microsoft", () => {
+    const card = () => within(screen.getByRole("article", { name: "Deactivate" }));
+
+    it("are as many before the first change as after it", async () => {
+        const user = await openDeactivate();
+        const before = details()
+            .getAllByRole("listitem")
+            .map((each) => each.textContent);
+        await user.click(press("Bearbeiten"));
+        const after = ["Gehört hierher", "Gerade möglich"].flatMap((group) => within(card().getByRole("group", { name: group })).getAllByRole("button"));
+        expect(after).toHaveLength(before.length);
+    });
+
+    it("can be taken away, but not one that belongs to another table", async () => {
+        const { user } = await openWindow(/^Formular/, ({ bars }) => {
+            const form = bars.Form as { Ribbons: Array<{ DisplayRules: Record<string, Record<string, unknown>> }> };
+            delete form.Ribbons[0]!.DisplayRules.cmdkit_lab!["Mscrm.CanWritePrimary"];
+        });
+        await user.click(others().getByRole("button", { name: "Deactivate" }));
+        await user.click(press("Bearbeiten"));
+        const removal = () => details().queryByRole("button", { name: "Bedingung entfernen" });
+        await user.click(card().getByRole("button", { name: /^Tabelle hat einen Status/ }));
+        expect(removal()).toBeVisible();
+        await user.click(card().getByRole("button", { name: /Mscrm\.CanWritePrimary/ }));
+        expect(removal()).toBeNull();
+    });
+});
+
+it("shows a tooltip of Microsoft without its line breaks, and says that it is still theirs", async () => {
     const user = await openDeactivate();
     await user.click(press("Bearbeiten"));
-    const card = () => within(screen.getByRole("article", { name: "Deactivate" }));
-    const removal = () => details().queryByRole("button", { name: "Bedingung entfernen" });
-    await user.click(card().getByRole("button", { name: /^Tabelle hat einen Status/ }));
-    expect(removal()).toBeVisible();
-    await user.click(card().getByRole("button", { name: /Läuft im Browser/ }));
-    expect(removal()).toBeNull();
+    const description = () => details().getByRole("textbox", { name: "Tooltip-Beschreibung" });
+    expect(description()).toHaveValue("Deactivate these Command Lab. You can reactivate these Command Lab from the Inactive Command Lab View.");
+    expect(details().queryByText("Noch der Text von Microsoft.")).toBeNull();
+    await user.clear(label());
+    await user.type(label(), "Stilllegen{Enter}");
+    expect(details().getAllByText("Noch der Text von Microsoft.")).not.toHaveLength(0);
+    // Whoever only looks changes nothing.
+    await user.click(description());
+    await user.type(description(), "!{Backspace}{Enter}");
+    await user.type(description(), "!{Escape}");
+    expect(details().getAllByText("Noch der Text von Microsoft.")).not.toHaveLength(0);
+    await user.clear(description());
+    await user.type(description(), "Legt ihn still{Enter}");
+    expect(description()).toHaveValue("Legt ihn still");
 });
 
 describe("a menu of Microsoft", () => {

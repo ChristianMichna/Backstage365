@@ -28,8 +28,9 @@ import { Icon } from "./Icon";
 
 const TYPES = ["display", "enable"] as const;
 
-function statusText({ status }: ChainState, barLoading: boolean, m: Messages["chain"]): string {
-    return { visible: m.visible, hidden: m.hidden, missing: m.notInBar, unknown: barLoading ? m.barLoading : m.unknown }[status];
+function statusText({ status, visibility }: ChainState, barLoading: boolean, m: Messages["chain"]): string {
+    const visible = visibility.visible && visibility.isAssumed ? m.probablyVisible : m.visible;
+    return { visible, hidden: m.hidden, missing: m.notInBar, unknown: barLoading ? m.barLoading : m.unknown }[status];
 }
 
 function actionText(action: Action, m: Messages["details"]): { title: string; hint: string } {
@@ -53,7 +54,8 @@ function ConditionButton({ state, location, selected, onSelect }: ConditionButto
     const { text, kind } = conditionText(state.condition, m);
     const notes = [recordText(state.values, m) ?? kind];
     if (state.nowhere.length) notes.push(m.checks.nowhere[screenAt(location)]);
-    if (state.assumed) notes.push(m.checks.assumed);
+    // First, because the rest may not fit.
+    if (state.assumed) notes.unshift(m.checks.assumed(state.answer !== "no"));
     const hint = notes.join(", ");
     return (
         <button type="button" className={`condition ${state.answer}`} aria-pressed={selected} title={`${text}\n${hint}`} onClick={onSelect}>
@@ -74,9 +76,9 @@ function briefText({ chain, status, visibility, conditions }: ChainState, barLoa
     if (status === "missing") return m.chain.notInBarBrief;
     if (status === "unknown") return barLoading ? m.chain.needsBar : m.chain.needsUnknown;
     if (!visibility.visible) return asSentence(reasonText(visibility.reason, m));
-    if (conditions.length) return m.chain.allMet;
+    if (conditions.length) return m.chain.allMet(conditions.filter(({ assumed }) => assumed).length, conditions.length);
     // The app hides a button without conditions as soon as a row is selected.
-    if (chain.button.location === "form" || chain.button.location === "top") return m.chain.noConditions;
+    if (chain.button.location === "form" || chain.button.location === "top") return visibility.isAssumed ? m.chain.likeItsMenu : m.chain.noConditions;
     return chain.button.menu ? m.chain.menuWithoutConditions : m.chain.onlyWithoutSelection;
 }
 
@@ -97,7 +99,6 @@ function Conditions({
     const m = useMessages();
     const { conditions, visibility } = chain;
     const id = chain.chain.button.id;
-    const met = conditions.filter((each) => each.answer !== "no").length;
     const canTake = canEdit && canHaveConditions(chain.chain);
     if (!open || (!conditions.length && !canTake)) {
         const brief = briefText(chain, barLoading, m);
@@ -110,8 +111,9 @@ function Conditions({
     return (
         <div className="card conditions" role="group" aria-label={m.chain.appearsWhen}>
             {!conditions.length && <strong>{briefText(chain, barLoading, m)}</strong>}
-            {TYPES.filter((type) => conditions.some((each) => each.condition.type === type)).map((type, index) => {
+            {TYPES.filter((type) => conditions.some((each) => each.condition.type === type)).map((type) => {
                 const ofType = conditions.filter((each) => each.condition.type === type);
+                const met = ofType.filter((each) => each.answer !== "no").length;
                 const { title, term } = m.conditionGroups[type];
                 return (
                     <div key={type} className="condition-group" role="group" aria-label={title}>
@@ -119,8 +121,8 @@ function Conditions({
                             <span>
                                 <strong>{title}</strong> {term}
                             </span>
-                            {index === 0 && chain.status !== "unknown" && (
-                                <span className={met < conditions.length ? "count unmet" : "count"}>{m.chain.met(met, conditions.length)}</span>
+                            {chain.status !== "unknown" && (
+                                <span className={met < ofType.length ? "count unmet" : "count"}>{m.chain.met(met, ofType.length)}</span>
                             )}
                         </span>
                         {ofType.map((state) => {
@@ -594,7 +596,11 @@ export function ChainBoard({
                                 </span>
                                 <span className="pills">
                                     {off && <span className="pill hidden">{status}</span>}
-                                    {normal && <span className="state">{normal}</span>}
+                                    {normal && (
+                                        <span className="state" title={button.modern ? m.list.modernHint : undefined}>
+                                            {normal}
+                                        </span>
+                                    )}
                                     {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
                                 </span>
                                 {mark && <span className="pill mark">{m.proposal.marks[mark]}</span>}

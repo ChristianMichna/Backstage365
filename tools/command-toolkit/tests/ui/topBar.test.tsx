@@ -36,7 +36,7 @@ describe("the bar at the very top", () => {
         expect(details().getByText(/Veröffentliche ihn zuerst/)).toBeVisible();
         await click(/^Prüfen und veröffentlichen/);
         await click("In Contoso veröffentlichen");
-        await screen.findByRole("heading", { level: 1, name: /^Angekommen/ });
+        await screen.findByRole("heading", { level: 1, name: /^Veröffentlicht, nach/ });
         await click("Weiterarbeiten");
         await user.click(inBar().getByRole("button", { name: "Favoriten" }));
         await click("Ausprobieren");
@@ -62,7 +62,7 @@ describe("the bar at the very top", () => {
         expect(names()).toEqual(["Favoriten"]);
         expect(inBar().getByRole("button")).toHaveTextContent(/^.?$/u);
         expect(within(screen.getByRole("article", { name: "Favoriten" })).getByText("Immer zu sehen")).toBeVisible();
-        expect(details().getByText("Platz 1, nach „Hilfe“")).toBeVisible();
+        expect(details().getByText("Nach „Hilfe“")).toBeVisible();
 
         await user.click(within(screen.getByRole("article", { name: "Favoriten" })).getByRole("button", { name: /Aktion wählen/ }));
         await user.click(await details().findByRole("button", { name: "cmdkit_/lab.js" }));
@@ -74,7 +74,7 @@ describe("the bar at the very top", () => {
         await click(/^Prüfen und veröffentlichen/);
         expect(screen.getByText(/Danach zeigt jede App deine Buttons/)).toBeVisible();
         await click("In Contoso veröffentlichen");
-        expect(await screen.findByRole("heading", { level: 1, name: /^Angekommen/ })).toBeVisible();
+        expect(await screen.findByRole("heading", { level: 1, name: /^Veröffentlicht, nach/ })).toBeVisible();
         expect(world.tables.ribbondiffs!.filter(({ entity, ismanaged }) => entity === null && !ismanaged)).toHaveLength(1);
         await click("In der App ansehen");
         await vi.waitFor(() => expect(opened).toHaveLength(1));

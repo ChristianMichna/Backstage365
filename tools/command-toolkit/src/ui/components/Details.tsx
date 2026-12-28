@@ -206,7 +206,9 @@ function HiddenNotice({ visibility }: { visibility: Visibility }) {
     const { reason } = visibility;
     return (
         <p className="notice">
-            {m.details.hiddenBecause}: {reasonText(reason, m)}
+            {reason.kind === "condition"
+                ? m.details.hiddenBecauseUnmet(conditionText(reason.condition, m).text)
+                : m.details.hiddenBecause(reasonText(reason, m))}
             {reason.kind === "ignoresSelection" && <span className="more">{m.details.ignoresSelectionHint}</span>}
         </p>
     );
@@ -365,7 +367,7 @@ export function OtherButtonDetails({
             {isHidden ? (
                 <p className="notice">{m.details.hiddenForAll}</p>
             ) : visibility.visible ? (
-                <p className="hint">{m.details.visibleNow}</p>
+                <p className="hint">{visibility.isAssumed ? m.details.probablyVisibleNow : m.details.visibleNow}</p>
             ) : (
                 <HiddenNotice visibility={visibility} />
             )}
@@ -394,7 +396,7 @@ export function OtherButtonDetails({
                         <span className="row-text wrap">
                             <span>{conditionText(condition, m).text}</span>
                             {nowhere.length > 0 && <span className="secondary">{m.checks.nowhere[screenAt(location)]}</span>}
-                            {assumed && <span className="secondary">{m.checks.assumed}</span>}
+                            {assumed && <span className="secondary">{m.checks.assumed(answer !== "no")}</span>}
                         </span>
                     </li>
                 ))}

@@ -1,5 +1,7 @@
 /** A running publish step by step, and afterwards what was found where. Nothing here says "done" unless it was looked up. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { App } from "../../core/apps";
+import type { Goal } from "../../core/openApp";
 import type { OpenAppState } from "../../app/openAppStore";
 import type { TableState } from "../../app/tableStore";
 import type { Publishing } from "../../app/publishStore";
@@ -21,8 +23,11 @@ import { RibbonDiff } from "./RibbonDiff";
 interface Props {
     publishing: Publishing;
     openApp: OpenAppState;
-    /** Null when the environment is not known. */
-    onLook: (() => void) | null;
+    /** The app the user has been working on. Null for what all apps share. */
+    app: App | null;
+    hasOtherApp: boolean;
+    /** Opens the app, and lets the user choose when there are several. Null when the environment is not known. */
+    onLook: ((goal: Goal) => void) | null;
     environment: string;
     onRetry: () => void;
     /** What becomes of putting the table into the solution. */
@@ -142,7 +147,7 @@ function Proof({ proof, publishing: { table, solution, base, draft } }: { proof:
     );
 }
 
-export function PublishView({ publishing, openApp, onLook, environment, onRetry, adding, onAddTable, onGoOn, onGoBack, onStartFrom }: Props) {
+export function PublishView({ publishing, openApp, app, hasOtherApp, onLook, environment, onRetry, adding, onAddTable, onGoOn, onGoBack, onStartFrom }: Props) {
     const messages = useMessages();
     const m = messages.publish;
     const { steps, result, table, solution, base, draft, isStored, wasSent } = publishing;
@@ -244,14 +249,26 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                     <RibbonDiff before={result.base} after={result.current} names={{ before: m.conflict.before, after: m.conflict.after }} />
                 )}
                 {canLook && (
-                    <div className="hint">
-                        <p>{isWholeApp(table.name) ? messages.openApp.whereAtTop : messages.openApp.where(table.displayName)}</p>
-                        <details>
-                            <summary>{messages.openApp.oldBarTitle}</summary>
-                            <p>
-                                {messages.openApp.oldBar} {m.othersHint}
-                            </p>
-                        </details>
+                    <div className="hint where">
+                        <div>
+                            <p>{isWholeApp(table.name) ? messages.openApp.whereAtTop : messages.openApp.where(table.displayName)}</p>
+                            <details>
+                                <summary>{messages.openApp.oldBarTitle}</summary>
+                                <p>
+                                    {messages.openApp.oldBar} {m.othersHint}
+                                </p>
+                            </details>
+                        </div>
+                        {onLook && app && hasOtherApp && (
+                            <button
+                                type="button"
+                                className="button"
+                                disabled={openApp.question !== null}
+                                onClick={() => onLook({ kind: "otherApp", than: app })}
+                            >
+                                {messages.openApp.otherApp}
+                            </button>
+                        )}
                     </div>
                 )}
                 <OpenApp {...openApp} />
@@ -266,32 +283,42 @@ export function PublishView({ publishing, openApp, onLook, environment, onRetry,
                             {m.conflict.drop}
                         </button>
                     )}
-                    <span className="space" />
-                    {canRetry && (
-                        <button type="button" className="button" onClick={onRetry}>
-                            <Icon name="refresh" />
-                            {m.retry}
+                    <div className="onward">
+                        {canRetry && (
+                            <button type="button" className="button" onClick={onRetry}>
+                                <Icon name="refresh" />
+                                {m.retry}
+                            </button>
+                        )}
+                        <button type="button" className={`button${isMerged || (isArrived && onLook) || isMissing ? "" : " primary"}`} onClick={onGoOn}>
+                            {!result ? m.background : isStored ? m.goOn : m.back}
                         </button>
-                    )}
-                    <button type="button" className={`button${isMerged || (isArrived && onLook) || isMissing ? "" : " primary"}`} onClick={onGoOn}>
-                        {!result ? m.background : isStored ? m.goOn : m.back}
-                    </button>
-                    {canLook && onLook && (
-                        <button type="button" className={`button${isArrived ? " primary" : ""}`} disabled={openApp.question !== null} onClick={onLook}>
-                            <Icon name="open" />
-                            {openApp.question && !openApp.question.isAsked ? messages.openApp.opening : messages.openApp.open}
-                        </button>
-                    )}
-                    {isMissing && (
-                        <button type="button" className="button primary" aria-disabled={isAdding} onClick={() => !isAdding && onAddTable()}>
-                            {isAdding ? messages.addTable.adding : m.notInSolution.add}
-                        </button>
-                    )}
-                    {isMerged && (
-                        <button type="button" className="button primary" onClick={() => setIsRefused(!onStartFrom("keep"))}>
-                            {m.conflict.keep}
-                        </button>
-                    )}
+                        {canLook && onLook && (
+                            <button
+                                type="button"
+                                className={`button${isArrived ? " primary" : ""}`}
+                                disabled={openApp.question !== null}
+                                onClick={() => onLook({ kind: "app", workedOn: app })}
+                            >
+                                <Icon name="open" />
+                                {openApp.question && !openApp.question.isAsked
+                                    ? messages.openApp.opening
+                                    : app
+                                      ? messages.openApp.openIn(app.name)
+                                      : messages.openApp.open}
+                            </button>
+                        )}
+                        {isMissing && (
+                            <button type="button" className="button primary" aria-disabled={isAdding} onClick={() => !isAdding && onAddTable()}>
+                                {isAdding ? messages.addTable.adding : m.notInSolution.add}
+                            </button>
+                        )}
+                        {isMerged && (
+                            <button type="button" className="button primary" onClick={() => setIsRefused(!onStartFrom("keep"))}>
+                                {m.conflict.keep}
+                            </button>
+                        )}
+                    </div>
                 </footer>
             </div>
         </main>

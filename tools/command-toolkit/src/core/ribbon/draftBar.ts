@@ -1,6 +1,6 @@
 /** The bar as the app will show it once a draft is published. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
-import { everyControl, everyList, IN_EVERY_COMMAND, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
+import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
 import { inOrder } from "./barOrder";
 import { textsOf } from "./editing";
 import { hiddenPlaces, placesOfHides } from "./hiding";
@@ -218,11 +218,9 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     };
     const [oldConditions, newConditions] = [conditionsIn(base), conditionsIn(draft)];
 
-    const isInEvery = ({ id }: Condition) => IN_EVERY_COMMAND.includes(id);
-    /** Dataverse adds a condition to every command. It stays. */
     function conditionsFor({ conditions }: BarControl, was: OwnButton, is: OwnButton): Condition[] {
         // The ones of Microsoft go with its command.
-        if (was.command !== is.command && !ownCommands(base).has(was.command ?? "")) return [...newConditions(is), ...conditions.filter(isInEvery)];
+        if (was.command !== is.command && !ownCommands(base).has(was.command ?? "")) return newConditions(is);
         const own = new Set(oldConditions(was).map(conditionKey));
         const all = [...newConditions(is), ...conditions.filter((condition) => !own.has(conditionKey(condition)))];
         return CONDITION_TYPES.flatMap((type) => all.filter((condition) => condition.type === type));

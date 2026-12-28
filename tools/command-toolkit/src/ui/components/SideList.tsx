@@ -90,7 +90,11 @@ function Row({
             {!depth && <ButtonIcon icon={icon} />}
             <span className="row-text">
                 <span title={label}>{label}</span>
-                {notes.length > 0 && <span className="secondary">{notes.join(", ")}</span>}
+                {notes.length > 0 && (
+                    <span className="secondary" title={isModern ? m.list.modernHint : undefined}>
+                        {notes.join(", ")}
+                    </span>
+                )}
             </span>
             {problems > 0 && <span className="pill missing">{m.findings.count(problems)}</span>}
             {off && <Icon name="hidden" />}
@@ -184,11 +188,14 @@ function Lists({
     return (
         <>
             <section aria-label={m.list.own}>
-                <h2 className="list-title">{app === null ? m.list.own : m.apps.ownIn(app)}</h2>
+                {/* Beside the title, so that nothing below moves. */}
+                <div className="list-head">
+                    <h2 className="list-title">{app === null ? m.list.own : m.apps.ownIn(app)}</h2>
+                    {checking && <span className="secondary">{m.findings.checking}</span>}
+                </div>
                 {(["button", "menu"] as const).map((kind) => (
                     <AddButton key={kind} kind={kind} addable={addable} onAdd={onAdd} />
                 ))}
-                {checking && <p className="hint">{m.findings.checking}</p>}
                 {!chains.length && <p className="hint">{m.list.none}</p>}
                 {boardRows(chains, false).flatMap((row) => {
                     if (row.kind !== "chain") return [];

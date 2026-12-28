@@ -49,6 +49,9 @@ flowchart LR
 The feature is off at the start. Then a plain text changes for everybody. One with titles changes in the language of the user, if it has that one, and so does
 the text of a published modern button, unless that is the first language of the environment. The window says when there are other languages.
 
+After a change of the label the window names the languages that still say the old one. A new button always begins in the language of the user, whatever language
+was open before.
+
 **Taking a language away is the hard part.** An import adds titles and never removes any (measured). Only a text that is missing in the published ribbon begins
 anew. So the publish goes in two steps: first a ribbon in which the buttons carry the text as plain words and the label is gone, then the one with the shorter
 label. Between the two nobody sees an empty button.
