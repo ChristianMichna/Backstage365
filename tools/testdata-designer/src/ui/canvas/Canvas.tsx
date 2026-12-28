@@ -8,6 +8,7 @@ import {
     estimateCardSize,
     hasLinks,
     linkOptions,
+    linkMode,
     multipliersOf,
     partyColumnsOf,
     type LinkOption,
@@ -255,14 +256,15 @@ function Flow({
     const edges = useMemo<Edge[]>(() => {
         const tableOf = (nodeId: string) => scenario.nodes.find((n) => n.id === nodeId)?.table ?? "";
         const existing = new Set(scenario.nodes.filter((n) => n.existing).map((n) => n.id));
-        const each = new Set(scenario.nodes.flatMap((n) => multipliersOf(scenario, n.id).map((e) => e.id)));
         const listName = (p: PlanParty) => partyColumnsOf(tables[tableOf(p.from)]).find((c) => c.column === p.column)?.displayName ?? p.column;
         const lookupName = (e: PlanEdge) => tables[tableOf(e.from)]?.lookups.find((l) => l.column === e.column)?.displayName ?? e.column;
         const edgeLabel = (e: PlanEdge) => {
             const lookup = lookupName(e);
             // A lookup to an existing record is neither of the two kinds.
             if (existing.has(e.to)) return lookup;
-            if (!each.has(e.id)) return card.edgeSpread;
+            const mode = linkMode(scenario, e);
+            if (mode === "match") return card.edgeMatch;
+            if (mode === "assign") return card.edgeSpread;
             return card.edgeEach(multipliersOf(scenario, e.from).length === 1 ? (scenario.nodes.find((n) => n.id === e.from)?.count ?? 1) : null);
         };
         // The links into one card: their labels sit one above the other instead of on top of each other.
@@ -285,8 +287,8 @@ function Flow({
             // A wider invisible hit area, so a thin link is easy to hover and focus with the mouse.
             interactionWidth: 24,
             label: edgeLabel(e),
-            // Solid and dark: "for each". Dashed and muted: "in turn" (the dash is in app.css). The words in the label and the legend say the same, so it is not told by line alone.
-            className: each.has(e.id) ? "edge-per-parent" : "edge-assign",
+            // Solid and dark: "for each". Dashed: "in turn" (muted) and "matching" (dark); the dash is in app.css. The words in the label and the legend say the same, so it is not told by line alone.
+            className: { perParent: "edge-per-parent", assign: "edge-assign", match: "edge-match" }[linkMode(scenario, e)],
         }));
         const associations = associationEdges(scenario, (a) => `${a.relationship}, ${associationModes[a.mode]}`).map((edge) => {
             const id = associationIdOf(edge.id);
@@ -518,12 +520,11 @@ function Flow({
 function LinkLegend({ scenario }: { scenario: Scenario }) {
     const m = useMessages().card;
     const { nodes, edges, associations = [], parties = [] } = scenario;
-    const forEach = nodes.reduce((sum, n) => sum + multipliersOf(scenario, n.id).length, 0);
-    // A lookup to an existing record is neither of the two kinds; its label names the lookup.
+    // A lookup to an existing record is none of the kinds; its label names the lookup.
     const existing = new Set(nodes.filter((n) => n.existing).map((n) => n.id));
-    const spread = edges.filter((e) => !existing.has(e.to)).length - forEach;
-    if (forEach + spread + associations.length + parties.length === 0) return null;
-    const item = (kind: "each" | "spread" | "association" | "party", word: string, text: string) => (
+    const modes = new Set(edges.filter((e) => !existing.has(e.to)).map((e) => linkMode(scenario, e)));
+    if (modes.size + associations.length + parties.length === 0) return null;
+    const item = (kind: "each" | "spread" | "match" | "association" | "party", word: string, text: string) => (
         <div title={text}>
             <dt>
                 <svg width="32" height="8" aria-hidden="true">
@@ -538,8 +539,9 @@ function LinkLegend({ scenario }: { scenario: Scenario }) {
         <div className="link-legend">
             <p className="visually-hidden">{m.legendLabel}</p>
             <dl>
-                {forEach > 0 && item("each", m.legendEach, m.legendEachText)}
-                {spread > 0 && item("spread", m.legendSpread, m.legendSpreadText)}
+                {modes.has("perParent") && item("each", m.legendEach, m.legendEachText)}
+                {modes.has("match") && item("match", m.legendMatch, m.legendMatchText)}
+                {modes.has("assign") && item("spread", m.legendSpread, m.legendSpreadText)}
                 {associations.length > 0 && item("association", m.legendAssociation, m.legendAssociationText)}
                 {parties.length > 0 && item("party", m.legendParty, m.legendPartyText)}
             </dl>

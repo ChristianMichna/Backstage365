@@ -126,6 +126,7 @@ export interface TargetStatus {
  * perParent ("for each"): `from` records are created for each `to` record. A card may have several such edges: every
  * combination of the parents' records is created, as far as the parents agree on the ancestors they share (see
  * structure.ts). assign ("spread"): `to` records are handed out to the `from` records in turn, without changing the count.
+ * match: each `from` record gets the `to` record its other links lead to (see `matchPath`), without changing the count; in turn while none leads there.
  * Files written before several "for each" lookups were possible have at most one per card and read as before.
  */
 export interface PlanEdge {
@@ -135,7 +136,7 @@ export interface PlanEdge {
     column: string;
     /** The table of `to`; needed for polymorphic lookups such as customer or owner. */
     targetTable: string;
-    mode: "perParent" | "assign";
+    mode: "perParent" | "assign" | "match";
 }
 
 /**
@@ -207,6 +208,7 @@ export type PlanError =
     | "cycle"
     | "no-free-lookup"
     | "not-bound"
+    | "no-match"
     | "not-editable"
     | "invalid-value"
     | "invalid-status"

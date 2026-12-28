@@ -4,6 +4,7 @@
  */
 import { isLookupRequired, ownRecordOf, type ColumnInfo, type LookupInfo, type OwnRecord, type TableDetail } from "../metadata";
 import { canFindBy, editableKind, fitsColumn, fitsSearchValue, statusChoices } from "./fields";
+import { matchNewWays, matchPath } from "./matching";
 import { canTakePart, holdsOneParty, partyColumnsOf } from "./parties";
 import {
     DATA_LOCALES,
@@ -20,6 +21,7 @@ import {
     type TargetStatus,
     type PlanError,
 } from "./model";
+import { multipliersOf } from "./structure";
 
 export const MIN_COUNT = 1;
 export const MAX_COUNT = 1000;
@@ -377,8 +379,8 @@ export function brokenPlanRule(scenario: Scenario): string | null {
 /**
  * Binds the lookup `column` of node `from` to node `to`. Each lookup column holds at most one
  * edge, so binding it again replaces the old edge (and keeps its mode). The first edge of a node to a card that creates
- * records becomes its "for each" lookup, which decides its count per parent; further edges assign records until the user
- * changes that (setMultipliers), so a choice of "none" stays when another lookup is bound. When the last "for each" edge goes, the next one takes over. A lookup to a card for an existing
+ * records becomes its "for each" lookup, which decides its count per parent; further edges hand records out in turn, or match (see matchNewWays), until the user
+ * changes that (setLinkMode), so a choice of "none" stays when another lookup is bound. When the last "for each" edge goes, the next one takes over. A lookup to a card for an existing
  * record never multiplies. Cycles are refused because parents are created first.
  */
 export function connect(scenario: Scenario, edge: { from: string; column: string; to: string }, lookupsOfFrom: readonly LookupInfo[]): CommandResult {
@@ -411,7 +413,7 @@ export function connect(scenario: Scenario, edge: { from: string; column: string
     };
     // A rebound column keeps its place, so the order of a node's edges stays what the user built.
     const edges = replaced ? scenario.edges.map((e) => (e === replaced ? next : e)) : [...scenario.edges, next];
-    return { ok: true, scenario: { ...scenario, edges } };
+    return { ok: true, scenario: matchNewWays(scenario, { ...scenario, edges }) };
 }
 
 /**
@@ -505,18 +507,20 @@ export function disconnect(scenario: Scenario, from: string, column: string): Sc
 }
 
 /**
- * Chooses the lookups a card's records are created "for each" parent record of; the card's other bound lookups spread
- * the records of their parents across the card's records in turn. An empty list means no multiplier: the count is a plain total.
- * Only lookups that are bound to a card that creates records can be chosen.
+ * Says what a lookup does with the records of the card it points to: the lookup's card is created "for each" of them, they are handed
+ * out in turn, or each record gets the one its other links lead to ("match"). A card for an existing record multiplies nothing.
+ * When the only "for each" lookup of a card is to match, the first link of the way it follows takes over, so the count stays one per parent.
  */
-export function setMultipliers(scenario: Scenario, nodeId: string, columns: readonly string[]): CommandResult {
-    if (!scenario.nodes.some((n) => n.id === nodeId)) return { ok: false, error: "unknown-node" };
-    const bound = scenario.edges.filter((e) => e.from === nodeId);
-    const chosen = bound.filter((e) => columns.includes(e.column));
-    if (columns.some((c) => !chosen.some((e) => e.column === c))) return { ok: false, error: "not-bound" };
-    if (chosen.some((e) => isExisting(scenario, e.to))) return { ok: false, error: "existing-record" };
-    const edges = scenario.edges.map((e): PlanEdge => (e.from !== nodeId ? e : { ...e, mode: chosen.includes(e) ? "perParent" : "assign" }));
-    return { ok: true, scenario: { ...scenario, edges } };
+export function setLinkMode(scenario: Scenario, edgeId: string, mode: PlanEdge["mode"]): CommandResult {
+    const edge = scenario.edges.find((e) => e.id === edgeId);
+    if (!edge) return { ok: false, error: "not-bound" };
+    if (mode === "perParent" && isExisting(scenario, edge.to)) return { ok: false, error: "existing-record" };
+    const [via] = mode === "match" ? (matchPath(scenario, edge) ?? []) : [];
+    if (mode === "match" && !via) return { ok: false, error: "no-match" };
+    const edges = scenario.edges.map((e) => (e.id === edgeId ? { ...e, mode } : e));
+    const next = { ...scenario, edges };
+    if (!via || edge.mode !== "perParent" || multipliersOf(next, edge.from).length > 0) return { ok: true, scenario: next };
+    return { ok: true, scenario: { ...next, edges: edges.map((e) => (e.id === via.id ? { ...e, mode: "perParent" } : e)) } };
 }
 
 export interface LookupChoice {

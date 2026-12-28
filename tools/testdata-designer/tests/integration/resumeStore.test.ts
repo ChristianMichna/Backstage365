@@ -170,7 +170,7 @@ describe("continuing a run in the store", () => {
         await plan.getState().addTable("account");
         plan.getState().setCount("n2", 2);
         plan.getState().connect("n1", "parentcustomerid", "n2");
-        plan.getState().setMultipliers("n1", []);
+        plan.getState().setLinkMode("e1", "assign");
         plan.getState().setCount("n1", 1);
         plan.getState().setField("n2", "name", { kind: "fixed", value: "Alt" });
         plan.getState().setField("n1", "firstname", { kind: "pattern", pattern: "Bei {parentcustomerid.name}" });

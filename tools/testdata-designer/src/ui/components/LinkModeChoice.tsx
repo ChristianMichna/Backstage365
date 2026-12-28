@@ -1,9 +1,10 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import type { PlanStore } from "../../app/planStore";
 import {
     MAX_RECORDS_PER_CARD,
     fixedTotal,
-    multiplierOptions,
+    linkMode,
+    matchPath,
     multipliersOf,
     planStructure,
     sharedAncestors,
@@ -55,7 +56,8 @@ function Picture({ shares: boxes, parent, parents, ghost }: { shares: readonly n
 
 /**
  * The choice on a lookup link between "every parent record gets the card's count" (for each) and "the records of the card
- * use the parent records in turn", each with a picture and in plain words, and what the whole plan creates with it.
+ * use the parent records in turn", each with a picture and in plain words, and what the whole plan creates with it. When the
+ * card's other links lead to the same parent, taking that one comes first, with the way it is found.
  * The counts and pictures only say what is true: with other "for each" lookups on the card the count is per combination,
  * so the words and pictures fall back to what holds regardless (the result line always shows the real total).
  */
@@ -63,8 +65,10 @@ export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: 
     const m = useMessages().inspector.link;
     const name = useId();
     const node = scenario.nodes.find((n) => n.id === edge.from);
-    const option = multiplierOptions(scenario, edge.from).find((o) => o.edge.id === edge.id);
-    if (!node || !option) return null;
+    if (!node) return null;
+    const labelOf = (nodeId: string) => labels[nodeId] ?? scenario.nodes.find((n) => n.id === nodeId)?.table ?? "";
+    const mode = linkMode(scenario, edge);
+    const path = matchPath(scenario, edge);
     const structure = planStructure(scenario);
     const parents = structure.totals.get(edge.to) ?? 1;
     const total = structure.totals.get(edge.from) ?? 0;
@@ -74,17 +78,34 @@ export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: 
     // Parents that descend from the same card only make the combinations that agree there; the choice says so.
     const shared = chosen.length > 1 ? sharedAncestors(scenario, edge.from) : [];
     const inTotal = fixedTotal(scenario, node.count);
-    const choices = [
+    const via = path?.[0] ? labelOf(path[0].to) : "";
+    const choices: Array<{ mode: PlanEdge["mode"]; title: string; detail: ReactNode; boxes: number[] | null }> = [
+        ...(path
+            ? [
+                  {
+                      mode: "match" as const,
+                      title: m.matchTitle(parent, via),
+                      detail: (
+                          <>
+                              {m.matchDetail(child, parent, via)}
+                              <span className="mode-path">
+                                  {[child, ...path.slice(0, -1).map((e) => labelOf(e.to))].map((card) => `${card} → `).join("")}
+                                  <strong>{parent}</strong>
+                              </span>
+                          </>
+                      ),
+                      boxes: null,
+                  },
+              ]
+            : []),
         {
-            id: `${name}-each`,
-            each: true,
+            mode: "perParent",
             title: m.eachTitle(parent, node.count, child),
             detail: combined ? m.eachDetailCombined(parent, node.count, child) : m.eachDetail(parent, node.count, child, parents),
             boxes: combined ? null : shares(node.count, parents, true),
         },
         {
-            id: `${name}-spread`,
-            each: false,
+            mode: "assign",
             title: combined ? m.spreadTitleOpen(parent) : m.spreadTitle(inTotal, child, parent),
             detail: m.spreadDetail(parent, parents),
             boxes: combined ? null : shares(inTotal, parents, false),
@@ -94,36 +115,30 @@ export function LinkModeChoice({ plan, scenario, edge, child, parent, labels }: 
         <fieldset className="mode-choice">
             <legend>{m.question(child, parent)}</legend>
             {choices.map((c) => (
-                <label key={c.id} className={option.checked === c.each ? "mode-option on" : "mode-option"}>
+                <label key={c.mode} className={c.mode === mode ? "mode-option on" : "mode-option"}>
                     <input
                         type="radio"
                         name={name}
-                        checked={option.checked === c.each}
-                        aria-labelledby={`${c.id}-title`}
-                        aria-describedby={`${c.id}-detail`}
+                        checked={c.mode === mode}
+                        aria-labelledby={`${name}-${c.mode}-title`}
+                        aria-describedby={`${name}-${c.mode}-detail`}
                         onChange={() => {
-                            if (c.each !== option.checked)
-                                plan.getState().setMultipliers(
-                                    edge.from,
-                                    c.each ? [...chosen, edge.column] : chosen.filter((column) => column !== edge.column),
-                                );
+                            if (c.mode !== mode) plan.getState().setLinkMode(edge.id, c.mode);
                         }}
                     />
                     <span className="mode-text">
-                        <span id={`${c.id}-title`} className="mode-title">
+                        <span id={`${name}-${c.mode}-title`} className="mode-title">
                             {c.title}
                         </span>
-                        <small id={`${c.id}-detail`}>{c.detail}</small>
-                        {c.boxes && <Picture shares={c.boxes} parent={parent} parents={parents} ghost={!c.each} />}
+                        <small id={`${name}-${c.mode}-detail`}>{c.detail}</small>
+                        {c.boxes && <Picture shares={c.boxes} parent={parent} parents={parents} ghost={c.mode === "assign"} />}
                     </span>
                 </label>
             ))}
             <p className="mode-result" role="status">
                 <span>{m.creates}</span> <span className="mode-total">{truncated ? m.moreThan(MAX_RECORDS_PER_CARD) : m.recordCount(total)}</span>
             </p>
-            {shared.length > 0 && (
-                <p className="inspector-hint">{m.sharedAncestor(shared.map((id) => labels[id] ?? scenario.nodes.find((n) => n.id === id)?.table ?? ""))}</p>
-            )}
+            {shared.length > 0 && <p className="inspector-hint">{m.sharedAncestor(shared.map(labelOf))}</p>}
         </fieldset>
     );
 }

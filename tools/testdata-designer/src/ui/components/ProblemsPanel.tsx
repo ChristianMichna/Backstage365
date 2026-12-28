@@ -12,10 +12,12 @@ interface ProblemsPanelProps {
     /** Display name of a column of a card's table, falling back to the logical name. */
     columnName: (nodeId: string, column: string) => string;
     onSelect: (nodeId: string) => void;
+    /** Lets a lookup take the records its card's other links lead to. */
+    onMatch: (edgeId: string) => void;
 }
 
 /** The problems tab: everything that would make a run fail, each one leading to its card, then the warnings, which never stop a run. */
-export function ProblemsPanel({ issues, warnings, labels, columnName, onSelect }: ProblemsPanelProps) {
+export function ProblemsPanel({ issues, warnings, labels, columnName, onSelect, onMatch }: ProblemsPanelProps) {
     const m = useMessages();
     if (issues.length === 0 && warnings.length === 0) return <p className="dock-note">{m.problems.none}</p>;
     return (
@@ -29,15 +31,28 @@ export function ProblemsPanel({ issues, warnings, labels, columnName, onSelect }
                     </button>
                 </li>
             ))}
-            {warnings.map((warning) => (
-                <li key={warning.code}>
-                    <p className="problem static warning">
+            {warnings.map((warning) =>
+                warning.code === "many-records" ? (
+                    <li key={warning.code}>
+                        <p className="problem static warning">
+                            <Icon name="alert" size={14} />
+                            <span className="problem-card">{m.problems.warningTag}:</span>{" "}
+                            {m.problems.manyRecords(warning.records, MANY_RECORDS_WARNING_THRESHOLD)}
+                        </p>
+                    </li>
+                ) : (
+                    <li key={warning.edgeId} className="problem static warning">
                         <Icon name="alert" size={14} />
-                        <span className="problem-card">{m.problems.warningTag}:</span>{" "}
-                        {m.problems.warnings[warning.code](warning.records, MANY_RECORDS_WARNING_THRESHOLD)}
-                    </p>
-                </li>
-            ))}
+                        <span>
+                            <span className="problem-card">{labels[warning.nodeId]}:</span>{" "}
+                            {m.problems.canDiffer(labels[warning.to] ?? "", labels[warning.via] ?? "")}
+                        </span>
+                        <button type="button" className="btn" title={m.problems.matchTitle} onClick={() => onMatch(warning.edgeId)}>
+                            {m.problems.match}
+                        </button>
+                    </li>
+                ),
+            )}
         </ul>
     );
 }

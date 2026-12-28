@@ -4,7 +4,7 @@
  * reader checks the result, so an AI gets exactly the rules a user gets on import, with the path of
  * the first problem in the words of its own input.
  */
-import { parseCollection, placeNewCards, type Scenario } from "../plan";
+import { matchPath, parseCollection, placeNewCards, type Scenario } from "../plan";
 
 type AgentPlanResult = { ok: true; name: string; scenario: Scenario } | { ok: false; error: string };
 
@@ -46,7 +46,7 @@ function completeNodes(nodes: readonly unknown[]): { nodes: unknown[]; placed: S
 
 /**
  * The first lookup of a card (to a card that creates records) says how many records per parent, further ones hand records out,
- * as on the canvas. An edge can say `mode: "perParent"` itself, on several edges of a card: every combination is created.
+ * as on the canvas (see `matchLinks` for the ones that match). An edge can say `mode: "perParent"` itself, on several edges of a card: every combination is created.
  */
 function completeEdges(edges: unknown, nodes: readonly unknown[]): unknown {
     if (edges === undefined) return [];
@@ -74,6 +74,19 @@ function completeAssociations(associations: unknown): unknown {
 function completeParties(parties: unknown): unknown {
     if (!Array.isArray(parties)) return parties;
     return parties.map((link: unknown, index) => (isObject(link) ? { ...link, id: link.id ?? `p${String(index + 1)}`, mode: link.mode ?? "all" } : link));
+}
+
+/**
+ * As on the canvas: a lookup that says no mode takes the record its card's other links lead to, when there is one. A lookup that asks for
+ * it where nothing leads there is an error, so that the AI does not count on it. `said`: the edges with a mode of their own, by position.
+ */
+function matchLinks(scenario: Scenario, said: readonly boolean[]): { scenario: Scenario; error: string | null } {
+    const wrong = scenario.edges.findIndex((e) => e.mode === "match" && !matchPath(scenario, e));
+    const edges = scenario.edges.map((e, i) => (e.mode === "assign" && !said[i] && matchPath(scenario, e) ? { ...e, mode: "match" as const } : e));
+    return {
+        scenario: { ...scenario, edges },
+        error: wrong < 0 ? null : `plan.edges[${String(wrong)}].mode is "match", but no other edge of its card leads to "${scenario.edges[wrong]?.to ?? ""}"`,
+    };
 }
 
 /** Cards without a position find a place clear of the others, which stay where they are. */
@@ -118,5 +131,9 @@ export function readAgentPlan(input: unknown): AgentPlanResult {
     const [scenario] = parsed.collection.scenarios;
     if (!scenario) return { ok: false, error: "plan has no scenario" };
     if (scenario.nodes.length === 0) return { ok: false, error: "plan.nodes must hold at least one card" };
-    return { ok: true, name: parsed.collection.name, scenario: layOut(scenario, isCollection ? new Set(scenario.nodes.map((n) => n.id)) : placed) };
+    if (isCollection) return { ok: true, name: parsed.collection.name, scenario };
+    const said = Array.isArray(input.edges) ? input.edges.map((e: unknown) => isObject(e) && e.mode !== undefined) : [];
+    const matched = matchLinks(scenario, said);
+    if (matched.error) return { ok: false, error: matched.error };
+    return { ok: true, name: parsed.collection.name, scenario: layOut(matched.scenario, placed) };
 }

@@ -31,6 +31,7 @@ const words: DiagramWords = {
     existingRecord: "vorhandener Datensatz",
     forEach: "je",
     spreadAcross: "abwechselnd",
+    matching: "passend",
     linkAll: "alle",
     linkTurn: "der Reihe nach",
     linkSentence: (child, parent, column, mode) => `${child} zeigt über ${column} auf ${parent} (${mode})`,

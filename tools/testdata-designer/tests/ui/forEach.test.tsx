@@ -101,7 +101,7 @@ describe("the lookup a card is created for each record of", () => {
 
     it("opens the choice from the lookup row of the card", async () => {
         const { user, inspector } = await requests();
-        await user.click(within(await inspector()).getByRole("button", { name: "Ansprechpartner ändern: je Datensatz oder abwechselnd" }));
+        await user.click(within(await inspector()).getByRole("button", { name: "Ansprechpartner ändern: wie die Datensätze verknüpft werden" }));
         const panel = within(screen.getByRole("complementary", { name: "Inspector" }));
         expect(panel.getByRole("group", { name: "Wie viele Anfrage pro Makler?" })).toBeTruthy();
         expect(panel.getByText("Anfrage → Makler")).toBeTruthy();
@@ -177,6 +177,56 @@ describe("the lookup a card is created for each record of", () => {
         // With one existing record to point to there is nothing to repeat or to share out.
         await user.click(await within(await editCard(user, "Kontakt")).findByRole("checkbox", { name: /Vorhandenen Datensatz/ }));
         expect(screen.queryByText("Verweislinien")).toBeNull();
+    });
+});
+
+describe("a lookup whose parent the card reaches through another link, too", () => {
+    /** Three companies, a contact each, two requests per contact, and an order that points to a request and to a company. */
+    async function orders(first: "Anfrage" | "Kunde") {
+        const s = await setup();
+        await s.addCard("Firma", 3, "Kunde");
+        await s.addCard("Kontakt", 1, "Ansprechpartner");
+        await bindLookup(s.user, await editCard(s.user, "Ansprechpartner"), "Firmenname", "Kunde");
+        await s.addCard("Anfrage", 2, "Anfrage");
+        await bindLookup(s.user, await editCard(s.user, "Anfrage"), "Kunde", "Ansprechpartner");
+        await s.add("Auftrag");
+        const links = [
+            ["Anfrage", "Anfrage"],
+            ["Potenzieller Kunde", "Kunde"],
+        ] as const;
+        for (const [lookup, target] of first === "Anfrage" ? links : [...links].reverse()) {
+            await bindLookup(s.user, await editCard(s.user, "Auftrag"), lookup, target);
+        }
+        return s;
+    }
+
+    it("is chosen to match, says so on the card and in the inspector, and shows the way it follows", async () => {
+        const { user, card, pickLink, exportedEdges } = await orders("Anfrage");
+        expect(within(await card("Auftrag")).getByText("passend")).toBeTruthy();
+        expect(within(await editCard(user, "Auftrag")).getByText(/^Jeder Datensatz von Auftrag bekommt Kunde von Anfrage\./)).toBeTruthy();
+        const panel = await pickLink("Auftrag", "Kunde", "Potenzieller Kunde");
+        const choice = radio(panel, "Kunde von Anfrage");
+        expect(choice.checked).toBe(true);
+        expect(within(panel).getAllByRole("radio")[0]).toBe(choice);
+        expect(panel.textContent).toContain("Auftrag → Anfrage → Ansprechpartner → Kunde");
+        expect(within(screen.getByText("Verweislinien").closest("div") as HTMLElement).getByText("Passend")).toBeTruthy();
+        expect((await exportedEdges())?.at(-1)).toEqual(["customerid", "match"]);
+
+        await user.click(radio(panel, "Kunde abwechselnd"));
+        expect(within(await card("Auftrag")).getByText("abwechselnd")).toBeTruthy();
+    });
+
+    it("is named as a warning that stops no run when it can differ, and one click makes it match", async () => {
+        const { user, card, planSize } = await orders("Kunde");
+        // Nothing is changed behind the back of the user: the order is still made for each customer.
+        expect(planSize()).toContain("15 Datensätze");
+        await user.click(screen.getByRole("tab", { name: /^Probleme/ }));
+        const problems = within(screen.getByRole("list", { name: "Probleme" }));
+        const warning = problems.getByText(/Kunde kann ein anderer Datensatz sein als bei Anfrage\./).closest("li") as HTMLElement;
+        expect(warning.textContent).toContain("Auftrag:");
+        await user.click(within(warning).getByRole("button", { name: "Passend machen" }));
+        expect(problems.queryByText(/kann ein anderer Datensatz sein/)).toBeNull();
+        expect(within(await card("Auftrag")).getByText("passend")).toBeTruthy();
     });
 });
 

@@ -3,8 +3,9 @@
  * as a standalone SVG, and as a few sentences. A plain model is built first (names as the user sees them), the three
  * outputs read it. Words that belong to a language (for each, records …) come in from the caller.
  */
+import { linkMode } from "./matching";
 import { recordTotals } from "./planner";
-import type { PlanNode, Scenario } from "./model";
+import type { PlanEdge, PlanNode, Scenario } from "./model";
 
 interface DiagramCard {
     id: string;
@@ -24,7 +25,7 @@ interface DiagramLink {
     from: string;
     to: string;
     column: string;
-    mode: "perParent" | "assign";
+    mode: PlanEdge["mode"];
 }
 
 interface DiagramAssociation {
@@ -67,6 +68,7 @@ export interface DiagramWords {
     existingRecord: string;
     forEach: string;
     spreadAcross: string;
+    matching: string;
     linkAll: string;
     linkTurn: string;
     /** "{child} points to {parent} through {column}" in a sentence. */
@@ -90,13 +92,13 @@ export function buildDiagram(scenario: Scenario, names: DiagramNames): Diagram {
             x: node.position.x,
             y: node.position.y,
         })),
-        links: scenario.edges.map((e) => ({ from: e.from, to: e.to, column: names.column(e.from, e.column), mode: e.mode })),
+        links: scenario.edges.map((e) => ({ from: e.from, to: e.to, column: names.column(e.from, e.column), mode: linkMode(scenario, e) })),
         associations: (scenario.associations ?? []).map((a) => ({ from: a.from, to: a.to, relationship: a.relationship, mode: a.mode })),
         parties: (scenario.parties ?? []).map((p) => ({ from: p.from, to: p.to, list: names.column(p.from, p.column), mode: p.mode })),
     };
 }
 
-const modeWord = (mode: DiagramLink["mode"], words: DiagramWords) => (mode === "perParent" ? words.forEach : words.spreadAcross);
+const modeWord = (mode: DiagramLink["mode"], words: DiagramWords) => ({ perParent: words.forEach, assign: words.spreadAcross, match: words.matching })[mode];
 const associationWord = (mode: DiagramAssociation["mode"], words: DiagramWords) => (mode === "all" ? words.linkAll : words.linkTurn);
 const partyWord = (mode: DiagramParty["mode"], words: DiagramWords) => (mode === "all" ? words.linkAll : words.linkTurn);
 
