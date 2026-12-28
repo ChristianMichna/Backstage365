@@ -2825,12 +2825,12 @@
     }
 
     .preview-status svg,
-    .left-out svg {
+    .lost svg {
         margin-right: 4px;
         vertical-align: -2px;
     }
 
-    .left-out {
+    .lost {
         color: var(--warn-text);
     }
 
@@ -3493,6 +3493,17 @@
             font-size: 12px;
             line-height: 18px;
             resize: vertical;
+        }
+
+        & .paste-start {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+
+            & input {
+                width: 72px;
+            }
         }
 
         /* Keeps its room, so the buttons stay where they are when the rows are read. */

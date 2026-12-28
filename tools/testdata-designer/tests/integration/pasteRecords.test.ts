@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { loadTableDetail, type TableDetail } from "../../src/core/metadata";
-import { addNode, connect, emptyScenario, pasteRecords, setCount, STATUS_COLUMN, type Scenario } from "../../src/core/plan";
+import { addNode, connect, emptyScenario, firstFreeRecord, pasteRecords, setCount, STATUS_COLUMN, type Scenario } from "../../src/core/plan";
 
 const tables: Record<string, TableDetail> = {};
 
@@ -36,7 +36,7 @@ describe("pasting rows", () => {
             2: { fields: { new_volumen: 99.5, new_name: "Halle 5", new_kanal: 100000001 } },
         });
         expect(node?.fields).toHaveProperty("new_volumen");
-        expect({ records, columns }).toEqual({ records: 2, columns: ["new_volumen", "new_name", "new_kanal"] });
+        expect({ records, columns }).toEqual({ records: [1, 2], columns: ["new_volumen", "new_name", "new_kanal"] });
     });
 
     it("fills the cells to the right and down from its place when the first row names no columns", () => {
@@ -80,7 +80,26 @@ describe("pasting rows", () => {
         if (!linked.ok) throw new Error(linked.error);
         s = setCount(linked.scenario, "n2", 2);
         const { node, left, records } = paste(s, "Volumen\n1\n2\n3");
-        expect({ count: node?.count, left, records }).toEqual({ count: 1, left: 1, records: 2 });
+        expect({ count: node?.count, left, records }).toEqual({ count: 1, left: 1, records: [1, 2] });
+    });
+
+    it("says which records lose a value of their own", () => {
+        const { scenario } = paste(plan("new_anfrage", 4), "Volumen\tStatus\n1500\t\n20\t\n\tAbgelehnt");
+        expect(paste(scenario, "Volumen\tStatus\n9\t\n20\t\n9\t\n9\tOffen").replaced).toEqual([1]);
+        expect(paste(scenario, "Volumen\tStatus\n\t\n\t\n\tOffen").replaced).toEqual([3]);
+    });
+
+    it("finds the first record behind all that have values of their own, and begins again where a card cannot have more", () => {
+        const first = (s: Scenario) => firstFreeRecord(s, "n1");
+        expect(first(plan("new_anfrage", 3))).toBe(1);
+        expect(first(paste(plan("new_anfrage", 6), "Volumen\n1500\n\n\n12000").scenario)).toBe(5);
+        const full = paste(plan("new_anfrage", 2), "Volumen\n1\n2").scenario;
+        expect(first(full)).toBe(3);
+        expect(first({ ...full, scale: 2 })).toBe(3);
+        expect(first({ ...paste(full, "Volumen\n1\n2\n3\n4").scenario, scale: 1 })).toBe(5);
+        expect(first({ ...full, scale: 2, nodes: full.nodes.map((n) => ({ ...n, count: 1 })) })).toBe(1);
+        // Own values of records the card does not create for now count for nothing.
+        expect(first(setCount(full, "n1", 1))).toBe(2);
     });
 
     it("says which columns it does not know and which cells it cannot read, and takes the rest", () => {

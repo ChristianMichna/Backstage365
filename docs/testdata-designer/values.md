@@ -95,12 +95,15 @@ record has a value for is put on the card, so that the others have one too and t
 
 ### Rows from Excel
 
-Copied rows are texts with tabs. Two rules keep them from landing in the wrong place without a word:
+Copied rows are texts with tabs. Three rules keep them from landing in the wrong place without a word:
 
 - When most cells of the first row name a column, by its label or its logical name, the row is the header. Otherwise the cells go to the right and down from where they
   were pasted.
 - What is not taken is said: cells the column does not take, columns the table does not have, rows beyond the records of the card. A card with a count of its own
   grows to hold all rows. One that creates its records for each record of another card does not, because its number has another reason.
+
+- "Paste from Excel" begins behind the last record with values of its own, so that a list never takes the place of what was set by hand. The user can name another
+  first record, and the dialog says whose values that overwrites. Ctrl+V in a cell begins at that cell.
 
 An empty cell leaves the record as the card has it. A cell holds a value, never a form of the box above. Numbers and dates are read the way people in different
 countries write them, but only when they can mean one thing:

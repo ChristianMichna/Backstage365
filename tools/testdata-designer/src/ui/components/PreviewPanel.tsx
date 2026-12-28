@@ -5,6 +5,7 @@ import { previewRun } from "../../core/generate";
 import type { ColumnInfo, TableDetail } from "../../core/metadata";
 import {
     editableKind,
+    firstFreeRecord,
     initialStatus,
     ownLookups,
     pasteRecords,
@@ -131,7 +132,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
         plan.getState().pasteRecords(node.id, text, place);
         say(describe(result, true), false);
     };
-    const first: PastePlace = { record: 1, columns: columns.flatMap((c) => (c.takes === null ? [] : [c.key])) };
+    const startingAt = (record: number): PastePlace => ({ record, columns: columns.flatMap((c) => (c.takes === null ? [] : [c.key])) });
     const shown = notice?.nodeId === node.id && notice.scenario === scenario ? notice : null;
 
     return (
@@ -142,11 +143,12 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                     {m.reroll}
                 </button>
                 <PasteDialog
-                    describe={(text) => {
-                        const result = read(text, first);
-                        return { lines: result ? describe(result, false) : [], fits: (result?.records ?? 0) > 0 };
+                    firstRecord={firstFreeRecord(scenario, node.id)}
+                    describe={(text, record) => {
+                        const result = read(text, startingAt(record));
+                        return { lines: result ? describe(result, false) : [], fits: (result?.records.length ?? 0) > 0 };
                     }}
-                    onApply={(text) => apply(text, first)}
+                    onApply={(text, record) => apply(text, startingAt(record))}
                 />
                 {total > records.length && <span className="preview-hint">{m.showing(records.length, total)}</span>}
                 <span
@@ -173,7 +175,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                 columns={columns}
                 records={records.length}
                 statuses={statuses}
-                onRefused={(reason) => (reason === null ? setNotice(null) : say([{ text: reason, leftOut: false }], true))}
+                onRefused={(reason) => (reason === null ? setNotice(null) : say([{ text: reason, lost: false }], true))}
                 onPaste={apply}
             />
         </>
@@ -183,7 +185,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
 /** How many cells that could not be read are named one by one. */
 const NAMED_CELLS = 3;
 
-/** What pasted rows do (or did, once `done`) to a card, a sentence each: what they fill, and everything of them that is left out. */
+/** What pasted rows do (or did, once `done`) to a card, a sentence each: what they fill, and everything that is lost by them. */
 function pasteLines(result: PasteResult, card: { nodeId: string; before: number; detail: TableDetail; done: boolean }, messages: Messages): PasteLine[] {
     const m = messages.preview.paste;
     const nameOf = (column: string) =>
@@ -192,13 +194,14 @@ function pasteLines(result: PasteResult, card: { nodeId: string; before: number;
     const total = recordTotals(result.scenario).get(card.nodeId) ?? 0;
     const unread = result.unread.slice(0, NAMED_CELLS).map((c) => m.unreadCell(c.text, nameOf(c.column), c.record));
     const done = [
-        result.records === 0 ? m.nothing : (card.done ? m.filled : m.fills)(result.records, result.columns.map(nameOf)),
+        result.records.length === 0 ? m.nothing : (card.done ? m.filled : m.fills)(result.records, result.columns.map(nameOf)),
         ...(count !== card.before ? [m.count(total)] : []),
     ];
-    const leftOut = [
+    const lost = [
+        ...(result.replaced.length > 0 && !card.done ? [m.replaces(result.replaced)] : []),
         ...(result.unread.length > 0 ? [m.unread(unread, result.unread.length - unread.length)] : []),
         ...(result.unknown.length > 0 ? [m.noColumn(result.unknown)] : []),
         ...(result.left > 0 ? [m.rowsLeft(result.left, total)] : []),
     ];
-    return [...done.map((text) => ({ text, leftOut: false })), ...leftOut.map((text) => ({ text, leftOut: true }))];
+    return [...done.map((text) => ({ text, lost: false })), ...lost.map((text) => ({ text, lost: true }))];
 }

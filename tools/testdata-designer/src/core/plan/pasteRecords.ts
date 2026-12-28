@@ -7,7 +7,7 @@ import type { ColumnInfo, TableDetail } from "../metadata";
 import { readCell, readStatusCell } from "./cellText";
 import { setCount } from "./commands";
 import { editableKind, statusChoices } from "./fields";
-import type { PlanNode, Scenario } from "./model";
+import type { PlanNode, RecordChange, Scenario } from "./model";
 import { recordTotals } from "./planner";
 import { setRecordStatus, setRecordValue } from "./records";
 import { multipliersOf } from "./structure";
@@ -24,8 +24,10 @@ export interface PastePlace {
 
 export interface PasteResult {
     scenario: Scenario;
-    /** The records that got a value or a status. */
-    records: number;
+    /** The records that got a value or a status, in their order. */
+    records: number[];
+    /** Those of them that had another one of their own there. */
+    replaced: number[];
     /** The columns something was written to, by logical name (STATUS_COLUMN for the status). */
     columns: string[];
     /** The headings (or, without names, the first values) of columns that take no value here. */
@@ -85,7 +87,18 @@ function headingsOf(rows: readonly string[][], node: PlanNode, detail: TableDeta
     return most && !names.every(isChoice) ? columns : null;
 }
 
-/** The plan with the rows in the records of a card. A card with a fixed count grows to hold them all; elsewhere the count has another reason. */
+/** True for a card whose records are as many as its count says; elsewhere the number has another reason. */
+const hasOwnCount = (scenario: Scenario, nodeId: string) => multipliersOf(scenario, nodeId).length === 0 && (scenario.scale ?? 1) === 1;
+
+/** Where rows begin that are to touch no value the user gave a single record; 1 when the card has no record left for them. */
+export function firstFreeRecord(scenario: Scenario, nodeId: string): number {
+    const total = recordTotals(scenario).get(nodeId) ?? 0;
+    const own = Object.keys(scenario.nodes.find((n) => n.id === nodeId)?.records ?? {}).map(Number);
+    const free = Math.max(0, ...own.filter((record) => record <= total)) + 1;
+    return free <= total || hasOwnCount(scenario, nodeId) ? free : 1;
+}
+
+/** The plan with the rows in the records of a card. A card with a count of its own grows to hold them all. */
 export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDetail, text: string, place: PastePlace): PasteResult | null {
     const node = scenario.nodes.find((n) => n.id === nodeId);
     if (!node || node.existing) return null;
@@ -97,7 +110,7 @@ export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDe
     const isReason = (index: number) => named && detail.columns.some((c) => c.type === "status" && namesColumn(c, rows[0]?.[index] ?? ""));
     const data = named ? rows.slice(1) : rows;
     const last = place.record + data.length - 1;
-    const grows = multipliersOf(scenario, nodeId).length === 0 && (scenario.scale ?? 1) === 1 && last > node.count;
+    const grows = hasOwnCount(scenario, nodeId) && last > node.count;
     let next = grows ? setCount(scenario, nodeId, last) : scenario;
     const total = recordTotals(next).get(nodeId) ?? 0;
 
@@ -122,7 +135,16 @@ export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDe
     }
     const first = rows[0] ?? [];
     const unknown = first.filter((heading, index) => heading.trim() !== "" && columnAt(index) === null);
-    return { scenario: next, records: filled.size, columns: [...columns], unknown, unread, left: Math.max(0, last - total) };
+    const records = [...filled].sort((a, b) => a - b);
+    const replaced = records.filter((record) => losesValue(node.records?.[record], next.nodes.find((n) => n.id === nodeId)?.records?.[record]));
+    return { scenario: next, records, replaced, columns: [...columns], unknown, unread, left: Math.max(0, last - total) };
+}
+
+/** True when a record had a value or a status of its own that is another one now. */
+function losesValue(before: RecordChange | undefined, after: RecordChange | undefined): boolean {
+    const status = before?.status;
+    if (status && (status.state !== after?.status?.state || status.reason !== after.status.reason)) return true;
+    return Object.entries(before?.fields ?? {}).some(([column, value]) => after?.fields?.[column] !== value);
 }
 
 /** The plan with a text in the cell of a record; an empty one gives the record back to its card. Null when the column does not take it. */

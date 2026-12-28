@@ -1,4 +1,5 @@
 import type { Messages } from "./en";
+import { recordRanges } from "./recordRanges";
 import { MAX_ASSOCIATIONS, MAX_PARTIES, MAX_RECORDS_PER_CARD, RUN_PREFIX_START } from "../../core/plan";
 
 const plural = (n: number, one: string, other: string) => (n === 1 ? one : other);
@@ -519,8 +520,10 @@ export const de: Messages = {
             open: "Aus Excel einfügen",
             body: "Kopiere die Zeilen in Excel, mit den Spaltennamen als erster Zeile. Drücke dann im Feld Strg+V.",
             box: "Kopierte Zeilen",
-            fills: (records, columns) => `Füllt ${records} ${recordNoun(records)}: ${listOf(columns)}.`,
-            filled: (records, columns) => `${records} ${recordNoun(records)} gefüllt: ${listOf(columns)}.`,
+            start: "Ab Datensatz",
+            fills: (records, columns) => `Füllt ${recordNoun(records.length)} ${recordRanges(records)}: ${listOf(columns)}.`,
+            filled: (records, columns) => `${recordNoun(records.length)} ${recordRanges(records)} gefüllt: ${listOf(columns)}.`,
+            replaces: (records) => `Überschreibt, was du für ${recordNoun(records.length)} ${recordRanges(records)} festgelegt hast.`,
             count: (records) => `Die Karte legt damit ${records.toLocaleString("de-DE")} Datensätze an.`,
             noColumn: (texts) => `Weggelassen, weil es keine Spalte dafür gibt: ${listOf(texts)}.`,
             unread: (cells, more) => `Weggelassen, weil es nicht passt: ${listOf(more > 0 ? [...cells, `${more} weitere`] : cells)}.`,

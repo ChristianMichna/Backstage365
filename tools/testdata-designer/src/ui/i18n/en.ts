@@ -3,6 +3,7 @@
  * satisfies `Messages`, so the compiler names every text a new translation is still missing.
  * Texts with values are functions. Wording that needs a plural form decides it inside the language.
  */
+import { recordRanges } from "./recordRanges";
 import { MAX_ASSOCIATIONS, MAX_PARTIES, MAX_RECORDS_PER_CARD, RUN_PREFIX_START, type IssueCode } from "../../core/plan";
 import type { PlanProblem } from "../../app/planStore";
 
@@ -553,8 +554,12 @@ export const en = {
             open: "Paste from Excel",
             body: "Copy the rows in Excel, with the column names as the first row. Then press Ctrl+V in the box.",
             box: "Copied rows",
-            fills: (records: number, columns: readonly string[]) => `Fills ${records} ${recordNoun(records)}: ${listOf(columns)}.`,
-            filled: (records: number, columns: readonly string[]) => `${records} ${recordNoun(records)} filled: ${listOf(columns)}.`,
+            start: "First record",
+            fills: (records: readonly number[], columns: readonly string[]) =>
+                `Fills ${recordNoun(records.length)} ${recordRanges(records)}: ${listOf(columns)}.`,
+            filled: (records: readonly number[], columns: readonly string[]) =>
+                `Filled ${recordNoun(records.length)} ${recordRanges(records)}: ${listOf(columns)}.`,
+            replaces: (records: readonly number[]) => `Overwrites what you set for ${recordNoun(records.length)} ${recordRanges(records)}.`,
             count: (records: number) => `The card creates ${records.toLocaleString("en-US")} records with that.`,
             noColumn: (texts: readonly string[]) => `Left out, because there is no column for it: ${listOf(texts)}.`,
             unread: (cells: readonly string[], more: number) => `Left out, because it does not fit: ${listOf(more > 0 ? [...cells, `${more} more`] : cells)}.`,

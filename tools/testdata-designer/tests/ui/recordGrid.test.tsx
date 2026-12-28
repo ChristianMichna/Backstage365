@@ -182,7 +182,7 @@ describe("rows from Excel", () => {
         await user.paste("1\tMesse\r\n2\tWebformular\r\n");
         expect(texts("Volumen")).toEqual(["100", "1", "2"]);
         expect(texts("Kanal")).toEqual(["Telefon", "Messe", "Webformular"]);
-        expect(screen.getByText("2 Datensätze gefüllt: Volumen und Kanal.")).toBeTruthy();
+        expect(screen.getByText("Datensätze 2–3 gefüllt: Volumen und Kanal.")).toBeTruthy();
         await user.keyboard("{Control>}z{/Control}");
         expect(texts("Volumen")).toEqual(["100", "100", "100"]);
         expect(screen.queryByText(/gefüllt/)).toBeNull();
@@ -202,7 +202,7 @@ describe("rows from Excel", () => {
                 .getAllByText(/./)
                 .map((p) => p.textContent),
         ).toEqual([
-            "Füllt 4 Datensätze: Name und Volumen.",
+            "Füllt Datensätze 1–4: Name und Volumen.",
             "Die Karte legt damit 4 Datensätze an.",
             "Weggelassen, weil es nicht passt: „viel“ (Volumen, Datensatz 2).",
             "Weggelassen, weil es keine Spalte dafür gibt: Farbe.",
@@ -211,6 +211,23 @@ describe("rows from Excel", () => {
         await user.click(fill);
         expect(texts("Name")).toEqual(["A", "B", "C", "D"]);
         expect(texts("Volumen")).toEqual(["1", "100", "3", "4"]);
+    });
+
+    it("go behind the records with values of their own, unless the user says otherwise", async () => {
+        const { user, texts } = await setup({ "1": { fields: { new_volumen: 1500 } } });
+        await user.click(screen.getByRole("button", { name: "Aus Excel einfügen" }));
+        const dialog = within(screen.getByRole("dialog", { name: "Aus Excel einfügen" }));
+        const said = () => dialog.getByRole("status").textContent;
+        fireEvent.change(dialog.getByRole("textbox", { name: "Kopierte Zeilen" }), { target: { value: "Volumen\n1\n2" } });
+        expect(said()).toBe("Füllt Datensätze 2–3: Volumen.");
+        const start = dialog.getByRole<HTMLInputElement>("spinbutton", { name: "Ab Datensatz" });
+        expect(start.value).toBe("2");
+        await user.clear(start);
+        expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Datensätze füllen" }).disabled).toBe(true);
+        await user.type(start, "1");
+        expect(said()).toContain("Überschreibt, was du für Datensatz 1 festgelegt hast.");
+        await user.click(dialog.getByRole("button", { name: "Datensätze füllen" }));
+        expect(texts("Volumen")).toEqual(["1", "2", "100"]);
     });
 });
 
