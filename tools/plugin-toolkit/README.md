@@ -9,7 +9,7 @@ The [concept](https://claude.ai/artifact/BzkVKxDkrTVksuA5XD16J3) (German) holds 
 
 The tool runs the class behind a Custom API, a registered plug-in step, or a class that is not registered yet, as if it were. Inputs, code and result stay in
 view together: beside every line stands what it has done, and below the code what has changed, the variables and all calls of the environment. An AI such as
-Claude Code can start trial runs itself, read what happened and compare two runs. A run can also stop at breakpoints and go on line by line. Inputs can be
+Claude Code can start trial runs itself, read what happened and compare two runs. You go through a finished run like with a debugger, also backwards. Inputs can be
 saved and checked again after every build, and the real clicks of a user run with the new code by themselves.
 
 1. **Install the helper** into the environment, with one click. It is a managed solution of its own, "Plugin Toolkit". The tool can remove it again,
@@ -19,8 +19,8 @@ saved and checked again after every build, and the real clicks of a user run wit
    A class that is not registered yet first asks for the message, table and stage it is meant for.
    Or choose "Real click in D365": the tool waits, and every call you set off in the app comes up by itself and runs with your code, with exactly what
    Dataverse gave the plug-in there.
-4. **Start.** A trial run rolls everything back. Data stays only when you choose so and confirm it, and never for a step. The arrow keys go through the code
-   line by line. A click to the left of a line sets a breakpoint, and the next start stops there. Build again and press "Start": the new code runs. "Compare"
+4. **Start.** A trial run rolls everything back. Data stays only when you choose so and confirm it, and never for a step. Then go through the code line by
+   line, forwards and backwards. A click to the left of a line sets a breakpoint, and every run opens there. Build again and press "Start": the new code runs. "Compare"
    in "Earlier runs" puts two runs next to each other: what has changed in the code, what came of it, and the line after which they went different ways.
 5. **Save inputs** to check them after every build, with the result if you want it to be the same every time: the outputs, the changes of the `Target` and
    what the code writes in the environment. The ids of new records, dates such as 2027-01-31 and the order of
@@ -39,7 +39,7 @@ The helper (`helper/`) is a small Custom API. It gets a build with the call and
 - finds the names of tables and columns in its code, without running it: in records, queries, FetchXML and early-bound classes. It does not see names that
   the code puts together while it runs or hands to a method of its own, names in late-bound LINQ, and the code of other DLLs,
 - runs one of them in the sandbox, inside the transaction of the call and with the real services,
-- records every line with its variables, also in lambdas, iterators and async methods, every call of the environment with its answer and duration, traces and
+- records every line with its variables, also in lambdas, iterators and async methods, which method has called which, every call of the environment with its answer and duration, traces and
   exceptions, and finds the line behind an error that the code has caught and wrapped,
 - reads PDB files in the portable format and in the old one of Windows. Without a PDB a build still runs, but only its calls are recorded, and nothing ends an endless loop before Dataverse does,
 - rolls everything back, unless the data shall stay,
@@ -56,29 +56,25 @@ configuration)". A part of it that the plug-in takes out can still show, and one
 an autonumber column. Steps on `CreateMultiple` and `UpdateMultiple` can only be run with a real call, because a list of records cannot be entered yet. For every other message
 the plug-in runs without the operation itself, with the parameters it is given.
 
-### Run with breakpoints
+### Go through a run
 
-Mark lines with a click on their number. The next start then runs the same code on your computer instead of in the sandbox, and stops before each of them, and
-where you step to. The keys are those of Visual Studio: F5 goes on, F10 to the next line, F11
-into a call, Shift+F11 out of it, and Shift+F5 ends the run.
-If the build spells the folder of the code in another way than the disk, the first start goes past them and says so. The next one stops.
-While it waits you see the open calls and all variables, and can look back at every line before. At the end there is a recording like after any other run.
+A run never stops. It goes through the sandbox of Dataverse at once, and the recording then holds every line with its variables. So you can go through it like
+with a debugger, but also backwards, and as often as you like without starting again. The keys are those of Visual Studio:
 
-The program behind it (`helper/Local`) needs the .NET runtime 8 or newer and a version of PPTB that can start such programs (1.2.9 or newer). PPTB asks you
-before it starts one: you allow it once, or for this version of the tool. It gets it from [nuget.org](https://www.nuget.org/packages/D365PluginToolkit.Local). [Its page](helper/Local/PACKAGE.md) says what it does, what it gets
-to see, and how to check that it was built from this repository. In short:
+| Key                      | Leads to                                                       |
+| ------------------------ | -------------------------------------------------------------- |
+| F10, Shift+F10           | the next line of the method, the one before                    |
+| F11, Shift+F11           | into the method the line calls, back out to its caller         |
+| F5, Shift+F5             | the next time a line with a breakpoint has run, the one before |
+| Arrow keys (in the code) | the next line that has run, in whatever method it stands       |
 
-- It has no connection and no sign-in of its own. Its calls go through the window to the helper in the environment. For a registered step that includes the secure
-  configuration, which passes the window on its way to the program and is written nowhere.
-- Nothing stays: it is always a trial, and data cannot be kept. Dataverse takes back every call on its own, so each new one brings the earlier writes along. **Other plug-ins on
-  these tables therefore run several times**, and numbers of autonumber columns are used up.
-- The ids Dataverse gives to the records of other messages, such as `QualifyLead`, change with every call.
-- It runs under modern .NET with the time zone of your computer, not under the .NET Framework. Code that only works there needs the normal run.
-- Many writes that Dataverse refuses end its transaction, such as a `Delete` of a record that is not there. After that Dataverse finds nothing of what the code has
-  saved and refuses to save more, also when the code catches the error. A run with breakpoints does the same.
-- Your code cannot write to elastic and virtual tables, because nothing could be taken back there. The run then ends and says so.
+After an `await` or a `yield return` a method goes on as a call of its own. F10 leaves it there, and the arrow keys go through the rest.
 
-An AI cannot start such a run: PPTB starts programs only for a window.
+The slider goes to any moment, and its dots are the breakpoints. A line that has run several times says which time you see. Above the code stand the methods that
+are open at that moment, each with its line: a click shows what its variables held then. That needs the helper 1.0.0.14.
+
+A run opens at the first breakpoint it has come to, otherwise at the line where it has failed. Breakpoints stay until the window closes, and change nothing in the
+run. You cannot change a variable on the way or let the code go on differently: change the code or the inputs, and start again.
 
 ### Real calls of a step
 
@@ -86,7 +82,7 @@ While you wait for a real click, Dataverse records the calls of the step the way
 (`enablepluginprofiler`) and turns on the plug-in trace log of the whole environment, for which your user needs the privilege to change its settings. Dataverse
 needs up to half a minute to log a call, so the helper also listens along, since version 1.0.0.12: it registers a step of its own, just like yours, that writes each call into a note
 (table `annotation`) in the same transaction. That way a call is there within a second or two. When the change is refused, Dataverse takes the note back with
-it, and the call comes out of the log. Another plug-in of the same rank can change the values after the helper has heard them and before it is the turn of your
+it, unless the step runs outside of the transaction, and the call comes out of the log. Another plug-in of the same rank can change the values after the helper has heard them and before it is the turn of your
 step. When the log shows that, the call runs once more with those values. Before the helper listens, it tries out whether the environment takes such a note at
 all, because a refused one would end the change it belongs to. Where it does not, only the log is left. The step never makes a change fail, writes nothing any
 more after an hour, and other plug-ins and flows are left out when it writes. When the tool deletes the notes, those that wait for that are set off.
@@ -148,14 +144,14 @@ What the AI reads is real data of the environment, and it goes to whoever runs t
 
 It needs Node 22 and the .NET SDK 8 or newer, on any system. Start with `npm ci` in the root folder of the repository and `npm run helper` here, because the window brings the built helper along.
 
-| Task                                 | Command                                                                                                                                                     |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Window with demo data                | `npm run dev`                                                                                                                                               |
-| Everything CI checks of the window   | `npm run check`                                                                                                                                             |
-| Build for PPTB                       | `npm run build`, then load this folder as a local tool                                                                                                      |
-| Build the helper                     | `npm run helper`                                                                                                                                            |
-| Tests of the helper                  | `dotnet build -c Release helper/Samples/Sales`, once, then `dotnet test helper/Tests`                                                                       |
-| Contract with a real Dev environment | `DATAVERSE_URL=https://org.crm4.dynamics.com npm run test:contract:live`, after the builds above, `dotnet build -c Release helper/Local` and a sign-in code |
+| Task                                 | Command                                                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Window with demo data                | `npm run dev`                                                                                                       |
+| Everything CI checks of the window   | `npm run check`                                                                                                     |
+| Build for PPTB                       | `npm run build`, then load this folder as a local tool                                                              |
+| Build the helper                     | `npm run helper`                                                                                                    |
+| Tests of the helper                  | `dotnet build -c Release helper/Samples/Sales`, once, then `dotnet test helper/Tests`                               |
+| Contract with a real Dev environment | `DATAVERSE_URL=https://org.crm4.dynamics.com npm run test:contract:live`, after the builds above and a sign-in code |
 
 The recordings of the demo come from the helper itself. When their format changes, write them anew with `UPDATE_DEMO=1 dotnet test helper/Tests`.
 

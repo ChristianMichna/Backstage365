@@ -1,151 +1,117 @@
-/** The code of a recording with the way through it, for a run that has ended and for one that waits. */
-import { useState, type ReactNode } from "react";
-import type { DebugState, Place } from "../../app/debugStore";
+/** The code of a run with the way through it, and below it what is known at the line in view. */
+import { useMemo, useState, type ReactNode } from "react";
 import type { Run } from "../../app/runStore";
-import type { Recording } from "../../core/recording";
-import type { Source } from "../../core/run";
+import type { Step } from "../../core/recording";
+import { nameOf, type Source } from "../../core/run";
+import { hitsOf, openCalls, placesOf, walk, type Breakpoint } from "../../core/walk";
 import { fileName } from "../file";
 import { useMessages } from "../i18n";
 import { CodeView } from "./CodeView";
 import { Details, type Tab } from "./Details";
-import { Icon } from "./Icon";
 import type { OpenRecordPage } from "./OpenRecord";
+import { WalkBar } from "./WalkBar";
 
-export type Sources = Record<string, Source>;
+const isBracket = (line: string | undefined) => /^\s*[{}]\s*$/.test(line ?? "");
 
-export const isBracket = (line: string | undefined) => /^\s*[{}]\s*$/.test(line ?? "");
+const isIdle =
+    (sources: Record<string, Source>) =>
+    ({ file, line }: Step): boolean =>
+        isBracket(sources[file]?.lines[line - 1]);
 
-/** The next step in a direction whose line does something. The same one when there is none. */
-function move({ steps }: Recording, sources: Sources, step: number, by: 1 | -1): number {
-    for (let next = step + by; next >= 0 && next < steps.length; next += by) {
-        const { file, line } = steps[next] ?? { file: "", line: 0 };
-        if (!isBracket(sources[file]?.lines[line - 1])) return next;
-    }
-    return step;
+/** Where the user begins: at their breakpoint, where it has crashed, or at the first line that is neither the constructor nor the base class most projects have. */
+function firstStep({ recording, target }: Run, places: number[], hits: number[]): number | null {
+    const { steps, crash } = recording;
+    const own = places.find((each) => {
+        const { method = "" } = steps[each] ?? {};
+        return method.startsWith(`${nameOf(target)}.`) && !method.endsWith(".ctor");
+    });
+    return steps.length ? (hits[0] ?? crash?.origin.step ?? own ?? 0) : null;
 }
 
-interface CodeProps {
-    className: string;
-    recording: Recording;
-    sources: Sources;
-    /** Null while it is still on its way. */
-    run: Run | null;
-    open: Place["open"];
-    step: number | null;
-    onStep: (step: number) => void;
-    debug: DebugState;
+export interface RecordedProps {
+    run: Run;
+    breakpoints: Breakpoint[];
+    onBreakpoint: (breakpoint: Breakpoint) => void;
     onOpenRecord: OpenRecordPage;
-    /** The buttons that go through the code. */
-    children: (onMove: (by: 1 | -1) => void) => ReactNode;
+    /** Leads to the newer helper, which also says which method has called which. Null when there is none. */
+    onSeeCallers: (() => void) | null;
 }
 
-/** The code of a recording, and below it what is known at the line in view. */
-export function Recorded({ className, recording, sources, run, open, step, onStep, debug, onOpenRecord, children }: CodeProps) {
+interface Props extends RecordedProps {
+    /** How the run has ended. */
+    children: ReactNode;
+}
+
+export function Recorded({ run, breakpoints, onBreakpoint, onOpenRecord, onSeeCallers, children }: Props) {
     const m = useMessages();
-    const { steps, crash, skipped, valuesUntil } = recording;
-    const isOver = run !== null;
-    const [tab, setTab] = useState<Tab>(isOver && !crash ? "changes" : "variables");
+    const { recording, sources, target, build } = run;
+    const { steps, crash, callers, skipped, valuesUntil } = recording;
+    const places = useMemo(() => placesOf(recording, isIdle(sources)), [recording, sources]);
+    const hits = useMemo(() => hitsOf(recording, breakpoints), [recording, breakpoints]);
+    const [step, setStep] = useState(() => firstStep(run, places, hits));
+    const [tab, setTab] = useState<Tab>(crash || hits.length ? "variables" : "changes");
     const file = steps[step ?? -1]?.file;
+    const open = step === null ? [] : openCalls(recording, step);
     const files = [...new Set(steps.map((each) => each.file))];
+    /** The open calls lead to the others. */
+    const others = open.length > 1 ? files.filter((each) => !open.some((at) => steps[at]?.file === each)) : files.length > 1 ? files : [];
+    const isLackingCallers = onSeeCallers !== null && callers.size === 0 && steps.some(({ frame }) => frame !== steps[0]?.frame);
     const look = (next: number) => {
         // What came of the run stays the same on every line, but who goes through them wants to see the values.
         if (tab === "changes") setTab("variables");
-        onStep(next);
-    };
-    const onMove = (by: 1 | -1) => {
-        if (step !== null) look(move(recording, sources, step, by));
+        setStep(next);
     };
     return (
         <>
-            {children(onMove)}
-            {isOver && !steps.length && <p className="notice">{run.build.pdb ? m.result.noLines : m.result.noSteps}</p>}
+            {children}
+            {!steps.length && <p className="notice">{build.pdb ? m.result.noLines : m.result.noSteps}</p>}
+            {step !== null && <WalkBar recording={recording} places={places} hits={hits} step={step} onStep={look} />}
             {skipped > 0 && <p className="notice">{m.result.skipped(skipped)}</p>}
             {valuesUntil !== null && <p className="notice">{m.result.noValues(valuesUntil + 1)}</p>}
             {file !== undefined && sources[file]?.isNewer && <p className="notice">{m.code.isNewer}</p>}
-            {files.length > 1 && (
-                <div className="files" role="group" aria-label={m.code.files}>
-                    {files.map((each) => (
-                        <button key={each} type="button" aria-pressed={each === file} onClick={() => look(steps.findIndex((at) => at.file === each))}>
-                            {fileName(each)}
+            {open.length > 1 && (
+                <div className="files" role="group" aria-label={m.walk.calls}>
+                    {open.map((at) => (
+                        <button key={at} type="button" aria-pressed={at === step} onClick={() => look(at)}>
+                            {steps[at]?.method}
+                            <span className="secondary">:{steps[at]?.line}</span>
                         </button>
                     ))}
+                </div>
+            )}
+            {(others.length > 0 || isLackingCallers) && (
+                <div className="files">
+                    {others.length > 0 && (
+                        <div role="group" aria-label={m.code.files}>
+                            {others.map((each) => (
+                                <button key={each} type="button" aria-pressed={each === file} onClick={() => look(steps.findIndex((at) => at.file === each))}>
+                                    {fileName(each)}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    {isLackingCallers && (
+                        <button type="button" className="link" onClick={onSeeCallers}>
+                            {m.walk.seeCalls}
+                        </button>
+                    )}
                 </div>
             )}
             {file !== undefined && (
                 <CodeView
                     key={file}
-                    className={className}
+                    className={target.className}
                     file={file}
                     source={sources[file] ?? null}
                     recording={recording}
                     step={step}
-                    open={open}
                     onStep={look}
-                    onMove={onMove}
-                    debug={debug}
+                    onMove={(by) => step !== null && look(walk(recording, places, step, "any", by) ?? step)}
+                    breakpoints={breakpoints}
+                    onBreakpoint={onBreakpoint}
                 />
             )}
-            <Details
-                run={run}
-                recording={recording}
-                step={step}
-                isBefore={open.some(({ step: at }) => at === step)}
-                tab={tab}
-                onTab={setTab}
-                onStep={onStep}
-                onOpenRecord={onOpenRecord}
-            />
-        </>
-    );
-}
-
-interface OutcomeProps {
-    tone: "idle" | "busy" | "good" | "bad" | "warn";
-    title: string;
-    children?: ReactNode;
-    /** What the user can do from here. */
-    actions?: ReactNode;
-}
-
-export const Outcome = ({ tone, title, children, actions }: OutcomeProps) => (
-    <div className="outcome">
-        <div className="outcome-text" role="status">
-            <span className={`light ${tone}`} />
-            <div>
-                <h2>{title}</h2>
-                {children}
-            </div>
-        </div>
-        {actions && <div className="line wrap">{actions}</div>}
-    </div>
-);
-
-interface MoveProps {
-    onMove: (by: 1 | -1) => void;
-    /** Where the code goes on itself. */
-    onForward?: () => void;
-    /** It is on its way there. */
-    isBusy?: boolean;
-}
-
-export function MoveButtons({ onMove, onForward, isBusy = false }: MoveProps) {
-    const m = useMessages().code;
-    return (
-        <>
-            <button type="button" className="button" title={m.keys} onClick={() => onMove(-1)}>
-                <Icon name="left" />
-                {m.back}
-            </button>
-            <button
-                type="button"
-                className="button"
-                disabled={isBusy}
-                title={onForward ? `${m.forward} (F10)` : m.keys}
-                onClick={onForward ?? (() => onMove(1))}
-            >
-                {m.forward}
-                <Icon name="right" />
-            </button>
+            <Details run={run} step={step} tab={tab} onTab={setTab} onStep={setStep} onOpenRecord={onOpenRecord} />
         </>
     );
 }

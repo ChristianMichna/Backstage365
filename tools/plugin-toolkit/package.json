@@ -19,7 +19,7 @@
         "knip": "knip",
         "test": "vitest run --project core --project ui",
         "test:watch": "vitest --project core --project ui",
-        "test:contract:live": "vitest run --project live",
+        "test:contract:live": "vitest run --project live --disable-console-intercept",
         "validate": "node ../../scripts/validate-manifest.mjs",
         "audit:prod": "npm audit --omit=dev --audit-level=high",
         "check": "npm run helper && npm run typecheck && npm run lint && npm run lint:styles && npm run format:check && npm run knip && npm test && npm run build && npm run validate",
@@ -56,8 +56,7 @@
         "typescript": "~6.0.3",
         "typescript-eslint": "^8.77.0",
         "vite": "^8.4.6",
-        "vitest": "^5.1.2",
-        "vscode-jsonrpc": "^10.0.2"
+        "vitest": "^5.1.2"
     },
     "displayName": "D365 Plugin Toolkit",
     "main": "index.html",

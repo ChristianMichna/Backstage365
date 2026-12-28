@@ -4,7 +4,6 @@ import type { HelperRequest } from "../../core/helper";
 import type { DataverseActions, DataverseClient, Environment, LocalStore, ProjectFiles } from "../../core/ports";
 import type { RawRecording } from "../../core/recording";
 import { pack, unpack } from "../../core/wire";
-import { createFakeLocal } from "./fakeLocal";
 import { click, correct, demoWorld, inCall, ROOT, type FakeWorld } from "./demoWorld";
 
 const wait = (ms: number) => (ms ? new Promise<void>((resolve) => setTimeout(resolve, ms)) : Promise.resolve());
@@ -131,7 +130,7 @@ function answer(world: FakeWorld, request: HelperRequest): string {
     }
     if (request.do === "names") return world.names;
     if (request.do === "listen") {
-        if (world.helper === "1.0.0.11") throw new Error('The helper does not know "listen". Update it.');
+        if (world.helper === "1.0.0.11") throw new Error('The helper does not know "listen". Update the tool or the helper.');
         const like = world.steps.find(({ sdkmessageprocessingstepid }) => sdkmessageprocessingstepid === request.step.id);
         if (!like) throw new Error("There is no such step.");
         if (world.refusesNotes) throw new Error("The attachment is not a valid file type.");
@@ -154,7 +153,8 @@ function answer(world: FakeWorld, request: HelperRequest): string {
         for (const { sdkmessageprocessingstepid: id, sdkmessageid, sdkmessagefilterid } of world.steps)
             if (kind === "c" && sdkmessageid.name === message && sdkmessagefilterid?.primaryobjecttypecode === table)
                 click(world, id, null, { depth: 2, isOfTrial: true });
-    return recording;
+    // An older helper does not say which method has called which.
+    return ["1.0.0.11", "1.0.0.12"].includes(world.helper ?? "") ? recording.replace(/\["e",(\d+),(\d+),\d+\]/g, '["e",$1,$2]') : recording;
 }
 
 function createActions(world: FakeWorld): DataverseActions {
@@ -169,8 +169,7 @@ function createActions(world: FakeWorld): DataverseActions {
             if (name !== "plugkit_Run" || !world.helper) throw new Error(`Resource not found for the segment '${name}'.`);
             const request = unpack(parameters.Request as string) as HelperRequest & { helper: string };
             if (request.helper !== world.helper) throw refusal(`PTK1-VERSION:${world.helper}`);
-            // What a run on the computer of the user asks for. The fake program knows the answers.
-            const result = ["context", "calls"].includes(request.do) ? `{"Response":""}` : answer(world, request);
+            const result = answer(world, request);
             const packed = pack(JSON.parse(result)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
             const stays = request.do !== "run" || (request.keep && !result.includes(`"error": {`));
             if (stays) return { Answer: packed };
@@ -234,7 +233,6 @@ export function createFakeHost(world: FakeWorld = demoWorld()) {
     return {
         client: createClient(world),
         actions: createActions(world),
-        ...createFakeLocal(world, (request) => answer(world, request)),
         files: createFiles(world),
         localStore: createFakeLocalStore(),
         copyText: (text: string) => navigator.clipboard.writeText(text),

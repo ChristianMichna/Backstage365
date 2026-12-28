@@ -28,7 +28,7 @@ namespace PluginToolkit
         public static Names FindNames(Request request) =>
             NameFinder.Find(Linker.Read(Convert.FromBase64String(request.Assembly), Symbols(request), Dependencies(request)).MainModule);
 
-        public static Recording Run(Request request, IServiceProvider services, IDebugger debugger = null)
+        public static Recording Run(Request request, IServiceProvider services)
         {
             var clock = Stopwatch.StartNew();
             var methods = new List<Method>();
@@ -53,7 +53,7 @@ namespace PluginToolkit
                 step = new StepRun(context, own.UserId, factory);
                 prepare = step.Repeat;
             }
-            var recorder = new Recorder(methods, debugger == null ? Recorder.Longest - clock.Elapsed : TimeSpan.MaxValue, debugger);
+            var recorder = new Recorder(methods, Recorder.Longest - clock.Elapsed);
             var given = new RunServices(services, context, recorder);
             Exception error = null;
             using (recorder.Start())

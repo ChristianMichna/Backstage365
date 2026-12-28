@@ -2,7 +2,6 @@
 import { useState } from "react";
 import type { CaptureState } from "../../app/captureStore";
 import type { CaseState } from "../../app/caseStore";
-import type { DebugState } from "../../app/debugStore";
 import type { DeskState } from "../../app/deskStore";
 import { enteredFor, NEW_DRAFT, undescribed } from "../../app/draft";
 import { orderKey, type Run, type RunState } from "../../app/runStore";
@@ -29,8 +28,6 @@ interface Props {
     runs: RunState;
     /** Those of the project. */
     ofProject: Run[];
-    debug: DebugState;
-    isDebugShown: boolean;
     capture: CaptureState;
     cases: CaseState;
     known: KnownCase[];
@@ -38,8 +35,6 @@ interface Props {
     build: KnownBuild;
     environment: string;
     code: ClassCode | null;
-    /** How many breakpoints the next run would stop at. */
-    stops: number;
     /** The code is newer than the build. */
     changed: string[];
     formId: string;
@@ -47,17 +42,18 @@ interface Props {
     onOpenRecord: OpenRecordPage;
     /** See `RealCalls`. */
     onUpdateHelper: (() => void) | null;
+    /** See `RunPanel`. */
+    onSeeCallers: (() => void) | null;
 }
 
-export function Workspace({ work, desk, runs, ofProject, debug, isDebugShown, capture, cases, known, build, environment, stops, ...rest }: Props) {
-    const { client, code, changed, formId, onStart, onOpenRecord, onUpdateHelper } = rest;
+export function Workspace({ work, desk, runs, ofProject, capture, cases, known, build, environment, ...rest }: Props) {
+    const { client, code, changed, formId, onStart, onOpenRecord, onUpdateHelper, onSeeCallers } = rest;
     const m = useMessages();
     const [isHistoryOpen, setHistoryOpen] = useState(false);
     const { target, tried, draft, order, key, shown, earlier, compared } = work;
 
     const inView = draft.isReal ? null : caseInView(known, desk.openedCase, tried, key);
     const attempt = runs.attempts[key];
-    // On the computer of the user .NET writes some values in another way, so only a run in the environment says what to expect.
     const outcome = attempt && isCurrent(attempt, tried, build.builtAt) ? attempt.outcome : null;
     const lastRun = work.runs.find(({ id }) => id === attempt?.run);
     const attemptOf = (call: RealCall) => runs.attempts[orderKey({ target: tried, inputs: [], record: null, call })];
@@ -65,7 +61,7 @@ export function Workspace({ work, desk, runs, ofProject, debug, isDebugShown, ca
     /** Its inputs come back with it, so that both sides belong together. */
     const showRun = (run: Run) => {
         desk.show(target, { draft: enteredFor(run) });
-        runs.fail(null);
+        runs.forgetFailure();
         runs.show(run.id);
     };
     const showCall = (call: RealCall) => {
@@ -133,7 +129,7 @@ export function Workspace({ work, desk, runs, ofProject, debug, isDebugShown, ca
                     )}
                 </CaseList>
             </InputPanel>
-            {shown && compared && !isDebugShown ? (
+            {shown && compared ? (
                 <CompareView before={compared} after={shown} earlier={earlier} failure={failure} onBefore={compare} onBack={() => runs.show(shown.id)} />
             ) : (
                 <RunPanel
@@ -145,22 +141,13 @@ export function Workspace({ work, desk, runs, ofProject, debug, isDebugShown, ca
                     onCompare={compare}
                     hasOldValues={work.changed !== null}
                     onShowChanged={changedRun ? () => showRun(changedRun) : null}
-                    isBeforeEnded={
-                        debug.ended !== null &&
-                        idOf(debug.ended.target) === idOf(tried) &&
-                        // Not every earlier run the user opens.
-                        shown?.id === work.runs[0]?.id &&
-                        debug.ended.at > (shown?.at ?? 0)
-                    }
                     isRunning={runs.isAwaited && runs.current !== null && idOf(runs.current.target) === idOf(tried)}
-                    isDebugged={isDebugShown}
-                    isOtherDebugged={debug.order !== null && orderKey(debug.order) !== key}
-                    debug={debug}
+                    breakpoints={desk.breakpoints}
+                    onBreakpoint={desk.toggle}
                     onOpenRecord={onOpenRecord}
                     code={code}
                     failure={failure}
-                    environment={environment}
-                    stops={stops}
+                    onSeeCallers={onSeeCallers}
                     actions={
                         work.runs.length > 0 && (
                             <button type="button" className="button bare" aria-expanded={isHistoryOpen} onClick={() => setHistoryOpen(!isHistoryOpen)}>

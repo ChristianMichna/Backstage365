@@ -71,7 +71,7 @@ interface Order {
     call?: RealCall | null;
 }
 
-export async function requestFor(files: FileReader, { build, target: { className, api, step }, inputs, keep, call }: Order): Promise<HelperRequest> {
+async function requestFor(files: FileReader, { build, target: { className, api, step }, inputs, keep, call }: Order): Promise<HelperRequest> {
     const message = step?.message ?? api?.name ?? nameOf({ className });
     const how = { className, message, inputs, step: step && forHelper(step), call: call?.recorded ?? null, keep };
     return { do: "run", ...(await readBuild(files, build)), ...how };

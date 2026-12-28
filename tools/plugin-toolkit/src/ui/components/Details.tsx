@@ -3,8 +3,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { Run } from "../../app/runStore";
 import { changesTarget } from "../../core/change";
 import type { TypedInput } from "../../core/inputs";
-import { inBrief, saysNothing } from "../../core/lineNotes";
-import { variablesAfter, variablesAt, type Call, type Recording } from "../../core/recording";
+import { inBrief, saysNothing, visitsOf } from "../../core/lineNotes";
+import { variablesAfter, type Call, type Recording } from "../../core/recording";
 import { useMessages } from "../i18n";
 import { OpenRecord, type OpenRecordPage } from "./OpenRecord";
 
@@ -93,12 +93,9 @@ function Changes({ run, onStep, onOpenRecord }: { run: Run; onStep: (step: numbe
     );
 }
 
-function Variables({ recording, step, isBefore }: { recording: Recording; step: number; isBefore: boolean }) {
+function Variables({ recording, step }: { recording: Recording; step: number }) {
     const m = useMessages().details;
-    const variables = useMemo(
-        () => (isBefore ? variablesAt : variablesAfter)(recording, step).filter((variable) => !saysNothing(variable)),
-        [recording, step, isBefore],
-    );
+    const variables = useMemo(() => variablesAfter(recording, step).filter((variable) => !saysNothing(variable)), [recording, step]);
     if (!variables.length) return <p className="hint">{m.noVariables}</p>;
     return (
         <dl>
@@ -185,21 +182,21 @@ function Traces({ recording, step, onStep }: EventProps) {
 
 export type Tab = "changes" | "variables" | "calls" | "traces";
 
-interface Props extends EventProps {
-    /** Null while it is still on its way. */
-    run: Run | null;
-    /** Whether the line in view is still to come. */
-    isBefore: boolean;
+interface Props extends Omit<EventProps, "recording"> {
+    run: Run;
     tab: Tab;
     onTab: (tab: Tab) => void;
     onOpenRecord: OpenRecordPage;
 }
 
-export function Details({ run, recording, step, isBefore, tab, onTab, onStep, onOpenRecord }: Props) {
+export function Details({ run, step, tab, onTab, onStep, onOpenRecord }: Props) {
     const m = useMessages().details;
+    const { recording } = run;
     const counts: Partial<Record<Tab, number>> = { calls: recording.calls.length, traces: recording.traces.length };
-    const tabs: Tab[] = [...(run ? ["changes" as const] : []), "variables", "calls", "traces"];
-    const line = step === null ? undefined : recording.steps[step]?.line;
+    const tabs: Tab[] = ["changes", "variables", "calls", "traces"];
+    const now = step === null ? undefined : recording.steps[step];
+    const visits = useMemo(() => (now ? visitsOf(recording, now.file).get(now.line) : null) ?? [], [recording, now]);
+    const visit = visits.filter((each) => each <= (step ?? 0)).length;
     return (
         <section className="below" aria-label={m.title}>
             <div className="tabs" role="group" aria-label={m.show}>
@@ -209,12 +206,16 @@ export function Details({ run, recording, step, isBefore, tab, onTab, onStep, on
                         {counts[each] !== undefined && <span className="secondary"> {counts[each]}</span>}
                     </button>
                 ))}
-                {tab === "variables" && line !== undefined && <span className="secondary state">{isBefore ? m.before(line) : m.after(line)}</span>}
+                {tab === "variables" && now && (
+                    <span className="secondary state">
+                        {m.after(now.line)}
+                        {visits.length > 1 && visit > 0 && `, ${m.visit(visit, visits.length, recording.skipped > 0)}`}
+                    </span>
+                )}
             </div>
             <div className="detail" role="group" aria-label={m.tabs[tab]}>
-                {tab === "changes" && run && <Changes run={run} onStep={onStep} onOpenRecord={onOpenRecord} />}
-                {tab === "variables" &&
-                    (step === null ? <p className="hint">{m.noVariables}</p> : <Variables recording={recording} step={step} isBefore={isBefore} />)}
+                {tab === "changes" && <Changes run={run} onStep={onStep} onOpenRecord={onOpenRecord} />}
+                {tab === "variables" && (step === null ? <p className="hint">{m.noVariables}</p> : <Variables recording={recording} step={step} />)}
                 {tab === "calls" && <Calls recording={recording} step={step} onStep={onStep} />}
                 {tab === "traces" && <Traces recording={recording} step={step} onStep={onStep} />}
             </div>

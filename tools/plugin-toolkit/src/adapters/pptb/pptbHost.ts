@@ -1,6 +1,5 @@
 /** The tool inside the Power Platform ToolBox. The host signs in and attaches the token; the tool never sees it. */
-import { messageOf, ProblemError, type Problem } from "../../core/errors";
-import type { CopyText, DataverseActions, DataverseClient, Environment, LocalStore, OpenPage, ProjectFiles, StartLocalProgram } from "../../core/ports";
+import type { CopyText, DataverseActions, DataverseClient, Environment, LocalStore, OpenPage, ProjectFiles } from "../../core/ports";
 
 /** True when the tool runs inside PPTB. */
 export const hasPptbHost = () => "dataverseAPI" in window && "toolboxAPI" in window;
@@ -62,47 +61,4 @@ export const onPptbConnectionChange =
         });
         // `events.off` of PPTB 1.2.9 does not find the listener again.
         return () => (isWanted = false);
-    };
-
-/** What PPTB says when the program cannot start, where the user can do something about it. */
-const START_PROBLEMS: Record<string, Problem> = {
-    HOST_NOT_FOUND: "noRuntime",
-    RUNTIME_NOT_FOUND: "noRuntime",
-    ARCHITECTURE_MISMATCH: "noRuntime",
-    ARCHITECTURE_UNSUPPORTED: "noRuntime",
-    APPROVAL_DENIED: "notApproved",
-    CONSENT_REJECTED: "notApproved",
-    DOWNLOAD_FAILED: "noDownload",
-    PACKAGE_NOT_FOUND: "noDownload",
-    ALREADY_STARTED: "notEnded",
-};
-
-/** The windows of PPTB get errors without their `code`, only with "Worker API: RUNTIME_NOT_FOUND". */
-function readStartError(error: unknown): unknown {
-    const problem = START_PROBLEMS[/\w+$/.exec(messageOf(error))?.[0] ?? ""];
-    return problem ? new ProblemError(problem, messageOf(error)) : error;
-}
-
-/**
- * PPTB gets the program from nuget.org (see `workers` in pptb.config.json) and ends it with the window.
- * Before it starts, PPTB asks the user, unless they have allowed this version.
- */
-export const createPptbLocalStart =
-    (workers: Pick<ToolBoxAPI.WorkersAPI, "connect">): StartLocalProgram =>
-    ({ environment, stopped, exited }) => {
-        const session = workers.connect("local", {
-            requests: { environment: (asked) => environment(asked as Parameters<typeof environment>[0]) },
-            notifications: { stopped: (at) => stopped(at as Parameters<typeof stopped>[0]) },
-            onExit: exited,
-        });
-        return {
-            ready: session.then(({ ready }) => ready).catch((error: unknown) => Promise.reject(readStartError(error) as Error)),
-            request: async (...call) => (await session).request(...call),
-            notify: async (...call) => (await session).notify(...call),
-            async stop() {
-                // Without a session there is nothing to stop.
-                const started = await session.catch(() => null);
-                await started?.stop();
-            },
-        };
     };

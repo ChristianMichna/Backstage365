@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { readRecording, variablesAfter, variablesAt, type RawRecording } from "../../src/core/recording";
+import { openCalls } from "../../src/core/walk";
 
 /** What helper/Helper/EventLog.cs leaves of a long loop: its start, what happened in the gap, and its end. */
 const LONG: RawRecording = {
@@ -54,4 +55,40 @@ test("names an error of Dataverse the way the code does", () => {
     const message = "'Account' entity doesn't contain attribute with Name = 'industrycod'";
     const { crash } = readRecording({ ...LONG, events: [...LONG.events, ["x", 1, type, message]], error: { type, message, at: LONG.events.length } });
     expect(crash?.origin).toEqual({ step: 3, type: "System.ServiceModel.FaultException<Microsoft.Xrm.Sdk.OrganizationServiceFault>", message });
+});
+
+/** `Run` calls `Price` once per row, and `Price` calls `Round`. */
+const CALLS: RawRecording = {
+    ...LONG,
+    methods: ["Loop.Run", "Loop.Price", "Loop.Round"].map((name) => ({ name, file: "Loop.cs" })),
+    events: [
+        ["e", 1, 0, 0],
+        ["l", 1, 10, 1],
+        ["e", 2, 1, 1],
+        ["l", 2, 20, 2],
+        ["e", 3, 2, 2],
+        ["l", 3, 30, 3],
+        // On the same line as the one before.
+        ["e", 4, 2, 2],
+        ["l", 4, 30, 4],
+        ["skip", 5000],
+        ["e", 900, 2, 899],
+        ["l", 900, 30, 800],
+        ["e", 950, 1, 1],
+        ["l", 950, 20, 801],
+        ["l", 1, 10, 802],
+        ["e", 951, 1, 1],
+        ["l", 951, 20, 803],
+    ],
+};
+
+test("names the calls that are open at a line, but only as far as it knows them", () => {
+    const recording = readRecording(CALLS);
+    const openAt = (step: number) => openCalls(recording, step).map((each) => `${recording.steps[each]?.method} ${recording.steps[each]?.line}`);
+    // Not the one that was called before on the same line.
+    expect(openAt(3)).toEqual(["Loop.Run 10", "Loop.Price 20", "Loop.Round 30"]);
+    // What has called these two stands in the part that is left out.
+    expect(openAt(4)).toEqual(["Loop.Round 30"]);
+    expect(openAt(5)).toEqual(["Loop.Price 20"]);
+    expect(openAt(7)).toEqual(["Loop.Run 10", "Loop.Price 20"]);
 });

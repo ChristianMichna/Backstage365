@@ -12,10 +12,10 @@ namespace PluginToolkit
     {
         static readonly Assembly Self = typeof(Assemblies).Assembly;
         /// <summary>
-        /// The name woven code knows the helper by. After an update the version before is still in the process, and by its
-        /// usual name the runtime would find that one.
+        /// The name woven code knows this copy of the helper by. After an update the process can have the version before too, and even the same
+        /// version twice. Under a name they share, the runtime could find another copy, which knows nothing of the run.
         /// </summary>
-        public static readonly string SelfName = "PluginToolkit." + Self.ManifestModule.ModuleVersionId.ToString("N");
+        public static readonly string SelfName = "PluginToolkit." + Guid.NewGuid().ToString("N");
         static readonly ConcurrentDictionary<string, Assembly> Packed = new ConcurrentDictionary<string, Assembly>();
         /// <summary>The sandbox runs several builds in one process, so each assembly only sees what came with it.</summary>
         static readonly ConditionalWeakTable<Assembly, Dictionary<string, Assembly>> Builds = new ConditionalWeakTable<Assembly, Dictionary<string, Assembly>>();

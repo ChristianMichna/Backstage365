@@ -7,14 +7,15 @@ Dataverse rolls everything back.
 
 ## The window
 
-| Area               | What it is for                                                                                                   |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Top left           | The build that runs, with the time it was built. A click leads to the project and the helper                     |
-| Bar with the class | What runs: a Custom API, a registered step, or a class nothing calls yet                                         |
-| Left, inputs       | What it gets: parameters, a record and its changes, or a real click. Below them the saved inputs                 |
-| Right, code        | The source with what each line has done beside it. The error stands above it, with the line where it began       |
-| Bottom             | What the run has changed, the variables, the calls to Dataverse with request, answer and duration, and the trace |
-| "Earlier runs"     | The runs of the class in view. Two of the same Custom API or step can be compared                                |
+| Area               | What it is for                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Top left           | The build that runs, with the time it was built. A click leads to the project and the helper                                                        |
+| Bar with the class | What runs: a Custom API, a registered step, or a class nothing calls yet                                                                            |
+| Left, inputs       | What it gets: parameters, a record and its changes, or a real click. Below them the saved inputs                                                    |
+| Right, code        | The source with what each line has done beside it. The error stands above it, with the line where it began                                          |
+| Bar above the code | Goes through the finished run like a debugger, also backwards, and from breakpoint to breakpoint. Below it the methods that are open at that moment |
+| Bottom             | What the run has changed, the variables, the calls to Dataverse with request, answer and duration, and the trace                                    |
+| "Earlier runs"     | The runs of the class in view. Two of the same Custom API or step can be compared                                                                   |
 
 ## From a build to an answer
 
@@ -27,7 +28,7 @@ flowchart TB
     saved[("Saved inputs")] --> input
     input --> run["Trial run in the sandbox"]
     run --> rec["Recording"]
-    rec --> look["Line by line"]
+    rec --> look["Line by line,<br/>forwards and backwards"]
     rec --> compare["Compare with<br/>an earlier run"]
     rec --> check["Same result<br/>as expected?"]
     look -- "correct the code,<br/>build again" --> build

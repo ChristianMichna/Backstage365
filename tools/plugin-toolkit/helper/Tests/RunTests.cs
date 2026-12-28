@@ -21,13 +21,24 @@ public class RunTests
         return new Sandbox().Record(request);
     }
 
+    /// <summary>Right after an update Dataverse can have the same version of the helper twice in one process.</summary>
+    [Fact]
+    public void Records_the_lines_also_when_the_helper_is_loaded_a_second_time()
+    {
+        var helper = typeof(RunTests).Assembly;
+        var second = Assembly.Load(File.ReadAllBytes(helper.Location));
+        Assert.All([helper, second, helper], each => Assert.NotEqual(0, each.GetType(typeof(RunTests).FullName!)!.GetMethod(nameof(LinesOfARun))!.Invoke(null, null)));
+    }
+
+    public static int LinesOfARun() => Shape("local").Events("l").Count();
+
     [Fact]
     public void Lists_the_plugin_classes_of_a_build()
     {
         var (rolledBack, text) = new Sandbox().Send(new Request { Do = "describe", Assembly = Sandbox.File("Contoso.Sales.dll"), Dependencies = [Sandbox.File("Contoso.Pricing.dll")] });
         var build = Sandbox.Read<Description>(text);
         Assert.False(rolledBack);
-        Assert.Equal(["Contoso.Sales.ApproveOpportunity", "Contoso.Sales.CallShapes", "Contoso.Sales.Careless", "Contoso.Sales.CleanPhone", "Contoso.Sales.CodeShapes", "Contoso.Sales.Names", "Contoso.Sales.Parallel", "Contoso.Sales.PlanVisit", "Contoso.Sales.Stubborn", "Contoso.Sales.WatchAccount"], build.Classes);
+        Assert.Equal(["Contoso.Sales.ApproveOpportunity", "Contoso.Sales.CleanPhone", "Contoso.Sales.CodeShapes", "Contoso.Sales.Names", "Contoso.Sales.PlanVisit", "Contoso.Sales.WatchAccount"], build.Classes);
         Assert.Equal(("Contoso.Sales", "1.5.0.0"), (build.Assembly, build.Version));
         Assert.Empty(build.Missing);
     }
@@ -158,6 +169,30 @@ public class RunTests
         Assert.Equal([Contoso("Contoso"), Contoso("Contoso!")], Shape("earlybound").Values("CodeShapes.EarlyBound", "account"));
         Assert.Equal(["LimitExceeded\n  limit: 5"], Shape("ownerror").Values("CodeShapes.OwnError", "problem"));
         Assert.Equal(["Basket\n  items: [3]\n    1\n    2\n    3\n  asked: 0", "Basket\n  items: [3]\n    1\n    2\n    3\n  asked: 1"], Shape("collection").Values("CodeShapes.Collection", "basket"));
+    }
+
+    [Theory]
+    [InlineData("local", "CodeShapes.Local < CodeShapes.Local < CodeShapes.Run < PluginBase.Execute", 2)]
+    [InlineData("lambda", "CodeShapes.Lambda < CodeShapes.Lambda < CodeShapes.Run < PluginBase.Execute", 2)]
+    [InlineData("filter", "CodeShapes.Cleaned < CodeShapes.Filtered < CodeShapes.Run < PluginBase.Execute", 1)]
+    [InlineData("filtercall", "CodeShapes.IsLeft < CodeShapes.FilteredByCall < CodeShapes.Run < PluginBase.Execute", 1)]
+    public void Knows_which_method_has_called_another_also_when_one_line_calls_several(string shape, string calls, int times)
+    {
+        var run = Shape(shape);
+        Assert.Equal(times, run.Events("e").Select(entry => string.Join(" < ", run.Callers(Convert.ToInt32(entry[1])))).Count(each => each == calls));
+    }
+
+    /// <summary>The first try has ended with an exception, and nothing says so before the second one begins.</summary>
+    [Theory]
+    [InlineData("retried", "CodeShapes.Tidy < CodeShapes.Retried")]
+    [InlineData("retriedfilter", "CodeShapes.Picky < CodeShapes.RetriedAfterFilter")]
+    public void Names_no_caller_that_may_be_over(string shape, string calls)
+    {
+        var run = Shape(shape);
+        Assert.Null(run.Error);
+        var inner = calls.Split(" < ")[0];
+        var outer = calls.Split(" < ")[1];
+        Assert.Equal([$"{calls} < {outer} < CodeShapes.Run < PluginBase.Execute", $"{calls} < ?"], run.Events("e").Select(entry => string.Join(" < ", run.Callers(Convert.ToInt32(entry[1])))).Where(each => each.StartsWith(inner, StringComparison.Ordinal)));
     }
 
     [Fact]

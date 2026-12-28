@@ -55,9 +55,9 @@ namespace PluginToolkit
             var moved = new Dictionary<Instruction, Instruction>();
             foreach (var point in lines.GroupBy(line => line.Offset).Select(same => same.First()))
                 if (starts.TryGetValue(point.Offset, out var at)) moved[at] = Insert(BeforeLine(point), at);
-            foreach (var end in body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Ret).ToList())
+            foreach (var end in body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Ret || instruction.OpCode == OpCodes.Endfilter).ToList())
             {
-                var leave = Insert(new[] { il.Create(OpCodes.Ldloc, frame), il.Create(OpCodes.Call, probe.Leave) }, end);
+                var leave = Insert(new[] { il.Create(OpCodes.Ldloc, frame), il.Create(OpCodes.Call, end.OpCode == OpCodes.Ret ? probe.Leave : probe.EndFilter) }, end);
                 if (!moved.ContainsKey(end)) moved[end] = leave;
             }
             Redirect(moved);
@@ -101,7 +101,7 @@ namespace PluginToolkit
                 }
             added.Add(il.Create(OpCodes.Ldloc, frame));
             added.Add(il.Create(OpCodes.Ldc_I4, point.StartLine));
-            added.Add(il.Create(OpCodes.Call, IsInFilter(offset) ? probe.Filter : probe.Line));
+            added.Add(il.Create(OpCodes.Call, IsInFilter(offset) ? probe.Filter : IsInFinally(offset) ? probe.Finally : probe.Line));
             return added;
         }
 
@@ -157,6 +157,10 @@ namespace PluginToolkit
 
         bool IsInFilter(int offset) =>
             body.ExceptionHandlers.Any(handler => handler.FilterStart != null && handler.FilterStart.Offset <= offset && handler.HandlerStart.Offset > offset);
+
+        bool IsInFinally(int offset) =>
+            body.ExceptionHandlers.Any(handler => (handler.HandlerType == ExceptionHandlerType.Finally || handler.HandlerType == ExceptionHandlerType.Fault)
+                && handler.HandlerStart.Offset <= offset && (handler.HandlerEnd == null || offset < handler.HandlerEnd.Offset));
 
         /// <summary>A branch to a line, or the edge of a try block, now has to come before the call that was put there.</summary>
         void Redirect(Dictionary<Instruction, Instruction> moved)
@@ -228,7 +232,7 @@ namespace PluginToolkit
     /// <summary>The probe as a build refers to it.</summary>
     sealed class ProbeCalls
     {
-        public readonly MethodReference Enter, Leave, Line, Filter, Value, Hoisted;
+        public readonly MethodReference Enter, Leave, Line, Finally, Filter, EndFilter, Value, Hoisted;
 
         public ProbeCalls(ModuleDefinition module)
         {
@@ -236,7 +240,9 @@ namespace PluginToolkit
             Enter = Import(nameof(Probe.Enter));
             Leave = Import(nameof(Probe.Leave));
             Line = Import(nameof(Probe.Line));
+            Finally = Import(nameof(Probe.Finally));
             Filter = Import(nameof(Probe.Filter));
+            EndFilter = Import(nameof(Probe.EndFilter));
             Value = Import(nameof(Probe.Value));
             Hoisted = Import(nameof(Probe.Hoisted));
         }

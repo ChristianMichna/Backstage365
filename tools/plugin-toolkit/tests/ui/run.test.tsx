@@ -43,7 +43,8 @@ test("the list tells how a class has ended, and nothing of the ones that did not
 test("goes through the code line by line, also into another method", async () => {
     const { start, click, user } = await openProject();
     await start("Framework 2027");
-    await click("Zurück");
+    screen.getByRole("group", { name: /^Code von/ }).focus();
+    await user.keyboard("{ArrowUp}");
     // Not at the bracket that ends the method.
     expect(currentLine()).toMatch(/^36.*return/);
     await click(/^Aufrufe an D365/);
