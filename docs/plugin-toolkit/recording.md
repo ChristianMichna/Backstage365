@@ -118,9 +118,12 @@ ones. So every line shows its time in the same round, also when that comes only 
 | 13   | 1                    | nothing          |
 | 14   | 1, 2                 | the second time  |
 
-The recording knows no loops. The window sees one where a method goes back to a line it has already run, without a line above it in between: that line is the
-head. The code says where the loop ends. The recording cannot, because a round that leaves the loop, by `break`, `return` or an exception, can go on further down
-than all rounds before it. In the same way a method shows the values of the call in view, not of another one. Behind a loop, every line shows its last time.
+The recording knows no loops, so the window reads them from the code and takes from the recording where a round begins: when the method comes into a loop, and
+whenever it goes back to the head of it. The head is the first of the lines it goes back to, which need not be the first line of the loop: a `do` runs none, and
+`while (true)` runs for the first time after the first round. The end of a loop is only in the code, because a round that leaves it by `break`, `return` or an
+exception can go on further down than all rounds before it. A `goto` goes back without a loop in the code: that one ends with the last line of its rounds.
+
+In the same way a method shows the values of the call in view, not of another one. Behind a loop, every line shows its last time.
 
 A method with an `await` or a `yield return` goes on as a new call, so nobody can tell its calls and the rounds between them apart. There every line shows the time
 that is the closest to the line in view: the last one before it, which can be one of the round before, or else the first one after it. The same goes for a method that

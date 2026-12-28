@@ -20,6 +20,9 @@ function beside(events: Event[], step: number, code: string[] = Array<string>(42
     return Object.fromEntries([...passesOf(recording, "Plugin.cs", code)(step)].map(([line, { inPass }]) => [line, inPass]));
 }
 
+/** The code of the file from line 11 on. */
+const codeFrom11 = (...own: string[]) => [...Array<string>(10).fill("Do();"), ...own, ...Array<string>(32 - own.length).fill("Do();")];
+
 /** The lines `Execute` has run. */
 const lines = (...all: number[]): Event[] => [["e", 1, 0, 0], ...all.map((line): Event => ["l", 1, line, 0])];
 
@@ -36,11 +39,18 @@ test("beside a loop stands what its lines do in the round in view, before and af
 });
 
 test("a round of an outer loop has its own rounds of the inner one", () => {
-    // From 11 to 14, and in it from 12 to 13. No line of its own ends the outer one.
+    const code = codeFrom11("foreach (var row in rows)", "    foreach (var name in row.Names)", "        Do(name);", "Done();", "Do();");
     const loops = lines(11, 12, 13, 12, 13, 12, 11, 12, 13, 12, 11, 15);
-    expect(beside(loops, 6)).toEqual({ 11: 6, 12: 7, 13: 8, 15: 11 });
-    expect(beside(loops, 3)).toEqual({ 11: 0, 12: 3, 13: 4, 15: 11 });
-    expect(beside(loops, 5)).toEqual({ 11: 0, 12: 5, 13: null, 15: 11 });
+    expect(beside(loops, 6, code)).toEqual({ 11: 6, 12: 7, 13: 8, 15: 11 });
+    expect(beside(loops, 3, code)).toEqual({ 11: 0, 12: 3, 13: 4, 15: 11 });
+    expect(beside(loops, 5, code)).toEqual({ 11: 0, 12: 5, 13: null, 15: 11 });
+});
+
+test("an inner loop that begins on the first line of the outer one does not end its round", () => {
+    const code = codeFrom11("do", "{", "    do", "        Take();", "    while (HasMore());", "    Save();", "}", "while (Next());");
+    const loops = lines(14, 15, 14, 15, 16, 18, 14, 15, 16, 18, 20);
+    expect(beside(loops, 0, code)).toEqual({ 14: 0, 15: 1, 16: 4, 18: 5, 20: 10 });
+    expect(beside(loops, 6, code)).toEqual({ 14: 6, 15: 7, 16: 8, 18: 9, 20: 10 });
 });
 
 test("a head over several lines is one loop", () => {
@@ -51,9 +61,6 @@ test("a head over several lines is one loop", () => {
 });
 
 describe("a round that leaves its loop", () => {
-    /** The code from line 11 on. */
-    const codeFrom11 = (...own: string[]) => [...Array<string>(10).fill("Do();"), ...own, ...Array<string>(31 - own.length).fill("Do();")];
-
     test("does not show what the guard has done in the round before", () => {
         const code = codeFrom11(
             "foreach (var name in new[] { a, b, null })",
@@ -96,6 +103,23 @@ describe("a round that leaves its loop", () => {
         expect(beside(left, 0, codeFrom11(...code))).toEqual({ 13: 0, 14: 1, 15: null, 20: 6 });
         expect(beside(left, 5, codeFrom11(...code))).toEqual({ 13: 4, 14: null, 15: 5, 20: 6 });
     });
+});
+
+test.each(["while (true)", "for (; ; page++)"])("sees two rounds of a loop whose head runs only between them: %s", (head) => {
+    const code = [
+        ...Array<string>(10).fill("Do();"),
+        head,
+        "{",
+        "    if (page == 1)",
+        "        First();",
+        "    if (page == last)",
+        "        break;",
+        "    Next();",
+        "}",
+    ];
+    const pages = lines(13, 14, 15, 17, 11, 13, 15, 16, 19);
+    expect(beside(pages, 6, code)).toEqual({ 11: 4, 13: 5, 14: null, 15: 6, 16: 7, 17: null, 19: 8 });
+    expect(beside(pages, 1, code)).toEqual({ 11: null, 13: 0, 14: 1, 15: 2, 16: null, 17: 3, 19: 8 });
 });
 
 test("a filter that runs before the finally above it is no loop", () => {
