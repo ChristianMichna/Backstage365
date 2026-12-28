@@ -1,4 +1,5 @@
-# Weekly pull requests for vulnerable or outdated dependencies and for the actions CI uses. Small updates come together in one.
+# Weekly pull requests for vulnerable or outdated dependencies and for the actions CI uses. Small updates come together in one, and so do all of .NET and
+# all of the actions.
 version: 2
 updates:
     - package-ecosystem: npm
