@@ -1,15 +1,4 @@
-import {
-    Background,
-    BackgroundVariant,
-    MarkerType,
-    Panel,
-    ReactFlow,
-    ReactFlowProvider,
-    useReactFlow,
-    useViewportStore,
-    type Edge,
-    type NodeChangeset,
-} from "@xyflow/react";
+import { Background, BackgroundVariant, MarkerType, Panel, ReactFlow, ReactFlowProvider, useReactFlow, type Edge, type NodeChangeset } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import { useStore } from "zustand";
@@ -57,8 +46,6 @@ const nodeTypes = { table: TableCard };
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 /** How far the view can be zoomed out. */
 const MIN_ZOOM = 0.3;
-/** Below this zoom the text on the cards is too small to read, so their names and counts are drawn larger. */
-const FAR_ZOOM = 0.75;
 /** The canvas tools and the link legend sit on the bottom edge of the free area (a 30px strip and its 8px margin); a fitted plan stays above them. */
 const BOTTOM_STRIP = 38;
 /** The sentence about cards without a link stands on the upper edge meanwhile. */
@@ -114,7 +101,6 @@ function Flow({
     const tables = useStore(store, (s) => s.tables);
     const revision = useStore(store, (s) => s.revision);
     const { screenToFlowPosition, setViewport } = useReactFlow();
-    const far = useViewportStore((s) => s.transform[2] < FAR_ZOOM);
     const stage = useRef<HTMLDivElement>(null);
     // Where the mouse is over the canvas (screen coordinates), so Ctrl+V pastes there even after the view was zoomed or panned.
     const mouse = useRef<{ x: number; y: number } | null>(null);
@@ -429,7 +415,6 @@ function Flow({
             proOptions={{ hideAttribution: true }}
             // How near to a port the pointer may let go of a link and still bind it; the ports are small.
             connectionRadius={32}
-            className={far ? "far" : undefined}
             minZoom={MIN_ZOOM}
             maxZoom={1.5}
         >

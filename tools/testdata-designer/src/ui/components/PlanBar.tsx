@@ -37,7 +37,7 @@ export function PlanBar({
     displayName,
     clipboard,
     startersRef,
-    saveRef,
+    onSave,
 }: {
     store: PlanStore;
     library: LibraryStore;
@@ -48,8 +48,8 @@ export function PlanBar({
     clipboard: Clipboard;
     /** Filled with the ways to start a plan that live here, so the empty canvas can offer them too. */
     startersRef: RefObject<PlanStarters | null>;
-    /** Filled with what saves the plan, for the keyboard and the command palette: it may have to ask for a name first. */
-    saveRef: RefObject<(() => void) | null>;
+    /** Saves the plan; false when it is not saved. */
+    onSave: () => Promise<boolean>;
 }) {
     const m = useMessages();
     const name = useStore(store, (s) => s.name);
@@ -102,22 +102,6 @@ export function PlanBar({
         { id: "export", label: m.planBar.exportCollection, onSelect: () => void actions.exportCollection() },
         ...withLineAbove(diagramItems),
     ];
-
-    const nameDialog = useRef<HTMLDialogElement>(null);
-    const newName = useRef<HTMLInputElement>(null);
-    /** Said after "Save" in the dialog without a name, until something is typed. */
-    const [nameMissing, setNameMissing] = useState(false);
-    const save = () => {
-        const { name: current, source } = store.getState();
-        if (source !== null || current !== m.defaults.collection) {
-            void library.getState().saveCurrent();
-            return;
-        }
-        if (newName.current) newName.current.value = "";
-        setNameMissing(false);
-        nameDialog.current?.showModal();
-    };
-    useImperativeHandle(saveRef, () => save);
 
     // An import replaces the plan on the canvas, so it asks first when that plan has unsaved changes.
     const startImport = () => {
@@ -210,7 +194,7 @@ export function PlanBar({
                     className="btn"
                     aria-label={tier === "minimal" ? m.planBar.save : undefined}
                     title={tier === "minimal" ? m.planBar.save : undefined}
-                    onClick={save}
+                    onClick={() => void onSave()}
                 >
                     {tier !== "full" && <Icon name="save" size={14} />}
                     {tier !== "minimal" && m.planBar.save}
@@ -265,48 +249,6 @@ export function PlanBar({
                 )}
             </div>
             <DeriveDialog derive={derive} details={details} catalog={catalog} unsaved={unsaved} showRef={showDerive} />
-            <dialog ref={nameDialog} className="confirm" aria-labelledby="save-name-title">
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        const typed = newName.current?.value.trim() ?? "";
-                        if (typed === "") {
-                            setNameMissing(true);
-                            newName.current?.focus();
-                            return;
-                        }
-                        nameDialog.current?.close();
-                        actions.rename(typed);
-                        void library.getState().saveCurrent();
-                    }}
-                >
-                    <h1 id="save-name-title">{m.planBar.nameTitle}</h1>
-                    <p>{m.planBar.nameBody}</p>
-                    <input
-                        ref={newName}
-                        className="field-input confirm-name"
-                        aria-labelledby="save-name-title"
-                        aria-invalid={nameMissing}
-                        aria-describedby={nameMissing ? "save-name-missing" : undefined}
-                        autoComplete="off"
-                        onChange={() => setNameMissing(false)}
-                    />
-                    {nameMissing && (
-                        <p id="save-name-missing" role="alert" className="confirm-name-missing">
-                            <Icon name="alert" size={14} />
-                            {m.planBar.nameMissing}
-                        </p>
-                    )}
-                    <div className="confirm-actions">
-                        <button type="button" className="btn" onClick={() => nameDialog.current?.close()}>
-                            {m.library.cancel}
-                        </button>
-                        <button type="submit" className="btn primary">
-                            {m.planBar.save}
-                        </button>
-                    </div>
-                </form>
-            </dialog>
             <dialog
                 ref={dialog}
                 className="confirm"
@@ -317,12 +259,9 @@ export function PlanBar({
                     if (choice === "import") void actions.importCollection();
                     // Saving can fail (the library is full); the plan is then still the user's, so nothing is imported over it.
                     else if (choice === "save")
-                        void library
-                            .getState()
-                            .saveCurrent()
-                            .then(async (saved) => {
-                                if (saved) await actions.importCollection();
-                            });
+                        void onSave().then(async (saved) => {
+                            if (saved) await actions.importCollection();
+                        });
                 }}
             >
                 <h1 id="import-confirm-title">{m.planBar.importTitle}</h1>

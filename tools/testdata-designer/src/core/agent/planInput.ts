@@ -4,7 +4,7 @@
  * reader checks the result, so an AI gets exactly the rules a user gets on import, with the path of
  * the first problem in the words of its own input.
  */
-import { parseCollection, tidyUp, type Scenario } from "../plan";
+import { parseCollection, placeNewCards, type Scenario } from "../plan";
 
 type AgentPlanResult = { ok: true; name: string; scenario: Scenario } | { ok: false; error: string };
 
@@ -76,9 +76,12 @@ function completeParties(parties: unknown): unknown {
     return parties.map((link: unknown, index) => (isObject(link) ? { ...link, id: link.id ?? `p${String(index + 1)}`, mode: link.mode ?? "all" } : link));
 }
 
-/** Cards without a position stand as "Tidy up" would put them, clear of the others, which stay where they are. */
+/** Cards without a position find a place clear of the others, which stay where they are. */
 const layOut = (scenario: Scenario, placed: ReadonlySet<string>): Scenario =>
-    tidyUp(scenario, { only: scenario.nodes.filter((n) => !placed.has(n.id)).map((n) => n.id) });
+    placeNewCards(
+        scenario,
+        scenario.nodes.filter((n) => !placed.has(n.id)).map((n) => n.id),
+    );
 
 /**
  * Reads a plan or a whole collection file; a collection contributes its first scenario. Ids that

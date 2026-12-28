@@ -199,13 +199,15 @@ describe("canvas", () => {
         await add("Kontakt");
         await user.click(screen.getByRole("button", { name: "Importieren" }));
         await user.click(screen.getByRole("button", { name: "Speichern und importieren" }));
+        // It has no name yet, so the question for one comes first.
+        await user.type(screen.getByRole("textbox", { name: "Wie soll die Sammlung heißen?" }), "Entwurf{Enter}");
 
         expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name der Sammlung" }).value).toBe("Vertrieb");
         expect(await card("Kunde")).toBeTruthy();
         expect(saved).toEqual([]);
         // The plan that was replaced went to the library first.
         await user.click(screen.getByRole("tab", { name: /^Sammlungen/ }));
-        expect(await screen.findByRole("listitem", { name: "Neue Sammlung" })).toBeTruthy();
+        expect(await screen.findByRole("listitem", { name: "Entwurf" })).toBeTruthy();
     });
 
     it("marks unsaved changes with a compact marker next to the name that still carries the words", async () => {

@@ -274,6 +274,15 @@ describe("reading a plan from an AI", () => {
         expect((second?.y ?? 0) - (first?.y ?? 0)).toBeGreaterThan(150);
         for (const at of [account, first, second]) expect((at?.x ?? 0) >= 300 || (at?.y ?? 0) >= 100).toBe(true);
     });
+
+    it("puts a card it adds to a plan right of the card it points to", () => {
+        const { nodes } = planOf({
+            nodes: [{ table: "account", position: { x: 40, y: 500 } }, { table: "contact" }],
+            edges: [{ from: "n2", to: "n1", column: "parentcustomerid" }],
+        });
+        expect(nodes[1]?.position.x).toBeGreaterThan(350);
+        expect(nodes[1]?.position.y).toBe(500);
+    });
 });
 
 describe("finding and describing tables", () => {

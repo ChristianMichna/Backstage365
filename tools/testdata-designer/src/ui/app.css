@@ -923,7 +923,7 @@
         }
     }
 
-    /* Extreme values on or off: a toggle in the row, pressed state shown by the tint, never by colour alone (aria-pressed and the border). */
+    /* Test limits on or off: a toggle in the row, pressed state shown by the tint, never by colour alone (aria-pressed and the border). */
     .planbar-edge {
         flex: none;
         min-height: 28px;
@@ -1124,6 +1124,7 @@
     }
 
     .card-title {
+        position: relative;
         flex: 1;
         min-width: 0;
     }
@@ -1136,19 +1137,34 @@
         overflow-wrap: anywhere;
     }
 
-    /* Seen from afar only what the card is and how many it creates counts. A card may not grow by more than the space between two of them (ROW_GAP). */
-    .far .card-name {
+    /* Seen from afar only what the card is and how many it creates counts. Two lines fit over the name and the line below it. */
+    .card-from-afar {
+        position: absolute;
+        inset: 50% 0 auto;
+        display: -webkit-box;
+        overflow: hidden;
+        font-family: var(--font-head);
         font-size: 20px;
+        font-weight: 600;
         line-height: 1.1;
+        overflow-wrap: anywhere;
+        transform: translateY(-50%);
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+
+        & .card-count-badge {
+            display: inline;
+            margin-left: 4px;
+            font-size: 16px;
+        }
+
+        & .card-count-unit {
+            margin-left: 4px;
+        }
     }
 
-    .far .card-logical {
-        display: none;
-    }
-
-    .far .card-count-badge {
-        font-size: 16px;
-        line-height: 1.1;
+    .card-title:has(> .card-from-afar) > :not(.card-from-afar) {
+        opacity: 0;
     }
 
     /* The logical name and the count badge share the line under the name and wrap together on a narrow card. */

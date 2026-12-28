@@ -140,6 +140,8 @@ export interface PlanState {
      * saved collection) takes the new one, so the default name is a text of the language, not a stored English one.
      */
     setDefaults(next: PlanDefaults): void;
+    /** False while the plan was never saved and still has the name every new one starts with. */
+    hasName(): boolean;
     setRules(rules: PlanRules): void;
     /**
      * Puts a card of the table on the plan, selects it and loads the table's metadata; resolves to the new card's id. The card stands
@@ -166,9 +168,9 @@ export interface PlanState {
     setCardSizes(sizes: CardSizes): void;
     /** Remembers the selected cards for paste; without a selection the clipboard stays as it was. */
     copySelection(): void;
-    /** Puts the copied cards on the plan: at `at` (the top left of the group) or a bit beside the original. */
+    /** Puts the copied cards on the plan: at `at` (the top left of the group) or below the originals. */
     paste(at?: Position): Promise<void>;
-    /** Copies the selected cards right away, beside the originals, without touching the clipboard. */
+    /** Copies the selected cards right away, below the originals, without touching the clipboard. */
     duplicateSelection(): Promise<void>;
     setCount(nodeId: string, count: number): void;
     /** Chooses the lookups the card is created for each record of; none means a fixed count, the other bound lookups spread their records. */
@@ -379,7 +381,7 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 ? addParty(scenario, { ...link, mode: "all" }, get().tables)
                 : connect(scenario, link, table.lookups);
 
-        /** Puts a clip on the plan, at a place or beside the originals, selects the copies and loads the metadata of their tables. */
+        /** Puts a clip on the plan, at a place or below the originals, selects the copies and loads the metadata of their tables. */
         async function place(clipboard: Clipboard, at: Position | null): Promise<void> {
             const offset = offsetForCopies(get().scenario, clipboard.clip.nodes, at, get().cardSizes);
             const { scenario, copies } = pasteCards(get().scenario, clipboard.clip, offset);
@@ -426,10 +428,13 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 set({ name: name.trim() || defaults.collection });
             },
             setDefaults(next) {
-                const previous = defaults;
+                const named = get().hasName();
                 defaults = next;
-                // A collection that was saved keeps the name it was saved under.
-                set((s) => (s.source === null && s.name === previous.collection ? { name: next.collection } : {}));
+                if (!named) set({ name: next.collection });
+            },
+            hasName() {
+                const { source, name } = get();
+                return source !== null || name !== defaults.collection;
             },
             setRules(rules) {
                 set({ rules });

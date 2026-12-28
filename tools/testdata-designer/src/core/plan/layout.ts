@@ -215,6 +215,21 @@ type Box = ReturnType<typeof boxOf>;
 const overlaps = (a: Box, b: Box, margin: number) =>
     a.left < b.right + margin && b.left < a.right + margin && a.top < b.bottom + margin && b.top < a.bottom + margin;
 
+/** How far down the boxes of a group have to go together until none of the others is in the way. */
+function downUntilFree(group: readonly Box[], others: readonly Box[]): number {
+    let down = 0;
+    for (let moved = true; moved;) {
+        moved = false;
+        for (const box of group) {
+            const blocker = others.find((o) => overlaps({ ...box, top: box.top + down, bottom: box.bottom + down }, o, ROW_GAP / 2));
+            if (!blocker) continue;
+            down = blocker.bottom + ROW_GAP - box.top;
+            moved = true;
+        }
+    }
+    return down;
+}
+
 /** The new position of every card that is arranged (all cards, or the ones in `only`). Cards that do not exist are skipped. */
 export function tidyLayout(scenario: Scenario, options: TidyOptions = {}): Record<string, Position> {
     const { sizes, only } = options;
@@ -269,17 +284,8 @@ export function tidyLayout(scenario: Scenario, options: TidyOptions = {}): Recor
     if (chosen) {
         // Down past the cards that stay, until the group stands free.
         const staying = scenario.nodes.filter((n) => !chosen.has(n.id)).map((n) => boxOf(n.position, sizeOf(scenario, n, sizes)));
-        for (let moved = true; moved;) {
-            moved = false;
-            for (const [id, p] of placed) {
-                const mine = boxOf({ x: p.x + shift.x, y: p.y + shift.y }, size.get(id) ?? { width: CARD_WIDTH, height: 0 });
-                const blocker = staying.find((b) => overlaps(mine, b, ROW_GAP / 2));
-                if (!blocker) continue;
-                shift = { ...shift, y: shift.y + blocker.bottom + ROW_GAP - mine.top };
-                moved = true;
-                break;
-            }
-        }
+        const arranged = [...placed].map(([id, p]) => boxOf({ x: p.x + shift.x, y: p.y + shift.y }, size.get(id) ?? { width: CARD_WIDTH, height: 0 }));
+        shift = { ...shift, y: shift.y + downUntilFree(arranged, staying) };
     }
     return Object.fromEntries([...placed].map(([id, p]) => [id, { x: p.x + shift.x, y: p.y + shift.y }]));
 }
@@ -318,32 +324,20 @@ const roomOf = (position: Position, size: CardSize): Box => boxOf(position, { ..
 /** The spot at `spot` or the first free one below it, for a card of this size among the others. */
 function freePlaceBelow(scenario: Scenario, nodeId: string, spot: Position, size: CardSize, sizes: CardSizes | undefined): Position {
     const others = scenario.nodes.filter((n) => n.id !== nodeId).map((n) => roomOf(n.position, sizeOf(scenario, n, sizes)));
-    const blockerAt = (y: number) => others.find((b) => overlaps(roomOf({ x: spot.x, y }, size), b, ROW_GAP / 2));
-    let y = spot.y;
-    for (let blocker = blockerAt(y); blocker; blocker = blockerAt(y)) y = blocker.bottom + ROW_GAP;
-    return { x: spot.x, y };
+    return { x: spot.x, y: spot.y + downUntilFree([roomOf(spot, size)], others) };
 }
 
 /**
- * How far a group of copied cards moves from where the originals stand (or stood): to `at`, by its top left corner, or beside them when
- * nothing is asked for. If a card stands there, the group goes on below it, so that a copy never covers anything.
+ * How far a group of copied cards moves from where the originals stand (or stood): with its top left corner to `at`, or nowhere when nothing is asked for,
+ * and from there down until no card is in the way, so that a copy never covers anything.
  */
 export function offsetForCopies(scenario: Scenario, copied: readonly PlanNode[], at: Position | null, sizes?: CardSizes): Position {
     const boxes = copied.map((n) => roomOf(n.position, sizeOf(scenario, n, sizes)));
     const others = scenario.nodes.map((n) => roomOf(n.position, sizeOf(scenario, n, sizes)));
     const x = at ? at.x - Math.min(...boxes.map((b) => b.left)) : 0;
-    let y = at ? at.y - Math.min(...boxes.map((b) => b.top)) : 0;
-    /** How much further down the group has to go for the first two cards that are in each other's way; 0 when there are none. */
-    const furtherDown = () => {
-        for (const box of boxes) {
-            const moved = { left: box.left + x, right: box.right + x, top: box.top + y, bottom: box.bottom + y };
-            const blocker = others.find((o) => overlaps(moved, o, ROW_GAP / 2));
-            if (blocker) return blocker.bottom + ROW_GAP - moved.top;
-        }
-        return 0;
-    };
-    for (let more = furtherDown(); more > 0; more = furtherDown()) y += more;
-    return { x, y };
+    const y = at ? at.y - Math.min(...boxes.map((b) => b.top)) : 0;
+    const wanted = boxes.map((b) => ({ left: b.left + x, right: b.right + x, top: b.top + y, bottom: b.bottom + y }));
+    return { x, y: y + downUntilFree(wanted, others) };
 }
 
 const placeAt = (scenario: Scenario, nodeId: string, position: Position): Scenario => ({
@@ -366,6 +360,17 @@ export function moveBesidePartner(scenario: Scenario, nodeId: string, partnerId:
     if (distance >= NEAR_GAP.min && distance <= NEAR_GAP.max) return scenario;
     const spot = { x: parentsRight + COLUMN_GAP, y: partner.position.y };
     return placeAt(scenario, nodeId, freePlaceBelow(scenario, nodeId, spot, sizeOf(scenario, node, sizes), sizes));
+}
+
+/** Finds a place for cards that have none yet: arranged among themselves, and beside the cards they point to if those stand somewhere else already. */
+export function placeNewCards(scenario: Scenario, added: readonly string[]): Scenario {
+    return added.reduce(
+        (current, id) => {
+            const [partner] = parentsOf(current, id);
+            return partner === undefined ? current : moveBesidePartner(current, id, partner);
+        },
+        tidyUp(scenario, { only: added }),
+    );
 }
 
 /** Puts a card that was just added as a parent one column left of its child, at the child's height or the first free place below it. */
