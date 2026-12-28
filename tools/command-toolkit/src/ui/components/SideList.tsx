@@ -196,8 +196,6 @@ function Lists({
                     const depth = row.rails.length - (row.root === null ? 1 : 0);
                     const menu = depth ? undefined : chain.menus.at(-1);
                     const note = appNote(chain.button);
-                    // An entry comes with its menu.
-                    const isApart = !depth || note !== m.apps.fromTable;
                     return (
                         <Row
                             key={chain.button.id}
@@ -206,8 +204,8 @@ function Lists({
                             note={chain.button.isOff ? m.chain.isOff : menu ? m.chain.inMenu(menu.label) : chain.button.menu ? m.list.menu : ""}
                             isNew={added.has(chain.button.id)}
                             isTaken={isTaken(chain.button)}
-                            isModern={chain.button.modern !== undefined && !note}
-                            ofApps={isApart ? note : ""}
+                            isModern={app === null && chain.button.modern !== undefined && !note}
+                            ofApps={note}
                             problems={findingsOf(chain, findings).length}
                             off={status === "hidden" || status === "missing"}
                             selection={selection}

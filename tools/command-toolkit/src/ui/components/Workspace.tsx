@@ -372,15 +372,15 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         if (id !== null) open({ button: id, condition: selection?.condition });
     };
     const inOneApp = appName === null && ribbon ? appsWithOwn(ribbon) : [];
-    /** What the user reads about a modern button because of the apps. */
-    const appNote = (button: OwnButton): string => {
+    /** What the user reads about a modern button because of the apps. An entry comes with its menu, so it needs no word about the table. */
+    const appNote = (button: OwnButton, version = m.apps.ownVersion): string => {
         if (!button.modern) return "";
         if (appName === null) {
             const names = versionsOf(button, allButtons).flatMap(({ modern }) => modern?.app ?? []);
             return names.length ? m.apps.haveVersion(names.join(", ")) : "";
         }
-        if (isOfTable(button)) return m.apps.fromTable;
-        return originalOf(button, allButtons) ? m.apps.ownVersion : m.apps.onlyHere;
+        if (isOfTable(button)) return button.list !== null && !isModernGroup(button.list) ? "" : m.apps.fromTable;
+        return originalOf(button, allButtons) ? version : m.apps.onlyHere;
     };
     /** An entry may have to wait for the original of its menu. */
     const canShowAgain = (id: string) => state.withShown(id) !== null;
@@ -898,10 +898,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                         onTake={take}
                         onAddEntry={addEntry}
                         isLocked={isOfTable}
-                        appNote={(button) => {
-                            const note = appNote(button);
-                            return note === m.apps.fromTable ? "" : note === m.apps.ownVersion ? m.apps.ownVersionShort : note;
-                        }}
+                        appNote={(button) => (isOfTable(button) ? "" : appNote(button, m.apps.ownVersionShort))}
                         onTakeIn={(button, into) => state.moveButton(button, { into })}
                         hidden={hidden}
                         canHide={(id) => belongsTo(id, location)}
