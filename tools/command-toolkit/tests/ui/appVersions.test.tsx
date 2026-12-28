@@ -153,6 +153,30 @@ describe("a button of the table", () => {
         expect(own().getByRole("button", { name: /^Modern D1/ })).toHaveTextContent("Menü, von der Tabelle");
     });
 
+    it("tells which entries go with the version of a menu", async () => {
+        const { user } = await openWindow(/^Formular/, inBothApps);
+        await goTo(user, SALES);
+        await click(user, own(), /^Modern D1/);
+        await click(user, details(), `Nur für ${SALES} ändern`);
+        expect(details().getByText(/löscht diese Version mit allen Einträgen\.$/)).toBeVisible();
+        await click(user, details(), "Neuer Eintrag");
+        await user.keyboard("Vertrag{Enter}");
+        await click(user, own(), /^Modern D1/);
+        expect(details().getByText(new RegExp(`mit allen Einträgen, auch „Vertrag“ \\(nur in ${SALES}\\)\\.$`))).toBeVisible();
+    });
+
+    it("cannot be opened in an app when every one has its own version", async () => {
+        const { user, opened } = await openWindow(/^Formular/, (world) => {
+            const version = { uniquename: "cmdkit_mod.M1!lab!cmdkit_lab!0", appactionid: crypto.randomUUID(), AppModuleId: world.tables.appmodules![0] };
+            world.tables.appactions!.push({ ...rowIn(world, M1), ...version });
+        });
+        await click(user, own(), /^Modern M1/);
+        await click(user, within(screen.getByRole("article", { name: M1 })), "Bedingung hinzufügen");
+        await click(user, details(), "Befehlsdesigner öffnen");
+        expect(await details().findByText(/^Jede App hat ihre eigene Version dieses Buttons/)).toBeVisible();
+        expect(opened).toEqual([]);
+    });
+
     it("lets the user go on with the condition they were looking at", async () => {
         const { user } = await openWindow(/^Formular/, inBothApps);
         await goTo(user, SALES);

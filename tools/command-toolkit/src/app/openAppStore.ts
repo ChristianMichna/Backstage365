@@ -94,8 +94,10 @@ export function createOpenAppStore(host: OpenAppHost): StoreApi<OpenAppState> {
                     await checkConnection(host, timeLimitMs, environment);
                     const [{ apps, isTableInApp }, isThere] = await Promise.all([loadApps(client, table), goal.kind !== "trial" || hasPage(client)]);
                     const { onlyInApp } = goal;
-                    const isMeant = ({ name }: App) => (onlyInApp === null || name === onlyInApp) && (goal.kind === "app" || !goal.notInApps.includes(name));
-                    return { apps: apps.filter(isMeant), isTableInApp, isThere };
+                    const notInApps = goal.kind === "app" ? [] : goal.notInApps;
+                    const meant = apps.filter(({ id }) => (onlyInApp === null || id === onlyInApp.id) && !notInApps.some((each) => each.id === id));
+                    // The app the user has worked on may have lost the table. Any other one shows the bar as well.
+                    return { apps: goal.kind === "app" && !meant.length ? apps : meant, isTableInApp, isThere };
                 };
                 const apps = await load().then((value) => ({ status: "ready" as const, value }), failureOf);
                 const isReady = apps.status !== "ready" || apps.value.isThere;

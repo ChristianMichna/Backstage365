@@ -723,9 +723,9 @@ export function describePublishContract(
                 const all = new Set(named(AppAction.flatMap((tables) => Object.values(tables).flat())));
                 return [...all].filter((each) => /^cmdkit_mod\.(M1|D1|K1|K2)!/.test(each)).sort();
             };
-            const inBar = async ({ name }: App) => {
+            const inBar = async (app: App) => {
                 const own = ownButtons(await loadOwnRibbon(client, table));
-                const controls = everyControl(barIn(name, await loadBar(client, lab, "form"), own));
+                const controls = everyControl(barIn(app, await loadBar(client, lab, "form"), own));
                 return controls
                     .map(({ id, label }) => `${id} ${label}`)
                     .filter((each) => /^cmdkit_mod\.(M1|D1|K1|K2)!/.test(each))

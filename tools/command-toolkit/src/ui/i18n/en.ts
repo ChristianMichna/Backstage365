@@ -100,7 +100,6 @@ export interface Messages {
         /** Marks a button that is hidden for everybody. */
         off: string;
     };
-    /** How the user arranges the window. */
     /** The choice of an app, and versions of a button for one. */
     apps: {
         choose: string;
@@ -133,9 +132,12 @@ export interface Messages {
                 useOriginal: string;
             }
         >;
+        /** What goes with the version of a menu. `others` are the entries that no other app has. */
+        menuGoes: (app: string, others: string[]) => string;
         elsewhere: string;
         classic: string;
     };
+    /** How the user arranges the window. */
     layout: {
         resize: string;
         sizeOf: Record<PanelName, string>;
@@ -650,6 +652,7 @@ export interface Messages {
         ownRights: (user: string) => string;
         publishFirst: string;
         notInItsApp: (app: string) => string;
+        everyAppHasOwn: string;
         onlyDev: string;
         pageTitle: (environment: string) => string;
         page: string;
@@ -898,6 +901,8 @@ export const en: Messages = {
                 useOriginal: "Use the menu of the table again",
             },
         },
+        menuGoes: (app, others) =>
+            `“Use the menu of the table again” deletes this version with all its entries${others.length ? `, also ${others.map((each) => `“${each}”`).join(", ")}, which only ${app} has` : ""}.`,
         elsewhere: "Function in the other apps",
         classic: "A classic button. It is the same in every app, and so is every change to it.",
     },
@@ -1517,6 +1522,7 @@ export const en: Messages = {
         ownRights: (user) => `You try it with your own privileges, not with those of ${user}.`,
         publishFirst: "The app does not have this button yet. Publish it first, then you can try it here.",
         notInItsApp: (app) => `Only the app “${app}” shows this button, and the table is not part of it.`,
+        everyAppHasOwn: "Every app has its own version of this button. Choose an app at the top to look at the one it shows.",
         onlyDev: "You can only do this in a development environment, because it needs a helper page there.",
         pageTitle: (environment) => `Add a helper page to ${environment}?`,
         page: "The app runs inside this page. It blocks everything that would save something, and shows you step by step what the button does.",

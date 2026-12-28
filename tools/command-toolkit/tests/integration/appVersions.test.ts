@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { modernMetadata } from "../../src/adapters/fake/fakeModern";
 import type { App } from "../../src/core/apps";
-import { withAppVersion } from "../../src/core/ribbon/appVersions";
+import { appsWithOwn, ownIn, withAppVersion } from "../../src/core/ribbon/appVersions";
+import { mapInside, mapParts, withAttribute } from "../../src/core/ribbon/ribbonEdits";
+import type { XmlElement } from "../../src/core/xml/xml";
 import { setText } from "../../src/core/ribbon/editing";
 import type { RawAppAction } from "../../src/core/ribbon/modernProof";
 import { ownButtons } from "../../src/core/ribbon/ownButtons";
@@ -19,9 +21,10 @@ const SETTINGS = { id: "ca0f1cd2-2ce0-f111-84e8-6045bdf971ce", name: "Power Plat
 
 const label = { attribute: "LabelText", language: null } as const;
 
-/** What the form gets in an app, each menu with its entries, by the labels. */
+/** What the form gets in an app, each menu with its entries, by the labels and in the order of the app. */
 function labelsIn(world: FakeWorld, app: { id: string }) {
-    const labels = (commands: RawAppAction[]): string[] => commands.flatMap((each) => [each.ButtonLabelText, ...labels(each.Children)]);
+    const labels = (commands: RawAppAction[]): string[] =>
+        [...commands].sort((one, other) => Number(one.Sequence) - Number(other.Sequence)).flatMap((each) => [each.ButtonLabelText, ...labels(each.Children)]);
     return labels(modernMetadata(world, "cmdkit_lab", "Form", app.id).AppAction!.flatMap((tables) => Object.values(tables).flat()));
 }
 
@@ -63,8 +66,8 @@ describe("a version of a button for one app", () => {
         const { state, button, draft, world, publish } = await openWithVersion("D1");
         const entries = () => ownButtons(draft()).filter(({ list }) => list !== null && button().menu!.includes(list));
         expect(entries().map((each) => [each.label, each.modern!.app])).toEqual([
-            ["Modern K1", LAB_APP.name],
-            ["Modern K2", LAB_APP.name],
+            ["Modern K1", LAB_APP],
+            ["Modern K2", LAB_APP],
         ]);
         state().setText(entries()[0]!, label, "Nur hier");
         state().selectApp(null);
@@ -95,6 +98,19 @@ describe("a version of a button for one app", () => {
         expect(labelsIn(world, SALES)).toContain(`K1 in ${SALES.name}`);
     });
 
+    it("of a menu leaves no command behind for the entries of a group that only its app has", async () => {
+        const { state, draft } = await openLab((ribbon) => {
+            const ofApp = { app: LAB_APP.name, appid: LAB_APP.id };
+            const isGroup = ({ name }: XmlElement) => name === "MenuSection";
+            const change = (each: XmlElement) => (isGroup(each) ? { ...each, attributes: { ...each.attributes, ...ofApp } } : each);
+            return mapParts(ribbon, ({ id, xml }) => (id === idOf("D1") ? mapInside(xml, change) : xml));
+        });
+        const before = new Set(draft().parts.map(({ id }) => id));
+        state().selectApp(LAB_APP);
+        const id = state().addVersion(modern("D1"));
+        expect(new Set(draft().parts.flatMap((part) => (before.has(part.id) ? [] : [part.id])))).toEqual(new Set([id]));
+    });
+
     it("of a single entry stands in the menu of the table", async () => {
         const lab = await openLab();
         const { state, draft, world } = lab;
@@ -116,7 +132,7 @@ describe("a version of a button for one app", () => {
     it("goes without a trace, and the app has the button of the table again", async () => {
         const { state, own, draft, changes, run, world } = await openPublished(LAB_APP);
         expect(labelsIn(world, LAB_APP).filter((each) => each === "Modern M1 drei")).toHaveLength(1);
-        const version = ownButtons(own()).find(({ modern: facts }) => facts?.app === LAB_APP.name)!;
+        const version = ownButtons(own()).find(({ modern: facts }) => facts?.app?.id === LAB_APP.id)!;
         state().deleteButton(version);
         expect(new Set(changes().map(({ id }) => id))).toEqual(new Set([version.id]));
         expect(proofOf({ result: await run(own(), draft()) }).verdict).toBe("proven");
@@ -145,5 +161,50 @@ describe("a version of a button for one app", () => {
         state().deleteButton({ id: first, action: first });
         const second = state().addButton("Zwei", null, "button", true)!;
         expect(second).not.toBe(first);
+    });
+
+    it("keeps the order of its app when somebody adds a button in another one", async () => {
+        const { state, own, draft, run, world } = await openPublished(SALES);
+        const before = labelsIn(world, SALES);
+        state().selectApp(LAB_APP);
+        state().addButton("Neu", { beside: idOf("C2"), side: "before" }, "button", true);
+        expect(proofOf({ result: await run(own(), draft()) }).verdict).toBe("proven");
+        expect(labelsIn(world, SALES)).toEqual(before);
+        const inLab = labelsIn(world, LAB_APP);
+        expect(inLab[inLab.indexOf("Modern C2") - 1]).toBe("Neu");
+    });
+
+    it("belongs to its app also when another one has the same name", async () => {
+        const twin = { ...SALES, name: LAB_APP.name };
+        const { state, draft } = await openLab((ribbon) => {
+            const { ribbon: next, button } = withAppVersion(ribbon, { id: idOf("K1"), action: idOf("D1") }, LAB_APP, new Set())!;
+            return setText(next, button, label, "Nur im Lab", new Set());
+        });
+        const shown = (app: App) => ownIn(app, ownButtons(draft())).map((each) => each.label);
+        expect(shown(LAB_APP)).toContain("Nur im Lab");
+        expect(shown(twin)).not.toContain("Nur im Lab");
+        state().selectApp(twin);
+        state().addVersion(modern("D1"));
+        expect(shown(LAB_APP)).toEqual(expect.arrayContaining(["Modern D1", "Nur im Lab", "Modern K2"]));
+        expect(shown(twin)).toEqual(expect.arrayContaining(["Modern D1", "Modern K1", "Modern K2"]));
+        expect(appsWithOwn(draft()).map(({ app, buttons }) => [app.id, buttons.length])).toEqual(
+            expect.arrayContaining([
+                [LAB_APP.id, 1],
+                [twin.id, 1],
+            ]),
+        );
+    });
+
+    it("comes back when it was switched off, instead of a second one", async () => {
+        const { state, draft } = await openLab((ribbon) => {
+            const { ribbon: next, button } = withAppVersion(ribbon, modern("M1"), LAB_APP, new Set())!;
+            return withAttribute(next, button, "isdisabled", "true");
+        });
+        const versions = () => ownButtons(draft()).filter(({ modern: facts }) => facts?.app?.id === LAB_APP.id);
+        const [off] = versions();
+        expect(off!.isOff).toBe(true);
+        state().selectApp(LAB_APP);
+        expect(state().addVersion(modern("M1"))).toBe(off!.id);
+        expect(versions().map(({ id, isOff }) => [id, isOff])).toEqual([[off!.id, undefined]]);
     });
 });

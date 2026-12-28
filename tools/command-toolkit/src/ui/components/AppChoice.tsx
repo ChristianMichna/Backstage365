@@ -71,8 +71,8 @@ function Offers({ app, apps, loadApps, ribbon, onChoose, onLeave }: Omit<Props, 
 
     const all = ribbon ? ownButtons(ribbon) : [];
     const owners = ribbon ? appsWithOwn(ribbon) : [];
-    const hintOf = ({ name }: App) => {
-        const own = owners.find((each) => each.app.name === name)?.buttons ?? [];
+    const hintOf = ({ id }: App) => {
+        const own = owners.find((each) => each.app.id === id)?.buttons ?? [];
         const versions = own.filter((button) => originalOf(button, all)).length;
         return m.has(versions, own.length - versions);
     };

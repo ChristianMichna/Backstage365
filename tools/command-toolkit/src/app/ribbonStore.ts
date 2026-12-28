@@ -13,7 +13,7 @@ import { comparePlaces } from "../core/ribbon/pushedAside";
 import { takenBack } from "../core/ribbon/takingBack";
 import { checkRibbon, type Finding } from "../core/ribbon/check";
 import { everyControl, loadOriginals, type AppBar, type BarContent } from "../core/ribbon/appBar";
-import { barIn, withAppVersion } from "../core/ribbon/appVersions";
+import { withAppVersion } from "../core/ribbon/appVersions";
 import { withIcon } from "../core/ribbon/buttonIcons";
 import {
     addButton,
@@ -327,7 +327,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         async function showPictures(ribbon = draftOf(get())): Promise<void> {
             const { bar, location } = get();
             const ownHere = ribbon ? ownButtons(ribbon).filter((button) => (button.location ?? location) === location) : [];
-            const shown = (ribbon && wholeBarWith(ribbon)) ?? (bar.status === "ready" ? bar.value : null);
+            const shown = (ribbon && barWith(ribbon)) ?? (bar.status === "ready" ? bar.value : null);
             const icons = [...ownHere, ...(shown ? everyControl(shown) : [])].map((button) => button.icon);
             await loadPicturesNamed(icons.flatMap((icon) => (icon.kind === "webResource" ? [icon.name] : [])));
         }
@@ -352,16 +352,10 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             }
         }
 
-        /** The bar with the changes of a draft and the buttons of all apps. Null while there is none. */
-        function wholeBarWith(draft: OwnRibbon): AppBar | null {
+        /** The bar with the changes of a draft and the buttons of all apps, so that a place keeps its order in every one. Null while there is none. */
+        function barWith(draft: OwnRibbon): AppBar | null {
             const { own, bar, location, originals } = get();
             return own.status === "ready" && bar.status === "ready" ? draftBar(bar.value, own.value, draft, originals[location]) : null;
-        }
-
-        /** The same as the user sees it: in the open app. */
-        function barWith(draft: OwnRibbon): AppBar | null {
-            const bar = wholeBarWith(draft);
-            return bar && barIn(get().app?.name ?? null, bar, ownButtons(draft));
         }
 
         /** What a change of a button of Microsoft goes by. */
@@ -838,7 +832,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 const { own, bar, surroundings, ...now } = get();
                 const isAsBefore = now.table === table && now.location === place && now.edits === edits;
                 if (!isAsBefore || own.status !== "ready" || bar.status !== "ready") return [];
-                const { ribbon, losingMore } = takenBack({ base: own.value, draft: edits.draft, barOf: wholeBarWith }, change, surroundings);
+                const { ribbon, losingMore } = takenBack({ base: own.value, draft: edits.draft, barOf: barWith }, change, surroundings);
                 if (losingMore.length && !withOthers) return losingMore;
                 edit(() => ribbon);
                 return [];

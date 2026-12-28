@@ -1,4 +1,5 @@
 /** What the workspace shows, worked out from the loaded ribbon, the situation and the user's assumptions. */
+import type { App } from "../core/apps";
 import type { Loadable, RibbonState } from "../app/ribbonStore";
 import { entriesIn, everyControl, everyPlace, type AppBar, type BarControl } from "../core/ribbon/appBar";
 import type { Finding } from "../core/ribbon/check";
@@ -121,9 +122,9 @@ export function chainStates(chains: Chain[], bar: Loadable<AppBar>, assumptions:
 }
 
 /** The app of the menus around a button. An entry shows nowhere else. */
-const appOfMenus = ({ menus }: Chain): string | null => menus.find(({ modern }) => modern?.app)?.modern?.app ?? null;
-/** The name of the only app that shows a button. */
-export const onlyAppOf = (chain: Chain): string | null => chain.button.modern?.app ?? appOfMenus(chain);
+const appOfMenus = ({ menus }: Chain): App | null => menus.find(({ modern }) => modern?.app)?.modern?.app ?? null;
+/** The only app that shows a button. */
+export const onlyAppOf = (chain: Chain): App | null => chain.button.modern?.app ?? appOfMenus(chain);
 
 /** The menu a selected button is or stands in, with the menus around it. The outermost comes first. */
 export function openMenus(bar: AppBar, id: string | undefined): BarControl[] {
@@ -151,13 +152,13 @@ interface AddingTo {
     list: string;
     isModern: boolean;
     /** The only app that shows it. */
-    app: string | null;
+    app: App | null;
     takesIn: boolean;
 }
 
 /** Whether the menu can take a button in. */
 export const canStandIn = ({ modern }: Pick<BarControl, "modern">, { isModern, app }: AddingTo): boolean =>
-    Boolean(modern) === isModern && (!app || !modern?.app || modern.app === app);
+    Boolean(modern) === isModern && (!app || !modern?.app || modern.app.id === app.id);
 
 /**
  * The chains as the board shows them: every menu is followed by its entries, and after these comes the place for a new one.

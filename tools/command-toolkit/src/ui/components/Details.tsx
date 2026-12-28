@@ -1,4 +1,5 @@
 /** Everything about the selected button or condition. */
+import type { App } from "../../core/apps";
 import type { ReactNode } from "react";
 import type { Finding } from "../../core/ribbon/check";
 import { conditionKey, scriptsIn } from "../../core/ribbon/conditions";
@@ -222,9 +223,9 @@ export function Findings({ of }: { of: Finding[] }) {
 }
 
 /** @param app The only one that shows the button. */
-function ModernHint({ app }: { app: string | null }) {
+function ModernHint({ app }: { app: App | null }) {
     const { details: m } = useMessages();
-    return <p className="hint">{app === null ? m.everyApp : m.onlyInApp(app)}</p>;
+    return <p className="hint">{app === null ? m.everyApp : m.onlyInApp(app.name)}</p>;
 }
 
 /** What a click does, to look at. */

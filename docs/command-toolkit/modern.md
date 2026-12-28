@@ -84,7 +84,11 @@ the two they mean:
 
 - **"Change it only for …"** makes a copy with the same name and the id of the app in its unique name. A menu is copied with everything the app shows in it;
   what the app already had of its own in there moves along. Conditions and texts are shared parts until somebody changes one of them.
-- **"Use the button of the table again"** deletes the copy.
+- **"Use the button of the table again"** deletes the copy. With a menu all of its entries go, also those only this app had before the copy was made. The window
+  names them first.
+
+A button that finds no free number next to its new neighbours still gives them new ones, whichever app is open. The tool looks at the buttons of all apps then, so
+the order stays the same in each of them. Two apps can have the same name, so the tool tells them apart by their ids.
 
 From then on both live on their own: a later change of the one for every app does not arrive in the copy. A new button never gets a name that is still in use
 for one app, or it would be hidden there from the start.
@@ -109,11 +113,11 @@ page it stands apart from the tables, under "Without a table". It also holds wha
 
 ## In the code
 
-| What               | Where                                                                                                                                                                                        |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rows become parts  | [modernCommands.ts](../../tools/command-toolkit/src/core/ribbon/modernCommands.ts), [modernParts.ts](../../tools/command-toolkit/src/core/ribbon/modernParts.ts)                             |
-| Parts become rows  | [modernRows.ts](../../tools/command-toolkit/src/core/ribbon/modernRows.ts), [modernRequests.ts](../../tools/command-toolkit/src/core/ribbon/modernRequests.ts)                               |
-| Rules and texts    | [modernRules.ts](../../tools/command-toolkit/src/core/ribbon/modernRules.ts), [modernTexts.ts](../../tools/command-toolkit/src/core/ribbon/modernTexts.ts)                                   |
-| Versions per app   | [appVersions.ts](../../tools/command-toolkit/src/core/ribbon/appVersions.ts)                                                                                                                 |
-| Global command bar | [wholeApp.ts](../../tools/command-toolkit/src/core/ribbon/wholeApp.ts)                                                                                                                       |
-| Tests              | [modernCommands.test.ts](../../tools/command-toolkit/tests/integration/modernCommands.test.ts), [modernPublish.test.ts](../../tools/command-toolkit/tests/integration/modernPublish.test.ts) |
+| What               | Where                                                                                                                                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rows become parts  | [modernCommands.ts](../../tools/command-toolkit/src/core/ribbon/modernCommands.ts), [modernParts.ts](../../tools/command-toolkit/src/core/ribbon/modernParts.ts)                                                                                                                       |
+| Parts become rows  | [modernRows.ts](../../tools/command-toolkit/src/core/ribbon/modernRows.ts), [modernRequests.ts](../../tools/command-toolkit/src/core/ribbon/modernRequests.ts)                                                                                                                         |
+| Rules and texts    | [modernRules.ts](../../tools/command-toolkit/src/core/ribbon/modernRules.ts), [modernTexts.ts](../../tools/command-toolkit/src/core/ribbon/modernTexts.ts)                                                                                                                             |
+| Versions per app   | [appVersions.ts](../../tools/command-toolkit/src/core/ribbon/appVersions.ts)                                                                                                                                                                                                           |
+| Global command bar | [wholeApp.ts](../../tools/command-toolkit/src/core/ribbon/wholeApp.ts)                                                                                                                                                                                                                 |
+| Tests              | [modernCommands.test.ts](../../tools/command-toolkit/tests/integration/modernCommands.test.ts), [modernPublish.test.ts](../../tools/command-toolkit/tests/integration/modernPublish.test.ts), [appVersions.test.ts](../../tools/command-toolkit/tests/integration/appVersions.test.ts) |

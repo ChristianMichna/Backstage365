@@ -79,7 +79,7 @@ function factsBetween(old: Chain, current: Chain, rules: Set<string>): ButtonFac
     if (!isSame(old.button.icon, button.icon)) facts.push({ button, kind: "icon" });
     // The menu of somebody else may be for one app only, which the ribbon does not say.
     const isKnown = button.modern?.app || isModernGroup(button.list ?? "");
-    if (old.button.modern?.app !== button.modern?.app && isKnown) facts.push({ button, kind: "app" });
+    if (old.button.modern?.app?.id !== button.modern?.app?.id && isKnown) facts.push({ button, kind: "app" });
     if (old.foreignCommand && hasCopiedCommand(button)) return [...facts, { button, kind: "command" }];
     const before = new Map(old.conditions.map((condition) => [conditionKey(condition), condition]));
     for (const condition of current.conditions) {

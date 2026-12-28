@@ -204,14 +204,14 @@ function isOrder(entries: Entry[]): boolean {
 }
 
 /** Whether no button is only for another app. An entry for another one than its menu would show nowhere. */
-const areFor = (ribbon: OwnRibbon, buttons: OwnButton[], app: string): boolean =>
-    buttons.every((each) => [undefined, app].includes(attributesOf(ribbon, each)[APP.name]));
+const areFor = (ribbon: OwnRibbon, buttons: OwnButton[], app: App): boolean =>
+    buttons.every((each) => [undefined, app.id].includes(attributesOf(ribbon, each)[APP.id]));
 const entriesWithin = (button: OwnButton, all: OwnButton[]) => all.filter((each) => isWithin(each.list, button, all));
 
 /** Whether an app can show everything in the menu of a button. */
 export function fitsApp(ribbon: OwnRibbon, name: ButtonName, app: App): boolean {
     const { button, all } = withNeighbours(ribbon, name) ?? { all: [] };
-    return button !== undefined && areFor(ribbon, entriesWithin(button, all), app.name);
+    return button !== undefined && areFor(ribbon, entriesWithin(button, all), app);
 }
 
 /** Lets only one app show a new modern command, or every app. Dataverse takes no other one once the command is there. */

@@ -13,10 +13,10 @@ import { collectionUrl, getRows, getWith, textLiteral } from "./webApi";
 
 /** The apps that show a button. */
 export interface ShownIn {
-    /** The name of the only one, or null. */
-    onlyInApp: string | null;
-    /** The names of those that show a version of their own instead. */
-    notInApps: string[];
+    /** The only one, or null. */
+    onlyInApp: App | null;
+    /** Those that show a version of their own instead. */
+    notInApps: App[];
 }
 
 /** A button to try in the app, as it is published. */
@@ -37,7 +37,7 @@ export interface Trial extends ShownIn {
 
 /** What the user wants to open in the browser. */
 export type Goal =
-    | { kind: "app"; onlyInApp: string | null }
+    | { kind: "app"; onlyInApp: App | null }
     | ({ kind: "trial" } & Trial)
     /** Microsoft's command designer, for a bar in one app. */
     | ({ kind: "designer"; place: BarLocation } & ShownIn);

@@ -148,6 +148,8 @@ export const de: Messages = {
                 useOriginal: "Wieder das Menü der Tabelle nehmen",
             },
         },
+        menuGoes: (app, others) =>
+            `„Wieder das Menü der Tabelle nehmen“ löscht diese Version mit allen Einträgen${others.length ? `, auch ${others.map((each) => `„${each}“`).join(", ")} (nur in ${app})` : ""}.`,
         elsewhere: "Funktion in den anderen Apps",
         classic: "Ein klassischer Button. Er ist in jeder App gleich, und jede Änderung gilt für alle.",
     },
@@ -771,6 +773,7 @@ export const de: Messages = {
         ownRights: (user) => `Du probierst mit deinen eigenen Rechten aus, nicht mit denen von ${user}.`,
         publishFirst: "Die App kennt diesen Button noch nicht. Veröffentliche ihn zuerst, dann kannst du ihn hier ausprobieren.",
         notInItsApp: (app) => `Nur die App „${app}“ zeigt diesen Button, und die Tabelle gehört nicht zu ihr.`,
+        everyAppHasOwn: "Jede App hat ihre eigene Version dieses Buttons. Wähle oben eine App, um ihre anzusehen.",
         onlyDev: "Das geht nur in einer Entwicklungsumgebung, denn es braucht dort eine Hilfsseite.",
         pageTitle: (environment) => `Eine Hilfsseite in ${environment} anlegen?`,
         page: "In dieser Seite läuft die App. Sie fängt alles ab, was etwas speichern würde, und zeigt dir Schritt für Schritt, was der Button tut.",

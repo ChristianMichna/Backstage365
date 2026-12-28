@@ -27,8 +27,8 @@ export function Versions({ isMenu, ribbon, apps, loadApps, versions, onOpen }: V
     const { apps: m } = useMessages();
     useEffect(() => void loadApps(), [loadApps]);
     const title = m.of[isMenu ? "menu" : "button"].versions;
-    const hintOf = ({ name }: App) => {
-        const version = versions.find(({ button }) => button.modern?.app === name);
+    const hintOf = ({ id }: App) => {
+        const version = versions.find(({ button }) => button.modern?.app?.id === id);
         if (!version) return m.same;
         const [called] = functionsOf(version);
         return called === undefined ? m.differs : m.calls(shortFunction(called));

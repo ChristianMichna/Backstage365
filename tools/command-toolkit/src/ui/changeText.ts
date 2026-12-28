@@ -15,12 +15,12 @@ function factText(fact: ButtonFact, m: Messages): string {
     switch (fact.kind) {
         case "added": {
             const { modern, list } = fact.button;
-            if (modern?.app) return m.changes.addedInApp(modern.app);
+            if (modern?.app) return m.changes.addedInApp(modern.app.name);
             // An entry shows where its menu does, which may belong to somebody else.
             return modern && isModernGroup(list ?? "") ? m.changes.addedInEveryApp : m.changes.added;
         }
         case "app":
-            return fact.button.modern?.app ? m.changes.onlyInApp(fact.button.modern.app) : m.changes.inEveryApp;
+            return fact.button.modern?.app ? m.changes.onlyInApp(fact.button.modern.app.name) : m.changes.inEveryApp;
         case "deleted":
         case "moved":
         case "version":

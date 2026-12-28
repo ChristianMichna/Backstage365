@@ -6,6 +6,7 @@
  *
  * Modern commands are missing here, because the app only gets them for a named app. `modernCommands.ts` adds them.
  */
+import type { App } from "../apps";
 import { ProblemError } from "../errors";
 import { loadUserLanguage } from "../languages";
 import type { DataverseClient } from "../ports";
@@ -54,8 +55,8 @@ export interface BarGroup {
 
 /** What only a modern command can say about itself. */
 export interface ModernFacts {
-    /** The name of the only app that shows it, or null when all do. */
-    app: string | null;
+    /** The only app that shows it, or null when all do. */
+    app: App | null;
     /** What the running app calls it on the page. A button of the ribbon has its id there. */
     nameInApp: string;
     /** Somebody has disabled it, which is more than hiding it: to Dataverse it is not there. */
