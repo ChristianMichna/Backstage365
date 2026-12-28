@@ -118,7 +118,6 @@ export const en = {
         notRegistered: (environment: string) => `Not registered in "${environment}" yet`,
         runs: "Earlier runs",
         failed: "Failed",
-        good: "Completed",
         crashed: (line: number | null) => (line === null ? "Failed" : `Failed at line ${line}`),
         succeeded: (isKept: boolean, refused: number): string => `Completed${isKept ? ", data kept" : ""}${refused ? `, ${calls(refused)} refused` : ""}`,
         missing: (files: string) => `The build needs files that are not next to it: ${files}. Code that uses them will fail.`,

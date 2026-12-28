@@ -3,9 +3,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Loadable } from "../../app/loadable";
 import type { Run } from "../../app/runStore";
 import type { KnownBuild } from "../../core/build";
+import { refusedOf } from "../../core/recording";
 import { idOf, nameOf, type Callers, type Target } from "../../core/run";
 import type { PluginStep } from "../../core/steps";
 import { useMessages, type Messages } from "../i18n";
+import { toneOf } from "../tone";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 
@@ -54,9 +56,9 @@ function ClassMenu({ targets, selected, isAsking, isKnown, lastRunOf, onSelect }
         };
     }, [isOpen]);
     const outcomeOf = (target: Target) => {
-        const crash = lastRunOf(target)?.recording.crash;
-        if (crash === undefined) return null;
-        return crash ? { text: m.list.failed, tone: "bad" } : { text: m.list.good, tone: "good" };
+        const recording = lastRunOf(target)?.recording;
+        if (!recording) return null;
+        return { text: recording.crash ? m.list.failed : m.list.succeeded(false, refusedOf(recording).length), tone: toneOf(recording) };
     };
     const group = (title: string, of: Target[]) =>
         of.length > 0 && (

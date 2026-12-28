@@ -76,7 +76,6 @@ export const de: Messages = {
         notRegistered: (environment) => `Noch nicht registriert in „${environment}“`,
         runs: "Frühere Läufe",
         failed: "Absturz",
-        good: "Erfolgreich",
         crashed: (line) => (line === null ? "Fehlgeschlagen" : `Absturz in Zeile ${line}`),
         succeeded: (isKept, refused) => `Erfolgreich${isKept ? ", Daten behalten" : ""}${refused ? `, ${calls(refused)} abgelehnt` : ""}`,
         missing: (files) => `Dem Build fehlen Dateien, die nicht neben ihm liegen: ${files}. Code, der sie braucht, schlägt fehl.`,

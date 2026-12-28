@@ -2,6 +2,7 @@
 import type { Run } from "../../app/runStore";
 import { refusedOf } from "../../core/recording";
 import { useMessages } from "../i18n";
+import { toneOf } from "../tone";
 
 interface Props {
     /** The newest first. */
@@ -26,7 +27,7 @@ export function History({ runs, shown, earlier, onShow, onCompare }: Props) {
                 return (
                     <div key={run.id} className="line">
                         <button type="button" className="row" aria-pressed={run === shown} onClick={() => onShow(run)}>
-                            <span className={`light ${crash ? "bad" : refused ? "warn" : "good"}`} />
+                            <span className={`light ${toneOf(run.recording)}`} />
                             <span className="row-text">
                                 <span>{crash ? m.list.crashed(steps[crash.origin.step ?? -1]?.line ?? null) : m.list.succeeded(run.keep, refused)}</span>
                                 <span className="secondary">{typeof what === "string" ? what : what.filter(Boolean).join(", ")}</span>

@@ -242,6 +242,10 @@ test("says at the top, in the changes and in the list that D365 has refused a ca
     expect(value("step")).toBe("2");
     await click("Frühere Läufe");
     expect(runs()[0]).toHaveTextContent("Erfolgreich, 1 Aufruf abgelehnt");
+    await user.click(within(screen.getByRole("heading", { level: 1 })).getByRole("button"));
+    expect(within(screen.getByRole("group", { name: "Was läuft" })).getByRole("button", { name: /^ApproveOpportunity/ })).toHaveTextContent(
+        "1 Aufruf abgelehnt",
+    );
 });
 
 test("counts of a run that was too long only what is recorded, and says so", async () => {
