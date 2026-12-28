@@ -93,7 +93,7 @@ flowchart LR
 
 - It is chosen by itself as soon as such a way exists, also when the link that closes it is made further up. Chosen by itself it never changes a count: a
   lookup that is "for each" stays so, and a user who has chosen "in turn" where the way was there keeps it.
-- When a user matches the only "for each" lookup of a card, the first link of the way becomes "for each" instead, so the card is still counted per record of
+- When a user matches the only "for each" lookup of a card, the first link of the way becomes "for each" instead (or, when that one matches itself, the link it follows), so the card is still counted per record of
   something. Its count can change with that: one order per customer becomes one order per request.
 - With several ways the one that begins with "for each" counts, because the records are made for what it points to, then the shortest.
 - A pool of existing records matches, too, in turn or by chance. A card for one existing record has nothing to choose.
@@ -120,11 +120,11 @@ flowchart TB
 
 ## In the code
 
-| What                     | Where                                                                                                                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Shape of a plan          | [model.ts](../../tools/testdata-designer/src/core/plan/model.ts), [collection.ts](../../tools/testdata-designer/src/core/plan/collection.ts)                                                                             |
-| Levels                   | [planner.ts](../../tools/testdata-designer/src/core/plan/planner.ts)                                                                                                                                                     |
-| Numbers and combinations | [structure.ts](../../tools/testdata-designer/src/core/plan/structure.ts)                                                                                                                                                 |
-| Matching                 | [matching.ts](../../tools/testdata-designer/src/core/plan/matching.ts), [warnings.ts](../../tools/testdata-designer/src/core/plan/warnings.ts)                                                                           |
-| Records and values       | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts), [random.ts](../../tools/testdata-designer/src/core/generate/random.ts) |
-| Tests                    | [multipliers.property.test.ts](../../tools/testdata-designer/tests/properties/multipliers.property.test.ts), [seedStability.test.ts](../../tools/testdata-designer/tests/integration/seedStability.test.ts)              |
+| What                     | Where                                                                                                                                                                                                                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shape of a plan          | [model.ts](../../tools/testdata-designer/src/core/plan/model.ts), [collection.ts](../../tools/testdata-designer/src/core/plan/collection.ts)                                                                                                                                                                |
+| Levels                   | [planner.ts](../../tools/testdata-designer/src/core/plan/planner.ts)                                                                                                                                                                                                                                        |
+| Numbers and combinations | [structure.ts](../../tools/testdata-designer/src/core/plan/structure.ts)                                                                                                                                                                                                                                    |
+| Matching                 | [matching.ts](../../tools/testdata-designer/src/core/plan/matching.ts), [warnings.ts](../../tools/testdata-designer/src/core/plan/warnings.ts)                                                                                                                                                              |
+| Records and values       | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts), [random.ts](../../tools/testdata-designer/src/core/generate/random.ts)                                                                                    |
+| Tests                    | [matchingLinks.test.ts](../../tools/testdata-designer/tests/integration/matchingLinks.test.ts), [multipliers.property.test.ts](../../tools/testdata-designer/tests/properties/multipliers.property.test.ts), [seedStability.test.ts](../../tools/testdata-designer/tests/integration/seedStability.test.ts) |

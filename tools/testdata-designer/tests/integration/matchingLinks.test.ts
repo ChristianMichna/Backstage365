@@ -239,6 +239,7 @@ describe("a plan from an AI", () => {
 
     it("matches as on the canvas unless the edge says something else", () => {
         expect(mode({})).toBe("match");
+        expect(mode({ mode: null })).toBe("match");
         expect(mode({ mode: "match" })).toBe("match");
         expect(mode({ mode: "assign" })).toBe("assign");
         expect(mode({ mode: "perParent" })).toBe("perParent");

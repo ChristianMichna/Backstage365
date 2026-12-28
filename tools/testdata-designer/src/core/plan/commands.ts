@@ -54,14 +54,13 @@ export function addNode(scenario: Scenario, table: string, position: Position, b
 
 /**
  * After edges were removed: a card that lost its last "for each" lookup but still has others lets the first remaining
- * one take over, so "count per parent" never silently turns into "count in total"; one that matches only when there is no
- * other, because it would stop matching. A card that had none to begin with (the user chose "none") stays as it is.
+ * one that does not match take over (there is one: a matching lookup follows another link of its card), so "count per parent"
+ * never silently turns into "count in total". A card that had none to begin with (the user chose "none") stays as it is.
  */
 function keepPerParent(before: Scenario, after: Scenario): Scenario {
     const edges = after.edges.map((e): PlanEdge => {
         if (multipliersOf(before, e.from).length === 0 || multipliersOf(after, e.from).length > 0) return e;
-        const left = after.edges.filter((o) => o.from === e.from && !isExisting(after, o.to));
-        const next = left.find((o) => linkMode(after, o) !== "match") ?? left[0];
+        const next = after.edges.find((o) => o.from === e.from && !isExisting(after, o.to) && linkMode(after, o) !== "match");
         return next === e ? { ...e, mode: "perParent" } : e;
     });
     return { ...after, edges };
