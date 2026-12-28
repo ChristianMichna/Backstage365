@@ -133,6 +133,28 @@ describe("undo and redo", () => {
         expect(within(inspector).getByRole("textbox", { name: "Wert für Vorname" })).toBeTruthy();
     });
 
+    it("does nothing in the time of a calendar either, which has no undo of its own", async () => {
+        const { user, add } = await setup();
+        await add("Aufgabe");
+        const inspector = await editCard(user, "Aufgabe");
+        await pick(user, await within(inspector).findByRole("combobox", { name: "Spalte hinzufügen" }), "Fälligkeitsdatum (scheduledend)");
+        await user.click(within(inspector).getByRole("button", { name: "Kalender für Fälligkeitsdatum" }));
+        expect(fireEvent.keyDown(screen.getByLabelText("Uhrzeit (UTC)"), { key: "z", ctrlKey: true })).toBe(false);
+        expect(screen.getByRole("dialog", { name: "Kalender für Fälligkeitsdatum" })).toBeTruthy();
+    });
+
+    it("undoes the choice in a dropdown that still has the focus", async () => {
+        const { user, add } = await setup();
+        await add("Kontakt");
+        const inspector = await editCard(user, "Kontakt");
+        await pick(user, await within(inspector).findByRole("combobox", { name: "Spalte hinzufügen" }), "Geschlecht (gendercode)");
+        const choice = within(inspector).getByRole("combobox", { name: "Wert für Geschlecht" });
+        await pick(user, choice, "Weiblich");
+        expect(document.activeElement).toBe(choice);
+        await user.keyboard("{Control>}z{/Control}");
+        expect(choice.textContent).toBe("automatisch");
+    });
+
     it("undoes a changed count", async () => {
         const { user, add } = await setup();
         await add("Kontakt");

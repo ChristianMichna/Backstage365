@@ -3,7 +3,10 @@ import type { PlanStore } from "../../app/planStore";
 import type { Position } from "../../core/plan";
 import { dialogOpen, menuOpen } from "../dialogOpen";
 
-const TEXT_FIELD = "input:not([type=checkbox]), textarea, [contenteditable=true]";
+/** The fields where the browser can undo the typing. */
+const TEXT_FIELD = "input:not([type=checkbox], [type=time]), textarea, [contenteditable=true]";
+/** What has the focus but no text the user is at: a box before and after the typing, and a closed dropdown. */
+const NOT_TYPING = "[data-untouched], button[role=combobox][aria-expanded=false]";
 
 /** True where the keys belong to the user's typing, not to the cards: fields and menus. A checkbox takes no text. */
 function isTyping(target: EventTarget | null): boolean {
@@ -107,8 +110,8 @@ export function useUndoShortcuts(store: PlanStore) {
             const redo = (key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey && !e.metaKey);
             const undo = key === "z" && !e.shiftKey;
             if (!undo && !redo) return;
-            const untouched = e.target instanceof Element && e.target.matches("[data-untouched]");
-            const elsewhere = untouched ? dialogOpen() || menuOpen() : keysElsewhere(e.target);
+            const free = e.target instanceof Element && e.target.matches(NOT_TYPING);
+            const elsewhere = free ? dialogOpen() || menuOpen() : keysElsewhere(e.target);
             // Outside a text the browser would undo the last typing in a box that no longer has the focus.
             if (!elsewhere || !(e.target instanceof Element && e.target.matches(TEXT_FIELD))) e.preventDefault();
             if (elsewhere) return;
