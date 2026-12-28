@@ -5,7 +5,7 @@ import { readRecording, type RawRecording } from "../../src/core/recording";
 type Event = RawRecording["events"][number];
 
 /** The time beside each line, counted from 0 in the order the lines ran, and null where a line has not run in the pass in view. */
-function beside(events: Event[], step: number, code: string[] = Array<string>(42).fill("Do();")): Record<number, number | null> {
+function beside(events: Event[], step: number, code: string[] = Array<string>(42).fill("Do();"), lambda = [20]): Record<number, number | null> {
     const recording = readRecording({
         durationMs: 9,
         outputs: [],
@@ -14,6 +14,7 @@ function beside(events: Event[], step: number, code: string[] = Array<string>(42
         methods: [
             { name: "Plugin.Execute", file: "Plugin.cs", lines: [10, 30] },
             { name: "Plugin.Add", file: "Plugin.cs", lines: [40, 42] },
+            { name: "Plugin.Execute (lambda)", file: "Plugin.cs", lines: lambda },
         ],
         events,
     });
@@ -27,15 +28,16 @@ const codeFrom11 = (...own: string[]) => [...Array<string>(10).fill("Do();"), ..
 const lines = (...all: number[]): Event[] => [["e", 1, 0, 0], ...all.map((line): Event => ["l", 1, line, 0])];
 
 test("beside a loop stands what its lines do in the round in view, before and after the line in view", () => {
+    const code = codeFrom11("while (HasMore())", "{   Take();", "    Skip();", "}", "Do();");
     // A loop from 11 to 14. Its first round goes on at 12, the second at 13.
     const loop = lines(10, 11, 12, 14, 11, 13, 14, 11, 15);
-    expect(beside(loop, 0)).toEqual({ 10: 0, 11: 1, 12: 2, 13: 5, 14: 3, 15: 8 });
-    expect(beside(loop, 2)).toEqual({ 10: 0, 11: 1, 12: 2, 13: null, 14: 3, 15: 8 });
-    expect(beside(loop, 4)).toEqual({ 10: 0, 11: 4, 12: null, 13: 5, 14: 6, 15: 8 });
+    expect(beside(loop, 0, code)).toEqual({ 10: 0, 11: 1, 12: 2, 13: 5, 14: 3, 15: 8 });
+    expect(beside(loop, 2, code)).toEqual({ 10: 0, 11: 1, 12: 2, 13: null, 14: 3, 15: 8 });
+    expect(beside(loop, 4, code)).toEqual({ 10: 0, 11: 4, 12: null, 13: 5, 14: 6, 15: 8 });
     // The last look at the head begins no round.
-    expect(beside(loop, 7)).toEqual({ 10: 0, 11: 7, 12: null, 13: null, 14: null, 15: 8 });
+    expect(beside(loop, 7, code)).toEqual({ 10: 0, 11: 7, 12: null, 13: null, 14: null, 15: 8 });
     // Behind the loop the last time of each line is what is left.
-    expect(beside(loop, 8)).toEqual({ 10: 0, 11: 7, 12: 2, 13: 5, 14: 6, 15: 8 });
+    expect(beside(loop, 8, code)).toEqual({ 10: 0, 11: 7, 12: 2, 13: 5, 14: 6, 15: 8 });
 });
 
 test("a round of an outer loop has its own rounds of the inner one", () => {
@@ -54,10 +56,11 @@ test("an inner loop that begins on the first line of the outer one does not end 
 });
 
 test("a head over several lines is one loop", () => {
+    const code = codeFrom11("for (var i = 0;", "    i < 3;", "    i++)", "{   Take();", "    Skip(); }", "Do();");
     // The head from 11 to 13, the body from 14 to 15.
     const loop = lines(11, 12, 14, 15, 13, 12, 14, 15, 13, 12, 16);
-    expect(beside(loop, 6)).toEqual({ 11: 0, 12: 5, 13: 8, 14: 6, 15: 7, 16: 10 });
-    expect(beside(loop, 4)).toEqual({ 11: 0, 12: 1, 13: 4, 14: 2, 15: 3, 16: 10 });
+    expect(beside(loop, 6, code)).toEqual({ 11: 0, 12: 5, 13: 8, 14: 6, 15: 7, 16: 10 });
+    expect(beside(loop, 4, code)).toEqual({ 11: 0, 12: 1, 13: 4, 14: 2, 15: 3, 16: 10 });
 });
 
 describe("a round that leaves its loop", () => {
@@ -98,6 +101,10 @@ describe("a round that leaves its loop", () => {
     test.each([
         ["an endless loop", ["while (true)", "{", "    if (IsOther())", "        continue;", "    Take();", "}", "Do();"]],
         ["a loop with its condition at the end", ["do", "{", "    if (IsOther())", "        continue;", "    Take();", "}", "while (Next());"]],
+        [
+            "a loop that is all there is in another one",
+            ["foreach (var row in rows) do", "{", "    if (IsOther())", "        continue;", "    Take();", "}", "while (Next());"],
+        ],
     ])("knows the end of %s, whose head does not run", (_, code) => {
         const left = lines(13, 14, 13, 14, 13, 15, 20);
         expect(beside(left, 0, codeFrom11(...code))).toEqual({ 13: 0, 14: 1, 15: null, 20: 6 });
@@ -122,14 +129,87 @@ test.each(["while (true)", "for (; ; page++)"])("sees two rounds of a loop whose
     expect(beside(pages, 1, code)).toEqual({ 11: null, 13: 0, 14: 1, 15: 2, 16: null, 17: 3, 19: 8 });
 });
 
+test("a goto that goes back begins a round", () => {
+    const code = codeFrom11("again:", "Take();", "if (IsOther())", "    Skip();", "if (HasFailed())", "    goto again;", "Do();");
+    const tried = lines(12, 13, 14, 15, 16, 12, 13, 15, 17);
+    expect(beside(tried, 6, code)).toEqual({ 12: 5, 13: 6, 14: null, 15: 7, 16: null, 17: 8 });
+    expect(beside(tried, 1, code)).toEqual({ 12: 0, 13: 1, 14: 2, 15: 3, 16: 4, 17: 8 });
+});
+
+describe("a lambda in a loop", () => {
+    /** Two rounds, each with the lines of `Execute` and two calls of the lambda. */
+    const rounds = (before: number[], lambda: number[], after: number[]): Event[] => [
+        ["e", 1, 0, 0],
+        ...[0, 1].flatMap((round): Event[] => [
+            ...before.map((line): Event => ["l", 1, line, 0]),
+            ...[2, 3].flatMap((call): Event[] => [["e", round * 2 + call, 2, 1], ...lambda.map((line): Event => ["l", round * 2 + call, line, 0])]),
+            ...after.map((line): Event => ["l", 1, line, 0]),
+        ]),
+    ];
+
+    test("shows the round it was called in, and its own call", () => {
+        const code = codeFrom11(
+            "foreach (var limit in limits)",
+            "{",
+            "    found += all.Count(amount =>",
+            "    {",
+            "        var isBig = amount > limit;",
+            "        return isBig;",
+            "    });",
+            "    Done();",
+            "}",
+        );
+        const calls = rounds([11, 12, 13], [15, 16], [18]);
+        // The second call in the first round, and the first one in the second round.
+        expect(beside(calls, 5, code, [15, 16])).toEqual({ 11: 0, 12: 1, 13: 2, 15: 5, 16: 6, 18: 7 });
+        expect(beside(calls, 11, code, [15, 16])).toEqual({ 11: 8, 12: 9, 13: 10, 15: 11, 16: 12, 18: 15 });
+    });
+
+    test("shows the whole statement beside a lambda on one line", () => {
+        const code = codeFrom11("foreach (var limit in limits)", "{", "    found += all.Count(amount => amount > limit);", "    Done();", "}");
+        const calls = rounds([11, 13], [13], [14]);
+        expect(beside(calls, 3, code, [13])).toEqual({ 11: 0, 13: 1, 14: 4 });
+        expect(beside(calls, 8, code, [13])).toEqual({ 11: 5, 13: 6, 14: 9 });
+        expect(beside(calls, 4, code, [13])).toEqual({ 11: 0, 13: 1, 14: 4 });
+    });
+
+    test("shows nothing of the call before it in a method that is called again", () => {
+        const code = codeFrom11("Do();", "found = all.Count(amount =>", "{", "    return amount > limit;", "});");
+        const call = (frame: number): Event[] => [
+            ["e", frame, 0, 0],
+            ["l", frame, 11, 0],
+            ["l", frame, 12, 0],
+            ["e", frame + 1, 2, frame],
+            ["l", frame + 1, 14, 0],
+        ];
+        expect(beside([...call(1), ...call(3)], 3, code, [14])).toEqual({ 11: 3, 12: 4, 14: 5 });
+        expect(beside([...call(1), ...call(3)], 1, code, [14])).toEqual({ 11: 0, 12: 1, 14: 2 });
+    });
+
+    test("shows the closest time of the method around it when that one can pause", () => {
+        const code = codeFrom11("foreach (var limit in limits)", "{", "    found += all.Count(amount => amount > limit);", "    await Done();", "}");
+        expect(beside(rounds([11, 13], [13], [14]), 2, code, [13])).toEqual({ 11: 0, 13: 1, 14: 4 });
+    });
+});
+
 test("a filter that runs before the finally above it is no loop", () => {
+    const code = codeFrom11(
+        "while (IsOpen())",
+        "    try { Take(); }",
+        "    finally { Close(); }",
+        "    catch (Exception) when (IsKnown())",
+        "    { Skip();",
+        "        Wait(); }",
+        "Do();",
+    );
     // Two rounds from 11 to 16, with the finally block at 13 and the filter at 14.
     const retried = lines(11, 12, 14, 13, 15, 16, 11, 12, 14, 13, 15, 16, 11, 17);
-    expect(beside(retried, 9)).toEqual({ 11: 6, 12: 7, 13: 9, 14: 8, 15: 10, 16: 11, 17: 13 });
-    expect(beside(retried, 2)).toEqual({ 11: 0, 12: 1, 13: 3, 14: 2, 15: 4, 16: 5, 17: 13 });
+    expect(beside(retried, 9, code)).toEqual({ 11: 6, 12: 7, 13: 9, 14: 8, 15: 10, 16: 11, 17: 13 });
+    expect(beside(retried, 2, code)).toEqual({ 11: 0, 12: 1, 13: 3, 14: 2, 15: 4, 16: 5, 17: 13 });
 });
 
 test("a method shows the call in view, and the loop around it the round it was called in", () => {
+    const code = codeFrom11("while (HasMore())", "{   Add();", "    Skip(); }");
     const calls: Event[] = [
         ["e", 1, 0, 0],
         ["l", 1, 11, 0], // 0
@@ -145,8 +225,8 @@ test("a method shows the call in view, and the loop around it the round it was c
         ["l", 3, 42, 0],
         ["l", 1, 11, 0], // 9
     ];
-    expect(beside(calls, 7)).toEqual({ 11: 5, 12: 6, 13: null, 40: 7, 41: null, 42: 8 });
-    expect(beside(calls, 3)).toEqual({ 11: 0, 12: 1, 13: 4, 40: 2, 41: 3, 42: null });
+    expect(beside(calls, 7, code)).toEqual({ 11: 5, 12: 6, 13: null, 40: 7, 41: null, 42: 8 });
+    expect(beside(calls, 3, code)).toEqual({ 11: 0, 12: 1, 13: 4, 40: 2, 41: 3, 42: null });
 });
 
 test("fields that stand below the constructor are no loop", () => {
@@ -154,8 +234,9 @@ test("fields that stand below the constructor are no loop", () => {
 });
 
 test("does not take a round before a gap for the one behind it", () => {
+    const code = codeFrom11("while (HasMore())", "{   Take();", "    Skip(); }", "Do();");
     const cut = [...lines(11, 12, 13, 11, 12), ["skip", 900], ["l", 1, 13, 0], ["l", 1, 11, 0], ["l", 1, 15, 0]] as Event[];
-    expect(beside(cut, 5)).toEqual({ 11: null, 12: null, 13: 5, 15: 7 });
+    expect(beside(cut, 5, code)).toEqual({ 11: null, 12: null, 13: 5, 15: 7 });
 });
 
 describe("a method that goes on as another frame", () => {

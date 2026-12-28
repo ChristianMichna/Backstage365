@@ -28,25 +28,41 @@ export function closingOf(code: string[], from: { line: number; column: number }
 
 /** Where a statement ends, with every `else`, `catch` and `finally` that belongs to it, and the `while (…)` of a `do`. */
 function endOf(text: string, from: number): number {
+    const word = /\s*(\w*)/y;
+    const does = /\bdo\b/y;
     let open = 0;
-    let hasConditionAtEnd = text.startsWith("do", from);
+    let hasConditionAtEnd = false;
     for (let at = from; at < text.length; at++) {
         const sign = text.charAt(at);
         if ("([{".includes(sign)) open++;
         if (")]}".includes(sign)) open--;
+        does.lastIndex = at;
+        if (open === 0 && does.test(text)) hasConditionAtEnd = true;
         if (open > 0 || !";}".includes(sign)) continue;
-        const next = /^\s*(\w*)/.exec(text.slice(at + 1, at + 500))?.[1] ?? "";
+        word.lastIndex = at + 1;
+        const next = word.exec(text)?.[1] ?? "";
         if (hasConditionAtEnd && next === "while") hasConditionAtEnd = false;
         else if (!["else", "catch", "finally"].includes(next)) return at;
     }
     return text.length;
 }
 
-/** The loops of a file, each from its first to its last line. The first line is 1. @param code The file as `codeOnly` leaves it. */
-export function loopsIn(code: string[]): { first: number; last: number }[] {
+/** The first and the last line of something in the code. The first line of a file is 1. */
+export interface Lines {
+    first: number;
+    last: number;
+}
+
+/** The loops of a file, inner ones behind the ones around them. What a `goto` goes back over is one as well. @param code The file as `codeOnly` leaves it. */
+export function loopsIn(code: string[]): Lines[] {
     const text = code.join("\n");
     const lineOf = (at: number) => text.slice(0, at).split("\n").length;
-    return [...text.matchAll(/\b(?:for|foreach|while|do)\b/g)].map(({ index }) => ({ first: lineOf(index), last: lineOf(endOf(text, index)) }));
+    const loops = [...text.matchAll(/\b(?:for|foreach|while|do)\b/g)].map(({ index }) => ({ first: lineOf(index), last: lineOf(endOf(text, index)) }));
+    const jumps = [...text.matchAll(/\bgoto\s+(\w+)\s*;/g)].flatMap(({ 1: label, index }) => {
+        const target = code.findLastIndex((line, at) => at < lineOf(index) && new RegExp(`^\\s*${label}\\s*:`).test(line));
+        return target < 0 ? [] : { first: target + 1, last: lineOf(index) };
+    });
+    return [...loops, ...jumps].sort((one, other) => one.first - other.first);
 }
 
 export interface Excerpt {
