@@ -1,5 +1,5 @@
 /** Dataverse stores a ribbon whose menus share a list, stand in themselves or have no ids. The window must still show all of it, and lose nothing. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { draftBar } from "../../src/core/ribbon/draftBar";
@@ -91,7 +91,7 @@ describe("a broken ribbon", () => {
             return [...onBoard, ...elsewhere].sort();
         }
 
-        fc.assert(
+        await fc.assert(
             fc.property(fc.array(action, { minLength: 1, maxLength: 4 }), edit, fc.boolean(), (actions, { kind, button, target }, isLoading) => {
                 const base = withParts(intact, ...xmlOf(actions));
                 expect(shown(base, base, isLoading)).toEqual(controlsOf(base));

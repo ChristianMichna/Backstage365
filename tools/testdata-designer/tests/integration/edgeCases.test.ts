@@ -2,7 +2,7 @@
  * Edge-case mode: columns without a setting get the values at their limits, taken from the column's metadata,
  * record by record in turn. What the user set stays, and with the mode off nothing changes.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { previewRun } from "../../src/core/generate";
@@ -83,8 +83,8 @@ describe("edge cases", () => {
         }
     });
 
-    it("never goes beyond what the metadata allows, for any record number", () => {
-        fc.assert(
+    it("never goes beyond what the metadata allows, for any record number", async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: 1, max: 40 }), (count) => {
                 for (const table of ["contact", "account", "new_anfrage"]) {
                     const detail = tables[table];

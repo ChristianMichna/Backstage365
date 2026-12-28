@@ -3,7 +3,7 @@
  * a range, a category of fake data, and a value taken from the parent record. The same settings are typed
  * in the field box on a card and written to collection files.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { previewRun } from "../../src/core/generate";
@@ -110,8 +110,8 @@ describe("a sequence", () => {
 });
 
 describe("a range", () => {
-    it("draws whole numbers from the range, ends included, for every seed", () => {
-        fc.assert(
+    it("draws whole numbers from the range, ends included, for every seed", async () => {
+        await fc.assert(
             fc.property(fc.integer(), (seed) => {
                 const s = oneCard("account", "numberofemployees", { kind: "range", min: 10, max: 12 }, 30);
                 const values = valuesOf(s, "numberofemployees", seed);
@@ -272,8 +272,8 @@ describe("how a setting is typed and written", () => {
         expect(parseSetting(column("account", "name"), "{new_kundeid.lastname} | x")).toEqual({ kind: "pattern", pattern: "{new_kundeid.lastname} | x" });
     });
 
-    it("never turns what was typed into something else for any list of words", () => {
-        fc.assert(
+    it("never turns what was typed into something else for any list of words", async () => {
+        await fc.assert(
             fc.property(
                 fc.array(fc.stringMatching(/^[A-Za-z][A-Za-z ]{0,8}[A-Za-z]$/), { minLength: 2, maxLength: 5 }),
                 fc.array(fc.integer({ min: 1, max: 9 })),

@@ -38,7 +38,8 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Include="../Helper/*.cs" LinkBase="Helper" />
-        <!-- The SDK of Microsoft may not be given away. The program takes the one that lies next to the build of the user. -->
+        <!-- The SDK of Microsoft may not be given away. The program takes the one that lies next to the build of the user.
+             Not newer than 9.0.2.56: 9.0.2.60 asks for a newer System.Text.Json than .NET 8 has. -->
         <PackageDownload Include="Microsoft.CrmSdk.CoreAssemblies" Version="[9.0.2.56]" />
         <Reference Include="$(NuGetPackageRoot)microsoft.crmsdk.coreassemblies/9.0.2.56/lib/net462/Microsoft.Xrm.Sdk.dll" Private="false" />
         <Reference Include="$(NuGetPackageRoot)microsoft.crmsdk.coreassemblies/9.0.2.56/lib/net462/Microsoft.Crm.Sdk.Proxy.dll" Private="false" />

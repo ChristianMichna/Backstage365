@@ -1,5 +1,5 @@
 /** Invariants of table search over thousands of generated queries and catalogs. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { searchTables } from "../../src/core/metadata";
 import type { TableSummary } from "../../src/core/metadata";
@@ -27,8 +27,8 @@ const catalogArb = fc.uniqueArray(tableArb, { selector: (t) => t.logical, minLen
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
 
 describe("searchTables properties", () => {
-    it("only returns catalog tables that contain the query, each once", () => {
-        fc.assert(
+    it("only returns catalog tables that contain the query, each once", async () => {
+        await fc.assert(
             fc.property(catalogArb, fc.string({ maxLength: 6 }), (catalog, query) => {
                 const result = searchTables(catalog, query);
                 expect(new Set(result).size).toBe(result.length);
@@ -40,8 +40,8 @@ describe("searchTables properties", () => {
         );
     });
 
-    it("puts the table whose logical name is the query first", () => {
-        fc.assert(
+    it("puts the table whose logical name is the query first", async () => {
+        await fc.assert(
             fc.property(catalogArb, fc.nat(), (catalog, pick) => {
                 const target = catalog[pick % catalog.length];
                 if (!target) return;
@@ -51,8 +51,8 @@ describe("searchTables properties", () => {
         );
     });
 
-    it("does not care about letter case", () => {
-        fc.assert(
+    it("does not care about letter case", async () => {
+        await fc.assert(
             fc.property(catalogArb, word, (catalog, query) => {
                 expect(searchTables(catalog, query.toUpperCase())).toEqual(searchTables(catalog, query));
             }),

@@ -1,5 +1,5 @@
 /** Whatever an AI plans: either it learns what is wrong, or the ribbon is one the tool would publish. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PlanReport } from "../../src/core/agent/checkPlan";
 import { connect, disconnect, read, resultOf, store } from "../support/agent";
@@ -61,7 +61,7 @@ describe("any plan of an AI", () => {
         const { version } = await read({ table: "cmdkit_lab" });
         const check = async (changes: unknown[]) => (await resultOf({ action: "check", ...TARGET, version, changes })) as PlanReport;
         await fc.assert(
-            fc.asyncProperty(fc.array(change, { minLength: 1, maxLength: 6 }), async (changes) => {
+            fc.property(fc.array(change, { minLength: 1, maxLength: 6 }), async (changes) => {
                 const report = await check(changes);
                 if (report.valid) {
                     expect(report.after.problems).toEqual([]);

@@ -1,5 +1,5 @@
 /** Links on a tidied canvas never run behind a card: they take a lane above the cards when the straight way is blocked. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { addNode, emptyScenario, estimateCardSize, tidyLayout, type PlanEdge, type Scenario } from "../../src/core/plan";
 import { routeLink, type Rect } from "../../src/ui/canvas/linkRoute";
@@ -14,8 +14,8 @@ const plans = fc.integer({ min: 2, max: 10 }).chain((size) =>
 );
 
 describe("routeLink", () => {
-    it("keeps every link of a tidied plan clear of the cards that are not its ends", () => {
-        fc.assert(
+    it("keeps every link of a tidied plan clear of the cards that are not its ends", async () => {
+        await fc.assert(
             fc.property(plans, ({ links, size }) => {
                 let scenario: Scenario = emptyScenario();
                 for (let i = 0; i < size; i++) scenario = addNode(scenario, "t", { x: 0, y: 0 }).scenario;

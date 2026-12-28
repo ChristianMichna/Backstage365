@@ -1,5 +1,5 @@
 /** Tidy up: whatever the plan looks like, no card covers another, parents stand left of their children, and the result is stable. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { tidyLayout, tidyUp, type CardSizes, type PlanAssociation, type PlanEdge, type PlanNode, type Position, type Scenario } from "../../src/core/plan";
 import { estimateCardSize } from "../../src/core/plan";
@@ -79,8 +79,8 @@ const intersect = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.le
 const positionsOf = (scenario: Scenario) => Object.fromEntries(scenario.nodes.map((n) => [n.id, n.position]));
 
 describe("tidyLayout properties", () => {
-    it("never lets two cards overlap", () => {
-        fc.assert(
+    it("never lets two cards overlap", async () => {
+        await fc.assert(
             fc.property(caseArb, ({ scenario, sizes }) => {
                 const positions = tidyLayout(scenario, { sizes });
                 const ids = scenario.nodes.map((n) => n.id);
@@ -90,8 +90,8 @@ describe("tidyLayout properties", () => {
         );
     });
 
-    it("puts every parent left of its children, for lookups and many-to-many links alike", () => {
-        fc.assert(
+    it("puts every parent left of its children, for lookups and many-to-many links alike", async () => {
+        await fc.assert(
             fc.property(caseArb, ({ scenario, sizes }) => {
                 const positions = tidyLayout(scenario, { sizes });
                 const pairs = [...scenario.edges.map((e) => [e.to, e.from] as const), ...(scenario.associations ?? []).map((a) => [a.from, a.to] as const)];
@@ -102,8 +102,8 @@ describe("tidyLayout properties", () => {
         );
     });
 
-    it("keeps the cards without any link in a band below the linked ones", () => {
-        fc.assert(
+    it("keeps the cards without any link in a band below the linked ones", async () => {
+        await fc.assert(
             fc.property(caseArb, ({ scenario, sizes }) => {
                 const positions = tidyLayout(scenario, { sizes });
                 const linked = new Set([...scenario.edges.flatMap((e) => [e.from, e.to]), ...(scenario.associations ?? []).flatMap((a) => [a.from, a.to])]);
@@ -116,8 +116,8 @@ describe("tidyLayout properties", () => {
         );
     });
 
-    it("is deterministic and does not depend on where the cards stood", () => {
-        fc.assert(
+    it("is deterministic and does not depend on where the cards stood", async () => {
+        await fc.assert(
             fc.property(caseArb, ({ scenario, sizes }) => {
                 const shifted: Scenario = {
                     ...scenario,
@@ -140,8 +140,8 @@ describe("tidyLayout properties", () => {
         );
     });
 
-    it("is idempotent: tidying a tidied plan changes nothing", () => {
-        fc.assert(
+    it("is idempotent: tidying a tidied plan changes nothing", async () => {
+        await fc.assert(
             fc.property(caseArb, ({ scenario, sizes }) => {
                 const once = tidyUp(scenario, { sizes });
                 expect(tidyUp(once, { sizes })).toEqual(once);
@@ -149,8 +149,8 @@ describe("tidyLayout properties", () => {
         );
     });
 
-    it("keeps the top left corner of the group where it was", () => {
-        fc.assert(
+    it("keeps the top left corner of the group where it was", async () => {
+        await fc.assert(
             fc.property(caseArb, ({ scenario, sizes }) => {
                 const positions = Object.values(tidyLayout(scenario, { sizes }));
                 const before = scenario.nodes.map((n) => n.position);
@@ -160,8 +160,8 @@ describe("tidyLayout properties", () => {
         );
     });
 
-    it("arranges a selection among itself, leaves the other cards alone and stays clear of them", () => {
-        fc.assert(
+    it("arranges a selection among itself, leaves the other cards alone and stays clear of them", async () => {
+        await fc.assert(
             fc.property(caseArb, ({ scenario, sizes, picked }) => {
                 const result = tidyUp(scenario, { sizes, only: picked });
                 const after = positionsOf(result);

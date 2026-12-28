@@ -1,5 +1,5 @@
 /** The rules that decide what a narrow window shows: which areas collapse, how the plan bar compacts, which tabs fit. */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { EXPLORER_DEFAULTS, INSPECTOR_DEFAULTS, areaModes, dockHeightFor, fitTabs, planBarTier, sideWidth } from "../../src/app/responsive";
 
@@ -19,8 +19,8 @@ describe("areaModes", () => {
         expect(areaModes(null)).toEqual({ explorer: "docked", inspector: "docked" });
     });
 
-    it("never docks more in a narrower window (the cascade is monotonic)", () => {
-        fc.assert(
+    it("never docks more in a narrower window (the cascade is monotonic)", async () => {
+        await fc.assert(
             fc.property(width, width, (a, b) => {
                 const [narrow, wide] = a <= b ? [a, b] : [b, a];
                 const n = areaModes(narrow);
@@ -78,8 +78,8 @@ describe("fitTabs", () => {
         expect(fitTabs([100, 100, 100], 50, 40, 1)).toEqual([1]);
     });
 
-    it("always includes the selected tab, stays in order and uses no more room than there is", () => {
-        fc.assert(
+    it("always includes the selected tab, stays in order and uses no more room than there is", async () => {
+        await fc.assert(
             fc.property(tabs, fc.integer({ min: 0, max: 1200 }), fc.integer({ min: 20, max: 80 }), fc.nat(), (widths, available, more, pick) => {
                 const selected = pick % widths.length;
                 const visible = fitTabs(widths, available, more, selected);
@@ -94,8 +94,8 @@ describe("fitTabs", () => {
         );
     });
 
-    it("shows more tabs when there is more room", () => {
-        fc.assert(
+    it("shows more tabs when there is more room", async () => {
+        await fc.assert(
             fc.property(tabs, fc.integer({ min: 0, max: 1200 }), fc.integer({ min: 0, max: 400 }), fc.nat(), (widths, available, extra, pick) => {
                 const selected = pick % widths.length;
                 const few = fitTabs(widths, available, 50, selected);
