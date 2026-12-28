@@ -124,10 +124,10 @@ export function App({
     useEffect(() => {
         paletteIsOpen.current = paletteOpen;
     }, [paletteOpen]);
-    // The plan bar owns the dialogs that start a plan; the empty canvas opens them too.
     const saveNamedRef = useRef<SaveNamed | null>(null);
     const saveNamed = useCallback<SaveNamed>((save) => saveNamedRef.current?.(save) ?? Promise.resolve(false), []);
     const savePlan = useCallback(() => saveNamed(() => library.getState().saveCurrent()), [saveNamed, library]);
+    // The plan bar owns the dialogs that start a plan; the empty canvas opens them too.
     const planStartersRef = useRef<PlanStarters | null>(null);
     const starters = useMemo<PlanStarters>(
         () => ({ derive: () => planStartersRef.current?.derive(), importFile: () => planStartersRef.current?.importFile() }),

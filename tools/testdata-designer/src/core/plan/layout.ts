@@ -364,13 +364,13 @@ export function moveBesidePartner(scenario: Scenario, nodeId: string, partnerId:
 
 /** Finds a place for cards that have none yet: arranged among themselves, and beside the cards they point to if those stand somewhere else already. */
 export function placeNewCards(scenario: Scenario, added: readonly string[]): Scenario {
-    return added.reduce(
-        (current, id) => {
-            const [partner] = parentsOf(current, id);
-            return partner === undefined ? current : moveBesidePartner(current, id, partner);
-        },
-        tidyUp(scenario, { only: added }),
-    );
+    const tidied = tidyUp(scenario, { only: added });
+    // From left to right, so that a card follows its parent after that one has found its place.
+    const order = tidied.nodes.filter((n) => added.includes(n.id)).sort((a, b) => a.position.x - b.position.x);
+    return order.reduce((current, { id }) => {
+        const [partner] = parentsOf(current, id);
+        return partner === undefined ? current : moveBesidePartner(current, id, partner);
+    }, tidied);
 }
 
 /** Puts a card that was just added as a parent one column left of its child, at the child's height or the first free place below it. */

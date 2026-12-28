@@ -276,12 +276,18 @@ describe("reading a plan from an AI", () => {
     });
 
     it("puts a card it adds to a plan right of the card it points to", () => {
+        // The request comes before the contact it points to: the order of the list must not matter.
         const { nodes } = planOf({
-            nodes: [{ table: "account", position: { x: 40, y: 500 } }, { table: "contact" }],
-            edges: [{ from: "n2", to: "n1", column: "parentcustomerid" }],
+            nodes: [{ table: "account", position: { x: 2000, y: 500 } }, { table: "new_anfrage" }, { table: "contact" }],
+            edges: [
+                { from: "n3", to: "n1", column: "parentcustomerid" },
+                { from: "n2", to: "n3", column: "new_kundeid" },
+            ],
         });
-        expect(nodes[1]?.position.x).toBeGreaterThan(350);
-        expect(nodes[1]?.position.y).toBe(500);
+        const [, request, contact] = nodes.map((n) => n.position);
+        expect(contact?.x).toBeGreaterThan(2300);
+        expect(request?.x).toBeGreaterThan((contact?.x ?? 0) + 300);
+        expect([contact?.y, request?.y]).toEqual([500, 500]);
     });
 });
 
