@@ -41,5 +41,25 @@ jobs:
               working-directory: .
             - name: Audit shipped dependencies (fails on high severity)
               run: npm run audit:prod
-            - name: Check (types, lint, styles, format, dead code, tests, build, manifest)
-              run: npm run check
+            - name: Check (types, lint, styles, format, dead code, build, manifest)
+              run: npm run check:code
+
+    # The tests take several times as long as everything else, so three computers share them.
+    test:
+        if: ${{ !github.event.pull_request.draft }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        strategy:
+            # One run shows every test that fails.
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3]
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+              working-directory: .
+            - run: npm test -- --shard=${{ matrix.part }}/${{ strategy.job-total }}

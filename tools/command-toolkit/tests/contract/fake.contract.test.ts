@@ -16,4 +16,6 @@ describePublishContract("fake", createFakeDataverseClient(world), createFakeData
         world.tables.solutions!.push({ solutionid: solution.id, uniquename: solution.name, friendlyname: "Empty", isvisible: true, ismanaged: false });
         await work(solution);
     },
+    // What is published into memory is there at once.
+    wait: () => Promise.resolve(),
 });

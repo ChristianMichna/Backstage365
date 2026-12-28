@@ -47,8 +47,8 @@ export function describePublishContract(
     name: string,
     client: DataverseClient,
     actions: DataverseWriter & DataverseRows & DataverseRemover,
-    /** What only the tests need: taking away what they have made. */
-    { deletePicture, withEmptySolution }: Pick<LiveTools, "deletePicture" | "withEmptySolution">,
+    /** What only the tests need: taking away what they have made, and how long a publish waits before it looks again. */
+    { deletePicture, withEmptySolution, wait }: Pick<LiveTools, "deletePicture" | "withEmptySolution" | "wait">,
 ): void {
     describe(`Publish contract: ${name}`, () => {
         let solutionId: string;
@@ -64,7 +64,6 @@ export function describePublishContract(
             const { solutionId } = place;
             const base = await loadOwnRibbon(client, place.table);
             const draft = change(base);
-            const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
             const result = await publishRibbon({ client, actions, history, wait, onStep: () => {} }, { solutionId, base, draft });
             expect(result).toMatchObject({ kind: "written", proof: { environment: [], solution: [], app: { missing: [] } } });
             expect(result.kind === "written" && result.proof.app?.unseen.map((part) => part.id).sort()).toEqual(unseen);
