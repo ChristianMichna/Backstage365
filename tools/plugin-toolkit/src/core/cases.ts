@@ -1,7 +1,7 @@
 /** Test cases: inputs the user has saved, to run them again with every new build and to see whether the same comes of them. */
 import { fitInputs, type TypedInput } from "./inputs";
 import type { Input } from "./helper";
-import type { Outcome } from "./outcome";
+import type { Expected } from "./outcome";
 import type { Environment, LocalStore } from "./ports";
 import type { FoundRecord } from "./records";
 import { idOf, prepare, type Target } from "./run";
@@ -16,7 +16,7 @@ export interface TestCase {
     /** The one whose change sets a step off. */
     record: FoundRecord | null;
     /** Null when it only has to run without an error. */
-    expected: Outcome | null;
+    expected: Expected | null;
 }
 
 /** What a test case runs, so that it is found again after it was registered anew. */

@@ -7,6 +7,7 @@ import { changeCases, type TestCase } from "../../src/core/cases";
 import type { Outcome } from "../../src/core/outcome";
 import type { LocalStore } from "../../src/core/ports";
 import type { RawRecording } from "../../src/core/recording";
+import type { Wanted } from "../../src/core/wanted";
 import { connect, disconnect, errorOf, resultOf, toDisk } from "../support/agent";
 
 const FRAMEWORK = "6f1c2a40-0000-4000-8000-000000009be2";
@@ -98,6 +99,72 @@ test("shows what is different from the expected result", async () => {
         ],
     });
     expect(await errorOf({ action: "test", target: "none" })).toMatch(/over the limit, another/);
+});
+
+/** What comes of the case when the user has entered what should come out. */
+const checkEntered = async (localStore: LocalStore, entered: Partial<Wanted>, record = SERVICE) => {
+    await save(localStore, [approve("entered", record, { error: null, values: [], counts: [], ...entered })]);
+    return ((await resultOf({ action: "test" })) as { cases: Array<Record<string, unknown>> }).cases[0];
+};
+
+test("checks only what the user has entered", async () => {
+    const { localStore } = connect();
+    const count = { name: "create  Task", count: 2 };
+    expect(
+        await checkEntered(localStore, { values: [{ name: "approvalcount", text: " 2 " }], counts: [count, { name: "Delete task", count: 0 }] }),
+    ).toMatchObject({
+        result: "asExpected",
+        expects: "what the user has entered",
+    });
+    expect(await checkEntered(localStore, { values: [{ name: "Approver", text: "" }] })).toMatchObject({ result: "asExpected" });
+    const values = [
+        { name: "ApprovalCount", text: "1" },
+        { name: "Approver", text: "Anna" },
+    ];
+    expect(await checkEntered(localStore, { values, counts: [{ ...count, count: 3 }] })).toMatchObject({
+        result: "otherResult",
+        differences: [
+            { value: "ApprovalCount", expected: "1", got: "2" },
+            { value: "Approver", expected: "Anna", got: "(missing)" },
+            { count: "create  Task", expected: "3", got: "2" },
+        ],
+    });
+    expect(await checkEntered(localStore, { values }, FRAMEWORK)).toMatchObject({
+        differences: [{ expected: "no error", got: expect.stringContaining("Object reference") as string }],
+    });
+});
+
+test("an error the user has entered can be a part of the message, or any", async () => {
+    const { localStore } = connect();
+    expect(await checkEntered(localStore, { error: "object  Reference not set" }, FRAMEWORK)).toMatchObject({ result: "asExpected" });
+    expect(await checkEntered(localStore, { error: "" }, FRAMEWORK)).toMatchObject({ result: "asExpected" });
+    expect(await checkEntered(localStore, { error: "Too expensive" }, FRAMEWORK)).toMatchObject({ differences: [{ expected: "Too expensive" }] });
+    expect(await checkEntered(localStore, { error: "" })).toMatchObject({ differences: [{ expected: "any error", got: "no error" }] });
+});
+
+test("a value the user has entered does not have to look like in the recording", async () => {
+    const { world, localStore } = connect();
+    const isMet = async (type: string, got: string, text: string) => {
+        for (const run of world.runs) {
+            const recording = JSON.parse(run.recording) as RawRecording;
+            run.recording = JSON.stringify({ ...recording, outputs: [{ name: "Out", type, text: got }] });
+        }
+        return (await checkEntered(localStore, { values: [{ name: "Out", text }] }))?.result === "asExpected";
+    };
+    expect(await isMet("string", '"Anna"', "Anna")).toBe(true);
+    expect(await isMet("string", '"Anna"', '"Anna"')).toBe(true);
+    expect(await isMet("string", '"Anna"', "anna")).toBe(false);
+    expect(await isMet("string", '""', "")).toBe(true);
+    expect(await isMet("", "null", "")).toBe(true);
+    expect(await isMet("string", '"1.50"', "1.5")).toBe(false);
+    expect(await isMet("decimal", "1.50", "1.5")).toBe(true);
+    expect(await isMet("decimal", "100", "1")).toBe(false);
+    expect(await isMet("bool", "True", "true")).toBe(true);
+    expect(await isMet("Entity", 'account\n  name: "A"\n  city: "B"', 'account city: "B" name: "A"')).toBe(true);
+    // A date counts when the user has entered one. The result of a run stands there with a name for it.
+    expect(await isMet("DateTime", "2027-01-08 UTC", "2027-01-08")).toBe(true);
+    expect(await isMet("DateTime", "2027-01-08 UTC", "2027-02-08")).toBe(false);
+    expect(await isMet("DateTime", "2027-01-08 UTC", "<date>")).toBe(true);
 });
 
 test("says when the recording leaves out what the code writes", async () => {

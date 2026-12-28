@@ -29,7 +29,14 @@ flowchart TB
   it can be the same.
 - The place where the runs part is usually the line after the cause: a variable had another value shortly before. That is why those are listed up to there.
 
-Saved inputs with a result are checked with the same trick: names stand for the ids and dates that are different in every run.
+## What is expected of saved inputs
+
+- **The result of a run** has to come out again as a whole: outputs, changes of the `Target` and calls that write. It uses the same trick, names stand for the
+  ids and dates that are different in every run.
+- **What the user has entered** is only a list, and what is missing there is not checked. The recording writes a text with quotes and a number with zeros at the
+  end. The user does not know that, so such differences do not count. A date the user has entered does count: next to the names, the result of a run keeps what
+  really stood there.
+- **An error the user has entered** has to be a part of the message, because the rest of it often holds names and numbers.
 
 ## Names in the code that the environment does not have
 
@@ -53,10 +60,10 @@ wrong one. Names that are put together while the code runs, and names in late-bo
 
 ## In the code
 
-| What                     | Where                                                                                                                                          |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Comparing                | [compare.ts](../../tools/plugin-toolkit/src/core/compare.ts), [matching.ts](../../tools/plugin-toolkit/src/core/matching.ts)                   |
-| Saved inputs and results | [cases.ts](../../tools/plugin-toolkit/src/core/cases.ts), [outcome.ts](../../tools/plugin-toolkit/src/core/outcome.ts)                         |
-| Finding the names        | [NameFinder.cs](../../tools/plugin-toolkit/helper/Helper/NameFinder.cs)                                                                        |
-| Asking the environment   | [names.ts](../../tools/plugin-toolkit/src/core/names.ts)                                                                                       |
-| Tests                    | [NameTests.cs](../../tools/plugin-toolkit/helper/Tests/NameTests.cs), [Samples/Corrected](../../tools/plugin-toolkit/helper/Samples/Corrected) |
+| What                     | Where                                                                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Comparing                | [compare.ts](../../tools/plugin-toolkit/src/core/compare.ts), [matching.ts](../../tools/plugin-toolkit/src/core/matching.ts)                                                       |
+| Saved inputs and results | [cases.ts](../../tools/plugin-toolkit/src/core/cases.ts), [outcome.ts](../../tools/plugin-toolkit/src/core/outcome.ts), [wanted.ts](../../tools/plugin-toolkit/src/core/wanted.ts) |
+| Finding the names        | [NameFinder.cs](../../tools/plugin-toolkit/helper/Helper/NameFinder.cs)                                                                                                            |
+| Asking the environment   | [names.ts](../../tools/plugin-toolkit/src/core/names.ts)                                                                                                                           |
+| Tests                    | [NameTests.cs](../../tools/plugin-toolkit/helper/Tests/NameTests.cs), [Samples/Corrected](../../tools/plugin-toolkit/helper/Samples/Corrected)                                     |

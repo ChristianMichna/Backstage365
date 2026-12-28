@@ -1,5 +1,5 @@
 /** What an AI reads of a run: first how it ended, then the parts it asks for, so that a long recording does not fill its context. */
-import { differencesOf, isIncomplete, outcomeOf, type Fact, type Outcome } from "../outcome";
+import { differencesOf, isEntered, isIncomplete, outcomeOf, type Expected, type Fact } from "../outcome";
 import { compareRuns, type ComparedRun, type Comparison } from "../compare";
 import { isSameText, startOfDifference, type ChangedLine } from "../matching";
 import { shortName } from "../paths";
@@ -235,7 +235,7 @@ function differences(before: NamedText[], after: NamedText[], plain: Comparison[
 }
 
 /** How a test case ended, and what is not as expected. @param known Warnings the answer already has. */
-export function caseReport(run: AgentRun, expected: Outcome | null, known: string[]) {
+export function caseReport(run: AgentRun, expected: Expected | null, known: string[]) {
     const { crash } = run.recording;
     const found = differencesOf(expected, outcomeOf(run.recording));
     const textOf = (fact: Fact | null) => fact && (fact.text ?? "(removed)");
@@ -243,12 +243,17 @@ export function caseReport(run: AgentRun, expected: Outcome | null, known: strin
         const { before, after } = others(textOf(expected), textOf(got)) ?? {};
         const type = expected?.type && got?.type && expected.type !== got.type ? { expected: expected.type, got: got.type } : null;
         const none = kind === "error" ? "no error" : "(missing)";
-        return compact({ [kind]: (expected ?? got)?.name || null, type, expected: expected ? before : none, got: got ? after : none });
+        return compact({
+            [kind]: (expected ?? got)?.name || null,
+            type,
+            expected: expected ? before || (kind === "error" ? "any error" : "(no value)") : none,
+            got: got ? after : none,
+        });
     });
     return {
         run: run.id,
         result: found.length ? "otherResult" : "asExpected",
-        expects: expected ? "result" : "no error",
+        expects: !expected ? "no error" : isEntered(expected) ? "what the user has entered" : "result",
         ...compact({
             warnings: [
                 ...run.warnings.filter((each) => !known.includes(each)),

@@ -49,7 +49,7 @@ test("asks what a class without a step is for, and runs it as if it were registe
     expect(world.asked[1]).toEqual(world.asked[0]);
     // What came of these inputs is known here, too.
     await click("Diese merken");
-    expect(screen.getByRole("checkbox", { name: /telephone1 = "\+491769"/ })).toBeVisible();
+    expect(screen.getByText(/^telephone1 = "\+491769"/)).toBeVisible();
 });
 
 test("message, table and stage stay in view, and the list of tables goes when the user looks elsewhere", async () => {

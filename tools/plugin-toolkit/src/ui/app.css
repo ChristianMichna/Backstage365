@@ -477,6 +477,52 @@ textarea.field {
     overflow-wrap: anywhere;
 }
 
+.wanted {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.wanted legend {
+    padding: 0 0 8px;
+    font-weight: 600;
+}
+
+.wanted input[type="radio"] {
+    accent-color: var(--accent-fill);
+}
+
+/* Below the answer it belongs to. */
+.wanted-more {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-left: 24px;
+}
+
+.wanted-row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) auto;
+    align-items: center;
+    gap: 6px;
+}
+
+.wanted-row > .technical {
+    overflow-wrap: anywhere;
+}
+
+.wanted-row .field {
+    min-height: 34px;
+    padding: 5px 10px;
+}
+
+.wanted-row .times {
+    width: 64px;
+}
+
 .case-gone {
     display: flex;
     flex-direction: column;

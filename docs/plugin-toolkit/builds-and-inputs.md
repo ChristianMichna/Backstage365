@@ -59,7 +59,7 @@ which one is similar. A program can write one exact form, and a wrong name would
 
 ## Saved inputs
 
-Inputs can be kept, with the result if it should be the same after every build. They are found again although things have changed:
+Inputs can be kept, with what should come out after every build. They are found again although things have changed:
 
 ```mermaid
 flowchart TB
@@ -74,9 +74,9 @@ flowchart TB
     fit -- yes --> run["Run"] --> cmp["Compare with what was expected"]
 ```
 
-They belong to one environment and one assembly, because records have other ids elsewhere. How a result is compared, although ids and dates are new in each
-run, is on the page [Comparing and checking](comparing.md#comparing-two-runs). When the recording is
-known to lack something the code has written, such as the end of a long text, the window says that it is not compared.
+They belong to one environment and one assembly, because records have other ids elsewhere. There are three kinds of expectation: no error, the [result of a
+run](comparing.md#what-is-expected-of-saved-inputs), or what the user has entered. When the recording is known to lack something the code has written, such as
+the end of a long text, the window says that it is not compared.
 
 ## Limits
 
