@@ -377,6 +377,9 @@ describe("rows from Excel", () => {
         expect(start.value).toBe("2");
         await user.clear(start);
         expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Datensätze füllen" }).disabled).toBe(true);
+        await user.type(start, "5000");
+        expect(said()).toBe("Weggelassen: 2 Zeilen, weil die Karte höchstens 1.000 Datensätze anlegt.");
+        await user.clear(start);
         await user.type(start, "1");
         expect(said()).toContain("Überschreibt, was du für Datensatz 1 festgelegt hast.");
         await user.click(dialog.getByRole("button", { name: "Datensätze füllen" }));

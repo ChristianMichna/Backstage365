@@ -163,7 +163,7 @@ function recordValues(card: CardOfRun, columns: ReadonlyMap<string, FilledColumn
         if (value !== undefined) record[name] = value;
     }
     // The name and type of a file are there without a column on the card, too.
-    return { ...record, ...attached, ...record };
+    return { ...attached, ...record };
 }
 
 function cardRecords(card: CardOfRun): PreviewRecord[] {

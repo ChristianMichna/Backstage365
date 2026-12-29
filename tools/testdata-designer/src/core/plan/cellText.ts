@@ -48,6 +48,7 @@ function readDate(text: string, dateOnly: boolean): string | null {
     const typed = text.trim();
     if (isRelativeDate(typed)) return typed;
     const [, day = "", hours, minute, half] = /^(\S+?)(?:[T ]+(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:\s?([ap])m)?)?$/i.exec(typed) ?? [];
+    if (half !== undefined && (Number(hours) < 1 || Number(hours) > 12)) return null;
     // 12:30 AM is half an hour after midnight.
     const hour = half === undefined ? hours : String((Number(hours) % 12) + (half.toLowerCase() === "p" ? 12 : 0));
     const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(day);

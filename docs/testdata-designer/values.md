@@ -107,14 +107,14 @@ Copied rows are texts with tabs. Three rules keep them from landing in the wrong
 An empty cell leaves the record as the card has it. A cell holds a value, never a form of the box above. Numbers and dates are read the way people in different
 countries write them, but only when they can mean one thing:
 
-| Text                             | Is                                                                |
-| -------------------------------- | ----------------------------------------------------------------- |
-| `1500`, `99,5`, `1.500,00 €`     | A number                                                          |
-| `1.500`, `1,500`                 | 1500 in a column of whole numbers, elsewhere refused: 1500 or 1.5 |
-| `31.12.2026`, `12/31/2026 14:30` | A date                                                            |
-| `03/04/2026`                     | Refused: in March or in April                                     |
-| `Yes`, `ja`, `x`, `0`            | Yes or no                                                         |
-| `Won`, `Closed: Won`             | A choice or a status, by its labels                               |
+| Text                               | Is                                                                |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| `1500`, `99,5`, `1.500,00 €`       | A number                                                          |
+| `1.500`, `1,500`                   | 1500 in a column of whole numbers, elsewhere refused: 1500 or 1.5 |
+| `31.12.2026`, `12/31/2026 2:30 PM` | A date                                                            |
+| `03/04/2026`                       | Refused: in March or in April                                     |
+| `Yes`, `ja`, `x`, `0`              | Yes or no                                                         |
+| `Won`, `Closed: Won`               | A choice or a status, by its labels                               |
 
 ## A text that uses other columns
 

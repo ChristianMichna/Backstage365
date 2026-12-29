@@ -224,7 +224,9 @@ function pasteLines(result: PasteResult, card: { nodeId: string; before: number;
     const total = recordTotals(result.scenario).get(card.nodeId) ?? 0;
     const unread = result.unread.slice(0, NAMED_CELLS).map((c) => m.unreadCell(c.text, nameOf(c.column), c.record));
     const done = [
-        result.records.length === 0 ? m.nothing : (card.done ? m.filled : m.fills)(result.records, result.columns.map(nameOf)),
+        ...(result.records.length > 0 ? [(card.done ? m.filled : m.fills)(result.records, result.columns.map(nameOf))] : []),
+        // Rows that all lie beyond the card say nothing about its columns.
+        ...(result.records.length === 0 && result.left < result.rows ? [m.nothing] : []),
         ...(count !== card.before ? [m.count(total)] : []),
     ];
     const lost = [

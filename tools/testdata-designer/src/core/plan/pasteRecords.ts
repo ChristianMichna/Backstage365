@@ -36,7 +36,9 @@ export interface PasteResult {
     notNames: string[];
     /** Cells whose text the column does not take. */
     unread: Array<{ record: number; column: string; text: string }>;
-    /** Rows beyond the records the card can have. */
+    /** The rows that stand for records. */
+    rows: number;
+    /** Those of them beyond the records the card can have. */
     left: number;
     /** How many records the card can have: a count of its own can grow. */
     most: number;
@@ -157,6 +159,7 @@ export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDe
         unknown,
         notNames,
         unread,
+        rows: data.length,
         left: Math.min(data.length, Math.max(0, last - total)),
         most: hasOwnCount(scenario, nodeId) ? MAX_COUNT : total,
     };
