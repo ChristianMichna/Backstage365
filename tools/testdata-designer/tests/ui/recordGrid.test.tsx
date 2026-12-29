@@ -25,7 +25,8 @@ const request = {
 };
 
 /** Three records in the preview: requests with a volume, a channel and a date of receipt, unless the test needs others. */
-async function setup(records?: object, { table, label, fields }: { table: string; label: string; fields: object } = request) {
+async function setup(records?: object, card: { table: string; label: string; fields: object; edgeCases?: boolean } = request) {
+    const { table, label, fields, edgeCases } = card;
     const user = userEvent.setup();
     const collection = {
         format: "tdg-collection",
@@ -35,6 +36,7 @@ async function setup(records?: object, { table, label, fields }: { table: string
             {
                 id: "s1",
                 name: "S",
+                edgeCases,
                 nodes: [
                     {
                         id: "n1",
@@ -82,8 +84,8 @@ async function setup(records?: object, { table, label, fields }: { table: string
     };
     const texts = (name: string) => column(name).map((c) => c.textContent);
     const cell = (name: string, record: number) => column(name)[record - 1] as HTMLElement;
-    const card = within(screen.getByRole("main", { name: "Plan" })).getByRole("group", { name: `Karte ${label}` });
-    return { user, grid, texts, cell, card, inspector };
+    const drawn = within(screen.getByRole("main", { name: "Plan" })).getByRole("group", { name: `Karte ${label}` });
+    return { user, grid, texts, cell, card: drawn, inspector };
 }
 
 describe("a cell of the data preview", () => {
@@ -210,6 +212,38 @@ describe("a cell of the data preview", () => {
         expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Fälligkeitsdatum, Datensatz 1" }).value).toBe("2026-12-24T10:00");
     });
 
+    it("has a typed day in the plan once its calendar is open", async () => {
+        const { user, cell, card } = await setup();
+        await user.click(cell("Eingang", 1));
+        await user.keyboard("5.12.2026{Alt>}{ArrowDown}{/Alt}");
+        expect(within(screen.getByRole("dialog", { name: /Eingang/ })).getByRole("button", { name: /5\. Dezember 2026/, pressed: true })).toBeTruthy();
+        expect(within(card).getByRole("button", { name: "1 anders" })).toBeTruthy();
+    });
+
+    it("is still the same one when its column moves, because the first value puts it on the card", async () => {
+        const { user, texts, cell } = await setup(undefined, { ...request, edgeCases: true });
+        await user.click(cell("Entfernung", 1));
+        await user.keyboard("5{Enter}7{Enter}");
+        expect(texts("Entfernung").slice(0, 2)).toEqual(["5", "7"]);
+        await user.keyboard("{Escape}");
+        await user.click(cell("Beschreibung", 1));
+        await user.keyboard("Halle 4");
+        await user.click(cell("Wahrscheinlichkeit", 2));
+        expect(screen.getByRole("textbox", { name: "Wahrscheinlichkeit, Datensatz 2" })).toBeTruthy();
+        expect(texts("Beschreibung")[0]).toBe("Halle 4");
+    });
+
+    it("still says what it refused when the user opens another tab", async () => {
+        const { user, cell } = await setup();
+        await user.click(cell("Volumen", 1));
+        await user.keyboard("viel");
+        await user.click(screen.getByRole("tab", { name: /^Probleme/ }));
+        await user.click(screen.getByRole("tab", { name: /^Datenvorschau/ }));
+        expect(screen.getByText(/„viel“ passt nicht zu Volumen/)).toBeTruthy();
+        await user.click(screen.getAllByRole("gridcell", { name: "100" })[0] as HTMLElement);
+        expect(screen.queryByText(/passt nicht zu/)).toBeNull();
+    });
+
     it("still says what it refused when the user turns to another card", async () => {
         const { user, cell } = await setup();
         await user.click(cell("Volumen", 1));
@@ -236,6 +270,17 @@ describe("a cell of the data preview", () => {
 });
 
 describe("rows from Excel", () => {
+    it("can be a copied cell with three decimals, although its text alone could be two numbers", async () => {
+        const { user, texts, cell } = await setup({ "1": { fields: { new_volumen: 249.125 } } });
+        await user.click(cell("Volumen", 1));
+        await user.keyboard("{Escape}");
+        const setData = vi.fn();
+        fireEvent.copy(cell("Volumen", 1), { clipboardData: { setData } });
+        await user.keyboard("{ArrowDown}");
+        await user.paste(setData.mock.calls[0]?.[1] as string);
+        expect(texts("Volumen")).toEqual(["249.125", "249.125", "100"]);
+    });
+
     it("are pasted into the open cell and fill the ones below and beside it, in one step", async () => {
         const { user, texts, cell } = await setup();
         await user.click(cell("Volumen", 2));

@@ -43,10 +43,20 @@ interface PreviewPanelProps {
     plan: PlanStore;
     /** Card labels by node id. */
     labels: Record<string, string>;
+    /** What became of the last change to a record. Kept outside, so that a refused text is still named after another tab was open. */
+    notice: PreviewNotice | null;
+    onNotice: (notice: PreviewNotice | null) => void;
+}
+
+export interface PreviewNotice {
+    lines: PasteLine[];
+    refused: boolean;
+    nodeId: string;
+    scenario: Scenario;
 }
 
 /** The data preview tab: the records the selected card would create, computed without Dataverse, each with values of its own if the user gives it some. */
-export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
+export function PreviewPanel({ plan, labels, notice, onNotice }: PreviewPanelProps) {
     const messages = useMessages();
     const m = messages.preview;
     const scenario = useStore(plan, (s) => s.scenario);
@@ -55,13 +65,35 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
     const selected = useStore(plan, (s) => s.selected);
     const [now] = useState(() => new Date());
     const preview = useMemo(() => previewRun(scenario, tables, { seed, now, maxPerCard: SHOWN_RECORDS }), [scenario, tables, seed, now]);
-    /** What became of the last change. It is gone as soon as the plan is another one; a refused text stays until the user goes on. */
-    const [notice, setNotice] = useState<{ lines: PasteLine[]; refused: boolean; nodeId: string; scenario: Scenario } | null>(null);
 
     const node = scenario.nodes.find((n) => n.id === selected);
     const detail = node && tables[node.table];
-    if (!node || !detail) return <p className="dock-note">{m.pickCard}</p>;
-    if (node.existing) return <p className="dock-note">{m.existing}</p>;
+    // It is gone as soon as the plan is another one; a refused text stays until the user goes on.
+    const shown = notice && (notice.refused ? notice.nodeId in labels : notice.nodeId === selected && notice.scenario === scenario) ? notice : null;
+    const status = (hint: string) => (
+        <span
+            role="status"
+            className={`preview-status${shown ? "" : " resting"}${shown?.refused ? " refused" : ""}`}
+            title={shown || hint === "" ? undefined : hint}
+        >
+            {shown?.refused && <Icon name="alert" size={14} />}
+            {shown && shown.nodeId !== selected && `${labels[shown.nodeId] ?? ""}: `}
+            {shown
+                ? shown.lines.map((line) => (
+                      <Fragment key={line.text}>
+                          <PasteLineText {...line} />{" "}
+                      </Fragment>
+                  ))
+                : hint}
+        </span>
+    );
+    if (!node || !detail || node.existing)
+        return (
+            <>
+                {shown && <div className="dock-filters">{status("")}</div>}
+                <p className="dock-note">{node?.existing ? m.existing : m.pickCard}</p>
+            </>
+        );
 
     const records = preview.records.filter((r) => r.nodeId === node.id);
     const total = recordTotals(scenario).get(node.id) ?? 0;
@@ -102,7 +134,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
         const status = statusOf(node, number) ?? initialStatus(detail);
         return statuses.find((s) => s.status.state === status?.state && s.status.reason === status.reason)?.label ?? messages.card.statusDefault;
     };
-    const status: GridColumn = {
+    const statusColumn: GridColumn = {
         key: STATUS_COLUMN,
         title: messages.card.status,
         width: STATUS_WIDTH,
@@ -124,9 +156,9 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                 cells: records.map((r) => ({ text: target(r.links[l.column]), own: undefined })),
             };
         });
-    const columns = [...values, ...(choices.length > 0 ? [status] : []), ...links];
+    const columns = [...values, ...(choices.length > 0 ? [statusColumn] : []), ...links];
 
-    const say = (lines: PasteLine[], refused: boolean) => setNotice({ lines, refused, nodeId: node.id, scenario: plan.getState().scenario });
+    const say = (lines: PasteLine[], refused: boolean) => onNotice({ lines, refused, nodeId: node.id, scenario: plan.getState().scenario });
     const read = (text: string, place: PastePlace) => pasteRecords(scenario, node.id, detail, text, place);
     const describe = (result: PasteResult, done: boolean) => pasteLines(result, { nodeId: node.id, before: node.count, detail, done }, messages);
     const apply = (text: string, place: PastePlace) => {
@@ -136,7 +168,6 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
         say(describe(result, true), false);
     };
     const startingAt = (record: number): PastePlace => ({ record, columns: columns.flatMap((c) => (c.takes === null ? [] : [c.key])) });
-    const shown = notice && (notice.refused ? notice.nodeId in labels : notice.nodeId === node.id && notice.scenario === scenario) ? notice : null;
 
     return (
         <>
@@ -158,21 +189,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                         {m.showing(records.length, total, changedRecords(node, total).filter((r) => r.number > records.length).length)}
                     </span>
                 )}
-                <span
-                    role="status"
-                    className={`preview-status${shown ? "" : " resting"}${shown?.refused ? " refused" : ""}`}
-                    title={shown ? undefined : m.hint}
-                >
-                    {shown?.refused && <Icon name="alert" size={14} />}
-                    {shown && shown.nodeId !== node.id && `${labels[shown.nodeId] ?? ""}: `}
-                    {shown
-                        ? shown.lines.map((line) => (
-                              <Fragment key={line.text}>
-                                  <PasteLineText {...line} />{" "}
-                              </Fragment>
-                          ))
-                        : m.hint}
-                </span>
+                {status(m.hint)}
             </div>
             <RecordGrid
                 key={node.id}
@@ -183,7 +200,7 @@ export function PreviewPanel({ plan, labels }: PreviewPanelProps) {
                 columns={columns}
                 records={records.length}
                 statuses={statuses}
-                onRefused={(reason) => (reason === null ? setNotice(null) : say([{ text: reason, lost: false }], true))}
+                onRefused={(reason) => (reason === null ? onNotice(null) : say([{ text: reason, lost: false }], true))}
                 onPaste={apply}
             />
         </>

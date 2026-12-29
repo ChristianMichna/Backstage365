@@ -3,7 +3,7 @@ import type { PlanStore } from "../../app/planStore";
 import type { TableDetail } from "../../core/metadata";
 import { copiedCell, type PastePlace, type TargetStatus } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
-import { isTyped, movedBy, placeWithin, readTyped, type CellPlace, type GridColumn } from "../recordCells";
+import { editedText, inOrder, isTyped, movedBy, placeWithin, readTyped, type CellPlace, type GridColumn } from "../recordCells";
 import { OpenCell, type Editing } from "./OpenCell";
 
 interface RecordGridProps {
@@ -30,15 +30,18 @@ const drawnElsewhere = (target: EventTarget | null) => target instanceof Element
  * The records of a card as a table to work in like in a spreadsheet: the arrows move from cell to cell, typing or a click opens one, Enter
  * and Tab take the value and go on, Escape leaves it, Delete gives the record back to its card. What is typed counts for one record.
  */
-export function RecordGrid({ plan, nodeId, detail, label, columns, records, statuses, onRefused, onPaste }: RecordGridProps) {
+export function RecordGrid({ plan, nodeId, detail, label, columns: current, records, statuses, onRefused, onPaste }: RecordGridProps) {
     const messages = useMessages();
     const m = messages.preview;
     const grid = useRef<HTMLTableElement>(null);
-    const [place, setPlace] = useState<CellPlace>({ record: 1, column: 0 });
+    /** The active cell by the key of its column: a value for a column that is not on the card yet moves the column to those that are. */
+    const [place, setPlace] = useState({ record: 1, key: current[0]?.key });
     const [editing, setEditing] = useState<Editing | null>(null);
+    // None moves while a cell is open, or its calendar would lose its place.
+    const columns = editing ? inOrder(current, editing.order) : current;
     const size = { records, columns: columns.length };
     // Fewer records or columns than before (an undo, another count): the cell is the nearest one that is left.
-    const active = placeWithin(place, size);
+    const active = placeWithin({ record: place.record, column: columns.findIndex((c) => c.key === place.key) }, size);
     const column = columns[active.column];
     const cell = column?.cells[active.record - 1];
 
@@ -51,20 +54,20 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
         if (!target?.contains(document.activeElement)) target?.focus({ preventScroll: true });
         target?.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
+    const placeAt = (at: CellPlace) => setPlace({ record: at.record, key: columns[at.column]?.key });
 
     /** Opens a cell; `key` is the letter that was typed at it. */
     const open = (at: CellPlace, key = "") => {
         const to = columns[at.column];
         const target = to?.cells[at.record - 1];
         if (!to?.takes || !target) return;
-        // A date counted from the run is shown as the day it gives, and edited as it was written.
-        const initial = typeof target.own === "string" && target.own !== "" ? target.own : target.text;
+        const initial = editedText(to, target);
         onRefused(null);
-        setEditing({ draft: key !== "" && isTyped(to) ? key : initial, initial, refused: false, key });
+        setEditing({ draft: key !== "" && isTyped(to) ? key : initial, initial, refused: false, key, order: columns.map((c) => c.key) });
     };
     const goTo = (to: CellPlace) => {
         follow.current = true;
-        setPlace(to);
+        placeAt(to);
     };
     /** Closes the open cell; the focus stays with the grid if it was there. */
     const close = () => {
@@ -103,11 +106,13 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
         return true;
     };
 
-    /** Takes what was picked in the calendar at once: the calendar goes without a blur when the user turns to something else. */
+    /**
+     * Takes a text while the calendar is open, and closes the cell once it is `done`. It does not wait for the focus to leave: a calendar
+     * goes without a blur when the user turns to something else.
+     */
     const pick = (text: string, done: boolean) => {
         if (!editing || !take(text)) return;
         follow.current = done;
-        // With a time the calendar stays open for it.
         setEditing(done ? null : { ...editing, draft: text, initial: text, refused: false });
     };
 
@@ -149,8 +154,9 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
         // Another window has the focus now, and the cell stays as it is until the user comes back.
         if (!editing || document.activeElement === event.target) return;
         const opened = grid.current?.querySelector("[data-active]");
-        if ((next instanceof Node && opened?.contains(next)) || drawnElsewhere(next)) return;
-        leave();
+        if (!(next instanceof Node && opened?.contains(next)) && !drawnElsewhere(next)) leave();
+        // From the box to its calendar: the cell stays open, and the calendar begins with what was typed.
+        else if (event.target instanceof HTMLTextAreaElement) pick(editing.draft, false);
     };
 
     /** The cell something happened in; null for what is drawn elsewhere, such as the list of an open cell. */
@@ -197,7 +203,7 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
                 onBlur={onBlur}
                 onFocus={(e) => {
                     const at = cellAt(e);
-                    if (at && !editing) setPlace(at);
+                    if (at && !editing) placeAt(at);
                 }}
                 // The open cell keeps the focus until the click says whether its text is taken: a reason that appears earlier moves the table.
                 onMouseDown={(e) => {
@@ -209,7 +215,7 @@ export function RecordGrid({ plan, nodeId, detail, label, columns, records, stat
                 onCopy={(e) => {
                     if (editing || !cell) return;
                     e.preventDefault();
-                    e.clipboardData.setData("text/plain", copiedCell(cell.text));
+                    e.clipboardData.setData("text/plain", copiedCell(editedText(column, cell)));
                 }}
             >
                 <colgroup>

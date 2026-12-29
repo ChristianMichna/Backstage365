@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ColumnInfo } from "../../core/metadata";
-import { splitOptionValues, statusKey, type FixedValue, type TargetStatus } from "../../core/plan";
+import { readCell, splitOptionValues, statusKey, type FixedValue, type TargetStatus } from "../../core/plan";
 import { valueText } from "../fieldFormat";
 import { useMessages } from "../i18n/useMessages";
 import type { GridCell, GridColumn } from "../recordCells";
@@ -17,6 +17,8 @@ export interface Editing {
     refused: boolean;
     /** The key that opened a cell with a list to choose from: its first letter. */
     key: string;
+    /** The keys of the columns as they stood when the cell was opened. */
+    order: readonly string[];
 }
 
 interface OpenCellProps {
@@ -80,7 +82,7 @@ export function OpenCell({ name, column, cell, statuses, editing, onDraft, onVal
     }
     const box = { name, editing, onDraft };
     if (takes.type !== "datetime") return <TextCell {...box} />;
-    return <DateCell {...box} column={column.title} dateOnly={takes.dateOnly} onPick={onPick} />;
+    return <DateCell {...box} title={column.title} column={takes} dateOnly={takes.dateOnly} onPick={onPick} />;
 }
 
 /** The values of a choice or yes/no column. */
@@ -129,9 +131,17 @@ function TextCell({ name, editing, onDraft }: TextCellProps) {
     );
 }
 
+interface DateCellProps extends TextCellProps {
+    title: string;
+    column: ColumnInfo;
+    dateOnly: boolean;
+    onPick: (text: string, done: boolean) => void;
+}
+
 /** The box of an open cell with a date, with the calendar beside it. */
-function DateCell({ column, dateOnly, onPick, ...box }: TextCellProps & { column: string; dateOnly: boolean; onPick: (text: string, done: boolean) => void }) {
-    const { control, calendar } = useCalendar({ column, value: box.editing.draft, dateOnly, onPick });
+function DateCell({ title, column, dateOnly, onPick, ...box }: DateCellProps) {
+    const { draft } = box.editing;
+    const { control, calendar } = useCalendar({ column: title, value: String(readCell(column, draft) ?? draft), dateOnly, onPick });
     return (
         <span
             ref={control}

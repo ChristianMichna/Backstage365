@@ -1,6 +1,6 @@
 /** The cells of the data preview without their drawing: what they hold, where a key leads, and what a typed text means. */
 import type { ColumnInfo, TableDetail } from "../core/metadata";
-import { fitsRecord, maxLengthOf, numbersOf, readCell, type FixedValue, type TargetStatus } from "../core/plan";
+import { editableKind, fitsRecord, maxLengthOf, numbersOf, readCell, type FixedValue, type TargetStatus } from "../core/plan";
 import { detailsLabel } from "./fieldFormat";
 import type { Messages } from "./i18n";
 
@@ -20,6 +20,12 @@ export interface GridColumn {
     takes: ColumnInfo | "status" | null;
     /** The cells by record, beginning with record 1. */
     cells: GridCell[];
+}
+
+/** The columns in the order of these keys, new ones behind them. */
+export function inOrder(columns: GridColumn[], keys: readonly string[]): GridColumn[] {
+    const placeOf = ({ key }: GridColumn) => (keys.includes(key) ? keys.indexOf(key) : keys.length);
+    return [...columns].sort((a, b) => placeOf(a) - placeOf(b));
 }
 
 export interface CellPlace {
@@ -55,6 +61,13 @@ export function movedBy(key: string, chord: boolean, { record, column }: CellPla
 /** True for a column whose cells are typed into; the others have a list to choose from, or take nothing. */
 export const isTyped = (column: GridColumn): column is GridColumn & { takes: ColumnInfo } =>
     column.takes !== null && column.takes !== "status" && !["choice", "choices", "boolean"].includes(column.takes.type);
+
+/** The text a cell is edited and copied as: a date counted from the run as it was written, and a number so that it cannot be read as two. */
+export function editedText(column: GridColumn, { text, own }: GridCell): string {
+    if (!isTyped(column)) return text;
+    if (typeof own === "string" && own !== "") return own;
+    return (editableKind(column.takes) === "number" ? numbersOf(text)?.[1] : null) ?? text;
+}
 
 /** Longest text that is repeated in a message. */
 const QUOTED = 40;

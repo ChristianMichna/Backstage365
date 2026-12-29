@@ -11,6 +11,7 @@ import {
     multipliersOf,
     onlyExisting,
     recordTotals,
+    statusKey,
     type ExistingRecord,
     linkMode,
     hasLinkModes,
@@ -275,10 +276,10 @@ export function Inspector({ plan, labels, displayName, onRecords, findValues, op
                                     <Select
                                         className="field-input"
                                         label={m.status}
-                                        value={node.status ? `${node.status.state}|${node.status.reason}` : ""}
+                                        value={node.status ? statusKey(node.status) : ""}
                                         options={[
                                             { value: "", label: m.statusDefault },
-                                            ...model.statuses.map((c) => ({ value: `${c.state}|${c.reason}`, label: `${c.stateLabel}: ${c.reasonLabel}` })),
+                                            ...model.statuses.map((c) => ({ value: statusKey(c), label: `${c.stateLabel}: ${c.reasonLabel}` })),
                                         ]}
                                         onChange={(next) => {
                                             const [stateCode = "", reasonCode = ""] = next.split("|");

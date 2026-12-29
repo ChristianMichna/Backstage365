@@ -20,7 +20,7 @@ import { MenuButton } from "./MenuButton";
 import { ColumnsPanel } from "./ColumnsPanel";
 import { LibraryPanel } from "./LibraryPanel";
 import type { SaveNamed } from "./NameDialog";
-import { PreviewPanel } from "./PreviewPanel";
+import { PreviewPanel, type PreviewNotice } from "./PreviewPanel";
 import { CleanupPanel } from "./CleanupPanel";
 import { ProblemsPanel } from "./ProblemsPanel";
 import { RunLogPanel } from "./RunLogPanel";
@@ -108,6 +108,7 @@ export function Dock({
     // The arrows walk through all tabs, also the ones in the "more" menu: the tab that gets selected is shown in the row.
     const tabList = useRef<HTMLDivElement>(null);
     // Where the focus goes once the tab that was just chosen is drawn (it may have been in the menu until now).
+    const [previewNotice, setPreviewNotice] = useState<PreviewNotice | null>(null);
     const [focusRequest, setFocusRequest] = useState<{ tab: DockTab } | null>(null);
     const select = (id: DockTab) => {
         setFocusRequest({ tab: id });
@@ -248,7 +249,7 @@ export function Dock({
                             onMatch={(edgeId) => plan.getState().setLinkMode(edgeId, "match")}
                         />
                     )}
-                    {tab === "preview" && <PreviewPanel plan={plan} labels={labels} />}
+                    {tab === "preview" && <PreviewPanel plan={plan} labels={labels} notice={previewNotice} onNotice={setPreviewNotice} />}
                     {tab === "run" && (
                         <RunPanel
                             run={run}
