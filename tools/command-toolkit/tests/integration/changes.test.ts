@@ -246,6 +246,39 @@ describe("a draft with several changes", () => {
         expect(changesBetween(draft, state().edits!.draft)).toEqual([]);
     });
 
+    it("leaves a button before the one behind it when one without a number comes back there", async () => {
+        const { state, shown } = await openLab();
+        const [numberless, behind] = ["Mscrm.Form.cmdkit_lab.PDFButtonId", "AccessChecker.OpenDialog.cmdkit_lab.Button"];
+        const group = () =>
+            everyList(shown())
+                .find(({ controls }) => controls.some(({ id }) => id === behind))!
+                .controls.map(({ id }) => id);
+        state().moveButton(buttonOf("R1"), { beside: numberless, side: "before" });
+        state().moveButton({ id: numberless, action: null }, { beside: "Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar", side: "after" });
+        const before = group();
+        expect(before.indexOf(buttonOf("R1").id)).toBeLessThan(before.indexOf(behind));
+        await state().takeBack(real(state()).find(({ button }) => button?.id === numberless)!);
+        expect(group()).toContain(numberless);
+        expect(group().filter((id) => id !== numberless)).toEqual(before);
+    });
+
+    it("does not send buttons after a hidden one when a button goes back", async () => {
+        // With numbers of their own, the modern commands get new ones when room is made.
+        const { state, shown, draft } = await openLab(undefined, "form", ({ tables }) =>
+            tables.appactions!.forEach((row, index) => row.ParentAppActionId === null && (row.sequence = Number(row.sequence) + index)),
+        );
+        const seen = () => everyControl(shown()).flatMap(({ id, isHidden }) => (isHidden ? [] : [id]));
+        const [stage, remove] = ["Mscrm.Form.cmdkit_lab.OpenActiveStage", "Mscrm.Form.cmdkit_lab.Delete"];
+        const actionOf = (id: string) => ownButtons(draft()).find((button) => button.id === id)!.action;
+        state().moveButton({ id: stage, action: null }, { beside: "AccessChecker.OpenDialog.cmdkit_lab.Button", side: "before" });
+        state().moveButton({ id: remove, action: null }, { beside: buttonOf("F4").id, side: "after" });
+        const moved = seen();
+        state().leaveOwnVersion({ id: stage, action: actionOf(stage) }, false);
+        const before = moved.filter((id) => id !== stage);
+        await state().takeBack(real(state()).find(({ button }) => button?.id === remove)!);
+        expect(seen().filter((id) => id !== remove)).toEqual(before.filter((id) => id !== remove));
+    });
+
     it("keeps the entries of a menu that has moved behind the menu, or Dataverse would drop them", async () => {
         const { state, shown } = await openLab((ribbon) =>
             withParts(ribbon, menu("own.First", "A"), placedIn("own.First.Controls", "own.First.D", 15), menu("own.Other", "X").replaceAll('"90"', '"96"')),
@@ -257,6 +290,25 @@ describe("a draft with several changes", () => {
         const timeOf = (id: string) => Number(parts.find((part) => part.id === `${id}.CustomAction`)!.xml.attributes.Sequence);
         expect(timeOf("own.First.D")).toBeGreaterThan(timeOf("own.Other"));
         expect(everyControl(shown()).map(({ id }) => id)).toContain("own.First.D");
+    });
+
+    it("keeps the order in a menu that has moved when another change is taken back", async () => {
+        const inView = (xml: string) => xml.replace("Mscrm.Form.cmdkit_lab.MainTab.Save", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management");
+        const { state, shown } = await openLab((ribbon) => withParts(ribbon, ...mixedMenu("own.First").map(inView)), "view");
+        // A menu of Microsoft whose name does not tell the bar.
+        const builder = "AIBuilder.cmdkit_lab.Flyout.Dummy";
+        const list = everyControl(shown()).find(({ id }) => id === builder)!.menu![0]!.id;
+        const entries = () =>
+            everyList(shown())
+                .find(({ id }) => id === "own.First.Controls")!
+                .controls.map(({ id }) => id);
+        const before = entries();
+        // The menu now comes after the own version of the one it stands in, and so do the actions of its entries.
+        state().replaceDraft(state().withCustomized(builder)!);
+        state().moveButton({ id: "own.First.Menu", action: "own.First.CustomAction" }, { into: list });
+        state().setText(buttonOf("V1"), LABEL, "Eins");
+        await state().takeBack(about(real(state()), "Eins"));
+        expect(entries()).toEqual(before);
     });
 
     it("does not call it making room when more than a number has changed", async () => {

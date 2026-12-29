@@ -388,11 +388,11 @@ describe("a plan of an AI", () => {
         const splits = [
             {
                 do: "moveButton",
-                button: "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel",
-                place: { into: "Mscrm.HomepageGrid.cmdkit_lab.Flows.RefreshCommandBar" },
+                button: "Mscrm.HomepageGrid.cmdkit_lab.DeleteMenu",
+                place: { into: "Mscrm.HomepageGrid.cmdkit_lab.ExportToExcel" },
             },
         ];
-        expect(await problemsOf(splits, { bar: "view" })).toHaveLength(1);
+        expect(await problemsOf(splits, { bar: "view" })).toMatchObject([{ change: 0, problem: "Only plain buttons and menus can stand in a menu." }]);
     });
 
     it("cannot move a button that stands in the place of another one", async () => {

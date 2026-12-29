@@ -59,15 +59,18 @@ interface States {
     barOf: (ribbon: OwnRibbon) => AppBar | null;
 }
 
-/** The actions that come before the one that makes their place. Dataverse would drop them. */
-function tooEarlyIn({ parts }: OwnRibbon): string[] {
+/** The actions that come before the one that makes their place, each with the one that does. Dataverse would drop them. */
+function tooEarlyIn({ parts }: OwnRibbon): Map<string, string> {
     const actions = parts.filter(({ xml }) => xml.name === "CustomAction");
     const timeOf = ({ xml }: RibbonPart) => Number(xml.attributes.Sequence);
     const made = actions.map((part) => ({ part, places: placesOf(part).made }));
-    return actions.flatMap((part) => {
-        const makers = made.filter((each) => each.part !== part && each.places.includes(placeOf(part.xml)));
-        return makers.length && makers.every((each) => timeOf(part) < timeOf(each.part)) ? [part.id] : [];
-    });
+    return new Map(
+        actions.flatMap((part) => {
+            const makers = made.filter((each) => each.part !== part && each.places.includes(placeOf(part.xml)));
+            const [first] = makers;
+            return first && makers.every((each) => timeOf(part) < timeOf(each.part)) ? [[part.id, first.part.id] as const] : [];
+        }),
+    );
 }
 
 /** A draft without some of its changes. */
@@ -116,7 +119,8 @@ function withoutGroups({ base, draft, barOf }: States, all: ChangeGroup[], taken
         // A menu that has moved comes later than before, and so must all that stand in it. What was too early before is not ours to change.
         if (!next.length) {
             const wasEarly = tooEarlyIn(base);
-            const ribbon = tooEarlyIn(rest).reduce((all, id) => (wasEarly.includes(id) ? all : inTime(all, id)), rest);
+            // By way of the one that makes the place: all that wait for it move by the same amount, so they keep their order among each other.
+            const ribbon = [...tooEarlyIn(rest)].reduce((all, [id, maker]) => (wasEarly.has(id) ? all : inTime(all, maker)), rest);
             return { ribbon, along: others.filter((each) => !left.includes(each)) };
         }
         gone = [...gone, ...next.flatMap(({ changes }) => changes)];
@@ -152,6 +156,22 @@ function wantedOrder(
     return wanted;
 }
 
+/** The buttons of a list the user sees. Nobody sees where a hidden one stands, so none of them is a place to go to. */
+const seenIn = (bar: AppBar | null, list: string) =>
+    bar
+        ? everyList(bar)
+              .find((each) => each.id === list)
+              ?.controls.filter(({ isHidden }) => !isHidden)
+        : undefined;
+
+type Beside = Extract<Place, { beside: string }>;
+
+/** Whether a button stands right beside another one, on the side asked for. */
+function isBeside(controls: BarControl[], id: string, { beside, side }: Beside): boolean {
+    const ids = controls.map((each) => each.id);
+    return ids.indexOf(id) - ids.indexOf(beside) === (side === "after" ? 1 : -1);
+}
+
 /** Moves the own buttons of a bar until every list has the order it should have. Those that have it already keep their numbers. */
 function inWantedOrder(start: OwnRibbon, { base, barOf }: States, wantedIn: (list: string) => string[], surroundings: Surroundings | null): OwnRibbon {
     const first = barOf(start);
@@ -163,7 +183,7 @@ function inWantedOrder(start: OwnRibbon, { base, barOf }: States, wantedIn: (lis
     const isNew = ({ id, sequence }: BarControl) => oldNumbers.has(id) && oldNumbers.get(id) !== sequence;
 
     /** Where a button of a list has to go. Null when it is there. */
-    function targetOf(controls: BarControl[], id: string, [previous, next]: [string | undefined, string | undefined]): Place | null {
+    function targetOf(controls: BarControl[], id: string, [previous, next]: [string | undefined, string | undefined]): Beside | null {
         const at = controls.findIndex((control) => control.id === id);
         const [control, ...neighbours] = [controls[at], controls[at - 1], controls[at + 1]];
         // The app knows the order of those that have had the same number before, but not of any others.
@@ -174,15 +194,19 @@ function inWantedOrder(start: OwnRibbon, { base, barOf }: States, wantedIn: (lis
 
     const movable = buttonsIn(start).filter(isFree);
     return everyList(first).reduce((ordered, { id: list, modern }) => {
-        const wanted = wantedIn(list);
+        const seen = new Set(seenIn(first, list)?.map(({ id }) => id));
+        const wanted = wantedIn(list).filter((id) => seen.has(id));
         const isHere = (id: string) => movable.some((each) => each.id === id && (each.list === list || each.list === modern));
         return wanted.reduce((ribbon, id, index) => {
             const bar = isHere(id) ? barOf(ribbon) : null;
-            const controls = bar && everyList(bar).find((each) => each.id === list)?.controls;
+            const controls = seenIn(bar, list);
             const place = controls && targetOf(controls, id, [wanted[index - 1], wanted[index + 1]]);
             // Moving an entry of a menu may write the others into it, so it has to be looked up in the current ribbon.
             const button = place && buttonsIn(ribbon).find((each) => each.id === id);
-            return button ? moveButton(ribbon, bar, button, place, surroundings, base) : ribbon;
+            if (!button) return ribbon;
+            const moved = moveButton(ribbon, bar, button, place, surroundings, base);
+            // A move that cannot reach the place goes on to the next one, past buttons that are in order already. So it is dropped.
+            return isBeside(seenIn(barOf(moved), list) ?? [], id, place) ? moved : ribbon;
         }, ordered);
     }, start);
 }
