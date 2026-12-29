@@ -22,7 +22,7 @@ describe("the next step", () => {
     it("is a button of its own where there are none yet", async () => {
         const { user } = await openWindow(/^Subgrid/);
         const empty = within(screen.getByRole("region", { name: "An diesem Ort gibt es noch keine eigenen Buttons." }));
-        expect(empty.getByText(/klick in der Liste oder in der Vorschau auf einen Button von Microsoft/)).toBeVisible();
+        expect(empty.getByText(/^Oder hol einen Button von Microsoft dazu/)).toBeVisible();
         expect(screen.queryByRole("button", { name: "Nur ausgewählten Button" })).toBeNull();
         await user.click(empty.getByRole("button", { name: "Neuer Button" }));
         expect(board()).toEqual(["Neuer Button"]);

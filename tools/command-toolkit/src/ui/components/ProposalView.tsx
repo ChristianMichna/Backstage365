@@ -109,6 +109,7 @@ function Outcome({ state, plan, result: { ribbon, bar } }: ContentProps) {
                     onTake={() => {}}
                     onAddEntry={() => {}}
                     onTakeIn={() => {}}
+                    takesIn={() => false}
                     fitsInto={() => () => "fits"}
                     onAddMenu={() => {}}
                     hidden={NONE}

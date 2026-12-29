@@ -255,7 +255,15 @@ export const de: Messages = {
         takeOver: "Eine nehmen, die andere Buttons haben:",
         foreignCommand: "Befehl von außerhalb",
         empty: "An diesem Ort gibt es noch keine eigenen Buttons.",
-        emptyHint: "Oder klick in der Liste oder in der Vorschau auf einen Button von Microsoft. Du kannst ihn bearbeiten, verschieben oder ausblenden.",
+        emptyHint: "Oder hol einen Button von Microsoft dazu: Klick ihn in der Liste an oder zieh ihn hierher.",
+    },
+    drop: {
+        before: (button) => `Vor „${button}“`,
+        after: (button) => `Hinter „${button}“`,
+        into: (menu) => `Ins Menü „${menu}“`,
+        toOpen: (button) => `Loslassen, um „${button}“ hier zu öffnen`,
+        notSeen: (button, menu) => `${cannotGo([button], menu)} Dieses Menü sieht in der App niemand.`,
+        toAdd: (button) => `Loslassen, um „${button}“ hier anzulegen`,
     },
     conditionPicker: {
         kicker: (button) => `Bedingung für ${button}`,
