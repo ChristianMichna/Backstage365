@@ -199,11 +199,12 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     }
 
     /** A button that can move, by its name in the plan. */
-    function movable(draft: OwnRibbon, name: string): Omit<Movable, "canBeEntry"> {
+    function movable(draft: OwnRibbon, name: string): Movable {
         const found = findOwn(draft, name);
         if (found.own) {
             if (isBound(found.own)) checkHome(found.own.id);
-            if (ownVersions(draft)(found.own)) return { id: found.own.id, action: found.own.list === null ? null : found.own.action };
+            const { id, action, list, canBeEntry } = found.own;
+            if (ownVersions(draft)(found.own)) return { id, action: list === null ? null : action, canBeEntry };
             if (replacesAnother(draft, found.own)) throw new PlanError(`"${found.own.id}" stands in the place of another button and cannot be moved.`);
             return found.own;
         }
@@ -212,20 +213,19 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         checkHome(id);
         if (hiddenPlaces(draft, location).has(id)) throw new PlanError(`"${id}" cannot move while it is hidden.`);
         const shown = barOf(draft);
-        if (!shown || !movableIn(draft, shown).has(id))
+        const original = shown && movableIn(draft, shown).get(id);
+        if (!original)
             throw new PlanError(
                 `"${id}" cannot move here: it belongs to the very top, only comes back once this plan has been published, or the app does not tell everything about it.`,
             );
-        return { id, action: null };
+        return original;
     }
 
-    function move(draft: OwnRibbon, button: Omit<Movable, "canBeEntry">, planned: PlannedPlace): OwnRibbon {
+    function move(draft: OwnRibbon, button: Movable, planned: PlannedPlace): OwnRibbon {
         const place = placeIn(draft, planned);
         const moved = moveAny(draft, button, place, basis);
         if (moved === draft) {
-            const before = barOf(draft);
-            const canBeEntry = before && movableIn(draft, before).get(button.id)?.canBeEntry;
-            if (canBeEntry === false && menuAt(place, ownOf(draft), before)) throw new PlanError("Only plain buttons and menus can stand in a menu.");
+            if (!button.canBeEntry && menuAt(place, ownOf(draft), barOf(draft))) throw new PlanError("Only plain buttons and menus can stand in a menu.");
             throw new PlanError(
                 bar
                     ? "It cannot stand there, or it does already. Modern commands and buttons of the ribbon cannot stand in the same menu, and only modern commands in groups the ribbon does not have."
@@ -254,7 +254,7 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
         const { ribbon, button } = addButton(draft, published, wanted, surroundings);
         const app = apps.find((each) => each.name === onlyInApp);
         const limited = app ? setApp(ribbon, button, app) : ribbon;
-        const placed = place ? move(limited, button, place) : limited;
+        const placed = place ? move(limited, { ...button, canBeEntry: true }, place) : limited;
         newButtons.set(name, button.id);
         missing.delete(name);
         return placed;

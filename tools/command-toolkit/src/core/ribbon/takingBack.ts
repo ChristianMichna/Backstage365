@@ -152,13 +152,20 @@ function wantedOrder(
     return wanted;
 }
 
-/** Whether a button stands beside another one, on the side asked for. Nobody sees what is hidden between them. */
-function isBeside(bar: AppBar | null, list: string, id: string, place: Place): boolean {
-    if (!bar || !("beside" in place)) return false;
-    const ids = (everyList(bar).find((each) => each.id === list)?.controls ?? []).flatMap((each) =>
-        each.isHidden && each.id !== place.beside && each.id !== id ? [] : [each.id],
-    );
-    return ids.indexOf(id) - ids.indexOf(place.beside) === (place.side === "after" ? 1 : -1);
+/** The buttons of a list the user sees. Nobody sees where a hidden one stands, so none of them is a place to go to. */
+const seenIn = (bar: AppBar | null, list: string) =>
+    bar
+        ? everyList(bar)
+              .find((each) => each.id === list)
+              ?.controls.filter(({ isHidden }) => !isHidden)
+        : undefined;
+
+type Beside = Extract<Place, { beside: string }>;
+
+/** Whether a button stands right beside another one, on the side asked for. */
+function isBeside(controls: BarControl[], id: string, { beside, side }: Beside): boolean {
+    const ids = controls.map((each) => each.id);
+    return ids.indexOf(id) - ids.indexOf(beside) === (side === "after" ? 1 : -1);
 }
 
 /** Moves the own buttons of a bar until every list has the order it should have. Those that have it already keep their numbers. */
@@ -172,7 +179,7 @@ function inWantedOrder(start: OwnRibbon, { base, barOf }: States, wantedIn: (lis
     const isNew = ({ id, sequence }: BarControl) => oldNumbers.has(id) && oldNumbers.get(id) !== sequence;
 
     /** Where a button of a list has to go. Null when it is there. */
-    function targetOf(controls: BarControl[], id: string, [previous, next]: [string | undefined, string | undefined]): Place | null {
+    function targetOf(controls: BarControl[], id: string, [previous, next]: [string | undefined, string | undefined]): Beside | null {
         const at = controls.findIndex((control) => control.id === id);
         const [control, ...neighbours] = [controls[at], controls[at - 1], controls[at + 1]];
         // The app knows the order of those that have had the same number before, but not of any others.
@@ -183,18 +190,19 @@ function inWantedOrder(start: OwnRibbon, { base, barOf }: States, wantedIn: (lis
 
     const movable = buttonsIn(start).filter(isFree);
     return everyList(first).reduce((ordered, { id: list, modern }) => {
-        const wanted = wantedIn(list);
+        const seen = new Set(seenIn(first, list)?.map(({ id }) => id));
+        const wanted = wantedIn(list).filter((id) => seen.has(id));
         const isHere = (id: string) => movable.some((each) => each.id === id && (each.list === list || each.list === modern));
         return wanted.reduce((ribbon, id, index) => {
             const bar = isHere(id) ? barOf(ribbon) : null;
-            const controls = bar && everyList(bar).find((each) => each.id === list)?.controls;
+            const controls = seenIn(bar, list);
             const place = controls && targetOf(controls, id, [wanted[index - 1], wanted[index + 1]]);
             // Moving an entry of a menu may write the others into it, so it has to be looked up in the current ribbon.
             const button = place && buttonsIn(ribbon).find((each) => each.id === id);
             if (!button) return ribbon;
             const moved = moveButton(ribbon, bar, button, place, surroundings, base);
-            // Where it cannot stand there, it goes on to the next place. That would take it past buttons it stands right behind.
-            return isBeside(barOf(moved), list, id, place) ? moved : ribbon;
+            // A move that cannot reach the place goes on to the next one, past buttons that are in order already. So it is dropped.
+            return isBeside(seenIn(barOf(moved), list) ?? [], id, place) ? moved : ribbon;
         }, ordered);
     }, start);
 }

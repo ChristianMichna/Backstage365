@@ -262,6 +262,23 @@ describe("a draft with several changes", () => {
         expect(group().filter((id) => id !== numberless)).toEqual(before);
     });
 
+    it("does not send buttons after a hidden one when a button goes back", async () => {
+        // With numbers of their own, the modern commands get new ones when room is made.
+        const { state, shown, draft } = await openLab(undefined, "form", ({ tables }) =>
+            tables.appactions!.forEach((row, index) => row.ParentAppActionId === null && (row.sequence = Number(row.sequence) + index)),
+        );
+        const seen = () => everyControl(shown()).flatMap(({ id, isHidden }) => (isHidden ? [] : [id]));
+        const [stage, remove] = ["Mscrm.Form.cmdkit_lab.OpenActiveStage", "Mscrm.Form.cmdkit_lab.Delete"];
+        const actionOf = (id: string) => ownButtons(draft()).find((button) => button.id === id)!.action;
+        state().moveButton({ id: stage, action: null }, { beside: "AccessChecker.OpenDialog.cmdkit_lab.Button", side: "before" });
+        state().moveButton({ id: remove, action: null }, { beside: buttonOf("F4").id, side: "after" });
+        const moved = seen();
+        state().leaveOwnVersion({ id: stage, action: actionOf(stage) }, false);
+        const before = moved.filter((id) => id !== stage);
+        await state().takeBack(real(state()).find(({ button }) => button?.id === remove)!);
+        expect(seen().filter((id) => id !== remove)).toEqual(before.filter((id) => id !== remove));
+    });
+
     it("keeps the entries of a menu that has moved behind the menu, or Dataverse would drop them", async () => {
         const { state, shown } = await openLab((ribbon) =>
             withParts(ribbon, menu("own.First", "A"), placedIn("own.First.Controls", "own.First.D", 15), menu("own.Other", "X").replaceAll('"90"', '"96"')),
