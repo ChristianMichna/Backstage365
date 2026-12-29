@@ -84,7 +84,11 @@ export function RecordGrid({ plan, nodeId, detail, label, columns: current, reco
     };
     /** Takes a text for the open cell. False when the column does not: the reason is on screen, and the cell stays open to correct it. */
     const take = (text: string): boolean => {
-        if (!column || !isTyped(column) || !editing || text === editing.initial) return true;
+        if (!column || !isTyped(column) || !editing) return true;
+        if (text === editing.initial) {
+            onRefused(null);
+            return true;
+        }
         if (text.trim() === "") {
             clear();
             return true;

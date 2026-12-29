@@ -73,9 +73,9 @@ function cardCode(card: ExportCard): string {
     const rows = card.rows.map((row) => `${INDENT}${literal(row, INDENT, false)},\n`).join("");
     const create = `var ${card.variable} = await dv.CreateAsync(${JSON.stringify(card.entitySet)}, [\n${rows}]);\n`;
     const statuses = card.statuses.map(({ records, steps }) => {
-        const rowsOf = records === null ? card.variable : `new[] { ${records.map((i) => `${card.variable}[${String(i)}]`).join(", ")} }`;
         const [only, ...more] = steps;
         if (!only) return "";
+        const rowsOf = records === null ? card.variable : `new[] { ${records.map((i) => `${card.variable}[${String(i)}]`).join(", ")} }`;
         if (more.length === 0) {
             const before = `await dv.AllAsync(${rowsOf}, row => `;
             return `${before}${stepCode(only, "", before)});\n`;

@@ -53,6 +53,8 @@ export interface PreviewNotice {
     refused: boolean;
     nodeId: string;
     scenario: Scenario;
+    /** The plan it is about: another one that is loaded can have a card with the same id. */
+    revision: number;
 }
 
 /** The data preview tab: the records the selected card would create, computed without Dataverse, each with values of its own if the user gives it some. */
@@ -61,6 +63,7 @@ export function PreviewPanel({ plan, labels, notice, onNotice }: PreviewPanelPro
     const m = messages.preview;
     const scenario = useStore(plan, (s) => s.scenario);
     const tables = useStore(plan, (s) => s.tables);
+    const revision = useStore(plan, (s) => s.revision);
     const seed = useStore(plan, (s) => s.seed);
     const selected = useStore(plan, (s) => s.selected);
     const [now] = useState(() => new Date());
@@ -69,7 +72,9 @@ export function PreviewPanel({ plan, labels, notice, onNotice }: PreviewPanelPro
     const node = scenario.nodes.find((n) => n.id === selected);
     const detail = node && tables[node.table];
     // It is gone as soon as the plan is another one; a refused text stays until the user goes on.
-    const shown = notice && (notice.refused ? notice.nodeId in labels : notice.nodeId === selected && notice.scenario === scenario) ? notice : null;
+    const isNew = notice?.nodeId === selected && notice.scenario === scenario;
+    const isLeft = notice?.refused && notice.revision === revision && notice.nodeId in labels;
+    const shown = isNew || isLeft ? notice : null;
     const status = (hint: string) => (
         <span
             role="status"
@@ -158,7 +163,7 @@ export function PreviewPanel({ plan, labels, notice, onNotice }: PreviewPanelPro
         });
     const columns = [...values, ...(choices.length > 0 ? [statusColumn] : []), ...links];
 
-    const say = (lines: PasteLine[], refused: boolean) => onNotice({ lines, refused, nodeId: node.id, scenario: plan.getState().scenario });
+    const say = (lines: PasteLine[], refused: boolean) => onNotice({ lines, refused, nodeId: node.id, revision, scenario: plan.getState().scenario });
     const read = (text: string, place: PastePlace) => pasteRecords(scenario, node.id, detail, text, place);
     const describe = (result: PasteResult, done: boolean) => pasteLines(result, { nodeId: node.id, before: node.count, detail, done }, messages);
     const apply = (text: string, place: PastePlace) => {

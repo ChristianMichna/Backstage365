@@ -6,7 +6,7 @@
  * checks every one and drops what it cannot read.
  */
 import type { TableDetail } from "../metadata";
-import { buildPlan, createsInvoice, statusChoices, type Scenario, hasOwnStatuses, someStatus } from "../plan";
+import { buildPlan, createsInvoice, statusChoices, type Scenario, hasOwnStatuses, recordTotals, someStatus } from "../plan";
 import type { EnvironmentInfo } from "../ports";
 import type { DeleteResult, DeleteSteps } from "./deleteRun";
 import { failureKind } from "./explain";
@@ -106,11 +106,12 @@ function mayExist({ id, link, message }: Extract<FailureEvent, { outcome: "faile
 
 export function buildRunLogEntry(run: FinishedRunLog): RunLogEntry {
     const levels = buildPlan(run.scenario);
+    const totals = recordTotals(run.scenario);
     const cards = run.scenario.nodes.map((node): RunLogCard => {
         const level = levels.findIndex((steps) => steps.some((s) => s.nodeId === node.id));
         const created = run.created.filter((e) => e.nodeId === node.id);
         const failures = run.failures.filter((e) => e.nodeId === node.id);
-        const status = run.mixedStatus.includes(node.id) || hasOwnStatuses(node) ? null : node.status;
+        const status = run.mixedStatus.includes(node.id) || hasOwnStatuses(node, totals.get(node.id) ?? 0) ? null : node.status;
         const choice = status && statusChoices(run.tables[node.table]?.columns ?? []).find((c) => c.reason === status.reason);
         return {
             nodeId: node.id,

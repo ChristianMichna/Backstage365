@@ -104,11 +104,12 @@ export function Dock({
         { id: "library", label: m.tabs.library, count: savedCollections },
     ];
 
+    const [previewNotice, setPreviewNotice] = useState<PreviewNotice | null>(null);
+
     // ARIA tabs with automatic activation: the arrows move to a tab and select it, and only the selected tab is a tab stop.
     // The arrows walk through all tabs, also the ones in the "more" menu: the tab that gets selected is shown in the row.
     const tabList = useRef<HTMLDivElement>(null);
     // Where the focus goes once the tab that was just chosen is drawn (it may have been in the menu until now).
-    const [previewNotice, setPreviewNotice] = useState<PreviewNotice | null>(null);
     const [focusRequest, setFocusRequest] = useState<{ tab: DockTab } | null>(null);
     const select = (id: DockTab) => {
         setFocusRequest({ tab: id });

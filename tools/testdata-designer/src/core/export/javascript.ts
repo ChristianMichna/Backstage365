@@ -67,9 +67,9 @@ function cardCode(card: ExportCard): string {
     const rows = card.rows.map((row) => `${INDENT}${literal(row, INDENT)},\n`).join("");
     const create = `const ${card.variable} = await create(${JSON.stringify(card.entitySet)}, [\n${rows}]);\n`;
     const statuses = card.statuses.map(({ records, steps }) => {
-        const rowsOf = records === null ? card.variable : `[${records.map((i) => `${card.variable}[${String(i)}]`).join(", ")}]`;
         const [only, ...more] = steps;
         if (!only) return "";
+        const rowsOf = records === null ? card.variable : `[${records.map((i) => `${card.variable}[${String(i)}]`).join(", ")}]`;
         if (more.length === 0) {
             const before = `await all(${rowsOf}, (row) => `;
             return `${before}${stepCode(only, "", before)});\n`;

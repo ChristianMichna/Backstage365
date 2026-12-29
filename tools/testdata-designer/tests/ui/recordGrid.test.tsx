@@ -143,8 +143,12 @@ describe("a cell of the data preview", () => {
         expect(screen.getByText("„viel“ passt nicht zu Volumen. Schreib eine Zahl wie 1500 oder 99,5.")).toBeTruthy();
         const box = screen.getByRole("textbox", { name: "Volumen, Datensatz 1" });
         expect(box.getAttribute("aria-invalid")).toBe("true");
+        // What the record had before is fine again, too.
         await user.clear(box);
-        await user.type(box, "20{Enter}");
+        await user.type(box, "100{Enter}");
+        expect(screen.queryByText(/passt nicht zu/)).toBeNull();
+        await user.click(cell("Volumen", 1));
+        await user.keyboard("20{Enter}");
         expect(texts("Volumen")).toEqual(["20", "100", "100"]);
         expect(screen.queryByText(/passt nicht zu/)).toBeNull();
     });
@@ -197,6 +201,14 @@ describe("a cell of the data preview", () => {
         await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
         await user.click(screen.getByRole("button", { name: /24\. Dezember 2026/ }));
         expect(texts("Eingang")).toEqual(["2026-12-24", "2026-12-01", "2026-12-01"]);
+    });
+
+    it("ticks an option of a multiple choice by its name, and stays open for more", async () => {
+        const { user, texts, cell } = await setup(undefined, { ...request, fields: { new_interessen: { kind: "fixed", value: "100000000" } } });
+        await user.click(cell("Interessen", 1));
+        await user.click(screen.getByText("Wartung"));
+        expect(texts("Interessen")[0]).toContain("Wartung");
+        expect(screen.getByRole("checkbox", { name: "Wartung" })).toBeTruthy();
     });
 
     it("has a day with a time in the plan as soon as it is picked, and stays open for the time", async () => {

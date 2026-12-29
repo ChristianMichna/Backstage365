@@ -1501,6 +1501,10 @@
         }
     }
 
+    [data-floating-panel]:focus {
+        outline: none;
+    }
+
     .select-menu {
         position: fixed;
         z-index: 100;

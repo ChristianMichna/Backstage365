@@ -282,8 +282,8 @@ export function Inspector({ plan, labels, displayName, onRecords, findValues, op
                                             ...model.statuses.map((c) => ({ value: statusKey(c), label: `${c.stateLabel}: ${c.reasonLabel}` })),
                                         ]}
                                         onChange={(next) => {
-                                            const [stateCode = "", reasonCode = ""] = next.split("|");
-                                            state.setStatus(id, next ? { state: Number(stateCode), reason: Number(reasonCode) } : null);
+                                            const chosen = model.statuses.find((c) => statusKey(c) === next);
+                                            state.setStatus(id, chosen ? { state: chosen.state, reason: chosen.reason } : null);
                                         }}
                                     />
                                 </div>

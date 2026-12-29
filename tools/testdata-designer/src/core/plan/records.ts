@@ -43,8 +43,8 @@ export function statusCounts(node: PlanNode, total: number): Array<{ status: Tar
 export const someStatus = (node: PlanNode, matches: (status: TargetStatus) => boolean): boolean =>
     [node.status, ...Object.values(node.records ?? {}).map((r) => r.status ?? null)].some((s) => s !== null && matches(s));
 
-/** True when single records of the card have a status of their own. */
-export const hasOwnStatuses = (node: PlanNode): boolean => Object.values(node.records ?? {}).some((r) => r.status !== undefined);
+/** True when some of the first `total` records of the card have a status of their own. */
+export const hasOwnStatuses = (node: PlanNode, total: number): boolean => changedRecords(node, total).some(({ change }) => change.status !== undefined);
 
 /** True when the column of a record can be given the value; the column that carries the run prefix also needs room for it. */
 export function fitsRecord(detail: TableDetail, column: ColumnInfo, value: FixedValue): boolean {
