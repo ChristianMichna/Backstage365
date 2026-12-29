@@ -570,8 +570,8 @@ export const en = {
             noColumn: (texts: readonly string[]) => `Left out, because there is no column for it: ${listOf(texts)}.`,
             unread: (cells: readonly string[], more: number) => `Left out, because it does not fit: ${listOf(more > 0 ? [...cells, `${more} more`] : cells)}.`,
             unreadCell: (text: string, column: string, record: number) => `“${text}” (${column}, record ${record})`,
-            rowsLeft: (rows: number, total: number) =>
-                `Left out: ${rows} ${plural(rows, "row", "rows")}, because the card creates only ${total.toLocaleString("en-US")} ${recordNoun(total)}.`,
+            rowsLeft: (rows: number, most: number) =>
+                `Left out: ${rows} ${plural(rows, "row", "rows")}, because the card creates ${most.toLocaleString("en-US")} ${recordNoun(most)} at most.`,
             nothing: "Nothing in it fits a column of this table.",
             confirm: "Fill in records",
             cancel: "Cancel",

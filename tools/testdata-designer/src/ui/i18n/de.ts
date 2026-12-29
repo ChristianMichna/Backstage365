@@ -532,8 +532,8 @@ export const de: Messages = {
             noColumn: (texts) => `Weggelassen, weil es keine Spalte dafür gibt: ${listOf(texts)}.`,
             unread: (cells, more) => `Weggelassen, weil es nicht passt: ${listOf(more > 0 ? [...cells, `${more} weitere`] : cells)}.`,
             unreadCell: (text, column, record) => `„${text}“ (${column}, Datensatz ${record})`,
-            rowsLeft: (rows, total) =>
-                `Weggelassen: ${rows} ${plural(rows, "Zeile", "Zeilen")}, weil die Karte nur ${total.toLocaleString("de-DE")} ${recordNoun(total)} anlegt.`,
+            rowsLeft: (rows, most) =>
+                `Weggelassen: ${rows} ${plural(rows, "Zeile", "Zeilen")}, weil die Karte höchstens ${most.toLocaleString("de-DE")} ${recordNoun(most)} anlegt.`,
             nothing: "Nichts davon passt zu einer Spalte dieser Tabelle.",
             confirm: "Datensätze füllen",
             cancel: "Abbrechen",

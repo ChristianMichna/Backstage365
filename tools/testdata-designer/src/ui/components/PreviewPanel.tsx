@@ -232,7 +232,7 @@ function pasteLines(result: PasteResult, card: { nodeId: string; before: number;
         ...(result.notNames.length > 0 ? [m.notNames(result.notNames)] : []),
         ...(result.unread.length > 0 ? [m.unread(unread, result.unread.length - unread.length)] : []),
         ...(result.unknown.length > 0 ? [m.noColumn(result.unknown)] : []),
-        ...(result.left > 0 ? [m.rowsLeft(result.left, total)] : []),
+        ...(result.left > 0 ? [m.rowsLeft(result.left, result.most)] : []),
     ];
     return [...done.map((text) => ({ text, lost: false })), ...lost.map((text) => ({ text, lost: true }))];
 }

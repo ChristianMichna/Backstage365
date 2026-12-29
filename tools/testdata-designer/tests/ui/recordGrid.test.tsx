@@ -238,6 +238,16 @@ describe("a cell of the data preview", () => {
         expect(within(card).getByRole("button", { name: "1 anders" })).toBeTruthy();
     });
 
+    it("opens its calendar at the first press, also behind a text that is refused", async () => {
+        const { user, grid, texts, cell } = await setup();
+        await user.click(cell("Eingang", 1));
+        await user.keyboard("morgen");
+        await user.click(within(grid).getByRole("button", { name: /^Kalender/ }));
+        await user.click(screen.getByRole("button", { name: /24\. Dezember 2026/ }));
+        expect(texts("Eingang")[0]).toBe("2026-12-24");
+        expect(screen.queryByText(/passt nicht zu/)).toBeNull();
+    });
+
     it("is still the same one when its column moves, because the first value puts it on the card", async () => {
         const { user, texts, cell } = await setup(undefined, { ...request, edgeCases: true });
         await user.click(cell("Entfernung", 1));

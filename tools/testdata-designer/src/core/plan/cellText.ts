@@ -43,11 +43,13 @@ function readNumber(text: string, whole: boolean): number | null {
 
 const two = (part: string) => part.padStart(2, "0");
 
-/** A date with or without a time: 2026-12-31, 31.12.2026, 12/31/2026 (only where one of the two cannot be a month), each with 14:30. */
+/** A date with or without a time: 2026-12-31, 31.12.2026, 12/31/2026 (only where one of the two cannot be a month), each with 14:30 or 2:30 PM. */
 function readDate(text: string, dateOnly: boolean): string | null {
     const typed = text.trim();
     if (isRelativeDate(typed)) return typed;
-    const [, day = "", hour, minute] = /^(\S+?)(?:[T ]+(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/.exec(typed) ?? [];
+    const [, day = "", hours, minute, half] = /^(\S+?)(?:[T ]+(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:\s?([ap])m)?)?$/i.exec(typed) ?? [];
+    // 12:30 AM is half an hour after midnight.
+    const hour = half === undefined ? hours : String((Number(hours) % 12) + (half.toLowerCase() === "p" ? 12 : 0));
     const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(day);
     const dotted = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(day);
     const slashed = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(day);

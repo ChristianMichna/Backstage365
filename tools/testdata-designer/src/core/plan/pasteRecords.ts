@@ -5,7 +5,7 @@
  */
 import type { ColumnInfo, TableDetail } from "../metadata";
 import { readCell, readStatusCell, same } from "./cellText";
-import { setCount } from "./commands";
+import { MAX_COUNT, setCount } from "./commands";
 import { editableKind, statusChoices } from "./fields";
 import type { PlanNode, RecordChange, Scenario } from "./model";
 import { recordTotals } from "./planner";
@@ -36,8 +36,10 @@ export interface PasteResult {
     notNames: string[];
     /** Cells whose text the column does not take. */
     unread: Array<{ record: number; column: string; text: string }>;
-    /** Rows beyond the records the card creates. */
+    /** Rows beyond the records the card can have. */
     left: number;
+    /** How many records the card can have: a count of its own can grow. */
+    most: number;
 }
 
 /** A cell the way a spreadsheet copies it: in quotes when it would else be read as several. */
@@ -156,6 +158,7 @@ export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDe
         notNames,
         unread,
         left: Math.min(data.length, Math.max(0, last - total)),
+        most: hasOwnCount(scenario, nodeId) ? MAX_COUNT : total,
     };
 }
 
