@@ -59,15 +59,18 @@ interface States {
     barOf: (ribbon: OwnRibbon) => AppBar | null;
 }
 
-/** The actions that come before the one that makes their place. Dataverse would drop them. */
-function tooEarlyIn({ parts }: OwnRibbon): string[] {
+/** The actions that come before the one that makes their place, each with the one that does. Dataverse would drop them. */
+function tooEarlyIn({ parts }: OwnRibbon): Map<string, string> {
     const actions = parts.filter(({ xml }) => xml.name === "CustomAction");
     const timeOf = ({ xml }: RibbonPart) => Number(xml.attributes.Sequence);
     const made = actions.map((part) => ({ part, places: placesOf(part).made }));
-    return actions.flatMap((part) => {
-        const makers = made.filter((each) => each.part !== part && each.places.includes(placeOf(part.xml)));
-        return makers.length && makers.every((each) => timeOf(part) < timeOf(each.part)) ? [part.id] : [];
-    });
+    return new Map(
+        actions.flatMap((part) => {
+            const makers = made.filter((each) => each.part !== part && each.places.includes(placeOf(part.xml)));
+            const [first] = makers;
+            return first && makers.every((each) => timeOf(part) < timeOf(each.part)) ? [[part.id, first.part.id] as const] : [];
+        }),
+    );
 }
 
 /** A draft without some of its changes. */
@@ -116,7 +119,8 @@ function withoutGroups({ base, draft, barOf }: States, all: ChangeGroup[], taken
         // A menu that has moved comes later than before, and so must all that stand in it. What was too early before is not ours to change.
         if (!next.length) {
             const wasEarly = tooEarlyIn(base);
-            const ribbon = tooEarlyIn(rest).reduce((all, id) => (wasEarly.includes(id) ? all : inTime(all, id)), rest);
+            // By way of the one that makes the place: all that wait for it move by the same amount, so they keep their order among each other.
+            const ribbon = [...tooEarlyIn(rest)].reduce((all, [id, maker]) => (wasEarly.has(id) ? all : inTime(all, maker)), rest);
             return { ribbon, along: others.filter((each) => !left.includes(each)) };
         }
         gone = [...gone, ...next.flatMap(({ changes }) => changes)];

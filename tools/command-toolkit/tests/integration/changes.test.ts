@@ -292,6 +292,25 @@ describe("a draft with several changes", () => {
         expect(everyControl(shown()).map(({ id }) => id)).toContain("own.First.D");
     });
 
+    it("keeps the order in a menu that has moved when another change is taken back", async () => {
+        const inView = (xml: string) => xml.replace("Mscrm.Form.cmdkit_lab.MainTab.Save", "Mscrm.HomepageGrid.cmdkit_lab.MainTab.Management");
+        const { state, shown } = await openLab((ribbon) => withParts(ribbon, ...mixedMenu("own.First").map(inView)), "view");
+        // A menu of Microsoft whose name does not tell the bar.
+        const builder = "AIBuilder.cmdkit_lab.Flyout.Dummy";
+        const list = everyControl(shown()).find(({ id }) => id === builder)!.menu![0]!.id;
+        const entries = () =>
+            everyList(shown())
+                .find(({ id }) => id === "own.First.Controls")!
+                .controls.map(({ id }) => id);
+        const before = entries();
+        // The menu now comes after the own version of the one it stands in, and so do the actions of its entries.
+        state().replaceDraft(state().withCustomized(builder)!);
+        state().moveButton({ id: "own.First.Menu", action: "own.First.CustomAction" }, { into: list });
+        state().setText(buttonOf("V1"), LABEL, "Eins");
+        await state().takeBack(about(real(state()), "Eins"));
+        expect(entries()).toEqual(before);
+    });
+
     it("does not call it making room when more than a number has changed", async () => {
         const { state, own } = await openLab(undefined, "view");
         state().replaceDraft(
