@@ -75,6 +75,8 @@ ask again on your own. There is no way to delete every run through this tool.
   `{ "kind": "range", "min": 1, "max": 9 }`, `{ "kind": "sequence", "start": 100, "step": 5 }` or
   `{ "kind": "faker", "category": "city" }`. Dates are `2026-12-31` or relative (`today+14d`, `now+2h`). Name only the
   columns that matter; required columns are filled by the generator.
+- **Single records:** `"records": { "3": { "fields": { "revenue": 0 }, "status": { "state": 1, "reason": 2 } } }` on a node gives its record 3 fixed values or a
+  status of its own. All other records and columns stay as the node says. Use it for a few special cases instead of a node for each.
 - **Existing records:** a node with `existing: { "column": "name", "value": "Standard" }` stands for a record that is
   already there (a price list, an owner). Nothing is created for it; point edges at it. `pool: { "size": 5, "order": "turn" }`
   takes several matching records.

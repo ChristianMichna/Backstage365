@@ -1,6 +1,8 @@
 import {
     buildDiagram,
     safeFileName,
+    hasOwnStatuses,
+    recordTotals,
     statusChoices,
     toDescription,
     toMermaid,
@@ -43,6 +45,7 @@ export function diagramFile(
 ): { fileName: string; text: string } {
     const { scenario, tables } = plan;
     const labels = cardLabels(scenario, displayName);
+    const totals = recordTotals(scenario);
     const diagram = buildDiagram(scenario, {
         label: (id) => labels[id] ?? id,
         table: displayName,
@@ -51,8 +54,11 @@ export function diagramFile(
             return tables[table ?? ""]?.columns.find((c) => c.logicalName === column)?.displayName ?? column;
         },
         status: (node) => {
+            // Records that end in different statuses have none to name.
             const choice =
-                node.status && statusChoices(tables[node.table]?.columns ?? []).find((c) => c.state === node.status?.state && c.reason === node.status.reason);
+                node.status &&
+                !hasOwnStatuses(node, totals.get(node.id) ?? 0) &&
+                statusChoices(tables[node.table]?.columns ?? []).find((c) => c.state === node.status?.state && c.reason === node.status.reason);
             return choice ? `${choice.stateLabel}: ${choice.reasonLabel}` : null;
         },
         existing: (node) => {

@@ -16,7 +16,8 @@ flowchart LR
     model --> cs["C#"]
 ```
 
-Everything that needs thinking happens before the model. A language only decides how to write it. A new column type therefore reaches all three at once.
+Everything that needs thinking happens before the model. A language only decides how to write it. A new column type therefore reaches all three at once. When
+[single records](values.md#one-record-that-is-different) end in another status, the steps of a card are written once for each status, with the records they are for.
 
 ## Values that do not exist yet
 

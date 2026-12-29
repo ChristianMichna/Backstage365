@@ -49,29 +49,15 @@ interface DateValueProps {
     commitOnUnmount?: boolean;
 }
 
-/**
- * The value of a date column: a text box, because it also takes relative dates and ranges, with a calendar beside it. The browser's own
- * date input can do neither, and its picker ignores the theme.
- */
-export function DateValue({ dateOnly, className, column, label, hint, placeholder, value, onCommit, commitOnUnmount }: DateValueProps) {
+/** The button at the end of a box for dates and the calendar it opens. `control` is the box, which the calendar is placed at. */
+export function useCalendar({ column, value, dateOnly, onPick }: { column: string } & Pick<CalendarProps, "value" | "dateOnly" | "onPick">) {
     const { calendar: m, withShortcut } = useMessages().fieldValue;
     const button = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState(false);
     const close = () => setOpen(false);
     const { control, list, placement } = useFloatingList<HTMLSpanElement, HTMLDivElement>(open, close, true);
-    return (
-        <ValueBox
-            ref={control}
-            className={className}
-            label={label}
-            hint={hint}
-            placeholder={placeholder}
-            typing={m.format}
-            value={value}
-            // A day alone is enough for a column with a time too.
-            onCommit={(text) => onCommit(!dateOnly && /^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T${NOON}` : text)}
-            commitOnUnmount={commitOnUnmount}
-        >
+    const calendar = (
+        <>
             <button
                 ref={button}
                 type="button"
@@ -93,7 +79,7 @@ export function DateValue({ dateOnly, className, column, label, hint, placeholde
                         dateOnly={dateOnly}
                         ready={placement !== null}
                         onPick={(text, done) => {
-                            onCommit(text);
+                            onPick(text, done);
                             if (!done) return;
                             close();
                             button.current?.focus();
@@ -101,6 +87,32 @@ export function DateValue({ dateOnly, className, column, label, hint, placeholde
                     />
                 </FloatingPanel>
             )}
+        </>
+    );
+    return { control, calendar };
+}
+
+/**
+ * The value of a date column: a text box, because it also takes relative dates and ranges, with a calendar beside it. The browser's own
+ * date input can do neither, and its picker ignores the theme.
+ */
+export function DateValue({ dateOnly, className, column, label, hint, placeholder, value, onCommit, commitOnUnmount }: DateValueProps) {
+    const m = useMessages().fieldValue.calendar;
+    const { control, calendar } = useCalendar({ column, value, dateOnly, onPick: onCommit });
+    return (
+        <ValueBox
+            ref={control}
+            className={className}
+            label={label}
+            hint={hint}
+            placeholder={placeholder}
+            typing={m.format}
+            value={value}
+            // A day alone is enough for a column with a time too.
+            onCommit={(text) => onCommit(!dateOnly && /^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T${NOON}` : text)}
+            commitOnUnmount={commitOnUnmount}
+        >
+            {calendar}
         </ValueBox>
     );
 }

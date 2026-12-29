@@ -71,6 +71,51 @@ Nobody has to know these forms. The box is the same on the selected card, in the
 The list and the calendar only write a text into the box, the same one a user could type, and every suggestion is checked with the reader of the box before it is
 shown. Several choices and pictures have no box: what is ticked or picked is the setting itself.
 
+## One record that is different
+
+A card describes all of its records with one rule per column. A test often needs the one that is different: the fourth order over the limit, the sixth canceled.
+Without help that is a card of its own for each. So the data preview takes values too, and what is typed there counts for one record.
+
+```mermaid
+flowchart LR
+    card["Card<br/>one rule per column"] --> draw["Value of every record"]
+    draw --> own{"Has the record<br/>its own?"}
+    own -- no --> v["Value of the card"]
+    own -- yes --> o["Own value"]
+    v --> prefix["Run prefix"]
+    o --> prefix
+    prefix --> use["Preview, run, code"]
+```
+
+The value of the card is made first and then replaced. That is why the other records keep theirs, whatever is changed beside them, and why "New values" leaves the
+own ones alone. A status works the same way, and its steps are sent only for the records that need them.
+
+Own values are kept by the number of the record. When the card creates fewer records for a while, the ones beyond wait and count again later. A column that only one
+record has a value for is put on the card, so that the others have one too and the card can say that they differ. Taking the column off the card drops the own values.
+
+### Rows from Excel
+
+Copied rows are texts with tabs. Three rules keep them from landing in the wrong place without a word:
+
+- When most cells of the first row name a column, by its label or its logical name, the row is the header. Otherwise the cells go to the right and down from where they
+  were pasted. A first row that names a column without being the header is said, too.
+- What is not taken is said: cells the column does not take, columns the table does not have, rows beyond the records of the card. A card with a count of its own
+  grows to hold all rows. One that creates its records for each record of another card does not, because its number has another reason.
+- "Paste from Excel" begins behind the last record with values of its own, so that a list never takes the place of what was set by hand. The user can name another
+  first record, and the dialog says whose values that overwrites. Ctrl+V in a cell begins at that cell.
+
+An empty cell leaves the record as the card has it. A cell holds a value, never a form of the box above. Numbers and dates are read the way people in different
+countries write them, but only when they can mean one thing:
+
+| Text                               | Is                                                                |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| `1500`, `99,5`, `1.500,00 €`       | A number                                                          |
+| `1.500`, `1,500`                   | 1500 in a column of whole numbers, elsewhere refused: 1500 or 1.5 |
+| `31.12.2026`, `12/31/2026 2:30 PM` | A date                                                            |
+| `03/04/2026`                       | Refused: in March or in April                                     |
+| `Yes`, `ja`, `x`, `0`              | Yes or no                                                         |
+| `Won`, `Closed: Won`               | A choice or a status, by its labels                               |
+
 ## A text that uses other columns
 
 A column in braces is made first, whatever the order of the columns, and it can itself be a text that uses others. Three things are a problem before the run: a
@@ -110,13 +155,15 @@ everything that is not in its own list there.
 
 ## In the code
 
-| What                  | Where                                                                                                                                                                                                                                                                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reading the box       | [fieldSyntax.ts](../../tools/testdata-designer/src/core/plan/fieldSyntax.ts), [relativeDate.ts](../../tools/testdata-designer/src/core/plan/relativeDate.ts)                                                                                                                                          |
-| Help for the box      | [FieldValue.tsx](../../tools/testdata-designer/src/ui/components/FieldValue.tsx), [valueSuggestions.ts](../../tools/testdata-designer/src/ui/valueSuggestions.ts)                                                                                                                                     |
-| Order of the sources  | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts)                                                                                                                                                                                                                              |
-| Settings and defaults | [setting.ts](../../tools/testdata-designer/src/core/generate/setting.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts)                                                                                                                                                      |
-| Extreme values        | [edgeValues.ts](../../tools/testdata-designer/src/core/generate/edgeValues.ts)                                                                                                                                                                                                                        |
-| Empty lookups         | [columns.ts](../../tools/testdata-designer/src/core/metadata/columns.ts), [ownRecords.ts](../../tools/testdata-designer/src/core/run/ownRecords.ts)                                                                                                                                                   |
-| Files                 | [sampleFile.ts](../../tools/testdata-designer/src/core/plan/sampleFile.ts)                                                                                                                                                                                                                            |
-| Tests                 | [ownValues.test.ts](../../tools/testdata-designer/tests/integration/ownValues.test.ts), [fieldGenerators.test.ts](../../tools/testdata-designer/tests/integration/fieldGenerators.test.ts), [generators.property.test.ts](../../tools/testdata-designer/tests/properties/generators.property.test.ts) |
+| What                  | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reading the box       | [fieldSyntax.ts](../../tools/testdata-designer/src/core/plan/fieldSyntax.ts), [relativeDate.ts](../../tools/testdata-designer/src/core/plan/relativeDate.ts)                                                                                                                                                                                                                                                                                                                                      |
+| Help for the box      | [FieldValue.tsx](../../tools/testdata-designer/src/ui/components/FieldValue.tsx), [valueSuggestions.ts](../../tools/testdata-designer/src/ui/valueSuggestions.ts)                                                                                                                                                                                                                                                                                                                                 |
+| Order of the sources  | [preview.ts](../../tools/testdata-designer/src/core/generate/preview.ts)                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Single records        | [records.ts](../../tools/testdata-designer/src/core/plan/records.ts), [RecordGrid.tsx](../../tools/testdata-designer/src/ui/components/RecordGrid.tsx)                                                                                                                                                                                                                                                                                                                                            |
+| Rows from Excel       | [pasteRecords.ts](../../tools/testdata-designer/src/core/plan/pasteRecords.ts), [cellText.ts](../../tools/testdata-designer/src/core/plan/cellText.ts)                                                                                                                                                                                                                                                                                                                                            |
+| Settings and defaults | [setting.ts](../../tools/testdata-designer/src/core/generate/setting.ts), [values.ts](../../tools/testdata-designer/src/core/generate/values.ts)                                                                                                                                                                                                                                                                                                                                                  |
+| Extreme values        | [edgeValues.ts](../../tools/testdata-designer/src/core/generate/edgeValues.ts)                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Empty lookups         | [columns.ts](../../tools/testdata-designer/src/core/metadata/columns.ts), [ownRecords.ts](../../tools/testdata-designer/src/core/run/ownRecords.ts)                                                                                                                                                                                                                                                                                                                                               |
+| Files                 | [sampleFile.ts](../../tools/testdata-designer/src/core/plan/sampleFile.ts)                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Tests                 | [ownValues.test.ts](../../tools/testdata-designer/tests/integration/ownValues.test.ts), [fieldGenerators.test.ts](../../tools/testdata-designer/tests/integration/fieldGenerators.test.ts), [recordValues.test.ts](../../tools/testdata-designer/tests/integration/recordValues.test.ts), [pasteRecords.test.ts](../../tools/testdata-designer/tests/integration/pasteRecords.test.ts), [generators.property.test.ts](../../tools/testdata-designer/tests/properties/generators.property.test.ts) |

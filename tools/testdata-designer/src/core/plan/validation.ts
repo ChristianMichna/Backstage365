@@ -17,9 +17,10 @@ import {
 } from "./fields";
 import { associationCount, MAX_ASSOCIATIONS } from "./associations";
 import { prefixColumn, PREFIX_LENGTH } from "./identifier";
-import type { ExistingRecord, FieldSetting, PlanAssociation, PlanNode, PlanParty, Scenario } from "./model";
+import type { ExistingRecord, FieldSetting, PlanAssociation, PlanNode, PlanParty, Scenario, TargetStatus } from "./model";
 import { canTakePart, crowdedLists, MAX_PARTIES, partyColumnsOf, partyCount, partyRelationshipOf } from "./parties";
 import { recordTotals } from "./planner";
+import { changedRecords, fitsRecord } from "./records";
 import { DEFAULT_RULES, onlyExisting, type PlanRules } from "./rules";
 import { MAX_RECORDS_PER_CARD } from "./structure";
 
@@ -52,6 +53,8 @@ export interface Issue {
     code: IssueCode;
     /** The column the issue is about, if any. */
     column: string | null;
+    /** The number of the record, for something only that record says. */
+    record?: number;
 }
 
 /** The longest text a setting produces for a card with `total` records; null for non-text values. */
@@ -139,9 +142,21 @@ function nodeIssues(scenario: Scenario, node: PlanNode, detail: TableDetail, tot
         if (length !== null && max !== null && length + reserved > max) issue(name === prefix ? "prefix-too-long" : "too-long", name);
     }
 
-    const status = node.status;
-    if (status && !statusChoices(detail.columns).some((c) => c.state === status.state && c.reason === status.reason)) issue("invalid-status");
-    else if (status && !statusPath(detail, status)) issue("status-unreachable");
+    const checkStatus = (status: TargetStatus | null | undefined, record?: number) => {
+        if (!status) return;
+        const known = statusChoices(detail.columns).some((c) => c.state === status.state && c.reason === status.reason);
+        if (known && statusPath(detail, status)) return;
+        issues.push({ nodeId: node.id, code: known ? "status-unreachable" : "invalid-status", column: null, ...(record === undefined ? {} : { record }) });
+    };
+    checkStatus(node.status);
+    for (const { number, change } of changedRecords(node, total)) {
+        checkStatus(change.status, number);
+        for (const [name, value] of Object.entries(change.fields ?? {})) {
+            // A column the table does not have is named once, for the card.
+            const column = detail.columns.find((c) => c.logicalName === name);
+            if (column && !fitsRecord(detail, column, value)) issues.push({ nodeId: node.id, code: "invalid-value", column: name, record: number });
+        }
+    }
 
     const bound = scenario.edges.filter((e) => e.from === node.id);
     for (const edge of bound) {

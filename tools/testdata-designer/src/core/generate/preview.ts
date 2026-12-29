@@ -100,6 +100,7 @@ function recordValues(card: CardOfRun, columns: ReadonlyMap<string, FilledColumn
     const mark = runPrefix(card.runId);
     const names = personColumns([...columns.values()].map((c) => c.column));
     const values = new Map<string, GeneratedValue | undefined>();
+    const attached = attachmentValues(node, detail, number, prefix);
 
     /** A value as designed: the run prefix is left off, because the text that uses it has its own. */
     const designed = (value: GeneratedValue | undefined) => {
@@ -141,9 +142,18 @@ function recordValues(card: CardOfRun, columns: ReadonlyMap<string, FilledColumn
         const edge = chosen || !scenario.edgeCases ? null : edgeValue(column, number, room, isRequired(column) || name === prefix);
         const value = chosen
             ? settingValue(column, setting, { ...context, random, now: options.now, total: card.total, reference })
-            : edge === null
-              ? generateValue(column, random, options.now, context)
-              : edge;
+            : name in attached
+              ? attached[name]
+              : edge === null
+                ? generateValue(column, random, options.now, context)
+                : edge;
+        // Drawn first all the same, so that the values of the records after this one stay as they were.
+        const change = node.records?.[number];
+        const own = change?.fields?.[name];
+        if (own !== undefined && fitsColumn(column, { kind: "fixed", value: own })) {
+            const text = settingValue(column, { kind: "fixed", value: own }, { ...context, random, now: options.now, total: card.total, reference });
+            return name === prefix ? mark + String(text) : text;
+        }
         return value !== undefined && name === prefix ? mark + String(value) : value;
     }
 
@@ -152,7 +162,8 @@ function recordValues(card: CardOfRun, columns: ReadonlyMap<string, FilledColumn
         const value = valueOf(name);
         if (value !== undefined) record[name] = value;
     }
-    return { ...record, ...attachmentValues(node, detail, number, prefix) };
+    // The name and type of a file are there without a column on the card, too.
+    return { ...attached, ...record };
 }
 
 function cardRecords(card: CardOfRun): PreviewRecord[] {

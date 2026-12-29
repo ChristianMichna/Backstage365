@@ -23,6 +23,7 @@ import {
     type PlanParty,
     type PlanEdge,
     type PlanNode,
+    type RecordChange,
     type Scenario,
     type TargetStatus,
 } from "./model";
@@ -179,6 +180,26 @@ function readStatus(value: unknown, path: string): TargetStatus | null {
     return { state: whole(status, "state", path), reason: whole(status, "reason", path) };
 }
 
+/** Values and statuses of single records, by the number of the record. */
+function readRecords(value: unknown, path: string): Record<string, RecordChange> | undefined {
+    if (value === undefined || value === null) return undefined;
+    const records = Object.entries(object(value, path)).map(([number, item]) => {
+        const at = `${path}.${number}`;
+        if (!/^[1-9]\d{0,4}$/.test(number)) throw new ShapeError(`${at} must be named by the number of the record, from 1 up`);
+        const record = object(item, at);
+        const fields = record.fields === undefined ? [] : Object.entries(object(record.fields, `${at}.fields`));
+        for (const [column, own] of fields) if (!isFixed(own)) throw new ShapeError(`${at}.fields.${column} must be a text, number or true/false`);
+        const status = readStatus(record.status, `${at}.status`);
+        const change: RecordChange = {
+            ...(fields.length > 0 ? { fields: Object.fromEntries(fields) as Record<string, FixedValue> } : {}),
+            ...(status ? { status } : {}),
+        };
+        return [number, change] as const;
+    });
+    const changed = records.filter(([, change]) => Object.keys(change).length > 0);
+    return changed.length > 0 ? Object.fromEntries(changed) : undefined;
+}
+
 function readExisting(value: unknown, path: string): ExistingRecord | undefined {
     if (value === undefined) return undefined;
     const existing = object(value, path);
@@ -212,14 +233,19 @@ function readNode(value: unknown, path: string): PlanNode {
         throw new ShapeError(`${path}.count must be a whole number from ${MIN_COUNT} to ${MAX_COUNT}`);
     }
     const existing = readExisting(node.existing, `${path}.existing`);
+    const records = readRecords(node.records, `${path}.records`);
+    const fields = readFields(node.fields, `${path}.fields`);
+    // A file written by hand or by an AI may name a column only for some records: the card has it then, too.
+    for (const column of Object.values(records ?? {}).flatMap((r) => Object.keys(r.fields ?? {}))) fields[column] ??= { kind: "generated" };
     return {
         id: text(node, "id", path),
         table: logicalName(node, "table", path, "table"),
         alias: alias?.trim() || null,
         count,
         position: { x: finite(position, "x", `${path}.position`), y: finite(position, "y", `${path}.position`) },
-        fields: readFields(node.fields, `${path}.fields`),
+        fields,
         status: readStatus(node.status, `${path}.status`),
+        ...(records ? { records } : {}),
         ...(existing ? { existing } : {}),
         // Optional: files from before "Tidy up" have none.
         ...(node.placedByHand === true ? { placedByHand: true as const } : {}),

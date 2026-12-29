@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { MANY_RECORDS_WARNING_THRESHOLD, type Issue, type PlanWarning } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
-import { issueText } from "../issueText";
+import { issueKey, issueText } from "../issueText";
 import { Icon } from "./Icon";
 
 interface ProblemsPanelProps {
@@ -32,7 +32,7 @@ export function ProblemsPanel({ issues, warnings, labels, columnName, onSelect, 
     return (
         <ul ref={list} className="problems" aria-label={m.problems.label}>
             {issues.map((issue) => (
-                <li key={`${issue.nodeId}|${issue.code}|${issue.column ?? ""}`}>
+                <li key={issueKey(issue)}>
                     <button type="button" className="problem" onClick={() => onSelect(issue.nodeId)}>
                         <Icon name="alert" size={14} />
                         <span className="problem-card">{labels[issue.nodeId]}:</span>{" "}

@@ -5,12 +5,26 @@
  */
 import type { PlanStore } from "../app/planStore";
 import type { ColumnInfo, LookupInfo, TableDetail } from "../core/metadata";
-import { canFindBy, editableKind, lookupRows, partyColumnsOf, partyRows, statusChoices, type PartyRow, type PlanNode, type Scenario } from "../core/plan";
+import {
+    canFindBy,
+    changedRecords,
+    editableKind,
+    lookupRows,
+    partyColumnsOf,
+    partyRows,
+    recordTotals,
+    statusChoices,
+    type PartyRow,
+    type PlanNode,
+    type Scenario,
+} from "../core/plan";
 
 interface FieldRow {
     name: string;
     /** Null when the environment does not know the column (an imported plan): it can only be removed. */
     column: ColumnInfo | null;
+    /** How many records have a value of their own here. */
+    differ: number;
 }
 
 export interface CardModel {
@@ -20,18 +34,25 @@ export interface CardModel {
     /** Columns on the card, in the order they were added. */
     fieldRows: FieldRow[];
     statuses: ReturnType<typeof statusChoices>;
+    /** How many records end in a status of their own. */
+    statusDiffer: number;
 }
 
 /** What the card on the canvas shows. */
 export function cardModel(scenario: Scenario, node: PlanNode, tables: Readonly<Record<string, TableDetail>>, shownLookups: readonly string[]): CardModel {
     const table = tables[node.table];
     // A card for an existing record keeps the lookups, columns and status the record has.
-    if (node.existing) return { rows: [], partyRows: [], fieldRows: [], statuses: [] };
+    if (node.existing) return { rows: [], partyRows: [], fieldRows: [], statuses: [], statusDiffer: 0 };
+    const changed = node.records ? changedRecords(node, recordTotals(scenario).get(node.id) ?? 0) : [];
+    const differ = (name: string) => changed.filter(({ change }) => change.fields?.[name] !== undefined).length;
     return {
         rows: lookupRows(scenario, node.id, table?.lookups, shownLookups),
         partyRows: partyRows(scenario, node.id, tables, shownLookups),
-        fieldRows: table ? Object.keys(node.fields).map((name) => ({ name, column: table.columns.find((c) => c.logicalName === name) ?? null })) : [],
+        fieldRows: table
+            ? Object.keys(node.fields).map((name) => ({ name, column: table.columns.find((c) => c.logicalName === name) ?? null, differ: differ(name) }))
+            : [],
         statuses: table ? statusChoices(table.columns) : [],
+        statusDiffer: changed.filter(({ change }) => change.status !== undefined).length,
     };
 }
 

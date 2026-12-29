@@ -1,4 +1,5 @@
 import type { Messages } from "./en";
+import { recordRanges } from "./recordRanges";
 import { MAX_ASSOCIATIONS, MAX_PARTIES, MAX_RECORDS_PER_CARD, RUN_PREFIX_START } from "../../core/plan";
 
 const plural = (n: number, one: string, other: string) => (n === 1 ? one : other);
@@ -117,6 +118,11 @@ export const de: Messages = {
         columnsHeading: "Spalten jedes Datensatzes",
         status: "Status",
         statusDefault: "Standard",
+        differ: (records) => `${records} anders`,
+        differTitle: "Diese Datensätze in der Datenvorschau zeigen.",
+        differHelp: (records) => `${records} ${plural(records, "Datensatz weicht", "Datensätze weichen")} ab.`,
+        differShow: "Zeigen",
+        differShowLabel: (column) => `Datensätze mit eigenem Wert für ${column} zeigen`,
         columnsFailed: "Spalten konnten nicht geladen werden.",
         requiredTag: "Pflicht",
         unknownLookup: "unbekannt",
@@ -497,8 +503,41 @@ export const de: Messages = {
         pickCard: "Wähle eine Karte, um ihre Datensätze zu sehen.",
         runId: (id) => `Lauf-ID ${id}`,
         reroll: "Neue Werte",
-        showing: (shown, total) => `Zeigt ${shown} von ${total} Datensätzen.`,
+        showing: (shown, total, changed) =>
+            `Zeigt ${shown} von ${total} Datensätzen.${changed > 0 ? ` ${changed} der übrigen ${plural(changed, "hat", "haben")} eigene Werte.` : ""}`,
         tableLabel: (card) => `Vorschau von ${card}`,
+        hint: "Jede Zelle lässt sich einzeln ändern.",
+        ownTitle: "Nur für diesen Datensatz. Mit Entf gilt wieder der Wert der Karte.",
+        cellLabel: (column, record) => `${column}, Datensatz ${record}`,
+        fromCard: "wie auf der Karte",
+        prefixTitle: (prefix) => `Vor jedem Datensatz steht „${prefix}“, damit er sich wiederfinden und löschen lässt.`,
+        refused: (text, column, hint) => `„${text}“ passt nicht zu ${column}. ${hint}`,
+        numberLike: "Schreib eine Zahl wie 1500 oder 99,5.",
+        twoNumbers: (thousands, fraction) => `Das können zwei Zahlen sein. Schreib ${thousands} oder ${fraction.replace(".", ",")}.`,
+        dateLike: "Schreib ein Datum wie 31.12.2026 oder today+14d.",
+        timeLike: "Schreib ein Datum wie 31.12.2026 14:30 oder today+14d.",
+        atMost: (characters) => `Es passen höchstens ${characters} Zeichen hinein.`,
+        allowed: (range) => `Erlaubt: ${range}.`,
+        paste: {
+            open: "Aus Excel einfügen",
+            body: "Kopiere die Zeilen in Excel, mit den Spaltennamen als erster Zeile. Drücke dann im Feld Strg+V.",
+            box: "Kopierte Zeilen",
+            start: "Ab Datensatz",
+            fills: (records, columns) => `Füllt ${recordNoun(records.length)} ${recordRanges(records)}: ${listOf(columns)}.`,
+            filled: (records, columns) => `${recordNoun(records.length)} ${recordRanges(records)} gefüllt: ${listOf(columns)}.`,
+            replaced: (records) => `Überschrieben ist, was du für ${recordNoun(records.length)} ${recordRanges(records)} festgelegt hattest.`,
+            notNames: (names) => `Die erste Zeile zählt als Datensatz, weil diese Tabelle von ihren Namen nur ${listOf(names.map((n) => `„${n}“`))} kennt.`,
+            replaces: (records) => `Überschreibt, was du für ${recordNoun(records.length)} ${recordRanges(records)} festgelegt hast.`,
+            count: (records) => `Die Karte legt damit ${records.toLocaleString("de-DE")} Datensätze an.`,
+            noColumn: (texts) => `Weggelassen, weil es keine Spalte dafür gibt: ${listOf(texts)}.`,
+            unread: (cells, more) => `Weggelassen, weil es nicht passt: ${listOf(more > 0 ? [...cells, `${more} weitere`] : cells)}.`,
+            unreadCell: (text, column, record) => `„${text}“ (${column}, Datensatz ${record})`,
+            rowsLeft: (rows, most) =>
+                `Weggelassen: ${rows} ${plural(rows, "Zeile", "Zeilen")}, weil die Karte höchstens ${most.toLocaleString("de-DE")} ${recordNoun(most)} anlegt.`,
+            nothing: "Nichts davon passt zu einer Spalte dieser Tabelle.",
+            confirm: "Datensätze füllen",
+            cancel: "Abbrechen",
+        },
     },
     problems: {
         none: "Keine Probleme. Der Plan kann laufen.",
@@ -509,6 +548,7 @@ export const de: Messages = {
         canDiffer: (to, via) => `${to} kann ein anderer Datensatz sein als bei ${via}.`,
         countOnceMatched: (records, card) => `Passend sind es dann ${records.toLocaleString("de-DE")} × ${card}.`,
         match: "Passend machen",
+        ofRecord: (record, text) => `Datensatz ${record}: ${text}`,
         matchTitle: "Jeder Datensatz bekommt dann den, zu dem seine anderen Verweise führen.",
         issues: {
             "metadata-failed": () => "Die Metadaten der Tabelle konnten nicht geladen werden.",

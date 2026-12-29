@@ -52,6 +52,8 @@ export function FloatingPanel({ list, placement, opener, label, className, onClo
             ref={list}
             role="dialog"
             aria-label={label}
+            // A press on its texts moves the focus to the panel and not out of the box it belongs to.
+            tabIndex={-1}
             data-floating-panel=""
             // "nokey": the keys belong to the panel, not to the card it was opened from.
             className={`${className} nokey`}

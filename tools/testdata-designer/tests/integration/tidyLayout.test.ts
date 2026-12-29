@@ -46,6 +46,28 @@ function chain(): Scenario {
 const at = (positions: Record<string, Position>, id: string) => positions[id] as Position;
 
 describe("tidyLayout", () => {
+    it("leaves room for the lines of a card that was not drawn yet and whose records differ", () => {
+        let s = emptyScenario();
+        for (const table of ["account", "contact", "incident"]) s = addNode(s, table, { x: 0, y: 0 }).scenario;
+        const link = (from: string) => {
+            const result = connect(s, { from, column: "parentid", to: "n1" }, [lookup("parentid", "account")]);
+            if (!result.ok) throw new Error(result.error);
+            s = result.scenario;
+        };
+        link("n2");
+        link("n3");
+        const gap = (plan: Scenario) => {
+            const positions = tidyLayout(plan);
+            return Math.abs(at(positions, "n3").y - at(positions, "n2").y);
+        };
+        const fields = { name: { kind: "generated" }, city: { kind: "generated" } } as const;
+        const like = { ...s, nodes: s.nodes.map((n) => (n.id === "n1" ? n : { ...n, fields })) };
+        const change = { fields: { name: "A", city: "B" }, status: { state: 1, reason: 2 } };
+        expect(gap({ ...like, nodes: like.nodes.map((n) => ({ ...n, records: { "1": change } })) })).toBeGreaterThan(gap(like) + 60);
+        // A record the card does not create draws no line.
+        expect(gap({ ...like, nodes: like.nodes.map((n) => ({ ...n, records: { "9": change } })) })).toBe(gap(like));
+    });
+
     it("puts the branching chain in columns by depth: Account, Contact and Opportunity, Case, Task", () => {
         const positions = tidyLayout(chain());
         const column = (id: string) => at(positions, id).x;

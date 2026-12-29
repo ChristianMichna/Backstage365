@@ -20,7 +20,7 @@ import { MenuButton } from "./MenuButton";
 import { ColumnsPanel } from "./ColumnsPanel";
 import { LibraryPanel } from "./LibraryPanel";
 import type { SaveNamed } from "./NameDialog";
-import { PreviewPanel } from "./PreviewPanel";
+import { PreviewPanel, type PreviewNotice } from "./PreviewPanel";
 import { CleanupPanel } from "./CleanupPanel";
 import { ProblemsPanel } from "./ProblemsPanel";
 import { RunLogPanel } from "./RunLogPanel";
@@ -103,6 +103,8 @@ export function Dock({
         { id: "cleanup", label: m.tabs.cleanup, count: null },
         { id: "library", label: m.tabs.library, count: savedCollections },
     ];
+
+    const [previewNotice, setPreviewNotice] = useState<PreviewNotice | null>(null);
 
     // ARIA tabs with automatic activation: the arrows move to a tab and select it, and only the selected tab is a tab stop.
     // The arrows walk through all tabs, also the ones in the "more" menu: the tab that gets selected is shown in the row.
@@ -248,7 +250,7 @@ export function Dock({
                             onMatch={(edgeId) => plan.getState().setLinkMode(edgeId, "match")}
                         />
                     )}
-                    {tab === "preview" && <PreviewPanel plan={plan} labels={labels} />}
+                    {tab === "preview" && <PreviewPanel plan={plan} labels={labels} notice={previewNotice} onNotice={setPreviewNotice} />}
                     {tab === "run" && (
                         <RunPanel
                             run={run}

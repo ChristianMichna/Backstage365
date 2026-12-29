@@ -4,7 +4,7 @@
  */
 import type { GeneratedValue, PreviewRecord } from "../generate";
 import type { ColumnInfo, TableDetail } from "../metadata";
-import { INITIAL_STATE, partyColumnsOf, partyRelationshipOf, type PlanNode, type PlanParty, type Scenario } from "../plan";
+import { INITIAL_STATE, partyColumnsOf, partyRelationshipOf, type PlanNode, type PlanParty, type Scenario, type TargetStatus } from "../plan";
 
 /**
  * A value as the Web API expects it. Columns with the DateOnly behaviour are Edm.Date ("2026-12-16");
@@ -62,7 +62,7 @@ export function partyBinding(
     return { property, row: (id) => ({ [`partyid_${participant.table}@odata.bind`]: `/${entitySet}(${id})`, participationtypemask: mask }) };
 }
 
-/** A card whose records end in the initial state sets the reason on create; any other target is reached by status steps after the create. */
-export function statusOnCreate(node: PlanNode): Record<string, number> {
-    return node.status?.state === INITIAL_STATE ? { statuscode: node.status.reason } : {};
+/** A record that ends in the initial state sets the reason on create; any other target is reached by status steps after the create. */
+export function statusOnCreate(status: TargetStatus | null): Record<string, number> {
+    return status?.state === INITIAL_STATE ? { statuscode: status.reason } : {};
 }

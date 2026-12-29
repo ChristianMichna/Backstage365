@@ -3,6 +3,7 @@
  * satisfies `Messages`, so the compiler names every text a new translation is still missing.
  * Texts with values are functions. Wording that needs a plural form decides it inside the language.
  */
+import { recordRanges } from "./recordRanges";
 import { MAX_ASSOCIATIONS, MAX_PARTIES, MAX_RECORDS_PER_CARD, RUN_PREFIX_START, type IssueCode } from "../../core/plan";
 import type { PlanProblem } from "../../app/planStore";
 
@@ -127,6 +128,12 @@ export const en = {
         columnsHeading: "Columns of each record",
         status: "Status",
         statusDefault: "Default",
+        /** On a card: single records have a value of their own there. */
+        differ: (records: number) => `${records} ${plural(records, "differs", "differ")}`,
+        differTitle: "Show these records in the data preview.",
+        differHelp: (records: number) => `${records} ${plural(records, "record differs", "records differ")}.`,
+        differShow: "Show",
+        differShowLabel: (column: string) => `Show records with their own ${column}`,
         columnsFailed: "Columns could not be loaded.",
         /** The mark after the name of a lookup the record cannot be created without. */
         requiredTag: "required",
@@ -530,8 +537,45 @@ export const en = {
         pickCard: "Pick a card to see its records.",
         runId: (id: string) => `Run ID ${id}`,
         reroll: "New values",
-        showing: (shown: number, total: number) => `Showing ${shown} of ${total} records.`,
+        /** `changed` are the records with values of their own among those not shown. */
+        showing: (shown: number, total: number, changed: number) =>
+            `Showing ${shown} of ${total} records.${changed > 0 ? ` ${changed} of the others ${plural(changed, "has a value", "have values")} of ${plural(changed, "its", "their")} own.` : ""}`,
         tableLabel: (card: string) => `Preview of ${card}`,
+        hint: "Type into a cell to change one record.",
+        ownTitle: "For this record only. Delete goes back to the value of the card.",
+        cellLabel: (column: string, record: number) => `${column}, record ${record}`,
+        fromCard: "as on the card",
+        prefixTitle: (prefix: string) => `Every record gets “${prefix}” in front, so that it can be found and deleted again.`,
+        refused: (text: string, column: string, hint: string) => `“${text}” does not fit ${column}. ${hint}`,
+        numberLike: "Write a number like 1500 or 99.5.",
+        twoNumbers: (thousands: string, fraction: string) => `That can be two numbers. Write ${thousands} or ${fraction}.`,
+        dateLike: "Write a date like 2026-12-31, or today+14d.",
+        timeLike: "Write a date like 2026-12-31 14:30, or today+14d.",
+        atMost: (characters: number) => `It takes ${characters} characters at most.`,
+        allowed: (range: string) => `Allowed: ${range}.`,
+        paste: {
+            open: "Paste from Excel",
+            body: "Copy the rows in Excel, with the column names as the first row. Then press Ctrl+V in the box.",
+            box: "Copied rows",
+            start: "First record",
+            fills: (records: readonly number[], columns: readonly string[]) =>
+                `Fills ${recordNoun(records.length)} ${recordRanges(records)}: ${listOf(columns)}.`,
+            filled: (records: readonly number[], columns: readonly string[]) =>
+                `Filled ${recordNoun(records.length)} ${recordRanges(records)}: ${listOf(columns)}.`,
+            replaced: (records: readonly number[]) => `Overwrote what you had set for ${recordNoun(records.length)} ${recordRanges(records)}.`,
+            notNames: (names: readonly string[]) =>
+                `The first row counts as a record, because this table only knows ${listOf(names.map((n) => `“${n}”`))} of its names.`,
+            replaces: (records: readonly number[]) => `Overwrites what you set for ${recordNoun(records.length)} ${recordRanges(records)}.`,
+            count: (records: number) => `The card creates ${records.toLocaleString("en-US")} records with that.`,
+            noColumn: (texts: readonly string[]) => `Left out, because there is no column for it: ${listOf(texts)}.`,
+            unread: (cells: readonly string[], more: number) => `Left out, because it does not fit: ${listOf(more > 0 ? [...cells, `${more} more`] : cells)}.`,
+            unreadCell: (text: string, column: string, record: number) => `“${text}” (${column}, record ${record})`,
+            rowsLeft: (rows: number, most: number) =>
+                `Left out: ${rows} ${plural(rows, "row", "rows")}, because the card creates ${most.toLocaleString("en-US")} ${recordNoun(most)} at most.`,
+            nothing: "Nothing in it fits a column of this table.",
+            confirm: "Fill in records",
+            cancel: "Cancel",
+        },
     },
     problems: {
         none: "No problems. The plan can run.",
@@ -543,6 +587,7 @@ export const en = {
         canDiffer: (to: string, via: string) => `${to} can differ from the ${to} of its ${via}.`,
         countOnceMatched: (records: number, card: string) => `Matching them makes it ${records.toLocaleString("en-US")} × ${card}.`,
         match: "Match them",
+        ofRecord: (record: number, text: string) => `Record ${record}: ${text}`,
         matchTitle: "Every record then gets the one that its other links lead to.",
         issues: {
             "metadata-failed": () => "The table's metadata could not be loaded.",

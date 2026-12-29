@@ -66,14 +66,18 @@ function stepCode(step: Step, indent: string, before: string): string {
 function cardCode(card: ExportCard): string {
     const rows = card.rows.map((row) => `${INDENT}${literal(row, INDENT)},\n`).join("");
     const create = `const ${card.variable} = await create(${JSON.stringify(card.entitySet)}, [\n${rows}]);\n`;
-    const [only, ...more] = card.steps;
-    if (!only) return create;
-    if (more.length === 0) {
-        const before = `await all(${card.variable}, (row) => `;
-        return `${create}${before}${stepCode(only, "", before)});\n`;
-    }
-    const body = card.steps.map((s) => `${INDENT}await ${stepCode(s, INDENT, "await ")};\n`).join("");
-    return `${create}await all(${card.variable}, async (row) => {\n${body}});\n`;
+    const statuses = card.statuses.map(({ records, steps }) => {
+        const [only, ...more] = steps;
+        if (!only) return "";
+        const rowsOf = records === null ? card.variable : `[${records.map((i) => `${card.variable}[${String(i)}]`).join(", ")}]`;
+        if (more.length === 0) {
+            const before = `await all(${rowsOf}, (row) => `;
+            return `${before}${stepCode(only, "", before)});\n`;
+        }
+        const body = steps.map((s) => `${INDENT}await ${stepCode(s, INDENT, "await ")};\n`).join("");
+        return `await all(${rowsOf}, async (row) => {\n${body}});\n`;
+    });
+    return create + statuses.join("");
 }
 
 /** The end of a link as the records to go through; a card for an existing record stands for its first record only. */
@@ -184,7 +188,7 @@ function helpersUsed(model: ExportModel): string[] {
     if (model.existing.length > 0) calls.add("find");
     if (model.cards.length > 0) calls.add("create");
     if (model.links.length > 0) calls.add("associate");
-    for (const { steps } of model.cards) {
+    for (const { steps } of model.cards.flatMap((c) => c.statuses)) {
         if (steps.length > 0) calls.add("all");
         for (const step of steps) calls.add(step.kind);
     }

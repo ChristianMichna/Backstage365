@@ -26,6 +26,8 @@ export interface PlanNode {
     fields: Record<string, FieldSetting>;
     /** The status the records end in; null keeps the status Dataverse gives a new record. */
     status: TargetStatus | null;
+    /** What single records have instead of what the card says, by the number of the record (1-based). Every column here is in `fields` as well. Absent means all records follow the card. */
+    records?: Record<string, RecordChange>;
     /**
      * Set when the card stands for one record that already exists in the environment instead of creating
      * records: the run looks it up by this column and value (the first match) and binds the records that
@@ -33,6 +35,13 @@ export interface PlanNode {
      * and a cleanup never touches it.
      */
     existing?: ExistingRecord;
+}
+
+/** What one record of a card has instead of what the card says. */
+export interface RecordChange {
+    /** The value of the record by column: always a value, never a form such as a list or a pattern. */
+    fields?: Record<string, FixedValue>;
+    status?: TargetStatus;
 }
 
 /** How an existing record is found. Both parts are empty until the user has chosen them. */

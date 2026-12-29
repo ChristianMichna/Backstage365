@@ -2,7 +2,7 @@
  * The file name and type that go with an attachment. A table that keeps a file as base64 text (a note's document,
  * an e-mail attachment) has the text columns `filename` and `mimetype` next to it, which is the Dataverse convention
  * for such tables (a column-name rule, not a table rule). When a card gives the content a "file" setting and leaves
- * these two alone, they are filled to match, so the attachment opens as what it is. They are written even when
+ * these two alone or automatic, they are filled to match, so the attachment opens as what it is. They are written even when
  * required, because a random name would not match the content. The name carries no run prefix: cleanup finds the
  * record by the prefix in its primary name.
  */
@@ -37,7 +37,7 @@ export function attachmentValues(node: PlanNode, detail: TableDetail, number: nu
     const fileName = `testdata-${String(number)}.${extension}`;
     const values: Record<string, GeneratedValue> = {};
     // The column that carries the run prefix is never touched, even when it is called filename.
-    const free = (name: string) => !(name in node.fields) && name !== prefix;
+    const free = (name: string) => (node.fields[name]?.kind ?? "generated") === "generated" && name !== prefix;
     if (free(NAME) && fitsColumn(named, { kind: "fixed", value: fileName })) values[NAME] = fileName;
     if (free(TYPE) && fitsColumn(typed, { kind: "fixed", value: mimeType })) values[TYPE] = mimeType;
     return values;

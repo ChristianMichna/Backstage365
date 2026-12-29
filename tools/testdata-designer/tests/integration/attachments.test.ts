@@ -22,6 +22,7 @@ import {
     serializeCollection,
     setCount,
     setField,
+    setRecordValue,
     validateScenario,
     type CommandResult,
     type Scenario,
@@ -126,6 +127,20 @@ describe("a note", () => {
                 .records.filter((r) => r.nodeId === "n2")
                 .map((r) => r.values.filename),
         ).toEqual(["testdata-1.csv", "testdata-2.csv"]);
+    });
+
+    it("keeps the matching names and types of the other records when one has its own", () => {
+        let s = setCount(withFile(contactWith("annotation"), "annotation", "documentbody", "file(pdf)"), "n2", 3);
+        const own = (record: number, name: string, value: string) =>
+            ok(setRecordValue(s, "n2", record, column("annotation", name), value, tables.annotation as TableDetail));
+        s = own(2, "filename", "Rechnung.pdf");
+        s = own(3, "mimetype", "text/plain");
+        const notes = previewRun(s, tables, { seed: 1, now }).records.filter((r) => r.nodeId === "n2");
+        expect(notes.map((r) => [r.values.filename, r.values.mimetype])).toEqual([
+            ["testdata-1.pdf", "application/pdf"],
+            ["Rechnung.pdf", "application/pdf"],
+            ["testdata-3.pdf", "text/plain"],
+        ]);
     });
 
     it("says when the file is too big for the column, or the column holds no file", () => {

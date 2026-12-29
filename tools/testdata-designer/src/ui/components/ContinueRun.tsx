@@ -4,7 +4,7 @@ import { useStore } from "zustand";
 import type { RunStore } from "../../app/runStore";
 import type { EnvironmentInfo } from "../../core/ports";
 import { useMessages } from "../i18n/useMessages";
-import { issueText } from "../issueText";
+import { issueKey, issueText } from "../issueText";
 import { ConfirmProblems } from "./ConfirmProblems";
 
 interface ContinueRunProps {
@@ -66,7 +66,7 @@ export function ContinueRun({ run, environment, labels, columnName }: ContinueRu
                         <ConfirmProblems
                             heading={m.continueProblems}
                             lines={issues.map((issue) => ({
-                                key: `${issue.nodeId}|${issue.code}|${issue.column ?? ""}`,
+                                key: issueKey(issue),
                                 text: `${labels[issue.nodeId] ?? issue.nodeId}: ${issueText(issue, issue.column ? columnName(issue.nodeId, issue.column) : "", messages)}`,
                             }))}
                         />

@@ -100,7 +100,7 @@ export function detailsLabel(column: ColumnInfo, detail: TableDetail, m: Message
 }
 
 /** A value as the user reads it: the label of a choice or yes/no option, the value itself for anything else. */
-function valueText(column: ColumnInfo, value: FixedValue): string {
+export function valueText(column: ColumnInfo, value: FixedValue): string {
     if (column.type === "boolean") return value === true ? column.trueOption.label : column.falseOption.label;
     if (column.type === "choice") return column.options.find((o) => o.value === value)?.label ?? String(value);
     if (column.type === "choices") return optionLabels(column.options, value);
