@@ -359,6 +359,14 @@ describe("rows from Excel", () => {
         expect(texts("Volumen")).toEqual(["1", "100", "3", "4"]);
     });
 
+    it("say so when there is nothing in them, like a copied empty cell", async () => {
+        const { user, texts, cell } = await setup();
+        await user.click(cell("Volumen", 1));
+        await user.paste("\r\n");
+        expect(screen.getByText("Nichts davon passt zu einer Spalte dieser Tabelle.")).toBeTruthy();
+        expect(texts("Volumen")).toEqual(["100", "100", "100"]);
+    });
+
     it("say when their first row names too few columns to be the header", async () => {
         const { user, cell } = await setup();
         await user.click(cell("Volumen", 1));
