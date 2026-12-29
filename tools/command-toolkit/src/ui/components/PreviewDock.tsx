@@ -6,7 +6,7 @@ import type { BarLocation } from "../../core/ribbon/location";
 import type { Movable } from "../../core/ribbon/movingOriginals";
 import type { Place } from "../../core/ribbon/placing";
 import type { PreviewButton, Situation } from "../../core/ribbon/preview";
-import { canBeEntry, dragSource, depthIn, gapIn, hasLeft, type Dragged, type Dropping } from "../dragging";
+import { aimsAtMenus, dragSource, depthIn, gapIn, hasLeft, type Dragged, type Dropping } from "../dragging";
 import { hiddenText, reasonText } from "../ribbonText";
 import { useMessages, type Messages } from "../i18n";
 import { useIsClosed, useLayout } from "../layout";
@@ -125,7 +125,7 @@ function Preview({
 
     /** No menu goes into itself, and a new one only into the bar. */
     const isAllowedIn = (index: number) =>
-        dragged !== null && canBeEntry(dragged) && !("button" in dragged && menus.slice(0, index + 1).some(({ menu }) => menu.id === dragged.button.id));
+        dragged !== null && aimsAtMenus(dragged) && !("button" in dragged && menus.slice(0, index + 1).some(({ menu }) => menu.id === dragged.button.id));
     /**
      * Where it would go: into a menu the user has the mouse on, or beside the button there. In a menu that is above or below.
      * @param depth How far into the button the mouse is, from 0 to 1.
@@ -134,13 +134,13 @@ function Preview({
         if (!dragged || (menuIndex !== null && !isAllowedIn(menuIndex))) return null;
         const around = menuIndex === null ? undefined : menus[menuIndex]?.menu;
         const list = lists?.at(-1)?.id;
-        const isOnMenu = list !== undefined && canBeEntry(dragged) && depth > 0.25 && depth < 0.75;
+        const isOnMenu = list !== undefined && aimsAtMenus(dragged) && depth > 0.25 && depth < 0.75;
         const side = depth < 0.5 ? "before" : "after";
         const at = isOnMenu ? "into" : side;
         if (over?.id === id && over.at === at) return over;
         const place = isOnMenu ? { into: list } : ({ beside: id, side } as const);
         const listAround = around?.menu?.at(-1)?.id;
-        const menu = isOnMenu ? { label, list } : around && listAround !== undefined ? { label: around.label, list: listAround } : undefined;
+        const menu = isOnMenu ? { id, label, list } : around && listAround !== undefined ? { id: around.id, label: around.label, list: listAround } : undefined;
         const lands = landing(dragged, place, menu);
         return { dragged, id, at, place: lands === "goes" ? place : null, refused: typeof lands === "string" ? null : lands.refused };
     }

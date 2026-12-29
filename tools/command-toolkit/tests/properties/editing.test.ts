@@ -230,6 +230,17 @@ function hasOrderOf(is: AppBar, was: AppBar, told: ChangeGroup[]) {
     }
 }
 
+/**
+ * A modern command right before a button that has buttons without a number behind it. Once that one leaves, those follow on the button before
+ * the command, and no whole number keeps it between the two: the app then shows the command behind them.
+ */
+const strandedBy = (bar: AppBar, leaving: string) =>
+    everyList(bar).flatMap(({ controls }) => {
+        const at = controls.findIndex(({ id }) => id === leaving);
+        const previous = at > 0 ? controls[at - 1] : undefined;
+        return previous?.modern && controls[at + 1]?.sequence === null ? [previous.id] : [];
+    });
+
 /** What must be true once the user has taken one change of a draft back. */
 function keepsTheRest({ base, draft, barOf }: States, group: ChangeGroup, surroundings: Surroundings) {
     const { ribbon: rest, along, losingMore } = takenBack({ base, draft, barOf }, group, surroundings);
@@ -295,7 +306,8 @@ function keepsTheRest({ base, draft, barOf }: States, group: ChangeGroup, surrou
     const isSwapped = (id: string) =>
         [-1, 1].some((step) => {
             const other = now[now.indexOf(id) + step];
-            return other !== undefined && calledBefore.has(other) && was.indexOf(id) - was.indexOf(other) === step;
+            // Whatever stood between them before may have gone elsewhere since.
+            return other !== undefined && calledBefore.has(other) && Math.sign(was.indexOf(id) - was.indexOf(other)) === step;
         });
     expect(calledNow.filter((id) => !isSwapped(id))).toEqual([]);
 }
@@ -330,7 +342,8 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                 // A menu of Microsoft that moves leaves its hidden entries behind.
                 const there = new Set(everyControl(after).map(({ id }) => id));
                 const left = new Set(everyControl(before).flatMap(({ id, isHidden }) => (isHidden && !there.has(id) ? [id] : [])));
-                expect(idsIn(after, new Set([button.id]))).toEqual(idsIn(before, new Set([button.id, ...left])));
+                const behind = strandedBy(before, button.id);
+                expect(idsIn(after, new Set([button.id, ...behind]))).toEqual(idsIn(before, new Set([button.id, ...left, ...behind])));
                 if (next === draft) return next;
                 // Beside a modern command it may go on to another group.
                 const inBar = after.groups.flatMap(({ list }) => list.controls);

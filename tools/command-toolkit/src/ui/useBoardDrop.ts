@@ -1,7 +1,7 @@
 /** Dropping on the board: between two chains, into a menu, or just anywhere to open a button of Microsoft. */
 import { useState, type DragEvent } from "react";
 import type { Place } from "../core/ribbon/placing";
-import { canBeEntry, depthIn, hasLeft, type Dragged, type Dropping, type MenuAround } from "./dragging";
+import { aimsAtMenus, canBeEntry, depthIn, hasLeft, type Dragged, type Dropping, type MenuAround } from "./dragging";
 import { useMessages, type Messages } from "./i18n";
 import type { BoardRow } from "./workspace";
 
@@ -45,9 +45,9 @@ function menuOfEntries(rows: BoardRow[], index: number, depth: number): MenuRow 
         .lastIndexOf(true);
     const row = rows[at];
     if (row?.kind !== "chain" && row?.kind !== "menu") return undefined;
-    const { label, menu } = row.kind === "chain" ? row.chain.chain.button : { ...row.menu, menu: row.menu.menu?.map(({ id }) => id) };
+    const { id, label, menu } = row.kind === "chain" ? row.chain.chain.button : { ...row.menu, menu: row.menu.menu?.map(({ id }) => id) };
     const list = menu?.at(-1);
-    return list === undefined ? undefined : { row: endOf(rows, at), label, list };
+    return list === undefined ? undefined : { row: endOf(rows, at), id, label, list };
 }
 
 /** The menu the mouse is on: the place for its next entry, the entries of the app, or the menu itself without its upper edge. */
@@ -89,7 +89,10 @@ function targetAt(
     { landing, isOriginal }: Omit<Dropping, "dragged">,
     m: Messages["drop"],
 ): Target | null {
-    const menu = canBeEntry(dragged) ? menuUnder(rows, index, zone) : undefined;
+    // What cannot be an entry is refused anywhere in a menu. One of Microsoft would not move beside an entry, so there it opens.
+    const isRefusedInside = !canBeEntry(dragged) && !isOriginal(dragged);
+    const inside = () => (isRefusedInside ? menuOfEntries(rows, index, rows[index]?.rails.length ?? 0) : undefined);
+    const menu = aimsAtMenus(dragged) ? (menuUnder(rows, index, zone) ?? inside()) : undefined;
     if (menu) return intoMenu(menu, dragged, landing, m);
     // Beside another button, one of Microsoft only opens.
     return isOriginal(dragged) ? null : besideRow(rows, index, zone, dragged, landing, m);

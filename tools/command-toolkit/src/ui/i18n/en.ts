@@ -234,6 +234,7 @@ export interface Messages {
         toOpen: (button: string) => string;
         toAdd: (button: string) => string;
         notSeen: (button: string, menu: string) => string;
+        onlyPlain: (button: string, menu: string) => string;
     };
     conditionPicker: {
         kicker: (button: string) => string;
@@ -1082,6 +1083,7 @@ export const en: Messages = {
         into: (menu) => `Into the menu “${menu}”`,
         toOpen: (button) => `Drop to open “${button}” here`,
         notSeen: (button, menu) => `${cannotGo([button], menu)} nobody sees this menu in the app.`,
+        onlyPlain: (button, menu) => `${cannotGo([button], menu)} only plain buttons and menus can stand in a menu.`,
         toAdd: (button) => `Drop to add “${button}” here`,
     },
     conditionPicker: {

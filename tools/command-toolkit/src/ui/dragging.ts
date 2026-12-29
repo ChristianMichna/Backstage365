@@ -13,8 +13,13 @@ export type Dragged = { label: string } & ({ button: Movable } | { wanted: Pick<
 /** Whether it can go into a menu. A new menu is meant for the bar; one that is there can still go into another one. */
 export const canBeEntry = (dragged: Dragged) => ("button" in dragged ? dragged.button.canBeEntry : dragged.wanted.kind === "button");
 
+/** A new menu is meant for the bar. Everything else may be tried on a menu, and a button that cannot be an entry hears why not. */
+export const aimsAtMenus = (dragged: Dragged) => "button" in dragged || canBeEntry(dragged);
+
 /** A menu a place is in. */
 export interface MenuAround {
+    /** Of its button. */
+    id: string;
     label: string;
     list: string;
 }
@@ -34,6 +39,7 @@ export function landingOf(
     if (!("button" in dragged)) return "goes";
     const { button, label } = dragged;
     if ("beside" in place && place.beside === button.id) return "stays";
+    if (menu && !button.canBeEntry) return menu.id === button.id ? "stays" : { refused: m.drop.onlyPlain(label, menu.label) };
     if (menu && !takesIn(menu.list, button.id)) return { refused: m.drop.notSeen(label, menu.label) };
     if (withMoved(button, place) !== ribbon) return "goes";
     const fit = menu ? fitsInto(menu.list)(button) : "fits";
