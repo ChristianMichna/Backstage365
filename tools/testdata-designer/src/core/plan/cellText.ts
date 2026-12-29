@@ -3,7 +3,7 @@
  * never one of the forms of the value box (see fieldSyntax): those say how the values of all records differ. A text that can mean two values,
  * such as 1.500 or 03/04/2026, is not guessed at.
  */
-import type { ColumnInfo } from "../metadata";
+import type { ChoiceOption, ColumnInfo } from "../metadata";
 import { editableKind, statusChoices } from "./fields";
 import type { FixedValue, TargetStatus } from "./model";
 import { isRelativeDate } from "./relativeDate";
@@ -66,6 +66,12 @@ function readDate(text: string, dateOnly: boolean): string | null {
     return `${date}T${hour === undefined ? "12:00" : `${two(hour)}:${minute ?? "00"}`}`;
 }
 
+/** The option a text names by its label or its number; undefined when it names none, or two that have the same label. */
+function optionNamed(options: readonly ChoiceOption[], text: string): number | undefined {
+    const named = options.filter((o) => same(o.label, text));
+    return named.length > 1 ? undefined : (named[0] ?? options.find((o) => String(o.value) === text.trim()))?.value;
+}
+
 const YES = ["true", "yes", "ja", "wahr", "1", "x"];
 const NO = ["false", "no", "nein", "falsch", "0"];
 
@@ -85,10 +91,10 @@ export function readCell(column: ColumnInfo, text: string): FixedValue | null {
             if (same(typed, column.falseOption.label)) return false;
             return YES.includes(typed.toLowerCase()) ? true : NO.includes(typed.toLowerCase()) ? false : null;
         case "choice":
-            return column.type === "choice" ? (column.options.find((o) => same(o.label, typed) || String(o.value) === typed)?.value ?? null) : null;
+            return column.type === "choice" ? (optionNamed(column.options, typed) ?? null) : null;
         case "choices": {
             if (column.type !== "choices") return null;
-            const values = typed.split(/[;,]/).map((part) => column.options.find((o) => same(o.label, part) || String(o.value) === part.trim())?.value);
+            const values = typed.split(/[;,]/).map((part) => optionNamed(column.options, part));
             return values.includes(undefined) ? null : [...new Set(values)].join(",");
         }
         case "image":

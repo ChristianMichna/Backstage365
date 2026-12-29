@@ -148,6 +148,9 @@ describe("a cell of the data preview", () => {
         await user.type(box, "100{Enter}");
         expect(screen.queryByText(/passt nicht zu/)).toBeNull();
         await user.click(cell("Volumen", 1));
+        await user.keyboard("viel{Enter}{Control>}a{/Control}{Backspace}{Enter}");
+        expect(screen.queryByText(/passt nicht zu/)).toBeNull();
+        await user.click(cell("Volumen", 1));
         await user.keyboard("20{Enter}");
         expect(texts("Volumen")).toEqual(["20", "100", "100"]);
         expect(screen.queryByText(/passt nicht zu/)).toBeNull();
@@ -204,11 +207,14 @@ describe("a cell of the data preview", () => {
     });
 
     it("ticks an option of a multiple choice by its name, and stays open for more", async () => {
-        const { user, texts, cell } = await setup(undefined, { ...request, fields: { new_interessen: { kind: "fixed", value: "100000000" } } });
+        const { user, grid, texts, cell } = await setup(undefined, { ...request, fields: { new_interessen: { kind: "fixed", value: "100000000" } } });
         await user.click(cell("Interessen", 1));
         await user.click(screen.getByText("Wartung"));
         expect(texts("Interessen")[0]).toContain("Wartung");
-        expect(screen.getByRole("checkbox", { name: "Wartung" })).toBeTruthy();
+        screen.getByRole("checkbox", { name: "Schulung" }).focus();
+        await user.tab();
+        expect(screen.queryByRole("checkbox", { name: "Wartung" })).toBeNull();
+        expect(grid.contains(document.activeElement)).toBe(true);
     });
 
     it("has a day with a time in the plan as soon as it is picked, and stays open for the time", async () => {
@@ -253,6 +259,19 @@ describe("a cell of the data preview", () => {
         await user.click(screen.getByRole("tab", { name: /^Datenvorschau/ }));
         expect(screen.getByText(/„viel“ passt nicht zu Volumen/)).toBeTruthy();
         await user.click(screen.getAllByRole("gridcell", { name: "100" })[0] as HTMLElement);
+        expect(screen.queryByText(/passt nicht zu/)).toBeNull();
+    });
+
+    it("says nothing about it in another collection", async () => {
+        const { user, cell } = await setup();
+        await user.click(cell("Volumen", 1));
+        await user.keyboard("viel{Enter}");
+        await user.click(screen.getByRole("tab", { name: /^Sammlungen/ }));
+        await user.click(screen.getByRole("button", { name: "Neue Sammlung" }));
+        await user.click(screen.queryByRole("button", { name: "Verwerfen und neu beginnen" }) ?? document.body);
+        await user.click(screen.getByRole("button", { name: "Anfrage zur Fläche hinzufügen" }));
+        await user.click(screen.getByRole("tab", { name: /^Datenvorschau/ }));
+        await screen.findByRole("grid", { name: "Vorschau von Anfrage" });
         expect(screen.queryByText(/passt nicht zu/)).toBeNull();
     });
 

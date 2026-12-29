@@ -94,6 +94,8 @@ describe("pasting rows", () => {
         s = setCount(linked.scenario, "n2", 2);
         const { node, left, records } = paste(s, "Volumen\n1\n2\n3");
         expect({ count: node?.count, left, records }).toEqual({ count: 1, left: 1, records: [1, 2] });
+        // Not more than there are.
+        expect(paste(s, "1\n2", { record: 10, columns: ["new_volumen"] }).left).toBe(2);
     });
 
     it("says which records lose a value of their own", () => {
@@ -199,6 +201,19 @@ describe("the text of a cell", () => {
         expect(cell("new_anfrage", "new_kanal", "Brief")).toBe("unread");
         expect(cell("new_anfrage", "new_interessen", "Wartung; Schulung")).toBe("100000001,100000002");
         expect(cell("new_anfrage", "new_interessen", "Wartung; Tanz")).toBe("unread");
+    });
+
+    it("is no choice when two options have the label", () => {
+        const detail = detailOf("new_anfrage");
+        const twice = {
+            ...detail,
+            columns: detail.columns.map((c) =>
+                c.type === "choice" && c.logicalName === "new_kanal" ? { ...c, options: [...c.options, { value: 7, label: "Telefon" }] } : c,
+            ),
+        };
+        const read = (text: string) => pasteRecords(plan("new_anfrage", 1), "n1", twice, text, { record: 1, columns: ["new_kanal"] });
+        expect(read("Telefon")?.unread).toHaveLength(1);
+        expect(read("7")?.scenario.nodes[0]?.records).toEqual({ 1: { fields: { new_kanal: 7 } } });
     });
 
     it("is a text as it stands, with none of the forms of the value box", () => {

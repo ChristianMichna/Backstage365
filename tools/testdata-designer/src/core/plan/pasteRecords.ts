@@ -155,7 +155,7 @@ export function pasteRecords(scenario: Scenario, nodeId: string, detail: TableDe
         unknown,
         notNames,
         unread,
-        left: Math.max(0, last - total),
+        left: Math.min(data.length, Math.max(0, last - total)),
     };
 }
 

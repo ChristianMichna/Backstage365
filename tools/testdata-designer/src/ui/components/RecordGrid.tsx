@@ -77,8 +77,8 @@ export function RecordGrid({ plan, nodeId, detail, label, columns: current, reco
 
     /** Gives the record back to its card. */
     const clear = () => {
-        if (cell?.own === undefined || !column) return;
         onRefused(null);
+        if (cell?.own === undefined || !column) return;
         if (column.takes === "status") plan.getState().setRecordStatus(nodeId, active.record, null);
         else plan.getState().setRecordValue(nodeId, active.record, column.key, null);
     };
@@ -125,7 +125,9 @@ export function RecordGrid({ plan, nodeId, detail, label, columns: current, reco
         const chord = event.ctrlKey || event.metaKey;
         // Ctrl+C and Ctrl+V are for the cells here, not for the cards on the canvas.
         if (chord && ["c", "v"].includes(key.toLowerCase())) event.stopPropagation();
-        if (event.defaultPrevented || event.altKey || !(target instanceof HTMLElement) || !event.currentTarget.contains(target)) return;
+        // Past the last control of a calendar or list the focus is back in its cell, and Tab goes on from there.
+        const at = key === "Tab" ? document.activeElement : target;
+        if (event.defaultPrevented || event.altKey || !(target instanceof HTMLElement) || !(at instanceof Node && event.currentTarget.contains(at))) return;
         const { record, column: index } = active;
         if (editing) {
             if (key === "Escape") {
@@ -209,10 +211,10 @@ export function RecordGrid({ plan, nodeId, detail, label, columns: current, reco
                     const at = cellAt(e);
                     if (at && !editing) placeAt(at);
                 }}
-                // The open cell keeps the focus until the click says whether its text is taken: a reason that appears earlier moves the table.
+                // The open box keeps the focus until the click says whether its text is taken: a reason that appears earlier moves the table.
                 onMouseDown={(e) => {
                     const at = cellAt(e);
-                    if (editing && at && !isOpen(at)) e.preventDefault();
+                    if (editing && at && !(isOpen(at) && e.target instanceof HTMLTextAreaElement)) e.preventDefault();
                 }}
                 onClick={onClick}
                 onPaste={onPasteHere}
