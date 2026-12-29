@@ -152,6 +152,15 @@ function wantedOrder(
     return wanted;
 }
 
+/** Whether a button stands beside another one, on the side asked for. Nobody sees what is hidden between them. */
+function isBeside(bar: AppBar | null, list: string, id: string, place: Place): boolean {
+    if (!bar || !("beside" in place)) return false;
+    const ids = (everyList(bar).find((each) => each.id === list)?.controls ?? []).flatMap((each) =>
+        each.isHidden && each.id !== place.beside && each.id !== id ? [] : [each.id],
+    );
+    return ids.indexOf(id) - ids.indexOf(place.beside) === (place.side === "after" ? 1 : -1);
+}
+
 /** Moves the own buttons of a bar until every list has the order it should have. Those that have it already keep their numbers. */
 function inWantedOrder(start: OwnRibbon, { base, barOf }: States, wantedIn: (list: string) => string[], surroundings: Surroundings | null): OwnRibbon {
     const first = barOf(start);
@@ -182,7 +191,10 @@ function inWantedOrder(start: OwnRibbon, { base, barOf }: States, wantedIn: (lis
             const place = controls && targetOf(controls, id, [wanted[index - 1], wanted[index + 1]]);
             // Moving an entry of a menu may write the others into it, so it has to be looked up in the current ribbon.
             const button = place && buttonsIn(ribbon).find((each) => each.id === id);
-            return button ? moveButton(ribbon, bar, button, place, surroundings, base) : ribbon;
+            if (!button) return ribbon;
+            const moved = moveButton(ribbon, bar, button, place, surroundings, base);
+            // Where it cannot stand there, it goes on to the next place. That would take it past buttons it stands right behind.
+            return isBeside(barOf(moved), list, id, place) ? moved : ribbon;
         }, ordered);
     }, start);
 }

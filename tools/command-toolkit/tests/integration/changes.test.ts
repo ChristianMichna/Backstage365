@@ -246,6 +246,22 @@ describe("a draft with several changes", () => {
         expect(changesBetween(draft, state().edits!.draft)).toEqual([]);
     });
 
+    it("leaves a button before the one behind it when one without a number comes back there", async () => {
+        const { state, shown } = await openLab();
+        const [numberless, behind] = ["Mscrm.Form.cmdkit_lab.PDFButtonId", "AccessChecker.OpenDialog.cmdkit_lab.Button"];
+        const group = () =>
+            everyList(shown())
+                .find(({ controls }) => controls.some(({ id }) => id === behind))!
+                .controls.map(({ id }) => id);
+        state().moveButton(buttonOf("R1"), { beside: numberless, side: "before" });
+        state().moveButton({ id: numberless, action: null }, { beside: "Mscrm.Form.cmdkit_lab.Flows.RefreshCommandBar", side: "after" });
+        const before = group();
+        expect(before.indexOf(buttonOf("R1").id)).toBeLessThan(before.indexOf(behind));
+        await state().takeBack(real(state()).find(({ button }) => button?.id === numberless)!);
+        expect(group()).toContain(numberless);
+        expect(group().filter((id) => id !== numberless)).toEqual(before);
+    });
+
     it("keeps the entries of a menu that has moved behind the menu, or Dataverse would drop them", async () => {
         const { state, shown } = await openLab((ribbon) =>
             withParts(ribbon, menu("own.First", "A"), placedIn("own.First.Controls", "own.First.D", 15), menu("own.Other", "X").replaceAll('"90"', '"96"')),

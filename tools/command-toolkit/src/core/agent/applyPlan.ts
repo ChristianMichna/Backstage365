@@ -43,7 +43,7 @@ import {
     withOwnVersion,
     type Movable,
 } from "../ribbon/movingOriginals";
-import { deleteButton, isMenuOfModern, setApp, type Place } from "../ribbon/placing";
+import { deleteButton, isMenuOfModern, menuAt, setApp, type Place } from "../ribbon/placing";
 import type { Parameter } from "../ribbon/parameters";
 import { referenceKey } from "../ribbon/references";
 import { givenImage, type IconOwner } from "../ribbon/restyling";
@@ -222,18 +222,19 @@ export function applyPlan(base: PlanBase, planned: Array<PlannedChange | Unusabl
     function move(draft: OwnRibbon, button: Omit<Movable, "canBeEntry">, planned: PlannedPlace): OwnRibbon {
         const place = placeIn(draft, planned);
         const moved = moveAny(draft, button, place, basis);
-        if (moved === draft)
+        if (moved === draft) {
+            const before = barOf(draft);
+            const canBeEntry = before && movableIn(draft, before).get(button.id)?.canBeEntry;
+            if (canBeEntry === false && menuAt(place, ownOf(draft), before)) throw new PlanError("Only plain buttons and menus can stand in a menu.");
             throw new PlanError(
                 bar
                     ? "It cannot stand there, or it does already. Modern commands and buttons of the ribbon cannot stand in the same menu, and only modern commands in groups the ribbon does not have."
                     : `The places in the bar are not known: the app did not tell its bar (${barProblem}).`,
             );
+        }
         const all = ownOf(moved);
-        const { canBeEntry, list } = all.find(({ id }) => id === button.id) ?? {};
         const shown = barOf(moved);
         if ("beside" in place) checkNeighbour(shown, all, button.id, place);
-        const menus = [...all.flatMap(({ menu }) => menu ?? []), ...(shown ? everyControl(shown) : []).flatMap(({ menu }) => menu?.map(({ id }) => id) ?? [])];
-        if (!canBeEntry && menus.some((id) => id === list)) throw new PlanError("Only plain buttons and menus can stand in a menu.");
         return moved;
     }
 

@@ -340,6 +340,21 @@ describe("a menu of Microsoft", () => {
     });
 });
 
+// Microsoft's schema has no split button among the entries of a menu, so the ribbon could not be published.
+describe("a split button of Microsoft", () => {
+    const SPLIT = inView("DeleteMenu");
+
+    it.each(["as it is", "with an own version"])("does not go into a menu, %s", async (kind) => {
+        const { state, move, find, draft } = await open("view");
+        if (kind === "with an own version") state().replaceDraft(state().withCustomized(SPLIT)!);
+        const before = draft();
+        const [list] = find(EXCEL)!.menu!;
+        move(SPLIT, { into: list!.id });
+        move(SPLIT, { beside: list!.controls[0]!.id, side: "after" });
+        expect(draft()).toBe(before);
+    });
+});
+
 describe("the original of a moved button", () => {
     const FIRST = { beside: inView("NewRecord"), side: "before" } as const;
     const hides = (draft: OwnRibbon) => draft.parts.filter(({ xml }) => xml.name === "HideCustomAction" && xml.attributes.Location?.includes("HomepageGrid"));

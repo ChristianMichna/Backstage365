@@ -231,7 +231,8 @@ export const setApp = (ribbon: OwnRibbon, button: ButtonName, app: App | null): 
 
 /**
  * Puts a button beside another one of the bar or of a menu, or into a list. Where the numbers of Microsoft's buttons leave no room, or the
- * button cannot stand, it goes on to the next place on that side. Without any, it stays. A menu only takes entries of its own kind.
+ * button cannot stand, it goes on to the next place on that side. Without any, it stays. A menu only takes entries of its own kind, and not every
+ * kind of control.
  * @param bar Null while it is not there. Own menus are in the ribbon itself, everything else only the bar knows.
  * @param published What the environment has, as far as it is known. A moved button does not get its number from there again.
  */
@@ -251,7 +252,7 @@ export function moveButton(
     const menu = menuWith(menuId, all, bar);
     // Dataverse keeps the bar a modern command was made for.
     if (!button || button.list === null || (button.modern && !button.location)) return ribbon;
-    if (menuId === undefined || (menu && Boolean(menu.modern) !== Boolean(button.modern))) return ribbon;
+    if (menuId === undefined || (menu && (Boolean(menu.modern) !== Boolean(button.modern) || !button.canBeEntry))) return ribbon;
     // Dataverse keeps the app, too.
     if (menu?.modern?.app && !areFor(start, [button, ...entriesWithin(button, all)], menu.modern.app)) return ribbon;
     const inApp = bar && meant && !menu ? nextGroup(bar, meant.id, isBefore, button) : meant;

@@ -56,7 +56,8 @@ flowchart TB
 ## Menus
 
 A menu is a button that holds a list. New menus are empty and take buttons of the bar or new entries. Menus of Microsoft take own entries, too. The app shows no
-menu without entries, and none whose entries are all hidden for everybody, and the preview does the same.
+menu without entries, and none whose entries are all hidden for everybody, and the preview does the same. Microsoft's schema allows no split button in a
+menu, so no way of moving puts one there.
 
 Entries can be written inside of the menu or added to it by actions of their own. The app sorts the first kind by their order and the second by their number.
 When the user moves an entry of an own menu, the tool writes all of them inside, because only then their order is free.
