@@ -160,6 +160,13 @@ describe("a new button", () => {
         expect(own().getByRole("button", { name: /^Ablehnen\s*neu, modern/ })).toBeVisible();
     });
 
+    it("offers no classic buttons at a modern one where New button adds them anyway", async () => {
+        const { user } = await openWindow(/^Formular/, undefined, undefined, { transact: null });
+        await click(user, chain("Modern M1 drei"), /^hello/);
+        expect(details().queryByRole("button", { name: "Klassische Buttons anbieten" })).toBeNull();
+        expect(details().getByText(/lege mit „Neuer Button“ einen klassischen an/)).toBeVisible();
+    });
+
     it("is a classic one where the host cannot send modern ones", async () => {
         const { user } = await openWindow(/^Formular/, undefined, undefined, { transact: null });
         await add(user, "Neuer Button", "Freigeben");

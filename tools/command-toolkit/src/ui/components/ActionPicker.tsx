@@ -90,18 +90,19 @@ interface Props {
     onDone: () => void;
     /** The way to the place that writes formulas. */
     designer: ReactNode;
+    /** Whether "New button" adds classic buttons. */
+    addsClassic: boolean;
     /** What is wrong with the button. */
     children: ReactNode;
 }
 
-export function ActionPicker({ button, isModern, actions, onDone, designer, children, ...rest }: Props) {
+export function ActionPicker({ button, isModern, actions, onDone, designer, addsClassic, children, ...rest }: Props) {
     const { actionPicker: m } = useMessages();
     const [first] = actions;
     const isFormula = first?.kind === "formula";
-    /** What the one thing is a click does, which needs no list. Null when there is more, or something of the old client. */
+    /** The kind of the only action, so that no list is needed. Null when there are more, or one of the old client. */
     const single = actions.length > 1 || first?.kind === "other" ? null : first?.kind === "url" ? "url" : "javascript";
     const canDoSeveral = useFeature("actions") && !isModern;
-    const offersClassic = useFeature("classicButtons");
     return (
         <Panel kicker={m.kicker(button)} title={canDoSeveral || !single ? m.title : m.kinds[single]}>
             {children}
@@ -119,13 +120,7 @@ export function ActionPicker({ button, isModern, actions, onDone, designer, chil
                             onPick={(action) => rest.onSet(0, action)}
                         />
                     )}
-                    {!isModern ? (
-                        <FeatureHint feature="actions" text={single === "url" ? m.moreThanUrlHint : single ? m.moreHint : m.forExperts} />
-                    ) : offersClassic ? (
-                        <p className="hint">{m.addClassicHint}</p>
-                    ) : (
-                        <FeatureHint feature="classicButtons" text={m.modernHint} />
-                    )}
+                    <MoreHint isModern={isModern} single={single} addsClassic={addsClassic} />
                 </>
             )}
             {designer}
@@ -134,7 +129,25 @@ export function ActionPicker({ button, isModern, actions, onDone, designer, chil
     );
 }
 
-function Several({ actions, location, scripts, onSet, onRemove, onMoveUp }: Omit<Props, "button" | "isModern" | "onDone" | "designer" | "children">) {
+/** How to get more than the one thing a click does. */
+function MoreHint({ isModern, single, addsClassic }: { isModern: boolean; single: NewAction["kind"] | null; addsClassic: boolean }) {
+    const { actionPicker: m } = useMessages();
+    if (!isModern) {
+        const ofOne = { javascript: m.moreHint, url: m.moreThanUrlHint };
+        return <FeatureHint feature="actions" text={single ? ofOne[single] : m.forExperts} />;
+    }
+    if (addsClassic) return <p className="hint">{m.addClassicHint}</p>;
+    return <FeatureHint feature="classicButtons" text={m.modernHint} />;
+}
+
+function Several({
+    actions,
+    location,
+    scripts,
+    onSet,
+    onRemove,
+    onMoveUp,
+}: Omit<Props, "button" | "isModern" | "onDone" | "designer" | "addsClassic" | "children">) {
     const { actionPicker: m } = useMessages();
     const [chosen, setChosen] = useState(0);
     const [isAdding, setIsAdding] = useState(false);

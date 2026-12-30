@@ -263,8 +263,10 @@ export interface Messages {
         equals: string;
         differs: string;
         add: string;
-        /** What counts while the app does not know the value, or the function gives no answer. */
-        /** "missing": a condition about an empty value, for which empty is an answer. */
+        /**
+         * What counts while the app does not know the value, or the function gives no answer.
+         * "missing": a condition about an empty value, for which an empty column is an answer.
+         */
         noAnswer: Record<"value" | "missing" | "javascript" | "opposite", { title: string; met: string; notMet: string }>;
         met: string;
         notMet: string;
@@ -1189,7 +1191,7 @@ export const en: Messages = {
         other: (name) => `${name} belongs to the old Outlook client. You can only move or remove it.`,
         moreHint: "Should the click do something else too, or open a URL?",
         moreThanUrlHint: "Should the click do something else too, or call a function?",
-        modernHint: "A modern button calls one function. Only a new classic button can call several or open a URL.",
+        modernHint: "A modern button calls one function. Calling several or opening a URL takes a classic button.",
         addClassicHint: "A modern button calls one function. To call several or open a URL, add a classic button with “New button”.",
         formula: "The click runs a Power Fx formula. It can only be changed in the command designer of Power Apps. A function you choose here takes its place.",
         forExperts: "You can change what this button does once you show more actions.",

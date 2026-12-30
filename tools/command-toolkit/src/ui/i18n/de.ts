@@ -369,7 +369,7 @@ export const de: Messages = {
         other: (name) => `${name} stammt aus dem alten Outlook-Client. Du kannst es nur verschieben oder entfernen.`,
         moreHint: "Soll der Klick noch etwas tun oder eine URL öffnen?",
         moreThanUrlHint: "Soll der Klick noch etwas tun oder eine Funktion aufrufen?",
-        modernHint: "Ein moderner Button ruft eine Funktion auf. Mehrere Funktionen oder eine URL kann nur ein neuer klassischer Button.",
+        modernHint: "Ein moderner Button ruft eine Funktion auf. Für mehrere Funktionen oder eine URL braucht es einen klassischen Button.",
         addClassicHint: "Ein moderner Button ruft eine Funktion auf. Für mehrere Funktionen oder eine URL lege mit „Neuer Button“ einen klassischen an.",
         formula:
             "Der Klick führt eine Power-Fx-Formel aus. Ändern lässt sie sich nur im Befehlsdesigner von Power Apps. Eine Funktion, die du hier wählst, ersetzt sie.",

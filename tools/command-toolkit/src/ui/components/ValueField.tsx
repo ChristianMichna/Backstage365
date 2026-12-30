@@ -120,6 +120,7 @@ export function ValueField({ demand, columns: { of: columns, load }, onChange }:
             {name !== ALWAYS_KNOWN && (
                 <NoAnswerField
                     // An empty column is an answer to whoever asks for an empty one, so only a column that is not there gives none.
+                    // Before a text has a value the user may still ask for that, so the hint must hold for it, too.
                     of={current === "" || (current === null && isText) ? "missing" : "value"}
                     isMet={orUnknown}
                     onChange={current === null ? null : (isMet) => onChange({ kind: "value", column: name, value: current, orUnknown: isMet, inverted })}
