@@ -612,6 +612,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 onMoveUp={(place) => state.moveActionUp(button, place)}
                 onDone={() => setPicked({ button: button.id })}
                 designer={designerFor(chain, "click")}
+                addsClassic={canAddClassic}
             >
                 {problems}
             </ActionPicker>

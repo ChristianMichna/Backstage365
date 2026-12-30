@@ -19,6 +19,26 @@ const withAddresses = (world: FakeWorld) => {
     command.commanddefinition = String(command.commanddefinition).replace("<Actions>", urls);
 };
 
+const withOneAddress = (world: FakeWorld) => {
+    const command = world.tables.ribboncommands!.find((row) => row.command === "cmdkit.lab.R1.Command")!;
+    const url = '<Actions><Url Address="https://test.example.com" PassParams="true" /></Actions>';
+    command.commanddefinition = String(command.commanddefinition).replace(/<Actions>.*<\/Actions>/s, url);
+};
+
+describe("a button that only opens a URL", () => {
+    it("lets the user change the address without any setting", async () => {
+        const { user } = await openWindow(/^Formular/, withOneAddress);
+        await user.click(await chain("Eins & <Zwei>").findByRole("button", { name: /^https:\/\/test/ }));
+        expect(details().getByRole("heading", { name: "URL öffnen" })).toBeVisible();
+        const address = details().getByRole("textbox", { name: "URL" });
+        await user.clear(address);
+        await user.keyboard("https://prod.example.com{Enter}");
+        expect(chain("Eins & <Zwei>").getByRole("button", { name: /^https:\/\/prod\.example\.com/ })).toBeVisible();
+        // Doing something else with a click stays one of the things for experts.
+        expect(details().getByRole("button", { name: "Weitere Aktionen einblenden" })).toBeVisible();
+    });
+});
+
 describe("several actions of a button", () => {
     it("happen in the order the user gives them", async () => {
         const { user } = await openWindow(/^Formular/);
