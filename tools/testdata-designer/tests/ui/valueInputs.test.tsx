@@ -264,11 +264,11 @@ describe("the other columns", () => {
         const box = inspector.getByRole("textbox", { name: "Wert für Volumen" });
         await user.type(box, "12,5{Enter}");
         expect(await fields()).toEqual({ new_volumen: { kind: "fixed", value: 12.5 } });
-        await user.clear(box);
-        for (const typed of ["1,500", "1.500"]) {
+        for (const typed of ["1,500", "1.500", "1.500 | 2"]) {
             await user.clear(box);
             await user.type(box, `${typed}{Enter}`);
             expect(await screen.findByText("Das können zwei Zahlen sein. Schreib 1500 oder 1,5.")).toBeTruthy();
+            await user.click(screen.getByRole("button", { name: "Meldung schließen" }));
         }
     });
 });

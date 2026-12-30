@@ -61,13 +61,13 @@ export {
     type PatternReference,
 } from "./fields";
 export { hasLinkModes, linkMode, matchPath } from "./matching";
-export { numbersOf, readCell } from "./cellText";
+export { numbersOf, readCell, twoNumbersIn } from "./cellText";
 export { copiedCell, firstFreeRecord, pasteRecords, STATUS_COLUMN, type PasteResult, type PastePlace } from "./pasteRecords";
 export { changedRecords, fitsRecord, hasOwnStatuses, setRecordStatus, setRecordValue, someStatus, statusCounts, statusKey, statusOf } from "./records";
 export { ownLookups } from "./ownLookups";
 export { CREATE_BUSINESS_UNITS_KEY, DEFAULT_RULES, onlyExisting, rulesFrom, type PlanRules } from "./rules";
 export { fileType, sampleFile, sampleFileLength } from "./sampleFile";
-export { formatSetting, optionLabels, parseSetting } from "./fieldSyntax";
+export { formatSetting, parseSetting, valueText } from "./fieldSyntax";
 export { DATA_LOCALES, DEFAULT_LOCALE, FAKER_CATEGORIES, FILE_FORMATS, MAX_POOL } from "./model";
 export type * from "./model";
 export { isRelativeDate, resolveRelativeDate } from "./relativeDate";

@@ -11,7 +11,7 @@ import {
     editableKind,
     fitsColumn,
     leadsTo,
-    optionLabels,
+    valueText,
     prefixColumn,
     PREFIX_LENGTH,
     planStructure,
@@ -112,10 +112,7 @@ function recordValues(card: CardOfRun, columns: ReadonlyMap<string, FilledColumn
     };
     /** A value as a text refers to it: a choice and yes or no by their labels, not by the number that is stored. */
     function inWords(column: ColumnInfo | undefined, value: GeneratedValue | undefined): string {
-        if (value === undefined) return "";
-        if (column?.type === "boolean") return (value === true ? column.trueOption : column.falseOption).label;
-        if (column?.type === "choice" || column?.type === "choices") return optionLabels(column.options, value);
-        return designed(value);
+        return designed(column && value !== undefined ? valueText(column, value) : value);
     }
     /** The value of a column, made when it is first asked for: a pattern can need one that comes later. */
     function valueOf(name: string): GeneratedValue | undefined {

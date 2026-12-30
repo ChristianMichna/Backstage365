@@ -20,8 +20,8 @@ import {
     type PasteResult,
     type PastePlace,
     type Scenario,
+    valueText,
 } from "../../core/plan";
-import { valueText } from "../fieldFormat";
 import type { Messages } from "../i18n";
 import { useMessages } from "../i18n/useMessages";
 import type { GridColumn } from "../recordCells";

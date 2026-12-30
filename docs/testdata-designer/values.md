@@ -119,7 +119,7 @@ countries write them, but only when they can mean one thing:
 ## A text that uses other columns
 
 A column in braces is made first, whatever the order of the columns, and it can itself be a text that uses others. A choice or yes/no puts its label into the
-text, not the number that is stored. Three things are a problem before the run: a
+text, not the number that is stored: the same label the tool shows, whatever the language of the invented names. Three things are a problem before the run: a
 column the table does not have, one the card leaves empty, and two columns that need each other. Double braces are text and stay double, because mail templates
 are written like that. A mail address does not use a name that itself uses the address.
 

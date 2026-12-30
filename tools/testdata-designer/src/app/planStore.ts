@@ -51,8 +51,7 @@ import {
     tidyUp,
     type CardClip,
     type CardSizes,
-    editableKind,
-    numbersOf,
+    twoNumbersIn,
     type CommandResult,
     type FieldSetting,
     type FixedValue,
@@ -602,10 +601,7 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                 const node = current.nodes.find((n) => n.id === nodeId);
                 const info = node && tables[node.table]?.columns.find((c) => c.logicalName === column);
                 const applied = applyWithTable(nodeId, (scenario) => (info ? setField(scenario, nodeId, info, setting) : { ok: false, error: "not-editable" }));
-                if (applied || !info || setting.kind !== "fixed") return;
-                // A whole number takes no fraction, so there is only one thing to write and nothing to ask.
-                const fractions = editableKind(info) === "number" && info.type !== "integer" && info.type !== "bigint";
-                const numbers = fractions ? numbersOf(String(setting.value)) : null;
+                const numbers = !applied && info ? twoNumbersIn(info, setting) : null;
                 if (numbers) set({ problem: { code: "invalid-value", detail: null, numbers } });
             },
             reseed() {

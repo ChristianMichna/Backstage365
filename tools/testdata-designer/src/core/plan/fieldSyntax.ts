@@ -9,7 +9,8 @@
  *   range(10, 99)                a random number from 10 to 99 (number columns)
  *   range(today-30d, today)      a random date between two dates (date columns)
  *   range(a, b, spread, weekdays) dates handed out evenly over the records, kept to working days (either word, or both)
- *   12,5                         12.5 (number columns); 1,500 and 1.500 can mean two numbers and are not read
+ *   12,5                         12.5 (number columns); 1,500 and 1.500 can mean two numbers and are not read, except
+ *                                inside seq() and range(), where the comma separates and the point is always the decimal point
  *   faker(city)                  a kind of fake text (text columns)
  *   file(png)                    a small sample file as base64 (image columns; text columns for attachments: png, txt, csv, pdf)
  *
@@ -94,22 +95,33 @@ export function parseSetting(column: ColumnInfo, text: string): FieldSetting | n
 }
 
 /** The labels of the options a value lists, joined with "; "; a value that is no option is shown as it is. */
-export function optionLabels(options: readonly ChoiceOption[], value: FixedValue): string {
+function optionLabels(options: readonly ChoiceOption[], value: FixedValue): string {
     return splitOptionValues(value)
         .map((p) => options.find((o) => String(o.value) === p)?.label ?? p)
         .join("; ");
 }
+
+/** A value as a user reads it: the label of a choice or yes/no option, the value itself for anything else. */
+export function valueText(column: ColumnInfo, value: FixedValue): string {
+    if (column.type === "boolean") return value === true ? column.trueOption.label : column.falseOption.label;
+    if (column.type === "choice") return column.options.find((o) => o.value === value)?.label ?? String(value);
+    if (column.type === "choices") return optionLabels(column.options, value);
+    return String(value);
+}
+
+/** A value as the box writes it: a number such as 1.125 gets a fourth digit, so that it is not taken for two numbers when read back. */
+const written = (value: FixedValue) => (typeof value === "number" ? (numbersOf(String(value))?.[1] ?? String(value)) : String(value));
 
 /** The text that shows a setting in the value box; `parseSetting` reads it back for everything the box can type. */
 export function formatSetting(setting: FieldSetting | undefined): string {
     if (setting === undefined || setting.kind === "generated") return "";
     switch (setting.kind) {
         case "fixed":
-            return String(setting.value);
+            return written(setting.value);
         case "pattern":
             return setting.pattern;
         case "list":
-            return setting.items.map((i) => (i.weight === 1 ? String(i.value) : `${String(i.value)}*${String(i.weight)}`)).join(" | ");
+            return setting.items.map((i) => (i.weight === 1 ? written(i.value) : `${written(i.value)}*${String(i.weight)}`)).join(" | ");
         case "sequence":
             return `seq(${String(setting.start)}, ${String(setting.step)})`;
         case "range":

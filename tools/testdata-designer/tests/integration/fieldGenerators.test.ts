@@ -287,6 +287,21 @@ describe("how a setting is typed and written", () => {
             expect(parseSetting(volume, text)).toEqual({ kind: "fixed", value });
     });
 
+    it("shows a number with three digits after the point so that the box reads it back", () => {
+        const volume = column("new_anfrage", "new_volumen");
+        const settings: FieldSetting[] = [
+            { kind: "fixed", value: 1.125 },
+            {
+                kind: "list",
+                items: [
+                    { value: -2.125, weight: 1 },
+                    { value: 3, weight: 2 },
+                ],
+            },
+        ];
+        for (const setting of settings) expect(parseSetting(volume, formatSetting(setting))).toEqual(setting);
+    });
+
     it("reads a text with {n} or a parent value as a pattern even when it has a pipe", () => {
         expect(parseSetting(column("account", "name"), "Müller {n} | Meier")).toEqual({ kind: "pattern", pattern: "Müller {n} | Meier" });
         expect(parseSetting(column("account", "name"), "{new_kundeid.lastname} | x")).toEqual({ kind: "pattern", pattern: "{new_kundeid.lastname} | x" });

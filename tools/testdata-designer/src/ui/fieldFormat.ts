@@ -3,7 +3,7 @@
  * table component stays a plain mapping from data to cells.
  */
 import { isRequired, type ColumnInfo, type TableDetail } from "../core/metadata";
-import { formatSetting, optionLabels, type FieldSetting, type FixedValue } from "../core/plan";
+import { formatSetting, valueText, type FieldSetting } from "../core/plan";
 import type { Messages } from "./i18n";
 
 type NameOf = (logicalName: string) => string;
@@ -97,14 +97,6 @@ export function detailsLabel(column: ColumnInfo, detail: TableDetail, m: Message
             break;
     }
     return parts.filter(Boolean).join(" · ");
-}
-
-/** A value as the user reads it: the label of a choice or yes/no option, the value itself for anything else. */
-export function valueText(column: ColumnInfo, value: FixedValue): string {
-    if (column.type === "boolean") return value === true ? column.trueOption.label : column.falseOption.label;
-    if (column.type === "choice") return column.options.find((o) => o.value === value)?.label ?? String(value);
-    if (column.type === "choices") return optionLabels(column.options, value);
-    return String(value);
 }
 
 /** What a card shows for a column's setting: the fixed value as the user reads it, the pattern, the list, or "automatic". */
