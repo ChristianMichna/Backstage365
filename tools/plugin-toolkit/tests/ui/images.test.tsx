@@ -166,3 +166,27 @@ test("starts no run when Enter is pressed on a column, and takes a name without 
     await run();
     expect(world.asked).toMatchObject([{ step: { images: [{ alias: "before", columns: ["name"] }] } }]);
 });
+
+test("says when two images of a kind have the same name, and sends the first", async () => {
+    const { click, user, run, world, pickRecord, change } = await openClass(
+        reading(`var one = context.PreEntityImages?["one"];
+            context.PreEntityImages.GetValueOrDefault("two");`),
+    );
+    await pickRecord();
+    await change("telephone1", "040 7 7");
+    await click("PreImage „one“ hinzufügen");
+    await click("PreImage „two“ hinzufügen");
+    const second = within(inputs().getByRole("group", { name: "PreImage „two“" })).getByRole("textbox", { name: "Name des PreImage" });
+    await user.clear(second);
+    await user.type(second, "one");
+    expect(screen.getByText("Ein anderes PreImage heißt schon so, der Lauf bekommt nur das erste.")).toBeVisible();
+    await run();
+    expect(world.asked).toMatchObject([{ step: { images: [{ alias: "one", type: 0 }] } }]);
+});
+
+test("asks for neither images nor configuration where the step is registered", async () => {
+    const { choose } = await openProject();
+    await choose(/^WatchAccount\s*Update/);
+    expect(offered("PreImage hinzufügen")).toBeNull();
+    expect(inputs().queryByRole("textbox", { name: "Unsecure-Konfiguration" })).toBeNull();
+});

@@ -1,5 +1,7 @@
 /** The text of a C# file, read without a compiler: what matters of it, and where a run could stop. */
 
+import type { ImageMoment } from "./steps";
+
 export const indentOf = (line: string): number => line.search(/\S|$/);
 
 /** A comment, or a text in one of the ways C# writes it. One that has no end ends with its line, or with the file where it may go over lines. */
@@ -13,18 +15,21 @@ export const codeOnly = (lines: string[]): string[] =>
         .replace(NO_CODE, (text) => text.replace(/[^\n]/g, " "))
         .split("\n");
 
+/** The name of a class as its file writes it. One inside of another is named `Outer+Inner`. */
+export const simpleName = (className: string): string => className.split(/[.+]/).at(-1) ?? className;
+
 /** An image a class asks for by its name. */
 export interface ReadImage {
-    moment: "PreImage" | "PostImage";
+    moment: ImageMoment;
     alias: string;
 }
 
-const IMAGE_READ = /(Pre|Post)EntityImages\s*(?:\[|\.\s*(?:TryGetValue|Contains|ContainsKey)\s*\()\s*"([^"\\\n]+)"/y;
+const IMAGE_READ = /(Pre|Post)EntityImages\s*(?:\??\s*\[|\??\.\s*(?:TryGetValue|Contains|ContainsKey|GetValueOrDefault)\s*\()\s*"([^"\\\n]+)"/y;
 
 /** The images the code of a class asks for. One whose name stands in a constant is not found. */
 export function imagesReadIn(lines: string[], className: string): ReadImage[] {
     const code = codeOnly(lines);
-    const { first, last } = insideOf(code, [className.split(/[.+]/).at(-1) ?? className]);
+    const { first, last } = insideOf(code, [simpleName(className)]);
     const text = lines.slice(first - 1, last).join("\n");
     const found = new Map<string, ReadImage>();
     // Only where the word is code, and neither a comment nor inside a text.

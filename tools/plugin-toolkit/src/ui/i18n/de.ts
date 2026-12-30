@@ -200,6 +200,8 @@ export const de: Messages = {
         addNamed: (moment, alias) => `${moment} „${alias}“ hinzufügen`,
         name: (moment) => `Name des ${moment}`,
         nameIt: "Ohne Namen bekommt der Lauf dieses Image nicht.",
+        nameTaken: (moment) => `Ein anderes ${moment} heißt schon so, der Lauf bekommt nur das erste.`,
+        group: (moment, alias) => `${moment} „${alias}“`,
         columns: (moment) => `Spalten des ${moment}`,
         allColumns: "Alle Spalten",
         remove: (moment, alias) => `${moment} „${alias}“ entfernen`,

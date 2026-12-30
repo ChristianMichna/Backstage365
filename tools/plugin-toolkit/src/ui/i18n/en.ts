@@ -242,6 +242,8 @@ export const en = {
         addNamed: (moment: string, alias: string) => `Add ${moment} “${alias}”`,
         name: (moment: string) => `Name of the ${moment}`,
         nameIt: "Without a name the run does not get this image.",
+        nameTaken: (moment: string) => `Another ${moment} already has this name, so the run gets only the first.`,
+        group: (moment: string, alias: string) => `${moment} “${alias}”`,
         columns: (moment: string) => `Columns of the ${moment}`,
         allColumns: "All columns",
         remove: (moment: string, alias: string) => `Remove ${moment} “${alias}”`,

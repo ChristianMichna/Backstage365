@@ -36,7 +36,7 @@ hand to the class besides the change: images with their names and columns, and t
 step. A secure configuration cannot be given, because it would be typed into the window and end up in the settings with the saved inputs.
 
 - Only the images Dataverse has are offered: a PreImage for every message but Create, a PostImage only in PostOperation and not for Delete. One that does not
-  fit the message or stage of the moment is kept and not sent.
+  fit the message or stage of the moment stays in the form and is not sent. Saved inputs and earlier runs hold only what was sent.
 - The window reads the names the class asks for from its source, such as `PreEntityImages["before"]`, and offers to add those the run lacks. It reads only the
   class itself. A name in a constant or in a base class is not found.
 - Saved inputs keep images and configuration. Those of a registered step are not saved, they come from the environment each time.
@@ -53,10 +53,10 @@ With a [real click](real-clicks.md) the images and parameters are the ones Datav
 
 ## In the code
 
-| What                         | Where                                                                                                                                    |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Before and after the change  | [StepRun.cs](../../tools/plugin-toolkit/helper/Helper/StepRun.cs)                                                                        |
-| The context the code gets    | [RunContext.cs](../../tools/plugin-toolkit/helper/Helper/RunContext.cs), [Inputs.cs](../../tools/plugin-toolkit/helper/Helper/Inputs.cs) |
-| Reading the registered steps | [steps.ts](../../tools/plugin-toolkit/src/core/steps.ts)                                                                                 |
-| Images and configuration     | [StepExtras.tsx](../../tools/plugin-toolkit/src/ui/components/StepExtras.tsx), [code.ts](../../tools/plugin-toolkit/src/core/code.ts)    |
-| Tests                        | [StepTests.cs](../../tools/plugin-toolkit/helper/Tests/StepTests.cs)                                                                     |
+| What                         | Where                                                                                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Before and after the change  | [StepRun.cs](../../tools/plugin-toolkit/helper/Helper/StepRun.cs)                                                                            |
+| The context the code gets    | [RunContext.cs](../../tools/plugin-toolkit/helper/Helper/RunContext.cs), [Inputs.cs](../../tools/plugin-toolkit/helper/Helper/Inputs.cs)     |
+| Reading the registered steps | [steps.ts](../../tools/plugin-toolkit/src/core/steps.ts)                                                                                     |
+| Images and configuration     | [StepExtras.tsx](../../tools/plugin-toolkit/src/ui/components/StepExtras.tsx), [code.ts](../../tools/plugin-toolkit/src/core/code.ts)        |
+| Tests                        | [StepTests.cs](../../tools/plugin-toolkit/helper/Tests/StepTests.cs), [images.test.tsx](../../tools/plugin-toolkit/tests/ui/images.test.tsx) |

@@ -46,18 +46,22 @@ export interface PluginStep {
 /** What a step has to be registered for, so that Dataverse calls its class, and what the step will hand to it. */
 export type Trigger = Pick<PluginStep, "message" | "table" | "stage"> & Partial<Pick<PluginStep, "images" | "configuration">>;
 
+/** From when a plug-in gets an image. */
+export type ImageMoment = "PreImage" | "PostImage";
+
 /** Which images Dataverse can hand to a step: from before the change, and from after it. */
-export const canHave = ({ message, stage }: Pick<Trigger, "message" | "stage">): Record<"PreImage" | "PostImage", boolean> => ({
+export const canHave = ({ message, stage }: Pick<Trigger, "message" | "stage">): Record<ImageMoment, boolean> => ({
     PreImage: message !== "Create",
     PostImage: changesRecord(message) && message !== "Delete" && stage === "PostOperation",
 });
 
-/** Those of the images a step of this kind can have. One without a name is left out. */
+/** Those of the images a step of this kind can have. One without a name, or with that of one before it, is left out. */
 const imagesFor = ({ images = [], ...of }: Pick<Trigger, "message" | "stage" | "images">): StepImage[] =>
     images
         // Nobody sees a blank behind a name, and the code would not find it.
         .map((image) => ({ ...image, alias: image.alias.trim() }))
-        .filter(({ alias, type }) => alias && (type === 2 || canHave(of)[IMAGE_TYPES[type]]));
+        .filter(({ alias, type }) => alias && (type === 2 || canHave(of)[IMAGE_TYPES[type]]))
+        .filter((image, at, all) => all.findIndex((other) => other.type === image.type && other.alias === image.alias) === at);
 
 const defaultName = (className: string, { message, table }: Pick<PluginStep, "message" | "table">) => `${className}: ${message}${table ? ` of ${table}` : ""}`;
 
@@ -174,7 +178,7 @@ export const namesRecord = (inputs: Array<Pick<Input, "name" | "value">>): boole
 
 export interface ImageOfRun {
     alias: string;
-    moment: "PreImage" | "PostImage";
+    moment: ImageMoment;
     columns: string[] | null;
     /** The run has no record from that moment, so that the plug-in would look for it in vain. */
     isMissing: boolean;

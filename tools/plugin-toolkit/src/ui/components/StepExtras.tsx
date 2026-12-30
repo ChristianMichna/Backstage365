@@ -4,14 +4,14 @@ import type { ChangeStep } from "../../core/change";
 import type { ReadImage } from "../../core/code";
 import { loadImageColumns, type ImageColumn } from "../../core/columns";
 import type { DataverseClient } from "../../core/ports";
-import { canHave, IMAGE_TYPES, type StepImage, type Trigger } from "../../core/steps";
+import { canHave, IMAGE_TYPES, type ImageMoment, type StepImage, type Trigger } from "../../core/steps";
 import { useMessages } from "../i18n";
 import { useQuery, type Query } from "../query";
 import { Icon } from "./Icon";
 import { LoadState } from "./LoadState";
 import { Picker, SearchBox } from "./Picker";
 
-const MOMENTS = ["PreImage", "PostImage"] as const;
+const MOMENTS: ImageMoment[] = ["PreImage", "PostImage"];
 
 type Columns = Query<ImageColumn[]>;
 
@@ -75,23 +75,25 @@ function ColumnList({ label: title, columns: { answer, askAgain }, picked, onPic
 interface ImageProps {
     image: StepImage;
     columns: Columns;
+    /** Another image before it already has its name. */
+    isTaken: boolean;
     onChange: (image: StepImage) => void;
     onRemove: () => void;
 }
 
-function Image({ image, columns, onChange, onRemove }: ImageProps) {
+function Image({ image, columns, isTaken, onChange, onRemove }: ImageProps) {
     const m = useMessages().images;
     const id = useId();
     const moment = IMAGE_TYPES[image.type];
-    const isUnnamed = !image.alias.trim();
+    const problem = !image.alias.trim() ? m.nameIt : isTaken ? m.nameTaken(moment) : null;
     return (
-        <div className="image">
+        <div className="image" role="group" aria-label={m.group(moment, image.alias)}>
             <span>{moment}</span>
             <input
                 className="field"
                 aria-label={m.name(moment)}
-                aria-invalid={isUnnamed}
-                aria-describedby={isUnnamed ? id : undefined}
+                aria-invalid={problem !== null}
+                aria-describedby={problem ? id : undefined}
                 value={image.alias}
                 onChange={({ target }) => onChange({ ...image, alias: target.value })}
                 onKeyDown={startNothing}
@@ -99,9 +101,9 @@ function Image({ image, columns, onChange, onRemove }: ImageProps) {
             <button type="button" className="button bare" aria-label={m.remove(moment, image.alias)} title={m.remove(moment, image.alias)} onClick={onRemove}>
                 <Icon name="close" />
             </button>
-            {isUnnamed && (
+            {problem && (
                 <p id={id} className="notice">
-                    {m.nameIt}
+                    {problem}
                 </p>
             )}
             <Picker label={m.columns(moment)} picked={image.columns?.join(", ") ?? m.allColumns} invitation={m.allColumns} isFloating>
@@ -146,9 +148,9 @@ export function StepExtras({ client, step, trigger, reads, onTrigger }: Props) {
         last?.select();
     });
     const setImages = (changed: StepImage[]) => onTrigger({ ...trigger, images: changed });
-    const has = (moment: (typeof MOMENTS)[number], alias?: string) =>
+    const has = (moment: ImageMoment, alias?: string) =>
         images.some(({ type, alias: own }) => (type === 2 || IMAGE_TYPES[type] === moment) && (alias === undefined || own.trim() === alias));
-    const add = (moment: (typeof MOMENTS)[number], alias: string) => {
+    const add = (moment: ImageMoment, alias: string) => {
         isAdded.current = true;
         setImages([...images, { alias, type: moment === "PreImage" ? 0 : 1, columns: null }]);
     };
@@ -165,6 +167,7 @@ export function StepExtras({ client, step, trigger, reads, onTrigger }: Props) {
                                     key={index}
                                     image={image}
                                     columns={columns}
+                                    isTaken={images.slice(0, index).some((other) => other.type === image.type && other.alias.trim() === image.alias.trim())}
                                     onChange={(changed) => setImages(images.with(index, changed))}
                                     onRemove={() => setImages(images.toSpliced(index, 1))}
                                 />

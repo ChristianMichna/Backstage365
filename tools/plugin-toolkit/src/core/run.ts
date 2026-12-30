@@ -2,7 +2,7 @@
 import { join, readBuild, sourcesOf, type KnownBuild } from "./build";
 import { isChangeStep, isForEveryTable, prepareChange } from "./change";
 import type { RealCall } from "./capture";
-import { codeOnly } from "./code";
+import { codeOnly, simpleName } from "./code";
 import { loadCustomApis, type CustomApi } from "./customApis";
 import { sendToHelper, type HelperRequest, type HelperStep, type Input } from "./helper";
 import { prepareInputs, type Prepared, type TypedInput } from "./inputs";
@@ -99,8 +99,7 @@ const readSource = async (files: FileReader, path: string, builtAt: number): Pro
 
 /** The file a class of a build stands in, before anything has run. Null when it is nowhere in the project. */
 export async function findCode(files: FileReader, { root, builtAt }: KnownBuild, className: string): Promise<{ file: string; source: Source } | null> {
-    // One inside of another is named `Outer+Inner`.
-    const name = className.split(/[.+]/).at(-1) ?? className;
+    const name = simpleName(className);
     const namespace = className.slice(0, Math.max(className.lastIndexOf("."), 0));
     const isNamedLike = ({ name: file }: { name: string }) => file.toLowerCase().startsWith(name.toLowerCase());
     // Most stand in a file of their name, so that one comes first.
