@@ -140,6 +140,7 @@ public class RunTests
     [InlineData("dependency", "0.1")]
     [InlineData("friend", "75.00")]
     [InlineData("ref", "3")]
+    [InlineData("stack", "5")]
     [InlineData("in", "18")]
     [InlineData("words", "5")]
     [InlineData("filter", "4")]
@@ -161,6 +162,10 @@ public class RunTests
             Assert.NotEmpty(run.Events("l"));
         }
     }
+
+    /// <summary>A query of LINQ and a RetrieveMultipleRequest go through Execute, and are still queries of a table.</summary>
+    [Fact]
+    public void Names_the_table_of_a_query_that_goes_through_Execute() => Assert.All(Shape("pages").Events("c"), call => Assert.Equal("con_setting", call[3]));
 
     [Fact]
     public void Shows_early_bound_records_and_own_exceptions_by_what_the_sdk_has_stored()

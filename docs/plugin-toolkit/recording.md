@@ -41,6 +41,8 @@ the calls do nothing.
 - **Jumps.** A branch or an exception handler that led to a line has to lead to the calls before it now. Otherwise a loop would be recorded only once.
 - **Lambdas, iterators and async methods.** The compiler moves their variables into classes and fields with names like `<rate>5__2`. The weaver finds them there
   and gives them their names back, so that the user sees plain variables. After an `await` a method goes on as a new call, possibly on another thread.
+- **Types that live only on the stack.** A `ref struct`, such as a `Span` or a `Utf8JsonReader`, cannot become an object, and a build that tries is refused as
+  invalid. The weaver looks the type up, also in another file of the build, and leaves such variables out.
 - **Variables without a value.** Before a variable is written, its memory holds something old. The weaver knows from the order of the code which ones have been
   written and leaves the others out. It does not follow branches, so in the second branch of an `if` a variable can still show as 0 or null, like in Visual
   Studio.

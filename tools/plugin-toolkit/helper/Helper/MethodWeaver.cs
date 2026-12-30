@@ -225,7 +225,8 @@ namespace PluginToolkit
             if (type.IsByReference || type.IsPointer || type.IsPinned || type.IsFunctionPointer) return false;
             if (!type.IsValueType) return true;
             if (type.FullName.StartsWith("System.Span`1", StringComparison.Ordinal) || type.FullName.StartsWith("System.ReadOnlySpan`1", StringComparison.Ordinal)) return false;
-            return !(type is TypeDefinition own) || own.CustomAttributes.All(attribute => attribute.AttributeType.Name != "IsByRefLikeAttribute");
+            // A ref struct, of this file or of another one of the build.
+            return type.Resolve()?.CustomAttributes.All(attribute => attribute.AttributeType.Name != "IsByRefLikeAttribute") ?? true;
         }
     }
 

@@ -54,6 +54,7 @@ namespace Contoso.Sales
                 case "wrapped": answer = Wrapped(); break;
                 case "long": answer = Long(); break;
                 case "ref": answer = ByReference(); break;
+                case "stack": answer = OnTheStack(); break;
                 case "inputs": answer = string.Join("|", context.InputParameters.Select(pair => pair.Key + ":" + pair.Value?.GetType().Name)); break;
                 default: throw new InvalidPluginExecutionException("Unknown shape " + shape + ", " + unsecure);
             }
@@ -411,6 +412,16 @@ namespace Contoso.Sales
             }
             string nothing = null;
             return nothing.Length;
+        }
+
+        ref struct Held<T> { public T Value; }
+
+        /// <summary>Types that live on the stack only, one of this build and one of another file, as a JSON reader is.</summary>
+        static int OnTheStack()
+        {
+            var held = new Held<int> { Value = 2 };
+            var tally = new Pricing.Tally { Count = 3 };
+            return held.Value + tally.Count;
         }
 
         static int ByReference()
