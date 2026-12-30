@@ -445,6 +445,17 @@ describe("a value that must not be there", () => {
         expect(details().getByText(/^Ist die Spalte leer/)).toBeVisible();
     });
 
+    it("does not say that an empty column meets the condition that it is not empty", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
+        await pickRow(user, "Spalte", /^Name/);
+        await user.click(choice("Vergleich", "ist nicht gleich"));
+        await click(user, "Hinzufügen");
+        expect(details().getByRole("heading", { name: /ist nicht leer$/ })).toBeVisible();
+        expect(details().getByText("Ist die Spalte nicht auf dem Formular oder in der Ansicht, trifft die Bedingung auch zu.")).toBeVisible();
+        expect(details().queryByText(/^Ist die Spalte leer/)).toBeNull();
+    });
+
     it("goes out with the value after the user has picked another column", async () => {
         const { user } = await openWindow(/^Formular/);
         await add(user, "ist gleich", /^Big/);

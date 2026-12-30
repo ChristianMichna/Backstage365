@@ -41,6 +41,15 @@ describe("a new button", () => {
         expect(bar()[bar().indexOf("Eins & <Zwei>") + 1]).toBe("Freigeben");
     });
 
+    it("leads to the classic buttons when its click has to open a URL", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await add(user, "Neuer Button", "Hilfe");
+        await click(user, chain("Hilfe"), /Aktion wählen/);
+        await click(user, details(), "Klassische Buttons anbieten");
+        await click(user, own(), "Neuer Button");
+        expect(within(screen.getByRole("group", { name: "Neuer Button" })).getByRole("button", { name: /^Klassisch/ })).toBeVisible();
+    });
+
     it("shows in one app when the user wants that, which nobody can change once it is published", async () => {
         const { user, world } = await openWindow(/^Formular/, inBothApps);
         await add(user, "Neuer Button", "Freigeben");

@@ -312,6 +312,11 @@ export const de: Messages = {
                 notMet: "Die Spalte muss auf dem Formular oder in der Ansicht sein. Sonst trifft die Bedingung nie zu.",
                 met: "Ist die Spalte leer oder nicht auf dem Formular oder in der Ansicht, trifft die Bedingung auch zu.",
             },
+            missing: {
+                title: "Wenn die Spalte fehlt",
+                notMet: "Die Spalte muss auf dem Formular oder in der Ansicht sein. Sonst trifft die Bedingung nie zu.",
+                met: "Ist die Spalte nicht auf dem Formular oder in der Ansicht, trifft die Bedingung auch zu.",
+            },
             javascript: {
                 title: "Wenn die Funktion keine Antwort gibt",
                 notMet: "Die Bedingung trifft nur zu, wenn die Funktion wahr liefert. Liefert sie nichts oder hat sie einen Fehler, trifft sie nicht zu.",
@@ -341,7 +346,12 @@ export const de: Messages = {
         othersKeep: "Die anderen behalten die bisherige Bedingung.",
         all: (count) => `Alle ${count} Buttons`,
     },
-    switchOn: { languages: "Sprachen einblenden", combining: "„Oder“ und „Nicht“ einblenden", actions: "Weitere Aktionen einblenden" },
+    switchOn: {
+        languages: "Sprachen einblenden",
+        combining: "„Oder“ und „Nicht“ einblenden",
+        actions: "Weitere Aktionen einblenden",
+        classicButtons: "Klassische Buttons anbieten",
+    },
     actionPicker: {
         kicker: (button) => `Beim Klick auf ${button}`,
         title: "Was beim Klick passiert",
@@ -358,7 +368,8 @@ export const de: Messages = {
         noAddress: "Diese URL kann die App nicht öffnen. Sie muss mit https://, http:// oder / beginnen und darf keine Leerzeichen enthalten.",
         other: (name) => `${name} stammt aus dem alten Outlook-Client. Du kannst es nur verschieben oder entfernen.`,
         moreHint: "Soll der Klick noch etwas tun oder eine URL öffnen?",
-        modernHint: "Ein moderner Button ruft eine Funktion auf. Mehrere Funktionen oder eine URL können nur klassische Buttons.",
+        moreThanUrlHint: "Soll der Klick noch etwas tun oder eine Funktion aufrufen?",
+        modernHint: "Ein moderner Button ruft eine Funktion auf. Mehrere Funktionen oder eine URL kann nur ein neuer klassischer Button.",
         formula:
             "Der Klick führt eine Power-Fx-Formel aus. Ändern lässt sie sich nur im Befehlsdesigner von Power Apps. Eine Funktion, die du hier wählst, ersetzt sie.",
         forExperts: "Was dieser Button tut, kannst du ändern, sobald du weitere Aktionen einblendest.",

@@ -98,26 +98,34 @@ export function ActionPicker({ button, isModern, actions, onDone, designer, chil
     const { actionPicker: m } = useMessages();
     const [first] = actions;
     const isFormula = first?.kind === "formula";
-    const isSimple = actions.length < 2 && (!first || first.kind === "javascript" || isFormula);
+    /** What the one thing is a click does, which needs no list. Null when there is more, or something of the old client. */
+    const single = actions.length > 1 || first?.kind === "other" ? null : first?.kind === "url" ? "url" : "javascript";
     const canDoSeveral = useFeature("actions") && !isModern;
+    const offersClassic = useFeature("classicButtons");
     return (
-        <Panel kicker={m.kicker(button)} title={canDoSeveral || !isSimple ? m.title : m.kinds.javascript}>
+        <Panel kicker={m.kicker(button)} title={canDoSeveral || !single ? m.title : m.kinds[single]}>
             {children}
             {isFormula && <p className="hint">{m.formula}</p>}
             {canDoSeveral ? (
                 <Several actions={actions} {...rest} />
             ) : (
                 <>
-                    {isSimple && (
+                    {single && (
                         <ActionField
-                            kind="javascript"
+                            kind={single}
                             action={isFormula ? null : (first ?? null)}
                             location={rest.location}
                             scripts={rest.scripts}
                             onPick={(action) => rest.onSet(0, action)}
                         />
                     )}
-                    {isModern ? <p className="hint">{m.modernHint}</p> : <FeatureHint feature="actions" text={isSimple ? m.moreHint : m.forExperts} />}
+                    {!isModern ? (
+                        <FeatureHint feature="actions" text={single === "url" ? m.moreThanUrlHint : single ? m.moreHint : m.forExperts} />
+                    ) : offersClassic ? (
+                        <p className="hint">{m.modernHint}</p>
+                    ) : (
+                        <FeatureHint feature="classicButtons" text={m.modernHint} />
+                    )}
                 </>
             )}
             {designer}
