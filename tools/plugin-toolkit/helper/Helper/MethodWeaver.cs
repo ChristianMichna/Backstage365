@@ -17,6 +17,7 @@ namespace PluginToolkit
         readonly MethodDefinition method;
         readonly MethodBody body;
         readonly ProbeCalls probe;
+        readonly RefStructs refStructs;
         readonly ILProcessor il;
         readonly VariableDefinition frame;
         readonly bool isStateMachine;
@@ -27,10 +28,11 @@ namespace PluginToolkit
         readonly Dictionary<string, int> fieldWrites;
         readonly List<int> resumes;
 
-        public MethodWeaver(MethodDefinition method, ProbeCalls probe)
+        public MethodWeaver(MethodDefinition method, ProbeCalls probe, RefStructs refStructs)
         {
             this.method = method;
             this.probe = probe;
+            this.refStructs = refStructs;
             body = method.Body;
             body.SimplifyMacros();
             il = body.GetILProcessor();
@@ -218,14 +220,37 @@ namespace PluginToolkit
         static bool IsHolder(TypeReference type) => Probe.IsHolder(type.Name);
 
         /// <summary>References, pointers and types that only live on the stack cannot become an object.</summary>
-        static bool CanBox(TypeReference type)
+        bool CanBox(TypeReference type)
         {
             // An "in" parameter of an interface is such a reference with a note on it.
             if (type is IModifierType noted) return CanBox(noted.ElementType);
             if (type.IsByReference || type.IsPointer || type.IsPinned || type.IsFunctionPointer) return false;
             if (!type.IsValueType) return true;
             if (type.FullName.StartsWith("System.Span`1", StringComparison.Ordinal) || type.FullName.StartsWith("System.ReadOnlySpan`1", StringComparison.Ordinal)) return false;
-            return !(type is TypeDefinition own) || own.CustomAttributes.All(attribute => attribute.AttributeType.Name != "IsByRefLikeAttribute");
+            return !refStructs.Has(type);
+        }
+    }
+
+    /// <summary>The ref structs a build refers to. They live on the stack only, and code that makes an object of one is invalid.</summary>
+    sealed class RefStructs
+    {
+        readonly Dictionary<TypeReference, bool> known = new Dictionary<TypeReference, bool>();
+
+        public bool Has(TypeReference type)
+        {
+            var element = type.GetElementType();
+            if (!known.TryGetValue(element, out var isOne)) known[element] = isOne = IsOne(element);
+            return isOne;
+        }
+
+        static bool IsOne(TypeReference type)
+        {
+            const string note = "IsByRefLikeAttribute";
+            // Of this file, or of another one of the build.
+            if (type.Resolve() is TypeDefinition found) return found.CustomAttributes.Any(attribute => attribute.AttributeType.Name == note);
+            // Of a file the environment has, such as System.Text.Json. The process says what is in there.
+            var loaded = type.Scope is AssemblyNameReference assembly ? EnumResolver.Loaded(assembly, type) : null;
+            return loaded != null && loaded.GetCustomAttributesData().Any(attribute => attribute.AttributeType.Name == note);
         }
     }
 

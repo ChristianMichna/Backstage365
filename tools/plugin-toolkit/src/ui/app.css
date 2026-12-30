@@ -1503,6 +1503,21 @@ button.breakpoint[aria-pressed="true"]::before {
     width: 170px;
 }
 
+/* The word before the list of earlier runs stays one word. In a narrow window the list moves under it. */
+.compared thead th {
+    vertical-align: baseline;
+}
+
+.compared thead label {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    white-space: nowrap;
+}
+
+.compared thead select.field {
+    flex: 1 1 180px;
+}
+
 .compared select.field {
     min-height: 32px;
     padding-block: 4px;

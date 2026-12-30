@@ -12,11 +12,12 @@ namespace PluginToolkit
         public static void Weave(ModuleDefinition module, List<Method> methods)
         {
             var probe = new ProbeCalls(module);
+            var refStructs = new RefStructs();
             foreach (var method in module.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody).ToList())
             {
                 var lines = method.DebugInformation.SequencePoints.Where(point => !point.IsHidden).ToList();
                 if (lines.Count == 0) continue;
-                new MethodWeaver(method, probe).Weave(lines, methods.Count);
+                new MethodWeaver(method, probe, refStructs).Weave(lines, methods.Count);
                 methods.Add(new Method { Name = NameOf(method), File = lines[0].Document.Url, Lines = lines.Select(point => point.StartLine).Distinct().OrderBy(line => line).ToList() });
             }
             foreach (var reference in module.AssemblyReferences.Where(reference => reference.Name == typeof(Probe).Assembly.GetName().Name)) reference.Name = Assemblies.SelfName;

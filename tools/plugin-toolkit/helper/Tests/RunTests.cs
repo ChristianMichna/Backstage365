@@ -140,6 +140,7 @@ public class RunTests
     [InlineData("dependency", "0.1")]
     [InlineData("friend", "75.00")]
     [InlineData("ref", "3")]
+    [InlineData("stack", "5")]
     [InlineData("in", "18")]
     [InlineData("words", "5")]
     [InlineData("filter", "4")]
@@ -160,6 +161,26 @@ public class RunTests
             Assert.Equal($"\"{answer}\"", run.Output("Answer"));
             Assert.NotEmpty(run.Events("l"));
         }
+    }
+
+    /// <summary>A query of LINQ and a RetrieveMultipleRequest go through Execute, and are still queries of a table.</summary>
+    [Fact]
+    public void Names_the_table_of_a_query_that_goes_through_Execute() => Assert.All(Shape("pages").Events("c"), call => Assert.Equal("con_setting", call[3]));
+
+    /// <summary>A file the environment has is not sent along, and it can have such a type too, as System.Text.Json has its reader.</summary>
+    [Fact]
+    public void Leaves_out_a_ref_struct_of_a_file_the_environment_has()
+    {
+        var pricing = new Lazy<Assembly>(() => Assembly.Load(Convert.FromBase64String(Sandbox.File("Contoso.Pricing.dll"))));
+        Assembly? OfTheEnvironment(object? _, ResolveEventArgs wanted) => new AssemblyName(wanted.Name).Name == "Contoso.Pricing" ? pricing.Value : null;
+        AppDomain.CurrentDomain.AssemblyResolve += OfTheEnvironment;
+        try
+        {
+            var request = Sandbox.Run("CodeShapes", new Input { Name = "Shape", Type = "String", Value = "stack" });
+            request.Dependencies = [Sandbox.File("Newtonsoft.Json.dll")];
+            Assert.Equal("\"5\"", new Sandbox().Record(request).Output("Answer"));
+        }
+        finally { AppDomain.CurrentDomain.AssemblyResolve -= OfTheEnvironment; }
     }
 
     [Fact]
