@@ -98,7 +98,8 @@ What stays difficult:
 
 - **A method that has waited** can run beside its caller, such as when that one starts two calls and then waits for both. The beginning that is noted a second
   time tells the window that it has waited, and then "Next line" goes on in it as long as it has lines, like Visual Studio. Its caller may even have returned by
-  then, such as one that hands on the task without waiting. The open calls then show the caller at the last line it has run.
+  then, such as one that hands on the task without waiting. The open calls then show the caller at the last line it has run. In the part that a long run leaves
+  out, the second time can get lost, and then "Next line" treats the method like any other.
 - **After a `yield return`** a method goes on as a new call, and nothing in the recording says that it is the same one. So "Next line" leaves the method there, as in
   Visual Studio, where it goes back to the loop that asks for the values. The arrow keys and the slider go through the rest of it. **Helpers before version
   1.0.0.17** do the same after an `await`.
