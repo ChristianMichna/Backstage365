@@ -237,16 +237,38 @@ public class RunTests
         Assert.Equal(["1", "4", "9"], Shape("iterator").Values("CodeShapes.Squares", "square").Distinct());
     }
 
-    [Fact]
-    public void Keeps_an_async_method_one_call_also_after_it_has_waited()
+    [Theory]
+    [InlineData("Debug")]
+    // Here the state machine is a struct, which is boxed when it waits for the first time.
+    [InlineData("Release")]
+    public void Keeps_an_async_method_one_call_also_after_it_has_waited(string configuration)
     {
-        var run = Shape("chain");
-        Assert.Single(run.Frames("CodeShapes.Post"));
+        var run = Shape("chain", configuration);
+        foreach (var method in new[] { "CodeShapes.Post", "CodeShapes.Send" })
+        {
+            var frame = Assert.Single(run.Frames(method));
+            // Noted a second time, with the same caller. By that the window knows that it has waited.
+            var begun = run.Events("e").Where(entry => Convert.ToInt32(entry[1]) == frame).ToList();
+            Assert.Equal(2, begun.Count);
+            Assert.Equal(begun[0], begun[1]);
+        }
         var send = Assert.Single(run.Frames("CodeShapes.Send"));
         Assert.Equal(["CodeShapes.Send", "CodeShapes.Post", "CodeShapes.Run", "PluginBase.Execute"], run.Callers(send));
         // Known since before it has waited, so it is not noted as changed again.
         Assert.Equal(["4"], run.Values("CodeShapes.Send", "parcel"));
-        Assert.Equal(["4"], run.Values("CodeShapes.Send", "copy"));
+    }
+
+    [Fact]
+    public async Task Shortening_keeps_that_a_method_has_waited()
+    {
+        var methods = new List<Method>();
+        var build = Sales(methods);
+        var recorder = new Recorder(methods);
+        var post = build.GetType("Contoso.Sales.CodeShapes")!.GetMethod("Post", BindingFlags.NonPublic | BindingFlags.Static)!;
+        using (recorder.Start()) Assert.Equal(5, await (Task<int>)post.Invoke(null, [4])!);
+        var events = recorder.Finish(new Microsoft.Xrm.Sdk.ParameterCollection(), null).Events;
+
+        Assert.Equal(events.Count, Recorder.Shorten(events, null, 100).Count);
     }
 
     [Fact]

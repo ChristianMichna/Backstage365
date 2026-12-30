@@ -125,6 +125,9 @@ test("goes on behind an await in the same method, although its caller has run on
     expect(leadsTo(raw, "2:30", "over")).toBe("2:31");
     expect(leadsTo(raw, "2:31", "over", -1)).toBe("2:30");
     expect(leadsTo(raw, "3:30", "over")).toBe("3:31");
+    // Line 22 has not called the method that goes on behind it.
+    expect(leadsTo(raw, "1:21", "into")).toBe("3:30");
+    expect(leadsTo(raw, "1:22", "into")).toBeUndefined();
     // The caller has not waited between its lines.
     expect(leadsTo(raw, "1:20", "over")).toBe("1:21");
     expect(leadsTo(raw, "1:22", "over", -1)).toBe("1:21");

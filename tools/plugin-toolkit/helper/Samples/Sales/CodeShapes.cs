@@ -142,9 +142,9 @@ namespace Contoso.Sales
 
         static async Task<T> Send<T>(T parcel)
         {
-            var copy = parcel;
-            await Task.Delay(5).ConfigureAwait(false);
-            return copy;
+            // Long enough that the caller has to wait as well.
+            await Task.Delay(50).ConfigureAwait(false);
+            return parcel;
         }
 
         /// <summary>A variable that is set in the part of a long run that is left out, and read after waiting.</summary>

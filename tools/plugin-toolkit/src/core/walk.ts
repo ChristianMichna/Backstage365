@@ -77,20 +77,25 @@ export function walk(recording: Recording, places: number[], from: number, way: 
     const own = frameOf(from);
     const ahead = by === 1 ? places.filter((each) => each > from) : places.filter((each) => each < from).toReversed();
     const [next] = ahead;
+    /** Whether the method of a step has waited between here and there. */
+    const hasWaitedUntil = (to: number | undefined): boolean => {
+        const [here, there] = [steps[from], to === undefined ? undefined : steps[to]];
+        return here !== undefined && there !== undefined && hasWaited(recording, there, here);
+    };
     switch (way) {
         case "any":
             return next;
         case "over": {
             // A method that has waited goes on there, whatever its caller has run in the meantime.
             const same = ahead.find((each) => frameOf(each) === own);
-            const [here, there] = [steps[from], steps[same ?? -1]];
-            if (here && there && hasWaited(recording, here, there)) return same;
+            if (hasWaitedUntil(same)) return same;
             // Such as from the constructor to `Execute`, nothing may be left around it.
             return ahead.find((each) => isAround(recording, frameOf(each), own)) ?? next;
         }
         case "into": {
             const inner = next === undefined ? own : frameOf(next);
-            return (callers.has(inner) ? callers.get(inner) === own : inner > own) ? next : undefined;
+            // One that only goes on there was called further up.
+            return !hasWaitedUntil(next) && (callers.has(inner) ? callers.get(inner) === own : inner > own) ? next : undefined;
         }
         case "out":
             return ahead.find((each) => frameOf(each) !== own && isAround(recording, frameOf(each), own));

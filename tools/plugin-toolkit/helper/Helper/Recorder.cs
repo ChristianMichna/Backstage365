@@ -40,7 +40,10 @@ namespace PluginToolkit
         readonly EventLog log = new EventLog();
         readonly Stopwatch clock = new Stopwatch();
         readonly Stopwatch reading = new Stopwatch();
-        /// <summary>The frames each thread is in, the last one on top. A later frame has a higher number.</summary>
+        /// <summary>
+        /// The frames each thread is in, the last one on top. A later frame has a higher number. Only a method that goes on after it has waited keeps its
+        /// number, and it can stand above a later one, whose code has let it go on and takes it up again only when it has returned.
+        /// </summary>
         readonly ThreadLocal<Stack<Open>> open = new ThreadLocal<Stack<Open>>(() => new Stack<Open>());
         /// <summary>The values of the variables in each open frame.</summary>
         readonly Dictionary<int, Dictionary<string, string>> last = new Dictionary<int, Dictionary<string, string>>();
@@ -104,8 +107,8 @@ namespace PluginToolkit
             {
                 if (begun is object[] entry)
                 {
-                    // Noted again, which tells the window that the method has waited here.
-                    log.Add(entry);
+                    // Noted again, which tells the window that the method has waited here. An entry of its own, as every other one.
+                    log.Add((object[])entry.Clone());
                     open.Value.Push(new Open { Frame = (int)entry[1] });
                 }
                 else begun = entry = Begin(method);
@@ -325,6 +328,7 @@ namespace PluginToolkit
             /// not over yet, but what the filter calls is called by its own frame.
             /// </summary>
             public bool IsFilter;
+            /// <summary>It returns without being over, to go on later.</summary>
             public bool IsWaiting;
             /// <summary>An exception was thrown since its last line. It may have left the frame, or code outside the build has caught it.</summary>
             public bool MayBeOver;
