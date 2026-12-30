@@ -54,7 +54,10 @@ export const canHave = ({ message, stage }: Pick<Trigger, "message" | "stage">):
 
 /** Those of the images a step of this kind can have. One without a name is left out. */
 const imagesFor = ({ images = [], ...of }: Pick<Trigger, "message" | "stage" | "images">): StepImage[] =>
-    images.filter(({ alias, type }) => alias.trim() && (type === 2 || canHave(of)[IMAGE_TYPES[type]]));
+    images
+        // Nobody sees a blank behind a name, and the code would not find it.
+        .map((image) => ({ ...image, alias: image.alias.trim() }))
+        .filter(({ alias, type }) => alias && (type === 2 || canHave(of)[IMAGE_TYPES[type]]));
 
 const defaultName = (className: string, { message, table }: Pick<PluginStep, "message" | "table">) => `${className}: ${message}${table ? ` of ${table}` : ""}`;
 

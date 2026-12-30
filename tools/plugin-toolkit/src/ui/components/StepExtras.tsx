@@ -1,8 +1,8 @@
 /** For a class that is registered nowhere: what its step will hand to it besides the change, the images and the unsecure configuration. */
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { ChangeStep } from "../../core/change";
 import type { ReadImage } from "../../core/code";
-import { loadImageColumns } from "../../core/columns";
+import { loadImageColumns, type ImageColumn } from "../../core/columns";
 import type { DataverseClient } from "../../core/ports";
 import { canHave, IMAGE_TYPES, type StepImage, type Trigger } from "../../core/steps";
 import { useMessages } from "../i18n";
@@ -13,7 +13,10 @@ import { Picker, SearchBox } from "./Picker";
 
 const MOMENTS = ["PreImage", "PostImage"] as const;
 
-type Columns = Query<Array<{ name: string; label: string }>>;
+type Columns = Query<ImageColumn[]>;
+
+/** Enter in a field of the form would start the run. */
+const startNothing = (event: KeyboardEvent) => event.key === "Enter" && event.preventDefault();
 
 interface ColumnsProps {
     label: string;
@@ -24,7 +27,7 @@ interface ColumnsProps {
     onClose: () => void;
 }
 
-function ColumnList({ label, columns: { answer, askAgain }, picked, onPick, onClose }: ColumnsProps) {
+function ColumnList({ label: title, columns: { answer, askAgain }, picked, onPick, onClose }: ColumnsProps) {
     const m = useMessages();
     const [text, setText] = useState("");
     const list = useRef<HTMLDivElement>(null);
@@ -39,13 +42,13 @@ function ColumnList({ label, columns: { answer, askAgain }, picked, onPick, onCl
         onPick(now.length ? now : null);
     };
     return (
-        <SearchBox label={label} placeholder={m.step.searchColumn} text={text} onText={setText} onClose={onClose}>
+        <SearchBox label={title} placeholder={m.step.searchColumn} text={text} onText={setText} onClose={onClose}>
             <LoadState of={answer} onRetry={askAgain} />
             {answer.status === "ready" && !found.length && <p className="hint">{m.records.nothing}</p>}
             <div className="found" ref={list}>
                 {!wanted && answer.status === "ready" && (
                     <label className="row line">
-                        <input type="checkbox" checked={picked === null} onChange={() => onPick(null)} />
+                        <input type="checkbox" checked={picked === null} onChange={() => onPick(null)} onKeyDown={startNothing} />
                         {m.images.allColumns}
                     </label>
                 )}
@@ -56,6 +59,7 @@ function ColumnList({ label, columns: { answer, askAgain }, picked, onPick, onCl
                             aria-label={`${label} (${name})`}
                             checked={picked?.includes(name) ?? false}
                             onChange={({ target }) => toggle(name, target.checked)}
+                            onKeyDown={startNothing}
                         />
                         <span className="row-text">
                             <span>{label}</span>
@@ -90,8 +94,7 @@ function Image({ image, columns, onChange, onRemove }: ImageProps) {
                 aria-describedby={isUnnamed ? id : undefined}
                 value={image.alias}
                 onChange={({ target }) => onChange({ ...image, alias: target.value })}
-                // It would start the run.
-                onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
+                onKeyDown={startNothing}
             />
             <button type="button" className="button bare" aria-label={m.remove(moment, image.alias)} title={m.remove(moment, image.alias)} onClick={onRemove}>
                 <Icon name="close" />
@@ -101,7 +104,7 @@ function Image({ image, columns, onChange, onRemove }: ImageProps) {
                     {m.nameIt}
                 </p>
             )}
-            <Picker label={m.columns(moment)} picked={image.columns?.join(", ") ?? m.allColumns} invitation={m.allColumns} describedBy={id} isFloating>
+            <Picker label={m.columns(moment)} picked={image.columns?.join(", ") ?? m.allColumns} invitation={m.allColumns} isFloating>
                 {(close) => (
                     <ColumnList
                         label={m.columns(moment)}
@@ -144,7 +147,7 @@ export function StepExtras({ client, step, trigger, reads, onTrigger }: Props) {
     });
     const setImages = (changed: StepImage[]) => onTrigger({ ...trigger, images: changed });
     const has = (moment: (typeof MOMENTS)[number], alias?: string) =>
-        images.some(({ type, alias: own }) => (type === 2 || IMAGE_TYPES[type] === moment) && (alias === undefined || own === alias));
+        images.some(({ type, alias: own }) => (type === 2 || IMAGE_TYPES[type] === moment) && (alias === undefined || own.trim() === alias));
     const add = (moment: (typeof MOMENTS)[number], alias: string) => {
         isAdded.current = true;
         setImages([...images, { alias, type: moment === "PreImage" ? 0 : 1, columns: null }]);

@@ -136,3 +136,33 @@ test("saves images and configuration with the inputs, and runs them with them ag
     await waitFor(() => expect(world.asked).toHaveLength(2));
     expect(world.asked[1]).toMatchObject({ step: { configuration: "+43", images: [{ alias: "PreImage", type: 0 }] } });
 });
+
+test("offers every column a record has for an image, but none that only repeats another", async () => {
+    const { click, pickTable } = await openClass();
+    const column = (name: string) => screen.queryByRole("checkbox", { name: new RegExp(`${name}\\)$|^${name}$`) });
+    await click("PreImage hinzufügen");
+    await click("Spalten des PreImage: Alle Spalten");
+    // Nobody can set when a record was made, an image holds it all the same.
+    expect(await screen.findByRole("checkbox", { name: /createdon/ })).toBeVisible();
+    expect(column("ownerid")).toBeVisible();
+    expect(column("owneridname")).toBeNull();
+    // A column that names a table is one like any other.
+    await pickTable("Task");
+    await click("Spalten des PreImage: Alle Spalten");
+    expect(await screen.findByRole("checkbox", { name: /activitytypecode/ })).toBeVisible();
+});
+
+test("starts no run when Enter is pressed on a column, and takes a name without the blanks around it", async () => {
+    const { click, user, run, world, pickRecord, change, column } = await openClass();
+    await pickRecord();
+    await change("telephone1", "040 7 7");
+    await click("PreImage hinzufügen");
+    await user.keyboard(" before ");
+    await click("Spalten des PreImage: Alle Spalten");
+    await column("name");
+    await user.keyboard("{Enter}");
+    expect(world.asked).toEqual([]);
+    await user.keyboard("{Escape}");
+    await run();
+    expect(world.asked).toMatchObject([{ step: { images: [{ alias: "before", columns: ["name"] }] } }]);
+});

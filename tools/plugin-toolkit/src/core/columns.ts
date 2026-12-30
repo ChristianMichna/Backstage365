@@ -26,6 +26,7 @@ const TYPES: Record<string, InputType> = {
 interface ColumnRow {
     LogicalName: string;
     AttributeType: string;
+    AttributeOf: string | null;
     IsValidForCreate: boolean;
     IsValidForUpdate: boolean;
     DisplayName: { UserLocalizedLabel: { Label: string } | null } | null;
@@ -36,21 +37,19 @@ const attributesOf = (table: string) => `EntityDefinitions(LogicalName=${textLit
 const getColumns = (client: DataverseClient, table: string) =>
     getRows<ColumnRow>(
         client,
-        collectionUrl(attributesOf(table), { select: ["LogicalName", "AttributeType", "DisplayName", "IsValidForCreate", "IsValidForUpdate"] }),
+        collectionUrl(attributesOf(table), { select: ["LogicalName", "AttributeType", "AttributeOf", "DisplayName", "IsValidForCreate", "IsValidForUpdate"] }),
     );
 
 const labelOf = ({ LogicalName, DisplayName }: ColumnRow) => DisplayName?.UserLocalizedLabel?.Label ?? LogicalName;
 
-/** After these Dataverse keeps the name of the value a second time, such as `owneridname`. */
-const NAMED = new Set(["Boolean", "Customer", "Lookup", "Owner", "Picklist", "State", "Status", "Virtual"]);
+export type ImageColumn = Pick<Field, "name" | "label">;
 
 /** Every column an image can hold, those nobody can set as well. */
-export async function loadImageColumns(client: DataverseClient, table: string): Promise<Array<{ name: string; label: string }>> {
+export async function loadImageColumns(client: DataverseClient, table: string): Promise<ImageColumn[]> {
     const rows = await getColumns(client, table);
-    const types = new Map(rows.map(({ LogicalName, AttributeType }) => [LogicalName, AttributeType]));
-    const repeats = (name: string) => NAMED.has(types.get(name.replace(/(?:yomi)?name$/, "")) ?? "") && /name$/.test(name);
+    // One that belongs to another, such as the name of a lookup, has no value of its own.
     return rows
-        .filter(({ LogicalName, AttributeType }) => AttributeType !== "EntityName" && !repeats(LogicalName))
+        .filter(({ AttributeOf }) => AttributeOf === null)
         .map((row) => ({ name: row.LogicalName, label: labelOf(row) }))
         .sort((a, b) => a.name.localeCompare(b.name));
 }

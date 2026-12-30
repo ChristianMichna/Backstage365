@@ -10,7 +10,7 @@ interface Props {
     picked: string | null;
     /** What stands there instead. */
     invitation: string;
-    describedBy: string;
+    describedBy?: string;
     isDisabled?: boolean;
     /** The list lies over what is below the field, and goes when the user presses anywhere else. */
     isFloating?: boolean;
