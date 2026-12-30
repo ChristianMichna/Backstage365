@@ -263,8 +263,11 @@ export interface Messages {
         equals: string;
         differs: string;
         add: string;
-        /** What counts while the app does not know the value, or the function gives no answer. */
-        noAnswer: Record<"value" | "javascript" | "opposite", { title: string; met: string; notMet: string }>;
+        /**
+         * What counts while the app does not know the value, or the function gives no answer.
+         * "missing": a condition about an empty value, for which an empty column is an answer.
+         */
+        noAnswer: Record<"value" | "missing" | "javascript" | "opposite", { title: string; met: string; notMet: string }>;
         met: string;
         notMet: string;
         opposite: string;
@@ -285,7 +288,7 @@ export interface Messages {
         all: (count: number) => string;
     };
     /** Buttons that switch a feature for experts on. */
-    switchOn: Record<"languages" | "combining" | "actions", string>;
+    switchOn: Record<"languages" | "combining" | "actions" | "classicButtons", string>;
     /** What a click does. */
     actionPicker: {
         kicker: (button: string) => string;
@@ -303,7 +306,11 @@ export interface Messages {
         noAddress: string;
         other: (name: string) => string;
         moreHint: string;
+        /** The same for a click that opens a URL. */
+        moreThanUrlHint: string;
         modernHint: string;
+        /** In its place once classic buttons are offered. */
+        addClassicHint: string;
         formula: string;
         forExperts: string;
     };
@@ -1132,6 +1139,11 @@ export const en: Messages = {
                 notMet: "The column must be on the form or in the view. Otherwise the condition is never met.",
                 met: "The condition is also met while the column is empty, or not on the form or in the view.",
             },
+            missing: {
+                title: "When the column is missing",
+                notMet: "The column must be on the form or in the view. Otherwise the condition is never met.",
+                met: "The condition is also met while the column is not on the form or in the view.",
+            },
             javascript: {
                 title: "When the function gives no answer",
                 notMet: "The condition is only met when the function returns true, not when it returns nothing or fails.",
@@ -1161,7 +1173,7 @@ export const en: Messages = {
         othersKeep: "The others keep the condition they have.",
         all: (count) => `All ${count} buttons`,
     },
-    switchOn: { languages: "Show languages", combining: "Show “or” and “not”", actions: "Show more actions" },
+    switchOn: { languages: "Show languages", combining: "Show “or” and “not”", actions: "Show more actions", classicButtons: "Offer classic buttons" },
     actionPicker: {
         kicker: (button) => `On a click on ${button}`,
         title: "What a click does",
@@ -1178,7 +1190,9 @@ export const en: Messages = {
         noAddress: "The app cannot open this URL. It has to begin with https://, http:// or / and must not contain spaces.",
         other: (name) => `${name} belongs to the old Outlook client. You can only move or remove it.`,
         moreHint: "Should the click do something else too, or open a URL?",
-        modernHint: "A modern button calls one function. Only classic buttons can call several or open a URL.",
+        moreThanUrlHint: "Should the click do something else too, or call a function?",
+        modernHint: "A modern button calls one function. Calling several or opening a URL takes a classic button.",
+        addClassicHint: "A modern button calls one function. To call several or open a URL, add a classic button with “New button”.",
         formula: "The click runs a Power Fx formula. It can only be changed in the command designer of Power Apps. A function you choose here takes its place.",
         forExperts: "You can change what this button does once you show more actions.",
     },

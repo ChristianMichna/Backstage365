@@ -41,6 +41,16 @@ describe("a new button", () => {
         expect(bar()[bar().indexOf("Eins & <Zwei>") + 1]).toBe("Freigeben");
     });
 
+    it("leads to the classic buttons when its click has to open a URL", async () => {
+        const { user } = await openWindow(/^Formular/);
+        await add(user, "Neuer Button", "Hilfe");
+        await click(user, chain("Hilfe"), /Aktion wählen/);
+        await click(user, details(), "Klassische Buttons anbieten");
+        expect(details().getByText(/lege mit „Neuer Button“ einen klassischen an/)).toBeVisible();
+        await click(user, own(), "Neuer Button");
+        expect(within(screen.getByRole("group", { name: "Neuer Button" })).getByRole("button", { name: /^Klassisch/ })).toBeVisible();
+    });
+
     it("shows in one app when the user wants that, which nobody can change once it is published", async () => {
         const { user, world } = await openWindow(/^Formular/, inBothApps);
         await add(user, "Neuer Button", "Freigeben");
@@ -148,6 +158,13 @@ describe("a new button", () => {
         await user.click(kinds[0]!);
         await user.keyboard("Ablehnen{Enter}");
         expect(own().getByRole("button", { name: /^Ablehnen\s*neu, modern/ })).toBeVisible();
+    });
+
+    it("offers no classic buttons at a modern one where New button adds them anyway", async () => {
+        const { user } = await openWindow(/^Formular/, undefined, undefined, { transact: null });
+        await click(user, chain("Modern M1 drei"), /^hello/);
+        expect(details().queryByRole("button", { name: "Klassische Buttons anbieten" })).toBeNull();
+        expect(details().getByText(/lege mit „Neuer Button“ einen klassischen an/)).toBeVisible();
     });
 
     it("is a classic one where the host cannot send modern ones", async () => {

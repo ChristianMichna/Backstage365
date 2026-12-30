@@ -5,7 +5,7 @@ import { Choices } from "./Choices";
 
 interface Props {
     /** What gives the answer. "opposite" is a function that must say no. */
-    of: "value" | "javascript" | "opposite";
+    of: "value" | "missing" | "javascript" | "opposite";
     isMet: boolean;
     /** Null while there is no condition yet. */
     onChange: ((isMet: boolean) => void) | null;
