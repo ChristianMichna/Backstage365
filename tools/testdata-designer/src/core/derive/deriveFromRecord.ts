@@ -82,7 +82,7 @@ function bindableLookups(detail: TableDetail): LookupInfo[] {
     return detail.lookups.filter((l) => l.isValidForCreate);
 }
 
-/** The lookups without which a copy cannot be created. */
+/** The lookups without which a copy cannot be created. Users and business units count too: the copy keeps the original's, not those of whoever runs the plan. */
 function neededLookups(detail: TableDetail): LookupInfo[] {
     return detail.lookups.filter(isLookupRequired);
 }

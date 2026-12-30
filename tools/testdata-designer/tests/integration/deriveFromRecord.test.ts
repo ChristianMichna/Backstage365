@@ -224,7 +224,7 @@ describe("copying the linked records of a real record", () => {
     it("keeps the user a copy needs, and does not leave the run to put the one who runs it there", async () => {
         const nordwind = "00000000-0000-4000-8000-0000000000c1";
         const contact = "00000000-0000-4000-8000-0000000000ca";
-        const account = createFakeDataverseClient({
+        const env = createFakeDataverseClient({
             ...demoEnvironment,
             attributes: {
                 ...demoEnvironment.attributes,
@@ -251,7 +251,7 @@ describe("copying the linked records of a real record", () => {
                 contact: [{ contactid: contact, lastname: "Meyer", _parentcustomerid_value: nordwind, statecode: 0, statuscode: 1 }],
             },
         });
-        const result = await copy(account, "contact", contact);
+        const result = await copy(env, "contact", contact);
         const user = result.plan.nodes.find((n) => n.table === "systemuser");
         expect(user).toMatchObject({ existing: { column: "fullname", value: "Anna Admin" } });
         expect(result.plan.edges).toContainEqual({ from: "n2", to: user?.id, column: "new_managerid" });
