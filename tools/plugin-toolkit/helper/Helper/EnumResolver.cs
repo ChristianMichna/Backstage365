@@ -24,7 +24,8 @@ namespace PluginToolkit
             return loaded == null || loaded.IsEnum ? StandIn(element, loaded == null ? typeof(int) : Enum.GetUnderlyingType(loaded)) : null;
         }
 
-        static Type Loaded(AssemblyNameReference assembly, TypeReference type)
+        /// <summary>The type as the process has it. Null when it cannot be loaded.</summary>
+        public static Type Loaded(AssemblyNameReference assembly, TypeReference type)
         {
             try { return Assembly.Load(assembly.FullName).GetType(type.FullName.Replace('/', '+')); }
             catch (Exception) { return null; }

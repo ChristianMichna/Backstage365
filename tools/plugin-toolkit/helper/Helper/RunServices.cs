@@ -89,8 +89,8 @@ namespace PluginToolkit
         static string TableOf(OrganizationRequest request)
         {
             if (request == null) return null;
-            if (request.Parameters.TryGetValue("Query", out var query)) return TableOf(query as QueryBase);
-            return request.Parameters.TryGetValue("Target", out var target) ? (target as Entity)?.LogicalName ?? (target as EntityReference)?.LogicalName : null;
+            if (request.Parameters.TryGetValue("Target", out var target)) return (target as Entity)?.LogicalName ?? (target as EntityReference)?.LogicalName;
+            return request.Parameters.TryGetValue("Query", out var query) ? TableOf(query as QueryBase) : null;
         }
     }
 }
