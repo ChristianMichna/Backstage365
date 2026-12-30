@@ -14,6 +14,7 @@ namespace PluginToolkit
     /// build is running. Times are in ms.
     /// <code>
     /// "e", frame, method, caller                                       a method begins, called by the code of another frame. Without a caller where that one may be over
+    ///                                                                  The same again for an async method that goes on after it has waited
     /// "l", frame, line, time                                           a line is next
     /// "v", frame, name, type, text                                     a variable has a new value
     /// "c", frame, message, table, request, answer, error, start, duration   a call of the environment
@@ -93,13 +94,43 @@ namespace PluginToolkit
 
         internal int Enter(int method)
         {
+            lock (log) return (int)Begin(method)[1];
+        }
+
+        /// <param name="begun">What has noted that the method began, when it has waited since. It is still the same call.</param>
+        internal int Resume(int method, ref object begun)
+        {
             lock (log)
             {
-                var inside = open.Value;
-                log.Add(inside.Count > 0 && inside.Peek().MayBeOver ? new object[] { "e", ++frames, method } : new object[] { "e", ++frames, method, Inside });
-                last[frames] = new Dictionary<string, string>();
-                inside.Push(new Open { Frame = frames });
-                return frames;
+                if (begun is object[] entry)
+                {
+                    // Noted again, which tells the window that the method has waited here.
+                    log.Add(entry);
+                    open.Value.Push(new Open { Frame = (int)entry[1] });
+                }
+                else begun = entry = Begin(method);
+                return (int)entry[1];
+            }
+        }
+
+        /// <returns>What notes it.</returns>
+        object[] Begin(int method)
+        {
+            var inside = open.Value;
+            var entry = inside.Count > 0 && inside.Peek().MayBeOver ? new object[] { "e", ++frames, method } : new object[] { "e", ++frames, method, Inside };
+            log.Add(entry);
+            last[frames] = new Dictionary<string, string>();
+            inside.Push(new Open { Frame = frames });
+            return entry;
+        }
+
+        /// <summary>The method is about to return without being over.</summary>
+        internal void Waits(int frame)
+        {
+            lock (log)
+            {
+                EndCallsOf(frame);
+                if (open.Value.Count > 0 && Inside == frame) open.Value.Peek().IsWaiting = true;
             }
         }
 
@@ -126,7 +157,8 @@ namespace PluginToolkit
         Open End()
         {
             var over = open.Value.Pop();
-            if (over.IsFilter) return over;
+            // A filter is no call of its own, and what waits goes on later.
+            if (over.IsFilter || over.IsWaiting) return over;
             last.Remove(over.Frame);
             log.End(over.Frame);
             return over;
@@ -293,6 +325,7 @@ namespace PluginToolkit
             /// not over yet, but what the filter calls is called by its own frame.
             /// </summary>
             public bool IsFilter;
+            public bool IsWaiting;
             /// <summary>An exception was thrown since its last line. It may have left the frame, or code outside the build has caught it.</summary>
             public bool MayBeOver;
         }

@@ -40,7 +40,10 @@ the calls do nothing.
 
 - **Jumps.** A branch or an exception handler that led to a line has to lead to the calls before it now. Otherwise a loop would be recorded only once.
 - **Lambdas, iterators and async methods.** The compiler moves their variables into classes and fields with names like `<rate>5__2`. The weaver finds them there
-  and gives them their names back, so that the user sees plain variables. After an `await` a method goes on as a new call, possibly on another thread.
+  and gives them their names back, so that the user sees plain variables.
+- **An `await` ends nothing.** The method returns, and later the runtime calls it again, possibly on another thread. For the user it is still the same call. The
+  weaver adds a field to the state machine of an async method that keeps the number of the call, and before it waits, the code says so. Then the recorder keeps
+  its variables and notes the beginning a second time when it goes on.
 - **Types that live only on the stack.** A `ref struct`, such as a `Span` or a `Utf8JsonReader`, cannot become an object, and a build that tries is refused as
   invalid. The weaver looks the type up, in the build or in the process where a file of the environment has it, and leaves such variables out.
 - **Variables without a value.** Before a variable is written, its memory holds something old. The weaver knows from the order of the code which ones have been
@@ -92,8 +95,11 @@ When none of them has a line left, "Next line" goes to the very next one, such a
 
 What stays difficult:
 
-- **After an `await` or a `yield return`** a method goes on as a new call, and nothing in the recording says that it is the same one. So "Next line" leaves the method
-  there. The arrow keys and the slider go through the rest of it.
+- **After an `await`** the method may go on only after its caller has run further, such as when it starts two calls and then waits for both. The beginning that is
+  noted a second time tells the window that the method has waited, so "Next line" goes on in it, like Visual Studio.
+- **After a `yield return`** a method goes on as a new call, and nothing in the recording says that it is the same one. So "Next line" leaves the method there, as in
+  Visual Studio, where it goes back to the loop that asks for the values. The arrow keys and the slider go through the rest of it. **Helpers before version
+  1.0.0.17** do the same after an `await`.
 - **A long run has a part that is left out.** Who has called a method may stand in there, and where its caller was by then. So the open calls end there.
 - **After an exception** the method that was running may be over, and nothing says so before the next line of a method around it. Code outside the build can catch the
   exception and call a method again, like a library that retries. The helper then notes no caller rather than a wrong one, and the open calls end there. That also
@@ -135,8 +141,9 @@ time that is the closest, which can be one of another call. Behind a loop, and i
 
 When a call stops at the same line several times in a row, that is one time. So two rounds that run only one line are one.
 
-A method with an `await` or a `yield return` goes on as a new call, so nobody can tell its calls and the rounds between them apart. There every line shows the
-time that is the closest to the line in view: the last one before it, which can be one of the round before, or else the first one after it.
+A method with a `yield return`, and with an older helper one with an `await`, goes on as a new call, so nobody can tell its calls and the rounds between them
+apart. The window does not ask which it is. There every line shows the time that is the closest to the line in view: the last one before it, which can be one of
+the round before, or else the first one after it.
 
 ## What must not break
 

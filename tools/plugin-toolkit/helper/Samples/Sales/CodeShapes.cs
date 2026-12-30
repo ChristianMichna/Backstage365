@@ -40,6 +40,8 @@ namespace Contoso.Sales
                 case "friend": answer = Pricing.Friends.Price(100m); break;
                 case "in": answer = ((IPriced)new Priced()).Total(9m); break;
                 case "words": answer = Words().GetAwaiter().GetResult(); break;
+                case "chain": answer = Post(4).GetAwaiter().GetResult(); break;
+                case "patient": answer = Patient().GetAwaiter().GetResult(); break;
                 case "filter": answer = Filtered(); break;
                 case "filtercall": answer = FilteredByCall(); break;
                 case "retried": answer = Retried(); break;
@@ -130,6 +132,30 @@ namespace Contoso.Sales
             await Task.Delay(5).ConfigureAwait(false);
             var doubled = before * 2;
             return doubled;
+        }
+
+        static async Task<int> Post(int amount)
+        {
+            var sent = await Send(amount).ConfigureAwait(false);
+            return sent + 1;
+        }
+
+        static async Task<T> Send<T>(T parcel)
+        {
+            var copy = parcel;
+            await Task.Delay(5).ConfigureAwait(false);
+            return copy;
+        }
+
+        /// <summary>A variable that is set in the part of a long run that is left out, and read after waiting.</summary>
+        static async Task<int> Patient()
+        {
+            var total = 0;
+            for (var i = 0; i < 3000; i++) total += i % 2;
+            var kept = 7;
+            await Task.Delay(5).ConfigureAwait(false);
+            for (var i = 0; i < 3000; i++) total += i % 2;
+            return total + kept;
         }
 
         static async Task<int> Words()

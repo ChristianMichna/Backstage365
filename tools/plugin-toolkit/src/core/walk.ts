@@ -1,7 +1,7 @@
 /** Goes through the recording of a run like a debugger, forwards and backwards. */
 import { startsOf, visitsOf } from "./lineNotes";
 import { compareTexts } from "./matching";
-import { hasGap, type Recording, type Step } from "./recording";
+import { hasGap, hasWaited, type Recording, type Step } from "./recording";
 import type { Source } from "./run";
 
 export interface Breakpoint {
@@ -80,9 +80,14 @@ export function walk(recording: Recording, places: number[], from: number, way: 
     switch (way) {
         case "any":
             return next;
-        case "over":
+        case "over": {
+            // A method that has waited goes on there, whatever its caller has run in the meantime.
+            const same = ahead.find((each) => frameOf(each) === own);
+            const [here, there] = [steps[from], steps[same ?? -1]];
+            if (here && there && hasWaited(recording, here, there)) return same;
             // Such as from the constructor to `Execute`, nothing may be left around it.
             return ahead.find((each) => isAround(recording, frameOf(each), own)) ?? next;
+        }
         case "into": {
             const inner = next === undefined ? own : frameOf(next);
             return (callers.has(inner) ? callers.get(inner) === own : inner > own) ? next : undefined;

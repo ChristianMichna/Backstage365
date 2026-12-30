@@ -143,6 +143,8 @@ public class RunTests
     [InlineData("stack", "5")]
     [InlineData("in", "18")]
     [InlineData("words", "5")]
+    [InlineData("chain", "5")]
+    [InlineData("patient", "3007")]
     [InlineData("filter", "4")]
     [InlineData("yield", "1|2")]
     [InlineData("wrapped", "1")]
@@ -229,10 +231,30 @@ public class RunTests
     [Fact]
     public void Shows_the_variables_of_async_methods_and_iterators()
     {
-        // Not the zero they have before the code writes to them. Each step of the state machine is a call of its own.
+        // Not the zero they have before the code writes to them.
         Assert.Equal(["42"], Shape("async").Values("CodeShapes.Twice", "doubled"));
         Assert.Equal(["21"], Shape("async").Values("CodeShapes.Twice", "before").Distinct());
         Assert.Equal(["1", "4", "9"], Shape("iterator").Values("CodeShapes.Squares", "square").Distinct());
+    }
+
+    [Fact]
+    public void Keeps_an_async_method_one_call_also_after_it_has_waited()
+    {
+        var run = Shape("chain");
+        Assert.Single(run.Frames("CodeShapes.Post"));
+        var send = Assert.Single(run.Frames("CodeShapes.Send"));
+        Assert.Equal(["CodeShapes.Send", "CodeShapes.Post", "CodeShapes.Run", "PluginBase.Execute"], run.Callers(send));
+        // Known since before it has waited, so it is not noted as changed again.
+        Assert.Equal(["4"], run.Values("CodeShapes.Send", "parcel"));
+        Assert.Equal(["4"], run.Values("CodeShapes.Send", "copy"));
+    }
+
+    [Fact]
+    public void Keeps_what_a_long_run_needs_of_a_method_that_has_waited()
+    {
+        var run = Shape("patient");
+        Assert.NotEmpty(run.Events("skip"));
+        Assert.Equal(["7"], run.Values("CodeShapes.Patient", "kept"));
     }
 
     /// <summary>When the runtime sets static fields differs between .NET Framework and this one, so there is no fixed answer here.</summary>

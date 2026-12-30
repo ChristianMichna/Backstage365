@@ -91,7 +91,10 @@ function roundStartsOf(recording: Recording, file: string, loops: Loop[], loop: 
     return starts;
 }
 
-/** Whether a method can go on as another frame. Then nobody can tell its calls and rounds apart, and without its code nobody knows whether it can. */
+/**
+ * Whether a method can go on as another frame, which one with an `await` does with a helper before 1.0.0.17. Then nobody can tell its calls and rounds
+ * apart, and without its code nobody knows whether it can.
+ */
 const canPause = (code: string[], { first, last }: Lines) =>
     !code.some(Boolean) || code.slice(first - 1, last).some((line) => /\b(?:await|yield)\b/.test(line));
 
