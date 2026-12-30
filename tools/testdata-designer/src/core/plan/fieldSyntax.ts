@@ -9,7 +9,7 @@
  *   range(10, 99)                a random number from 10 to 99 (number columns)
  *   range(today-30d, today)      a random date between two dates (date columns)
  *   range(a, b, spread, weekdays) dates handed out evenly over the records, kept to working days (either word, or both)
- *   12,5                         12.5 (number columns)
+ *   12,5                         12.5 (number columns); 1,500 and 1.500 can mean two numbers and are not read
  *   faker(city)                  a kind of fake text (text columns)
  *   file(png)                    a small sample file as base64 (image columns; text columns for attachments: png, txt, csv, pdf)
  *
@@ -19,6 +19,7 @@
  * commits when its text changed, so showing such a value and leaving the box does not rewrite it.
  */
 import type { ChoiceOption, ColumnInfo } from "../metadata";
+import { numbersOf } from "./cellText";
 import { editableKind, isPattern, splitOptionValues } from "./fields";
 import { isFakerCategory, isFileFormat, type FieldSetting, type FixedValue } from "./model";
 
@@ -29,13 +30,13 @@ const WEIGHTED = /^(.*?)\s*\*\s*(\d+(?:\.\d+)?)$/s;
 const isNumber = (text: string) => /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text.trim());
 /** A decimal comma, as people type it in many countries. */
 const DECIMAL_COMMA = /^[+-]?\d+,\d+$/;
-/** The comma could separate thousands. It stays unread, because a value a thousand times too small is worse than a question. */
-const MAYBE_THOUSANDS = /^[+-]?[1-9]\d{0,2},\d{3}$/;
 
 /** The number a text stands for; null when it is none, or not clearly one. */
 function numberFrom(text: string): number | null {
     const typed = text.trim();
-    if (DECIMAL_COMMA.test(typed) && !MAYBE_THOUSANDS.test(typed)) return Number(typed.replace(",", "."));
+    // The separator of 1,500 or 1.500 could be one of thousands. It stays unread, because a value a thousand times off is worse than a question.
+    if (numbersOf(typed)) return null;
+    if (DECIMAL_COMMA.test(typed)) return Number(typed.replace(",", "."));
     return isNumber(typed) ? Number(typed) : null;
 }
 

@@ -11,6 +11,7 @@ import {
     editableKind,
     fitsColumn,
     leadsTo,
+    optionLabels,
     prefixColumn,
     PREFIX_LENGTH,
     planStructure,
@@ -89,6 +90,8 @@ interface CardOfRun {
     structure: PlanStructure;
     runId: string;
     options: PreviewOptions;
+    /** The metadata of every table of the plan, for the labels of a parent's choices. */
+    tables: Readonly<Record<string, TableDetail>>;
     /** The records of the cards created before this one, by card id and record number: where a pattern finds its parent's values. */
     made: ReadonlyMap<string, PreviewRecord>;
 }
@@ -107,6 +110,13 @@ function recordValues(card: CardOfRun, columns: ReadonlyMap<string, FilledColumn
         const text = String(value ?? "");
         return text.startsWith(mark) ? text.slice(mark.length) : text;
     };
+    /** A value as a text refers to it: a choice and yes or no by their labels, not by the number that is stored. */
+    function inWords(column: ColumnInfo | undefined, value: GeneratedValue | undefined): string {
+        if (value === undefined) return "";
+        if (column?.type === "boolean") return (value === true ? column.trueOption : column.falseOption).label;
+        if (column?.type === "choice" || column?.type === "choices") return optionLabels(column.options, value);
+        return designed(value);
+    }
     /** The value of a column, made when it is first asked for: a pattern can need one that comes later. */
     function valueOf(name: string): GeneratedValue | undefined {
         const filled = columns.get(name);
@@ -118,9 +128,11 @@ function recordValues(card: CardOfRun, columns: ReadonlyMap<string, FilledColumn
         return values.get(name);
     }
     function reference({ lookup, column }: PatternReference): string {
-        if (lookup === null) return designed(valueOf(column));
+        const named = (of: TableDetail | undefined) => of?.columns.find((c) => c.logicalName === column);
+        if (lookup === null) return inWords(named(detail), valueOf(column));
         const parent = links[lookup];
-        return designed(parent && card.made.get(recordKey(parent))?.values[column]);
+        const table = parent && scenario.nodes.find((n) => n.id === parent.nodeId)?.table;
+        return inWords(named(table === undefined ? undefined : card.tables[table]), parent && card.made.get(recordKey(parent))?.values[column]);
     }
     function make({ column, random, faker, addresses }: FilledColumn): GeneratedValue | undefined {
         const name = column.logicalName;
@@ -204,7 +216,7 @@ export function previewRun(
             const label = node.alias ?? detail.table.displayName;
             const before = labels.get(label) ?? 0;
             labels.set(label, before + step.total);
-            const created = cardRecords({ scenario, node, detail, total: step.total, called: { label, before }, structure, runId, options, made });
+            const created = cardRecords({ scenario, node, detail, total: step.total, called: { label, before }, structure, runId, options, made, tables });
             for (const record of created) made.set(recordKey(record), record);
             return created;
         });

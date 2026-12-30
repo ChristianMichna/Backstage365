@@ -265,7 +265,10 @@ describe("the other columns", () => {
         await user.type(box, "12,5{Enter}");
         expect(await fields()).toEqual({ new_volumen: { kind: "fixed", value: 12.5 } });
         await user.clear(box);
-        await user.type(box, "1,500{Enter}");
-        expect(await screen.findByText("Der Wert passt nicht zu dieser Spalte.")).toBeTruthy();
+        for (const typed of ["1,500", "1.500"]) {
+            await user.clear(box);
+            await user.type(box, `${typed}{Enter}`);
+            expect(await screen.findByText("Das können zwei Zahlen sein. Schreib 1500 oder 1,5.")).toBeTruthy();
+        }
     });
 });

@@ -275,6 +275,18 @@ describe("how a setting is typed and written", () => {
         expect(parseCollection(serializeCollection(createCollection("Test", [flagged]))).ok).toBe(true);
     });
 
+    it("does not guess at a point with three digits after it, which can separate thousands, too", () => {
+        const volume = column("new_anfrage", "new_volumen");
+        for (const text of ["1.500", "-2.000", "12.500"]) expect(parseSetting(volume, text)).toEqual({ kind: "fixed", value: text });
+        for (const [text, value] of [
+            ["1.5", 1.5],
+            ["1.5000", 1.5],
+            ["0.125", 0.125],
+            ["1500", 1500],
+        ] as const)
+            expect(parseSetting(volume, text)).toEqual({ kind: "fixed", value });
+    });
+
     it("reads a text with {n} or a parent value as a pattern even when it has a pipe", () => {
         expect(parseSetting(column("account", "name"), "Müller {n} | Meier")).toEqual({ kind: "pattern", pattern: "Müller {n} | Meier" });
         expect(parseSetting(column("account", "name"), "{new_kundeid.lastname} | x")).toEqual({ kind: "pattern", pattern: "{new_kundeid.lastname} | x" });
