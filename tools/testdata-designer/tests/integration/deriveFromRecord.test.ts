@@ -221,17 +221,52 @@ describe("copying the linked records of a real record", () => {
         expect((await checkPlan(env, read.scenario, { seed: 1, now })).problems).toEqual([]);
     });
 
+    it("does not close a circle when two copies need each other, but takes the record that is there for one of them", async () => {
+        const [sub, parent, person] = ["c7", "c8", "c9"].map((n) => `00000000-0000-4000-8000-0000000000${n}`);
+        const required = (table: string, column: string) =>
+            (demoEnvironment.attributes[table] ?? []).map((a) => (a.LogicalName === column ? { ...a, RequiredLevel: { Value: "ApplicationRequired" } } : a));
+        const env = createFakeDataverseClient({
+            ...demoEnvironment,
+            attributes: {
+                ...demoEnvironment.attributes,
+                account: required("account", "primarycontactid"),
+                contact: required("contact", "parentcustomerid"),
+            },
+            records: {
+                ...demoEnvironment.records,
+                account: [
+                    { accountid: sub, name: "Tochter", _parentaccountid_value: parent, _primarycontactid_value: person, statecode: 0, statuscode: 1 },
+                    { accountid: parent, name: "Mutter", _primarycontactid_value: person, statecode: 0, statuscode: 1 },
+                ],
+                contact: [{ contactid: person, fullname: "Mia Muster", lastname: "Muster", _parentcustomerid_value: parent, statecode: 0, statuscode: 1 }],
+            },
+        });
+        const result = await copy(env, "account", sub!);
+        const read = readAgentPlan(result.plan);
+        if (!read.ok) throw new Error(read.error);
+        expect((await checkPlan(env, read.scenario, { seed: 1, now })).problems).toEqual([]);
+        expect(result.plan.nodes.map((n) => [n.table, "existing" in n])).toEqual([
+            ["account", false],
+            ["account", false],
+            ["contact", false],
+            ["account", true],
+        ]);
+    });
+
     it("leaves off the prefix of an earlier run, so the new names do not carry two", async () => {
         const contact = "00000000-0000-4000-8000-0000000000c6";
         const env = environment({
-            account: [{ accountid: account, name: "TDG-7KQPM-Beispiel GmbH", statecode: 0, statuscode: 1 }],
-            contact: [{ contactid: contact, lastname: "TDG-7KQPM-Meyer", _parentcustomerid_value: account, statecode: 0, statuscode: 1 }],
+            account: [{ accountid: account, name: "TDG-22222-TDG-7KQPM-Beispiel GmbH", statecode: 0, statuscode: 1 }],
+            contact: [
+                { contactid: contact, fullname: "TDG-7KQPM-Meyer", lastname: "TDG-7KQPM-Meyer", _parentcustomerid_value: account, statecode: 0, statuscode: 1 },
+            ],
         });
         const result = await copy(env, "contact", contact);
         expect(result.plan.nodes.map((n) => n.fields)).toEqual([{ lastname: "Meyer" }, { name: "Beispiel GmbH" }]);
+        expect(result.name).toMatch(/: Meyer$/);
         const kept = derived(await derivePlanFromRecord(env, (table) => loadTableDetail(env, table), { table: "contact", id: contact, copyParents: false }));
         // A record that is there is found by the name it has.
-        expect(kept.plan.nodes[1]).toMatchObject({ existing: { column: "name", value: "TDG-7KQPM-Beispiel GmbH" } });
+        expect(kept.plan.nodes[1]).toMatchObject({ existing: { column: "name", value: "TDG-22222-TDG-7KQPM-Beispiel GmbH" } });
     });
 });
 

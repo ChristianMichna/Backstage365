@@ -102,7 +102,7 @@ run, and the AI is told that only the user can change that.
 
 "From a record" turns one record into a plan: its values become fixed ones, its lookups become cards for existing records, found by their name, or copies on
 request. It goes one level up, not through the whole environment. A copy would not be created without its required lookups, so those are followed one step
-further, to the records that are there. Users, teams, business units and currencies are never copied, because they are how the environment is set up. A record
+further: to the copy of that record when there is one, else to the record that is there. Two copies never need each other. Users, teams, business units and currencies are never copied, because they are how the environment is set up. A record
 an earlier run has made is copied without its prefix, as the new run adds its own.
 
 The user searches for the record in its table, by the name or another text column, and sees the ones changed last first. The plan is made from the id of the chosen

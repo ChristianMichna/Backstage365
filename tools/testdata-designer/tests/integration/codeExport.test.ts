@@ -291,7 +291,7 @@ describe("the names of cards", () => {
 
 describe("the code", () => {
     it.each(["Test", "test", "Test!"])("gives a plan called %s a class that does not clash with the type it returns", (name) => {
-        expect(generated(inquiries(), "csharp", name)).not.toContain("public static class TestData");
+        expect(generated(inquiries(), "csharp", name)).toContain("public static class TestPlanData");
     });
 
     it("are valid modules for Node", () => {

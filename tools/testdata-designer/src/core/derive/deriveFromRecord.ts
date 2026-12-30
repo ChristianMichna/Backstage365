@@ -2,10 +2,10 @@
  * A plan derived from an existing record: the record becomes a card with its values as fixed values, and every lookup it
  * has becomes a card for the record it points to: a card for an existing record (found by its name, so the first record
  * with that name is used) or, when asked, a copy of that record. The result is the short plan form an AI hands in, so the
- * same reader completes and checks it. Of the lookups of a copied parent only the required ones are followed, to records
- * that are there.
+ * same reader completes and checks it. Of the lookups of a copied parent only the required ones are followed: to the copy
+ * of that record when there is one, else to the record that is there.
  */
-import { canFindBy, editableKind, prefixColumn, RUN_ID_LENGTH, RUN_PREFIX_START } from "../plan";
+import { canFindBy, editableKind, prefixColumn, withoutRunPrefix } from "../plan";
 import { isLookupRequired, ownRecordOf, type ColumnInfo, type LookupInfo, type TableDetail } from "../metadata";
 import type { DataverseClient } from "../ports";
 import { recordsUrl } from "../run";
@@ -31,8 +31,6 @@ type Row = Record<string, unknown>;
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HALF_DAY_MS = 12 * 3_600_000;
-/** What a name begins with when a run of this tool made the record. */
-const EARLIER_PREFIX = new RegExp(`^${RUN_PREFIX_START}[0-9A-Z]{${String(RUN_ID_LENGTH)}}-`);
 /**
  * Tables of which no copy is made, even when asked: users, teams, business units and currencies are how the environment is set
  * up, and a second one of them cannot be created or would stay behind.
@@ -67,7 +65,7 @@ function copiedValues(row: Row, detail: TableDetail): Record<string, unknown> {
     const fields = fieldsOf(row, copiedColumns(detail));
     const name = prefixColumn(detail);
     const value = name ? fields[name] : undefined;
-    return name && typeof value === "string" ? { ...fields, [name]: value.replace(EARLIER_PREFIX, "") } : fields;
+    return name && typeof value === "string" ? { ...fields, [name]: withoutRunPrefix(value) } : fields;
 }
 
 /** The status of a record when it is not the one a new record starts with (the first reason of the first state). */
@@ -118,7 +116,10 @@ export async function derivePlanFromRecord(
         edges: [],
     };
 
-    /** The card made for the record a lookup points to, or null when no target table has it; `needs` are the lookups a copy cannot do without. */
+    /**
+     * The card for the record a lookup points to, or null when no target table has it. `node` is null for a record that
+     * cannot be named, `needs` are the lookups a copy cannot do without.
+     */
     async function parentCard(lookup: LookupInfo, id: string, copy: boolean) {
         for (const target of lookup.targets) {
             const targetDetail = await loadDetail(target.table);
@@ -132,7 +133,8 @@ export async function derivePlanFromRecord(
             const needs = needed.map((l) => ({ lookup: l, id: parent[`_${l.column}_value`] }));
             if (copies) return { key, needs, node: { table: target.table, count: 1, fields: copiedValues(parent, targetDetail) } };
             const name = nameColumn ? parent[nameColumn] : undefined;
-            return typeof name === "string" && nameColumn ? { key, needs, node: { table: target.table, existing: { column: nameColumn, value: name } } } : null;
+            const found = typeof name === "string" && nameColumn ? { table: target.table, existing: { column: nameColumn, value: name } } : null;
+            return { key, needs, node: found };
         }
         return null;
     }
@@ -141,18 +143,25 @@ export async function derivePlanFromRecord(
     const cards = new Map<string, string>();
     /** The required lookups of the copies, followed once every record to copy has its card. */
     const open: Array<{ from: string; lookup: LookupInfo; id: unknown }> = [];
+    /** True when the lookups lead from the card `from` to the card `to`. */
+    const leadsTo = (from: string, to: string): boolean => from === to || plan.edges.some((e) => e.from === from && leadsTo(e.to, to));
 
     /** Points a lookup of the card `from` at the card of the record with this id, which is made when there is none. */
     async function link(from: string, lookup: LookupInfo, id: unknown, copy: boolean): Promise<void> {
         if (typeof id !== "string" || !GUID.test(id)) return;
         const parent = await parentCard(lookup, id, copy);
         if (!parent) return;
-        let nodeId = cards.get(parent.key);
+        // Two copies can need each other, which no run can create: one of them then points to the record that is there.
+        const shared = cards.get(parent.key);
+        const key = shared && leadsTo(shared, from) ? `${parent.key}|there` : parent.key;
+        let nodeId = cards.get(key);
         if (!nodeId) {
-            nodeId = `n${String(plan.nodes.length + 1)}`;
-            cards.set(parent.key, nodeId);
-            plan.nodes.push({ id: nodeId, ...parent.node });
-            open.push(...parent.needs.map((need) => ({ from: nodeId as string, ...need })));
+            if (!parent.node) return;
+            const made = `n${String(plan.nodes.length + 1)}`;
+            cards.set(key, made);
+            plan.nodes.push({ id: made, ...parent.node });
+            open.push(...parent.needs.map((need) => ({ from: made, ...need })));
+            nodeId = made;
         }
         plan.edges.push({ from, to: nodeId, column: lookup.column });
     }
@@ -160,5 +169,5 @@ export async function derivePlanFromRecord(
     for (const lookup of lookups) await link("n1", lookup, row[`_${lookup.column}_value`], request.copyParents);
     for (const { from, lookup, id } of open) await link(from, lookup, id, false);
     const name = nameColumn ? row[nameColumn] : undefined;
-    return { name: typeof name === "string" ? `${detail.table.displayName}: ${name}` : detail.table.displayName, plan };
+    return { name: typeof name === "string" ? `${detail.table.displayName}: ${withoutRunPrefix(name)}` : detail.table.displayName, plan };
 }

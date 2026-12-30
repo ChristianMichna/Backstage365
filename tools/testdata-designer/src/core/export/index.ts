@@ -24,8 +24,8 @@ const pascal = (name: string) => {
 };
 
 /**
- * The C# class of a plan. The suffix keeps it apart from the types the helper has ("Row", "Dataverse"), but for a plan called
- * "Test", where it would make the name of one of them, TestData.
+ * The C# class of a plan. The suffix keeps it apart from the types of the helper ("Row", "Dataverse"). A plan called "Test"
+ * would still give TestData, the name of one of them, so it gets another.
  */
 const classNameOf = (name: string) => (pascal(name) === "Test" ? "TestPlanData" : `${pascal(name)}Data`);
 
