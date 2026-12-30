@@ -221,6 +221,42 @@ describe("copying the linked records of a real record", () => {
         expect((await checkPlan(env, read.scenario, { seed: 1, now })).problems).toEqual([]);
     });
 
+    it("keeps the user a copy needs, and does not leave the run to put the one who runs it there", async () => {
+        const nordwind = "00000000-0000-4000-8000-0000000000c1";
+        const contact = "00000000-0000-4000-8000-0000000000ca";
+        const account = createFakeDataverseClient({
+            ...demoEnvironment,
+            attributes: {
+                ...demoEnvironment.attributes,
+                account: [
+                    ...(demoEnvironment.attributes.account ?? []),
+                    A.lookup("new_managerid", "Betreuer", ["systemuser"], { required: "ApplicationRequired" }),
+                ],
+            },
+            relationships: [
+                ...demoEnvironment.relationships,
+                relationship({
+                    schemaName: "systemuser_account_manager",
+                    referencingEntity: "account",
+                    referencingAttribute: "new_managerid",
+                    referencedEntity: "systemuser",
+                    referencedAttribute: "systemuserid",
+                    referencingNav: "new_managerid",
+                    referencedNav: "systemuser_account_manager",
+                }),
+            ],
+            records: {
+                ...demoEnvironment.records,
+                account: [{ accountid: nordwind, name: "Nordwind", _new_managerid_value: anna, statecode: 0, statuscode: 1 }],
+                contact: [{ contactid: contact, lastname: "Meyer", _parentcustomerid_value: nordwind, statecode: 0, statuscode: 1 }],
+            },
+        });
+        const result = await copy(account, "contact", contact);
+        const user = result.plan.nodes.find((n) => n.table === "systemuser");
+        expect(user).toMatchObject({ existing: { column: "fullname", value: "Anna Admin" } });
+        expect(result.plan.edges).toContainEqual({ from: "n2", to: user?.id, column: "new_managerid" });
+    });
+
     it("does not close a circle when two copies need each other, but takes the record that is there for one of them", async () => {
         const [sub, parent, person] = ["c7", "c8", "c9"].map((n) => `00000000-0000-4000-8000-0000000000${n}`);
         const required = (table: string, column: string) =>

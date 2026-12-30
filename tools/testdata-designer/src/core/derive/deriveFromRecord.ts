@@ -5,8 +5,8 @@
  * same reader completes and checks it. Of the lookups of a copied parent only the required ones are followed: to the copy
  * of that record when there is one, else to the record that is there.
  */
-import { canFindBy, editableKind, prefixColumn, withoutRunPrefix } from "../plan";
-import { isLookupRequired, ownRecordOf, type ColumnInfo, type LookupInfo, type TableDetail } from "../metadata";
+import { canFindBy, editableKind, prefixColumn, reaches, withoutRunPrefix } from "../plan";
+import { isLookupRequired, type ColumnInfo, type LookupInfo, type TableDetail } from "../metadata";
 import type { DataverseClient } from "../ports";
 import { recordsUrl } from "../run";
 
@@ -82,9 +82,9 @@ function bindableLookups(detail: TableDetail): LookupInfo[] {
     return detail.lookups.filter((l) => l.isValidForCreate);
 }
 
-/** The lookups without which a copy cannot be created, but for those the run fills with the user who runs it. */
+/** The lookups without which a copy cannot be created. */
 function neededLookups(detail: TableDetail): LookupInfo[] {
-    return bindableLookups(detail).filter((l) => isLookupRequired(l) && !ownRecordOf(l));
+    return detail.lookups.filter(isLookupRequired);
 }
 
 export async function derivePlanFromRecord(
@@ -143,8 +143,6 @@ export async function derivePlanFromRecord(
     const cards = new Map<string, string>();
     /** The required lookups of the copies, followed once every record to copy has its card. */
     const open: Array<{ from: string; lookup: LookupInfo; id: unknown }> = [];
-    /** True when the lookups lead from the card `from` to the card `to`. */
-    const leadsTo = (from: string, to: string): boolean => from === to || plan.edges.some((e) => e.from === from && leadsTo(e.to, to));
 
     /** Points a lookup of the card `from` at the card of the record with this id, which is made when there is none. */
     async function link(from: string, lookup: LookupInfo, id: unknown, copy: boolean): Promise<void> {
@@ -153,7 +151,7 @@ export async function derivePlanFromRecord(
         if (!parent) return;
         // Two copies can need each other, which no run can create: one of them then points to the record that is there.
         const shared = cards.get(parent.key);
-        const key = shared && leadsTo(shared, from) ? `${parent.key}|there` : parent.key;
+        const key = shared && reaches(plan.edges, shared, from) ? `${parent.key}|there` : parent.key;
         let nodeId = cards.get(key);
         if (!nodeId) {
             if (!parent.node) return;

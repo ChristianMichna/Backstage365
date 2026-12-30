@@ -30,6 +30,7 @@ export {
     type CardClip,
     moveNode,
     pasteCards,
+    reaches,
     removeNode,
     removeParty,
     setAlias,
