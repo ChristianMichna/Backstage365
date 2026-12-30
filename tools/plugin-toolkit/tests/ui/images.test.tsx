@@ -37,13 +37,20 @@ test("runs the class with the images and the configuration the user gives it", a
     // Before saving there is nothing from after the change.
     expect(offered("PostImage hinzufügen")).toBeNull();
     expect(name("PreImage")).toHaveValue("PreImage");
-    await user.clear(name("PreImage"));
-    await user.type(name("PreImage"), "before");
+    // Typing replaces the proposed name.
+    await user.keyboard("before");
     await click("Spalten des PreImage: Alle Spalten");
     await column("telephone1");
     await column("name");
     await user.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "Spalten des PreImage: name, telephone1" })).toBeVisible();
+    // Back to all of them with one click.
+    await click("Spalten des PreImage: name, telephone1");
+    await user.click(screen.getByRole("checkbox", { name: "Alle Spalten" }));
+    expect(screen.getByRole("button", { name: "Spalten des PreImage: Alle Spalten" })).toBeVisible();
+    await column("telephone1");
+    await column("name");
+    await user.keyboard("{Escape}");
     await user.type(inputs().getByRole("textbox", { name: "Unsecure-Konfiguration" }), "+43");
 
     await run();
@@ -101,13 +108,13 @@ test("says which image the code reads and the run lacks, and adds it with one cl
     expect(warning(/"old"/)).toBeVisible();
     expect(warning(/"gone"|"text"|"after"/)).toBeNull();
 
-    await click("PreImage hinzufügen: before");
+    await click("PreImage „before“ hinzufügen");
     expect(name("PreImage")).toHaveValue("before");
     expect(warning(/"before"/)).toBeNull();
 
     await when("PostOperation");
     expect(warning(/PostEntityImages\["after"\]/)).toBeVisible();
-    await click("PostImage hinzufügen: after");
+    await click("PostImage „after“ hinzufügen");
     expect(name("PostImage")).toHaveValue("after");
 });
 

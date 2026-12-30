@@ -919,13 +919,32 @@ pre.bad {
 /* An image of a step that is only tried: what it is and its name, the way to drop it, and below the name its columns. */
 .image {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+
+    /* The same for every image, so that their fields stand below each other. */
+    grid-template-columns: 5.5em minmax(0, 1fr) auto;
     align-items: center;
     gap: 6px 8px;
 }
 
-.image > .floating {
+.image > .floating,
+.image > .notice {
     grid-column: 2;
+}
+
+.image > .field[aria-invalid="true"] {
+    border-color: var(--warn);
+}
+
+/* The picked columns can be read back, however many they are. */
+.image .record .row-text {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+/* What is often JSON or XML. */
+textarea.field.code {
+    font-family: var(--font-mono);
+    font-size: 12px;
 }
 
 .columns {

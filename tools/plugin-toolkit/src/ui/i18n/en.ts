@@ -239,6 +239,7 @@ export const en = {
     images: {
         title: "Images",
         add: (moment: string) => `Add ${moment}`,
+        addNamed: (moment: string, alias: string) => `Add ${moment} “${alias}”`,
         name: (moment: string) => `Name of the ${moment}`,
         nameIt: "Without a name the run does not get this image.",
         columns: (moment: string) => `Columns of the ${moment}`,

@@ -1,5 +1,5 @@
 /** For a class that is registered nowhere: what its step will hand to it besides the change, the images and the unsecure configuration. */
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeStep } from "../../core/change";
 import type { ReadImage } from "../../core/code";
 import { loadImageColumns } from "../../core/columns";
@@ -27,6 +27,11 @@ interface ColumnsProps {
 function ColumnList({ label, columns: { answer, askAgain }, picked, onPick, onClose }: ColumnsProps) {
     const m = useMessages();
     const [text, setText] = useState("");
+    const list = useRef<HTMLDivElement>(null);
+    // The panel would cut the list off where it opens near its lower edge.
+    useEffect(() => {
+        if (answer.status === "ready") list.current?.closest(".search")?.scrollIntoView({ block: "nearest" });
+    }, [answer.status]);
     const wanted = text.trim().toLowerCase();
     const found = answer.status === "ready" ? answer.value.filter((each) => each.name.includes(wanted) || each.label.toLowerCase().includes(wanted)) : [];
     const toggle = (name: string, isOn: boolean) => {
@@ -37,7 +42,13 @@ function ColumnList({ label, columns: { answer, askAgain }, picked, onPick, onCl
         <SearchBox label={label} placeholder={m.step.searchColumn} text={text} onText={setText} onClose={onClose}>
             <LoadState of={answer} onRetry={askAgain} />
             {answer.status === "ready" && !found.length && <p className="hint">{m.records.nothing}</p>}
-            <div className="found">
+            <div className="found" ref={list}>
+                {!wanted && answer.status === "ready" && (
+                    <label className="row line">
+                        <input type="checkbox" checked={picked === null} onChange={() => onPick(null)} />
+                        {m.images.allColumns}
+                    </label>
+                )}
                 {found.map(({ name, label }) => (
                     <label key={name} className="row line">
                         <input
@@ -68,41 +79,39 @@ function Image({ image, columns, onChange, onRemove }: ImageProps) {
     const m = useMessages().images;
     const id = useId();
     const moment = IMAGE_TYPES[image.type];
+    const isUnnamed = !image.alias.trim();
     return (
-        <div className="stack tight">
-            <div className="image">
-                <span>{moment}</span>
-                <input
-                    className="field"
-                    aria-label={m.name(moment)}
-                    aria-describedby={id}
-                    value={image.alias}
-                    onChange={({ target }) => onChange({ ...image, alias: target.value })}
-                    // It would start the run.
-                    onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
-                />
-                <button
-                    type="button"
-                    className="button bare"
-                    aria-label={m.remove(moment, image.alias)}
-                    title={m.remove(moment, image.alias)}
-                    onClick={onRemove}
-                >
-                    <Icon name="close" />
-                </button>
-                <Picker label={m.columns(moment)} picked={image.columns?.join(", ") ?? m.allColumns} invitation={m.allColumns} describedBy={id} isFloating>
-                    {(close) => (
-                        <ColumnList
-                            label={m.columns(moment)}
-                            columns={columns}
-                            picked={image.columns}
-                            onPick={(picked) => onChange({ ...image, columns: picked })}
-                            onClose={close}
-                        />
-                    )}
-                </Picker>
-            </div>
-            <span id={id}>{!image.alias.trim() && <p className="notice">{m.nameIt}</p>}</span>
+        <div className="image">
+            <span>{moment}</span>
+            <input
+                className="field"
+                aria-label={m.name(moment)}
+                aria-invalid={isUnnamed}
+                aria-describedby={isUnnamed ? id : undefined}
+                value={image.alias}
+                onChange={({ target }) => onChange({ ...image, alias: target.value })}
+                // It would start the run.
+                onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
+            />
+            <button type="button" className="button bare" aria-label={m.remove(moment, image.alias)} title={m.remove(moment, image.alias)} onClick={onRemove}>
+                <Icon name="close" />
+            </button>
+            {isUnnamed && (
+                <p id={id} className="notice">
+                    {m.nameIt}
+                </p>
+            )}
+            <Picker label={m.columns(moment)} picked={image.columns?.join(", ") ?? m.allColumns} invitation={m.allColumns} describedBy={id} isFloating>
+                {(close) => (
+                    <ColumnList
+                        label={m.columns(moment)}
+                        columns={columns}
+                        picked={image.columns}
+                        onPick={(picked) => onChange({ ...image, columns: picked })}
+                        onClose={close}
+                    />
+                )}
+            </Picker>
         </div>
     );
 }
@@ -122,15 +131,29 @@ export function StepExtras({ client, step, trigger, reads, onTrigger }: Props) {
     const can = canHave(step);
     const images = trigger.images ?? [];
     const columns = useQuery((table: string) => loadImageColumns(client, table), images.length ? step.table : null);
+    const section = useRef<HTMLElement>(null);
+    /** The user has just added an image, and may want to name it. */
+    const isAdded = useRef(false);
+    useEffect(() => {
+        if (!isAdded.current) return;
+        isAdded.current = false;
+        const names = section.current?.querySelectorAll<HTMLInputElement>(".image > input");
+        const last = names?.[names.length - 1];
+        last?.focus();
+        last?.select();
+    });
     const setImages = (changed: StepImage[]) => onTrigger({ ...trigger, images: changed });
     const has = (moment: (typeof MOMENTS)[number], alias?: string) =>
         images.some(({ type, alias: own }) => (type === 2 || IMAGE_TYPES[type] === moment) && (alias === undefined || own === alias));
-    const add = (moment: (typeof MOMENTS)[number], alias: string) => setImages([...images, { alias, type: moment === "PreImage" ? 0 : 1, columns: null }]);
+    const add = (moment: (typeof MOMENTS)[number], alias: string) => {
+        isAdded.current = true;
+        setImages([...images, { alias, type: moment === "PreImage" ? 0 : 1, columns: null }]);
+    };
     const lacking = reads.filter(({ moment, alias }) => can[moment] && !has(moment, alias));
     return (
         <>
             {(can.PreImage || can.PostImage) && (
-                <section className="stack tight" role="group" aria-label={m.title}>
+                <section ref={section} className="stack tight" role="group" aria-label={m.title}>
                     <h3>{m.title}</h3>
                     {images.map(
                         (image, index) =>
@@ -153,9 +176,9 @@ export function StepExtras({ client, step, trigger, reads, onTrigger }: Props) {
                                 </code>
                                 , {m.isLacking}
                             </p>
-                            <button type="button" className="button" aria-label={`${m.add(moment)}: ${alias}`} onClick={() => add(moment, alias)}>
+                            <button type="button" className="button" onClick={() => add(moment, alias)}>
                                 <Icon name="plus" />
-                                {m.add(moment)}
+                                {m.addNamed(moment, alias)}
                             </button>
                         </div>
                     ))}
@@ -173,8 +196,8 @@ export function StepExtras({ client, step, trigger, reads, onTrigger }: Props) {
                 </h3>
                 <textarea
                     id={id}
-                    className="field"
-                    rows={2}
+                    className="field code"
+                    rows={4}
                     placeholder={m.configurationHint}
                     value={trigger.configuration ?? ""}
                     onChange={({ target }) => onTrigger({ ...trigger, configuration: target.value })}

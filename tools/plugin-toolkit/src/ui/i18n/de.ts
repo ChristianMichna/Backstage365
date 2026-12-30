@@ -197,6 +197,7 @@ export const de: Messages = {
     images: {
         title: "Images",
         add: (moment) => `${moment} hinzufügen`,
+        addNamed: (moment, alias) => `${moment} „${alias}“ hinzufügen`,
         name: (moment) => `Name des ${moment}`,
         nameIt: "Ohne Namen bekommt der Lauf dieses Image nicht.",
         columns: (moment) => `Spalten des ${moment}`,
