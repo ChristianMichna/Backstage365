@@ -315,7 +315,7 @@ export function setStatus(scenario: Scenario, nodeId: string, status: TargetStat
 }
 
 /** True when `start` can already reach `goal` by following edges from → to. */
-function reaches(edges: ReadonlyArray<{ from: string; to: string }>, start: string, goal: string): boolean {
+export function reaches(edges: ReadonlyArray<{ from: string; to: string }>, start: string, goal: string): boolean {
     const seen = new Set<string>();
     const stack = [start];
     while (stack.length) {

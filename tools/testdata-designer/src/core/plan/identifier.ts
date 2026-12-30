@@ -12,6 +12,11 @@ export const RUN_PREFIX_START = "TDG-";
 /** The text every record of the run starts with in its prefix column. */
 export const runPrefix = (runId: string) => `${RUN_PREFIX_START}${runId}-`;
 
+const EARLIER_PREFIXES = new RegExp(`^(?:${RUN_PREFIX_START}[0-9A-Z]{${String(RUN_ID_LENGTH)}}-)+`);
+
+/** A name without the prefixes of the runs that made the record, for a new run to add its own. */
+export const withoutRunPrefix = (name: string) => name.replace(EARLIER_PREFIXES, "");
+
 /** The "like" pattern a cleanup matches: the records of one run, or of every run when `runId` is null. */
 export const runPrefixPattern = (runId: string | null) => `${runId ? runPrefix(runId) : RUN_PREFIX_START}%`;
 

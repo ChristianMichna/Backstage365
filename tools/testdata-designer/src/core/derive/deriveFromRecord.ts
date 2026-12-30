@@ -2,10 +2,11 @@
  * A plan derived from an existing record: the record becomes a card with its values as fixed values, and every lookup it
  * has becomes a card for the record it points to: a card for an existing record (found by its name, so the first record
  * with that name is used) or, when asked, a copy of that record. The result is the short plan form an AI hands in, so the
- * same reader completes and checks it. The lookups of copied parents are left out.
+ * same reader completes and checks it. Of the lookups of a copied parent only the required ones are followed: to the copy
+ * of that record when there is one, else to the record that is there.
  */
-import { canFindBy, editableKind, prefixColumn } from "../plan";
-import type { ColumnInfo, LookupInfo, TableDetail } from "../metadata";
+import { canFindBy, editableKind, prefixColumn, reaches, withoutRunPrefix } from "../plan";
+import { isLookupRequired, type ColumnInfo, type LookupInfo, type TableDetail } from "../metadata";
 import type { DataverseClient } from "../ports";
 import { recordsUrl } from "../run";
 
@@ -30,6 +31,11 @@ type Row = Record<string, unknown>;
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HALF_DAY_MS = 12 * 3_600_000;
+/**
+ * Tables of which no copy is made, even when asked: users, teams, business units and currencies are how the environment is set
+ * up, and a second one of them cannot be created or would stay behind.
+ */
+const NEVER_COPIED: ReadonlySet<string> = new Set(["systemuser", "team", "businessunit", "transactioncurrency"]);
 
 /** The columns whose values are copied: the ones a card can set. */
 const copiedColumns = (detail: TableDetail): ColumnInfo[] => detail.columns.filter((c) => editableKind(c) !== null);
@@ -54,6 +60,14 @@ function fieldsOf(row: Row, columns: readonly ColumnInfo[]): Record<string, unkn
     );
 }
 
+/** The values of a copy of a record: its name without the prefix of an earlier run, because the run of the plan adds its own. */
+function copiedValues(row: Row, detail: TableDetail): Record<string, unknown> {
+    const fields = fieldsOf(row, copiedColumns(detail));
+    const name = prefixColumn(detail);
+    const value = name ? fields[name] : undefined;
+    return name && typeof value === "string" ? { ...fields, [name]: withoutRunPrefix(value) } : fields;
+}
+
 /** The status of a record when it is not the one a new record starts with (the first reason of the first state). */
 function statusOf(row: Row, detail: TableDetail): { state: number; reason: number } | null {
     const status = detail.columns.find((c) => c.type === "status");
@@ -66,6 +80,11 @@ function statusOf(row: Row, detail: TableDetail): { state: number; reason: numbe
 /** The lookups a card can bind: the ones that can be written on create (not the user who created the record, its business unit …). */
 function bindableLookups(detail: TableDetail): LookupInfo[] {
     return detail.lookups.filter((l) => l.isValidForCreate);
+}
+
+/** The lookups without which a copy cannot be created. Users and business units count too: the copy keeps the original's, not those of whoever runs the plan. */
+function neededLookups(detail: TableDetail): LookupInfo[] {
+    return detail.lookups.filter(isLookupRequired);
 }
 
 export async function derivePlanFromRecord(
@@ -93,41 +112,60 @@ export async function derivePlanFromRecord(
 
     const status = statusOf(row, detail);
     const plan: DerivedPlan = {
-        nodes: [{ id: "n1", table: request.table, count: 1, fields: fieldsOf(row, rootColumns), ...(status ? { status } : {}) }],
+        nodes: [{ id: "n1", table: request.table, count: 1, fields: copiedValues(row, detail), ...(status ? { status } : {}) }],
         edges: [],
     };
 
-    /** The card made for the record a lookup points to, or null when no target table has it. */
-    async function parentCard(lookup: LookupInfo, id: string): Promise<{ key: string; node: Record<string, unknown> } | null> {
+    /**
+     * The card for the record a lookup points to, or null when no target table has it. `node` is null for a record that
+     * cannot be named, `needs` are the lookups a copy cannot do without.
+     */
+    async function parentCard(lookup: LookupInfo, id: string, copy: boolean) {
         for (const target of lookup.targets) {
             const targetDetail = await loadDetail(target.table);
             const nameColumn = targetDetail.columns.find((c) => c.isPrimaryName && canFindBy(c))?.logicalName ?? prefixColumn(targetDetail);
-            const copied = request.copyParents ? copiedColumns(targetDetail) : [];
-            const parent = await read(targetDetail, id, [...(nameColumn ? [nameColumn] : []), ...copied.map((c) => c.logicalName)]);
+            const copies = copy && !NEVER_COPIED.has(target.table);
+            const needed = copies ? neededLookups(targetDetail) : [];
+            const columns = [...(copies ? copiedColumns(targetDetail).map((c) => c.logicalName) : []), ...needed.map((l) => `_${l.column}_value`)];
+            const parent = await read(targetDetail, id, [...(nameColumn ? [nameColumn] : []), ...columns]);
             if (!parent) continue;
             const key = `${target.table}|${id}`;
-            if (request.copyParents) return { key, node: { table: target.table, count: 1, fields: fieldsOf(parent, copied) } };
+            const needs = needed.map((l) => ({ lookup: l, id: parent[`_${l.column}_value`] }));
+            if (copies) return { key, needs, node: { table: target.table, count: 1, fields: copiedValues(parent, targetDetail) } };
             const name = nameColumn ? parent[nameColumn] : undefined;
-            return typeof name === "string" && nameColumn ? { key, node: { table: target.table, existing: { column: nameColumn, value: name } } } : null;
+            const found = typeof name === "string" && nameColumn ? { table: target.table, existing: { column: nameColumn, value: name } } : null;
+            return { key, needs, node: found };
         }
         return null;
     }
 
     /** The cards made so far, by table and record, so a record two lookups share becomes one card. */
     const cards = new Map<string, string>();
-    for (const lookup of lookups) {
-        const id = row[`_${lookup.column}_value`];
-        if (typeof id !== "string" || !GUID.test(id)) continue;
-        const parent = await parentCard(lookup, id);
-        if (!parent) continue;
-        let nodeId = cards.get(parent.key);
+    /** The required lookups of the copies, followed once every record to copy has its card. */
+    const open: Array<{ from: string; lookup: LookupInfo; id: unknown }> = [];
+
+    /** Points a lookup of the card `from` at the card of the record with this id, which is made when there is none. */
+    async function link(from: string, lookup: LookupInfo, id: unknown, copy: boolean): Promise<void> {
+        if (typeof id !== "string" || !GUID.test(id)) return;
+        const parent = await parentCard(lookup, id, copy);
+        if (!parent) return;
+        // Two copies can need each other, which no run can create: one of them then points to the record that is there.
+        const shared = cards.get(parent.key);
+        const key = shared && reaches(plan.edges, shared, from) ? `${parent.key}|there` : parent.key;
+        let nodeId = cards.get(key);
         if (!nodeId) {
-            nodeId = `n${String(plan.nodes.length + 1)}`;
-            cards.set(parent.key, nodeId);
-            plan.nodes.push({ id: nodeId, ...parent.node });
+            if (!parent.node) return;
+            const made = `n${String(plan.nodes.length + 1)}`;
+            cards.set(key, made);
+            plan.nodes.push({ id: made, ...parent.node });
+            open.push(...parent.needs.map((need) => ({ from: made, ...need })));
+            nodeId = made;
         }
-        plan.edges.push({ from: "n1", to: nodeId, column: lookup.column });
+        plan.edges.push({ from, to: nodeId, column: lookup.column });
     }
+
+    for (const lookup of lookups) await link("n1", lookup, row[`_${lookup.column}_value`], request.copyParents);
+    for (const { from, lookup, id } of open) await link(from, lookup, id, false);
     const name = nameColumn ? row[nameColumn] : undefined;
-    return { name: typeof name === "string" ? `${detail.table.displayName}: ${name}` : detail.table.displayName, plan };
+    return { name: typeof name === "string" ? `${detail.table.displayName}: ${withoutRunPrefix(name)}` : detail.table.displayName, plan };
 }

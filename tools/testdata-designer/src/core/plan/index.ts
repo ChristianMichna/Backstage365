@@ -30,6 +30,7 @@ export {
     type CardClip,
     moveNode,
     pasteCards,
+    reaches,
     removeNode,
     removeParty,
     setAlias,
@@ -70,7 +71,7 @@ export { formatSetting, optionLabels, parseSetting } from "./fieldSyntax";
 export { DATA_LOCALES, DEFAULT_LOCALE, FAKER_CATEGORIES, FILE_FORMATS, MAX_POOL } from "./model";
 export type * from "./model";
 export { isRelativeDate, resolveRelativeDate } from "./relativeDate";
-export { prefixColumn, PREFIX_LENGTH, RUN_ID_LENGTH, RUN_PREFIX_START, runPrefix, runPrefixPattern } from "./identifier";
+export { prefixColumn, PREFIX_LENGTH, RUN_ID_LENGTH, RUN_PREFIX_START, runPrefix, runPrefixPattern, withoutRunPrefix } from "./identifier";
 export { buildPlan, recordTotals, totalRecords } from "./planner";
 export { cardCount, fixedTotal, MAX_RECORDS_PER_CARD, multipliersOf, planStructure, sharedAncestors, type PlanStructure } from "./structure";
 export { bulkDeleteAction, cleanupQueries, tableQueries, type CleanupQuery } from "./cleanup";
