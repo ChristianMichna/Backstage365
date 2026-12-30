@@ -290,6 +290,10 @@ describe("the names of cards", () => {
 });
 
 describe("the code", () => {
+    it.each(["Test", "test", "Test!"])("gives a plan called %s a class that does not clash with the type it returns", (name) => {
+        expect(generated(inquiries(), "csharp", name)).not.toContain("public static class TestData");
+    });
+
     it("are valid modules for Node", () => {
         const dir = mkdtempSync(join(tmpdir(), "tdg-code-"));
         try {
@@ -336,7 +340,7 @@ describe("the code", () => {
                     '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>',
                 );
                 // Plans with names that are also names of the helper types must compile too.
-                const files = { inquiries: "Test data", wonQuotes: "Row", messages: "Dataverse", links: "Task", teams: "Team", mixedQuotes: "Mixed" } as const;
+                const files = { inquiries: "Test", wonQuotes: "Row", messages: "Dataverse", links: "Task", teams: "Team", mixedQuotes: "Mixed" } as const;
                 for (const [plan, name] of Object.entries(files))
                     writeFileSync(join(dir, `${plan}.cs`), generated(plans[plan as keyof typeof files](), "csharp", name));
                 execFileSync("dotnet", ["build", "--nologo", "-v", "q"], { cwd: dir, stdio: "pipe" });

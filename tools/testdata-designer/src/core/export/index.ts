@@ -23,6 +23,12 @@ const pascal = (name: string) => {
     return /^\p{N}/u.test(joined) ? `_${joined}` : joined;
 };
 
+/**
+ * The C# class of a plan. The suffix keeps it apart from the types the helper has ("Row", "Dataverse"), but for a plan called
+ * "Test", where it would make the name of one of them, TestData.
+ */
+const classNameOf = (name: string) => (pascal(name) === "Test" ? "TestPlanData" : `${pascal(name)}Data`);
+
 /** The plan as code in the language: the text to paste into a file of a test project. */
 export function exportCode(
     plan: { name: string; scenario: Scenario; tables: Readonly<Record<string, TableDetail>> },
@@ -36,7 +42,6 @@ export function exportCode(
         case "typescript":
             return javascriptCode(plan.name, model, { typed: true, date });
         case "csharp":
-            // The suffix keeps the class apart from the names its helper types have (a plan called "Test data" or "Row" would clash).
-            return csharpCode(plan.name, `${pascal(plan.name)}Data`, model, date);
+            return csharpCode(plan.name, classNameOf(plan.name), model, date);
     }
 }

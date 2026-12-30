@@ -172,6 +172,69 @@ describe("derive a plan from records with more to them", () => {
     });
 });
 
+/** A record as a real environment has it: owned by a user, in a currency, linked to a record that needs a lookup of its own. */
+describe("copying the linked records of a real record", () => {
+    const account = "00000000-0000-4000-8000-0000000000f3";
+    const euro = "00000000-0000-4000-8000-0000000000d1";
+    const anna = "00000000-0000-4000-8000-0000000000b1";
+    const environment = (records: Record<string, Array<Record<string, unknown>>>) =>
+        createFakeDataverseClient({ ...demoEnvironment, records: { ...demoEnvironment.records, ...records } });
+    const copy = async (env: ReturnType<typeof environment>, table: string, id: string) =>
+        derived(await derivePlanFromRecord(env, (name) => loadTableDetail(env, name), { table, id, copyParents: true }));
+
+    it("keeps using the user and the currency that are there, which nobody can create copies of", async () => {
+        const env = environment({
+            account: [{ accountid: account, name: "Nordwind", _ownerid_value: anna, _transactioncurrencyid_value: euro, statecode: 0, statuscode: 1 }],
+        });
+        const result = await copy(env, "account", account);
+        expect(result.plan.nodes.slice(1)).toEqual([
+            { id: "n2", table: "systemuser", existing: { column: "fullname", value: "Anna Admin" } },
+            { id: "n3", table: "transactioncurrency", existing: { column: "currencyname", value: "Euro" } },
+        ]);
+    });
+
+    it("points the required lookups of a copy at the records that are there, so that the plan can run", async () => {
+        const order = "00000000-0000-4000-8000-0000000000c5";
+        const request = "00000000-0000-4000-8000-0000000000f2";
+        const env = environment({
+            salesorder: [
+                {
+                    salesorderid: order,
+                    name: "SO-1",
+                    ispricelocked: false,
+                    _customerid_value: account,
+                    _pricelevelid_value: "00000000-0000-4000-8000-0000000000a1",
+                    _new_anfrageid_value: request,
+                    statecode: 0,
+                    statuscode: 1,
+                },
+            ],
+        });
+        const result = await copy(env, "salesorder", order);
+        // The request needs a customer: the contact Erika, who is not part of the order.
+        const copied = result.plan.nodes.find((n) => n.table === "new_anfrage");
+        const needed = result.plan.nodes.find((n) => n.table === "contact");
+        expect(needed).toMatchObject({ existing: { column: "fullname", value: "Erika Beispiel" } });
+        expect(result.plan.edges).toContainEqual({ from: copied?.id, to: needed?.id, column: "new_kundeid" });
+        const read = readAgentPlan(result.plan);
+        if (!read.ok) throw new Error(read.error);
+        expect((await checkPlan(env, read.scenario, { seed: 1, now })).problems).toEqual([]);
+    });
+
+    it("leaves off the prefix of an earlier run, so the new names do not carry two", async () => {
+        const contact = "00000000-0000-4000-8000-0000000000c6";
+        const env = environment({
+            account: [{ accountid: account, name: "TDG-7KQPM-Beispiel GmbH", statecode: 0, statuscode: 1 }],
+            contact: [{ contactid: contact, lastname: "TDG-7KQPM-Meyer", _parentcustomerid_value: account, statecode: 0, statuscode: 1 }],
+        });
+        const result = await copy(env, "contact", contact);
+        expect(result.plan.nodes.map((n) => n.fields)).toEqual([{ lastname: "Meyer" }, { name: "Beispiel GmbH" }]);
+        const kept = derived(await derivePlanFromRecord(env, (table) => loadTableDetail(env, table), { table: "contact", id: contact, copyParents: false }));
+        // A record that is there is found by the name it has.
+        expect(kept.plan.nodes[1]).toMatchObject({ existing: { column: "name", value: "TDG-7KQPM-Beispiel GmbH" } });
+    });
+});
+
 describe("the search for the record", () => {
     const env = createFakeDataverseClient({
         ...demoEnvironment,
