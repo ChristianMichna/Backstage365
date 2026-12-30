@@ -1,7 +1,8 @@
 # Power Platform ToolBox
 
 The tools live in the [Power Platform ToolBox](https://www.powerplatformtoolbox.com/), PPTB for short. It signs in, holds the connections and shows each tool in
-a window. This page collects what we had to learn about it. All of it belongs into `src/adapters/pptb`, and nothing else in a tool should have to know it.
+a window. This page collects what we had to learn about it. All of it belongs into `src/adapters/pptb`, and nothing else in a tool should have to know it, with
+one exception: [sending a request again](#a-request-that-was-never-sent) has to stand above the check of the connection in two tools.
 
 ```mermaid
 flowchart LR
@@ -59,7 +60,8 @@ gives each try but the last 250 ms. On a computer without IPv6 a single slow con
 the error for both together has no message. So the user reads `Dataverse queryData failed: Request failed:` and nothing after it.
 
 Nothing has left the computer then. So all three tools send the request again, a write too, after a short pause and three times in all. A failure that has a name,
-such as a lost connection, may have reached Dataverse and is not treated like this. Only PPTB itself could give Node more time.
+such as a lost connection, may have reached Dataverse and is not treated like this. The same goes for the words behind an error code of Dataverse, which a
+plug-in can write. No further try goes to another connection than the first. Only PPTB itself could give Node more time.
 
 ## Settings
 

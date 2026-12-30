@@ -332,10 +332,22 @@ describe("a request that PPTB could not send", () => {
         expect(stats.calls).toBe(3);
     });
 
-    it("is not one whose failure has a name, because it may have arrived", async () => {
+    it("is sent again in a call of an AI, where PPTB hands the error over as it is", async () => {
         const { clock, governor: g } = governor();
-        const { writer, stats } = simulatedWriter(clock, () => new Error("Dataverse create failed: Request failed: read ECONNRESET"));
-        await expect(g.writer(writer).create("contact", {})).rejects.toThrow("ECONNRESET");
+        const { client, stats } = simulatedClient(clock, (call) => (call === 1 ? new Error("Request failed: ") : undefined));
+        await g.client(client).getJson("accounts");
+        expect(stats.calls).toBe(2);
+    });
+
+    it.each([
+        // The failure has a name, so the request may have arrived.
+        "Dataverse create failed: Request failed: read ECONNRESET",
+        // Dataverse has answered: a plug-in ended its own message with these words.
+        "Dataverse create failed: 0x80040265: Request failed: ",
+    ])("is not one that failed with: %s", async (message) => {
+        const { clock, governor: g } = governor();
+        const { writer, stats } = simulatedWriter(clock, () => new Error(message));
+        await expect(g.writer(writer).create("contact", {})).rejects.toThrow(message);
         expect(stats.calls).toBe(1);
     });
 });

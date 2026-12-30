@@ -155,11 +155,36 @@ it.each([
     "Dataverse queryData failed: 0x80040217: Entity 'contact' With Id = 1 Does Not Exist",
     // Node names what went wrong, so the request may have arrived.
     "Dataverse queryData failed: Request failed: read ECONNRESET",
+    // Dataverse has answered: a plug-in ended its own message with these words.
+    "Dataverse queryData failed: 0x80040265: Request failed: ",
 ])("does not ask again after: %s", async (message) => {
     const { send, calls } = failing(1, new Error(message), { value: [] });
     const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
     expect(ended.status).toBe("rejected");
     expect(calls()).toBe(1);
+});
+
+it("asks again in a call of an AI, where PPTB hands the error over as it is", async () => {
+    const answer = { value: [] };
+    const { send, calls } = failing(1, new Error("Request failed: "), answer);
+    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
+    expect(ended).toEqual({ status: "fulfilled", value: answer });
+    expect(calls()).toBe(2);
+});
+
+it("does not send a change again when the window has got another environment in between", async () => {
+    let now = "https://contoso.example";
+    const execute = failing(1, unreached("execute"), {});
+    const send = () => {
+        const answer = execute.send();
+        now = "https://production.example";
+        return answer;
+    };
+    const notAsked = () => Promise.reject(new Error("Not asked for."));
+    const actions = createPptbDataverseActions({ execute: send, create: notAsked, delete: notAsked }, () => Promise.resolve(now));
+    const ended = await skippingPauses(() => actions.execute("PublishXml", {}));
+    expect(ended).toMatchObject({ status: "rejected", reason: { problem: "otherEnvironment" } });
+    expect(execute.calls()).toBe(1);
 });
 
 it("sends a change again when it never left the computer", async () => {

@@ -56,6 +56,16 @@ describe("list", () => {
         expect(await resultOf({ action: "list" })).toMatchObject({ project: "Contoso.Sales" });
     });
 
+    test("runs again when PPTB could not send the run", async () => {
+        connect();
+        const { dataverseAPI } = globalThis as unknown as { dataverseAPI: { execute: (request: unknown) => Promise<unknown> } };
+        const answering = dataverseAPI.execute;
+        let calls = 0;
+        dataverseAPI.execute = (request) => (++calls === 1 ? Promise.reject(new Error("Request failed: ")) : answering(request));
+        await resultOf(approve(SERVICE));
+        expect(calls).toBeGreaterThan(1);
+    });
+
     test("asks for the project when there are several", async () => {
         const { folder } = connect(({ files }) => {
             const project = files.get("C:\\Source\\Contoso\\Sales\\Contoso.Sales.csproj")!;
