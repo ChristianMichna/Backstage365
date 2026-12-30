@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
 import { previewRun } from "../../src/core/generate";
 import { loadTableDetail, type TableDetail } from "../../src/core/metadata";
-import { addNode, emptyScenario, parseSetting, setAlias, setCount, setField, validateScenario, type Scenario } from "../../src/core/plan";
+import { addNode, connect, emptyScenario, parseSetting, setAlias, setCount, setField, validateScenario, type Scenario } from "../../src/core/plan";
 
 const tables: Record<string, TableDetail> = {};
 
@@ -57,6 +57,41 @@ describe("a value of the same record in a pattern", () => {
         const s = plan("contact", 1, { description: '{{firstname}} {{n}} {0} { "a": 1 }' });
         expect(issues(s)).toEqual([]);
         expect(values(s, "description")).toEqual(['{{firstname}} {{n}} {0} { "a": 1 }']);
+    });
+});
+
+describe("a choice in a pattern", () => {
+    it("is filled in as its label, of the record and of its parent, and so is yes or no", () => {
+        let s = plan("contact", 1, { lastname: "Meyer" });
+        const contact = (name: string, value: number | boolean) => {
+            const column = tables.contact!.columns.find((c) => c.logicalName === name)!;
+            const result = setField(s, "n1", column, { kind: "fixed", value });
+            if (!result.ok) throw new Error(result.error);
+            s = result.scenario;
+        };
+        contact("gendercode", 2);
+        contact("donotemail", true);
+        s = addNode(s, "new_anfrage", { x: 0, y: 0 }).scenario;
+        const connected = connect(s, { from: "n2", column: "new_kundeid", to: "n1" }, tables.new_anfrage!.lookups);
+        if (!connected.ok) throw new Error(connected.error);
+        s = connected.scenario;
+        for (const [name, value] of [
+            ["new_kanal", { kind: "fixed", value: 100000002 }],
+            ["new_interessen", { kind: "fixed", value: "100000000,100000002" }],
+            ["new_name", { kind: "pattern", pattern: "{new_kanal}: {new_interessen}, {new_kundeid.gendercode}, {new_kundeid.donotemail}" }],
+        ] as const) {
+            const result = setField(
+                s,
+                "n2",
+                tables.new_anfrage!.columns.find((c) => c.logicalName === name)!,
+                value,
+            );
+            if (!result.ok) throw new Error(result.error);
+            s = result.scenario;
+        }
+        expect(issues(s)).toEqual([]);
+        const request = previewRun(s, tables, { seed: 7, now: new Date("2026-12-28T09:00:00Z") }).records.find((r) => r.nodeId === "n2");
+        expect(String(request?.values.new_name).replace(/^TDG-[A-Z0-9]+-/, "")).toBe("E-Mail: Beratung; Schulung, Weiblich, Nicht zulassen");
     });
 });
 

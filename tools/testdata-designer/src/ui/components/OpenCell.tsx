@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ColumnInfo } from "../../core/metadata";
-import { readCell, splitOptionValues, statusKey, type FixedValue, type TargetStatus } from "../../core/plan";
-import { valueText } from "../fieldFormat";
+import { readCell, splitOptionValues, statusKey, valueText, type FixedValue, type TargetStatus } from "../../core/plan";
 import { useMessages } from "../i18n/useMessages";
 import type { GridCell, GridColumn } from "../recordCells";
 import { ChoicesValue } from "./ChoicesValue";
