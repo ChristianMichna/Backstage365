@@ -4,8 +4,8 @@
  * such as 1.500 or 03/04/2026, is not guessed at.
  */
 import type { ChoiceOption, ColumnInfo } from "../metadata";
-import { editableKind, statusChoices } from "./fields";
-import type { FixedValue, TargetStatus } from "./model";
+import { editableKind, statusChoices, wholeOnly } from "./fields";
+import type { FieldSetting, FixedValue, TargetStatus } from "./model";
 import { isRelativeDate } from "./relativeDate";
 
 /** True for two texts that differ only in their case and the space around them. */
@@ -23,6 +23,16 @@ export function numbersOf(text: string): [thousands: string, fraction: string] |
     if (!TWO_NUMBERS.test(bare)) return null;
     const fraction = String(Number(bare.replace(",", ".")));
     return [bare.replace(/[.,]/, ""), TWO_NUMBERS.test(fraction) ? `${fraction}0` : fraction];
+}
+
+/**
+ * How to write either number, for a setting of the value box that holds a text such as 1.500 in a column with decimals; null for any
+ * other. A column of whole numbers has no two readings to ask about.
+ */
+export function twoNumbersIn(column: ColumnInfo, setting: FieldSetting): [thousands: string, fraction: string] | null {
+    if (editableKind(column) !== "number" || wholeOnly(column)) return null;
+    const values = setting.kind === "fixed" ? [setting.value] : setting.kind === "list" ? setting.items.map((i) => i.value) : [];
+    return values.map((value) => (typeof value === "string" ? numbersOf(value) : null)).find((numbers) => numbers !== null) ?? null;
 }
 
 /** A number as people and spreadsheets write it: 1500, 1500.00, 1500,00, 1,500.00, 1.500,00 €. In a column of whole numbers 1.500 can only be 1500. */
@@ -85,7 +95,7 @@ export function readCell(column: ColumnInfo, text: string): FixedValue | null {
         case "text":
             return text;
         case "number":
-            return readNumber(text, column.type === "integer" || column.type === "bigint");
+            return readNumber(text, wholeOnly(column));
         case "date":
             return column.type === "datetime" ? readDate(text, column.dateOnly) : null;
         case "boolean":

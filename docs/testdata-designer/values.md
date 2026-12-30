@@ -49,7 +49,7 @@ looks the user up when the code runs.
 | `Open \| Won*3 \| Lost`         | text, number, date | One of them, Won three times as often. For a choice only from a file or an AI        |
 | `seq(100, 5)`                   | number             | 100, 105, 110 …                                                                      |
 | `range(10, 99)`                 | number             | By chance in between                                                                 |
-| `12.5`, `12,5`                  | number             | The same number. `1,500` is refused, because it can mean two numbers                 |
+| `12.5`, `12,5`                  | number             | The same number. `1,500` and `1.500` are refused: each can mean two numbers          |
 | `today+14d`, `now-2h`           | date               | Relative to the day of the run, with `h`, `d`, `w`, `m` and `y`                      |
 | `range(today-30d, today)`       | date               | By chance in between. `, spread` hands them out evenly, `, weekdays` avoids weekends |
 | `faker(city)`                   | text               | Made up: names, companies, addresses, words                                          |
@@ -118,7 +118,8 @@ countries write them, but only when they can mean one thing:
 
 ## A text that uses other columns
 
-A column in braces is made first, whatever the order of the columns, and it can itself be a text that uses others. Three things are a problem before the run: a
+A column in braces is made first, whatever the order of the columns, and it can itself be a text that uses others. A choice or yes/no puts its label into the
+text, not the number that is stored: the same label the tool shows, whatever the language of the invented names. Three things are a problem before the run: a
 column the table does not have, one the card leaves empty, and two columns that need each other. Double braces are text and stay double, because mail templates
 are written like that. A mail address does not use a name that itself uses the address.
 

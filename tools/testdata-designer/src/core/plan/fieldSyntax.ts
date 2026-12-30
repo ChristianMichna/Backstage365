@@ -9,7 +9,8 @@
  *   range(10, 99)                a random number from 10 to 99 (number columns)
  *   range(today-30d, today)      a random date between two dates (date columns)
  *   range(a, b, spread, weekdays) dates handed out evenly over the records, kept to working days (either word, or both)
- *   12,5                         12.5 (number columns)
+ *   12,5                         12.5 (number columns); 1,500 and 1.500 can mean two numbers and are not read, except
+ *                                inside seq() and range(), where the comma separates and the point is always the decimal point
  *   faker(city)                  a kind of fake text (text columns)
  *   file(png)                    a small sample file as base64 (image columns; text columns for attachments: png, txt, csv, pdf)
  *
@@ -19,6 +20,7 @@
  * commits when its text changed, so showing such a value and leaving the box does not rewrite it.
  */
 import type { ChoiceOption, ColumnInfo } from "../metadata";
+import { numbersOf } from "./cellText";
 import { editableKind, isPattern, splitOptionValues } from "./fields";
 import { isFakerCategory, isFileFormat, type FieldSetting, type FixedValue } from "./model";
 
@@ -29,13 +31,13 @@ const WEIGHTED = /^(.*?)\s*\*\s*(\d+(?:\.\d+)?)$/s;
 const isNumber = (text: string) => /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text.trim());
 /** A decimal comma, as people type it in many countries. */
 const DECIMAL_COMMA = /^[+-]?\d+,\d+$/;
-/** The comma could separate thousands. It stays unread, because a value a thousand times too small is worse than a question. */
-const MAYBE_THOUSANDS = /^[+-]?[1-9]\d{0,2},\d{3}$/;
 
 /** The number a text stands for; null when it is none, or not clearly one. */
 function numberFrom(text: string): number | null {
     const typed = text.trim();
-    if (DECIMAL_COMMA.test(typed) && !MAYBE_THOUSANDS.test(typed)) return Number(typed.replace(",", "."));
+    // The separator of 1,500 or 1.500 could be one of thousands. It stays unread, because a value a thousand times off is worse than a question.
+    if (numbersOf(typed)) return null;
+    if (DECIMAL_COMMA.test(typed)) return Number(typed.replace(",", "."));
     return isNumber(typed) ? Number(typed) : null;
 }
 
@@ -93,22 +95,33 @@ export function parseSetting(column: ColumnInfo, text: string): FieldSetting | n
 }
 
 /** The labels of the options a value lists, joined with "; "; a value that is no option is shown as it is. */
-export function optionLabels(options: readonly ChoiceOption[], value: FixedValue): string {
+function optionLabels(options: readonly ChoiceOption[], value: FixedValue): string {
     return splitOptionValues(value)
         .map((p) => options.find((o) => String(o.value) === p)?.label ?? p)
         .join("; ");
 }
+
+/** A value as a user reads it: the label of a choice or yes/no option, the value itself for anything else. */
+export function valueText(column: ColumnInfo, value: FixedValue): string {
+    if (column.type === "boolean") return value === true ? column.trueOption.label : column.falseOption.label;
+    if (column.type === "choice") return column.options.find((o) => o.value === value)?.label ?? String(value);
+    if (column.type === "choices") return optionLabels(column.options, value);
+    return String(value);
+}
+
+/** A value as the box writes it: a number such as 1.125 gets a fourth digit, so that it is not taken for two numbers when read back. */
+const written = (value: FixedValue) => (typeof value === "number" ? (numbersOf(String(value))?.[1] ?? String(value)) : String(value));
 
 /** The text that shows a setting in the value box; `parseSetting` reads it back for everything the box can type. */
 export function formatSetting(setting: FieldSetting | undefined): string {
     if (setting === undefined || setting.kind === "generated") return "";
     switch (setting.kind) {
         case "fixed":
-            return String(setting.value);
+            return written(setting.value);
         case "pattern":
             return setting.pattern;
         case "list":
-            return setting.items.map((i) => (i.weight === 1 ? String(i.value) : `${String(i.value)}*${String(i.weight)}`)).join(" | ");
+            return setting.items.map((i) => (i.weight === 1 ? written(i.value) : `${written(i.value)}*${String(i.weight)}`)).join(" | ");
         case "sequence":
             return `seq(${String(setting.start)}, ${String(setting.step)})`;
         case "range":

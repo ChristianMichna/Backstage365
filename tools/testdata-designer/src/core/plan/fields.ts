@@ -179,9 +179,12 @@ function fitsList(column: ColumnInfo, items: readonly { value: FixedValue; weigh
     );
 }
 
+/** True for a column that takes no fraction. */
+export const wholeOnly = (column: ColumnInfo) => column.type === "integer" || column.type === "bigint";
+
 /** A whole number where the column only holds whole numbers: a step of 0.5 would leave it. */
 function fitsWhole(column: ColumnInfo, value: number): boolean {
-    return (column.type !== "integer" && column.type !== "bigint") || Number.isInteger(value);
+    return !wholeOnly(column) || Number.isInteger(value);
 }
 
 function fitsFixed(column: ColumnInfo, kind: EditableKind | null, value: FixedValue): boolean {
@@ -220,7 +223,7 @@ function fitsOptionSet(options: readonly { value: number }[], value: FixedValue)
 
 function fitsNumber(column: ColumnInfo, value: number): boolean {
     if (column.type !== "integer" && column.type !== "bigint" && column.type !== "decimal" && column.type !== "double" && column.type !== "money") return false;
-    const needsWhole = column.type === "integer" || column.type === "bigint";
+    const needsWhole = wholeOnly(column);
     return (!needsWhole || Number.isInteger(value)) && (column.min === null || value >= column.min) && (column.max === null || value <= column.max);
 }
 

@@ -51,6 +51,7 @@ import {
     tidyUp,
     type CardClip,
     type CardSizes,
+    twoNumbersIn,
     type CommandResult,
     type FieldSetting,
     type FixedValue,
@@ -77,6 +78,8 @@ type FileProblem = "save-failed" | "open-failed" | "code-blocked" | "code-failed
 export interface PlanProblem {
     code: PlanError | ImportError | FileProblem;
     detail: string | null;
+    /** For a refused text such as 1.500: how to write either number it can mean. */
+    numbers?: [thousands: string, fraction: string];
 }
 
 /** Copied cards and the lookups the user had opened on them. */
@@ -594,10 +597,12 @@ export function createPlanStore(details: TableDetails, files: FileStore, initial
                     change(clearField(get().scenario, nodeId, column));
                     return;
                 }
-                applyWithTable(nodeId, (scenario, table) => {
-                    const info = table.columns.find((c) => c.logicalName === column);
-                    return info ? setField(scenario, nodeId, info, setting) : { ok: false, error: "not-editable" };
-                });
+                const { scenario: current, tables } = get();
+                const node = current.nodes.find((n) => n.id === nodeId);
+                const info = node && tables[node.table]?.columns.find((c) => c.logicalName === column);
+                const applied = applyWithTable(nodeId, (scenario) => (info ? setField(scenario, nodeId, info, setting) : { ok: false, error: "not-editable" }));
+                const numbers = !applied && info ? twoNumbersIn(info, setting) : null;
+                if (numbers) set({ problem: { code: "invalid-value", detail: null, numbers } });
             },
             reseed() {
                 set({ seed: randomSeed() });

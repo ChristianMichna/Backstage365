@@ -183,7 +183,7 @@ export function PlanBar({
                 )}
                 {problem && (
                     <Problem onDismiss={() => actions.dismissProblem()}>
-                        {m.planProblems[problem.code]}
+                        {problem.numbers ? m.preview.twoNumbers(...problem.numbers) : m.planProblems[problem.code]}
                         {problem.detail && <code className="planbar-detail">{problem.detail}</code>}
                     </Problem>
                 )}
