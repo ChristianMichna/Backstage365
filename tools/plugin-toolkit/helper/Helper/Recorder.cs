@@ -41,10 +41,13 @@ namespace PluginToolkit
         readonly Stopwatch clock = new Stopwatch();
         readonly Stopwatch reading = new Stopwatch();
         /// <summary>
-        /// The frames each thread is in, the last one on top. A later frame has a higher number. Only a method that goes on after it has waited keeps its
-        /// number, and it can stand above a later one, whose code has let it go on and takes it up again only when it has returned.
+        /// The frames each thread is in, the last one on top. A later frame has a higher number. A method that goes on after it has waited keeps its old one, so
+        /// it can lie above a higher one, such as that of the method that has completed the awaited task. It returns before the one below runs on, so
+        /// <see cref="EndCallsOf"/> can still go by the number.
         /// </summary>
         readonly ThreadLocal<Stack<Open>> open = new ThreadLocal<Stack<Open>>(() => new Stack<Open>());
+        /// <summary>The frames that have returned to wait, and have not gone on yet.</summary>
+        readonly HashSet<int> waiting = new HashSet<int>();
         /// <summary>The values of the variables in each open frame.</summary>
         readonly Dictionary<int, Dictionary<string, string>> last = new Dictionary<int, Dictionary<string, string>>();
         readonly ConditionalWeakTable<Exception, object[]> thrown = new ConditionalWeakTable<Exception, object[]>();
@@ -100,15 +103,15 @@ namespace PluginToolkit
             lock (log) return (int)Begin(method)[1];
         }
 
-        /// <param name="begun">What has noted that the method began, when it has waited since. It is still the same call.</param>
+        /// <param name="begun">What has noted the beginning of the call, when the method runs again. Only after it has waited it is still the same call.</param>
         internal int Resume(int method, ref object begun)
         {
             lock (log)
             {
-                if (begun is object[] entry)
+                if (begun is object[] entry && waiting.Remove((int)entry[1]))
                 {
-                    // Noted again, which tells the window that the method has waited here. An entry of its own, as every other one.
-                    log.Add((object[])entry.Clone());
+                    // Noted again, which tells the window that the method has waited here.
+                    log.Add(entry);
                     open.Value.Push(new Open { Frame = (int)entry[1] });
                 }
                 else begun = entry = Begin(method);
@@ -133,7 +136,9 @@ namespace PluginToolkit
             lock (log)
             {
                 EndCallsOf(frame);
-                if (open.Value.Count > 0 && Inside == frame) open.Value.Peek().IsWaiting = true;
+                if (open.Value.Count == 0 || Inside != frame) return;
+                open.Value.Peek().IsWaiting = true;
+                waiting.Add(frame);
             }
         }
 
@@ -275,7 +280,7 @@ namespace PluginToolkit
             var from = events.Count - tail;
             var cause = error != null && error.At >= 0 ? events[error.At] : null;
             var gaps = events.Where(entry => (string)entry[0] == "skip").ToList();
-            var kept = events.Except(gaps).Where((entry, index) => index >= from || !EventLog.IsStep(entry) || (string)entry[0] == "e").ToList();
+            var kept = events.Where(entry => (string)entry[0] != "skip").Where((entry, index) => index >= from || !EventLog.IsStep(entry) || (string)entry[0] == "e").ToList();
             var skipped = gaps.Sum(gap => (int)gap[1]) + events.Count - gaps.Count - kept.Count;
             foreach (var entry in kept)
                 for (var i = 1; i < entry.Length; i++)

@@ -78,10 +78,7 @@ export function walk(recording: Recording, places: number[], from: number, way: 
     const ahead = by === 1 ? places.filter((each) => each > from) : places.filter((each) => each < from).toReversed();
     const [next] = ahead;
     /** Whether the method of a step has waited between here and there. */
-    const hasWaitedUntil = (to: number | undefined): boolean => {
-        const [here, there] = [steps[from], to === undefined ? undefined : steps[to]];
-        return here !== undefined && there !== undefined && hasWaited(recording, there, here);
-    };
+    const hasWaitedUntil = (to: number | undefined): boolean => to !== undefined && hasWaited(recording, frameOf(to), steps[from]?.at ?? 0, steps[to]?.at ?? 0);
     switch (way) {
         case "any":
             return next;

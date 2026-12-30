@@ -35,7 +35,7 @@ public class RunTests
     [Fact]
     public void Lists_the_plugin_classes_of_a_build()
     {
-        var (rolledBack, text) = new Sandbox().Send(new Request { Do = "describe", Assembly = Sandbox.File("Contoso.Sales.dll"), Dependencies = [Sandbox.File("Contoso.Pricing.dll")] });
+        var (rolledBack, text) = new Sandbox().Send(new Request { Do = "describe", Assembly = Sandbox.File("Contoso.Sales.dll"), Dependencies = [Sandbox.File("Contoso.Pricing.dll"), Sandbox.File("Microsoft.Bcl.AsyncInterfaces.dll")] });
         var build = Sandbox.Read<Description>(text);
         Assert.False(rolledBack);
         Assert.Equal(["Contoso.Sales.ApproveOpportunity", "Contoso.Sales.CleanPhone", "Contoso.Sales.CodeShapes", "Contoso.Sales.Names", "Contoso.Sales.PlanVisit", "Contoso.Sales.WatchAccount"], build.Classes);
@@ -56,7 +56,7 @@ public class RunTests
     public void Names_the_assemblies_a_build_needs_and_did_not_bring()
     {
         var (_, text) = new Sandbox().Send(new Request { Do = "describe", Assembly = Sandbox.File("Contoso.Sales.dll") });
-        Assert.Equal(["Contoso.Pricing"], Sandbox.Read<Description>(text).Missing);
+        Assert.Equal(["Contoso.Pricing", "Microsoft.Bcl.AsyncInterfaces"], Sandbox.Read<Description>(text).Missing);
     }
 
     [Fact]
@@ -145,6 +145,7 @@ public class RunTests
     [InlineData("words", "5")]
     [InlineData("chain", "5")]
     [InlineData("patient", "3007")]
+    [InlineData("stream", "3")]
     [InlineData("filter", "4")]
     [InlineData("yield", "1|2")]
     [InlineData("wrapped", "1")]
@@ -256,6 +257,18 @@ public class RunTests
         Assert.Equal(["CodeShapes.Send", "CodeShapes.Post", "CodeShapes.Run", "PluginBase.Execute"], run.Callers(send));
         // Known since before it has waited, so it is not noted as changed again.
         Assert.Equal(["4"], run.Values("CodeShapes.Send", "parcel"));
+    }
+
+    /// <summary>Its "await" ends nothing either, but behind a "yield return" it goes on only when asked, like any iterator.</summary>
+    [Fact]
+    public void Goes_on_behind_a_yield_return_of_an_async_iterator_as_a_new_call()
+    {
+        var run = Shape("stream");
+        var frames = run.Frames("CodeShapes.Numbers");
+        // Up to the first value, from there to the second and from there to the end. Only the first of them has waited.
+        Assert.Equal(3, frames.Count);
+        Assert.Equal(4, run.Events("e").Count(entry => frames.Contains(Convert.ToInt32(entry[1]))));
+        Assert.Contains("2", run.Values("CodeShapes.Numbers", "number"));
     }
 
     [Fact]

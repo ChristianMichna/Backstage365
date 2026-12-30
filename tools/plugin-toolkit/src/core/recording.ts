@@ -254,9 +254,9 @@ export const refusedOf = ({ calls }: Recording): Call[] => calls.filter(({ error
 /** Whether something between two steps is left out. */
 export const hasGap = ({ gaps }: Recording, one: Step, other: Step): boolean => gaps.some((at) => at > one.at && at < other.at);
 
-/** Whether the method of a step has waited between it and another step of the same call. */
-export const hasWaited = ({ resumes }: Recording, one: Step, other: Step): boolean =>
-    resumes.some(({ frame, at }) => frame === one.frame && at > Math.min(one.at, other.at) && at < Math.max(one.at, other.at));
+/** Whether the method of a frame has waited between two places in the events. */
+export const hasWaited = ({ resumes }: Recording, frame: number, one: number, other: number): boolean =>
+    resumes.some((resumed) => resumed.frame === frame && resumed.at > Math.min(one, other) && resumed.at < Math.max(one, other));
 
 /** The steps of a time a line was run. A line can hold several statements. @param first The step it begins with. */
 export function stepsOfVisit(recording: Recording, first: number): number[] {

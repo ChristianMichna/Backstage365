@@ -70,7 +70,7 @@ sealed class Sandbox : IServiceProvider, IOrganizationServiceFactory, IProxyType
         Do = "run",
         Assembly = File("Contoso.Sales.dll"),
         Symbols = File("Contoso.Sales.pdb"),
-        Dependencies = [File("Contoso.Pricing.dll"), File("Newtonsoft.Json.dll")],
+        Dependencies = [File("Contoso.Pricing.dll"), File("Newtonsoft.Json.dll"), File("Microsoft.Bcl.AsyncInterfaces.dll"), File("System.Threading.Tasks.Extensions.dll")],
         ClassName = "Contoso.Sales." + className,
         Message = "con_" + className,
         Inputs = [.. inputs],

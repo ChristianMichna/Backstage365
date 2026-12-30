@@ -42,6 +42,7 @@ namespace Contoso.Sales
                 case "words": answer = Words().GetAwaiter().GetResult(); break;
                 case "chain": answer = Post(4).GetAwaiter().GetResult(); break;
                 case "patient": answer = Patient().GetAwaiter().GetResult(); break;
+                case "stream": answer = Streamed().GetAwaiter().GetResult(); break;
                 case "filter": answer = Filtered(); break;
                 case "filtercall": answer = FilteredByCall(); break;
                 case "retried": answer = Retried(); break;
@@ -156,6 +157,22 @@ namespace Contoso.Sales
             await Task.Delay(5).ConfigureAwait(false);
             for (var i = 0; i < 3000; i++) total += i % 2;
             return total + kept;
+        }
+
+        static async Task<int> Streamed()
+        {
+            var sum = 0;
+            await foreach (var each in Numbers()) sum += each;
+            return sum;
+        }
+
+        static async IAsyncEnumerable<int> Numbers()
+        {
+            var number = 1;
+            await Task.Delay(50).ConfigureAwait(false);
+            yield return number;
+            number = 2;
+            yield return number;
         }
 
         static async Task<int> Words()

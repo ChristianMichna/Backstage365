@@ -42,8 +42,8 @@ namespace PluginToolkit
             il = body.GetILProcessor();
             frame = new VariableDefinition(method.Module.TypeSystem.Int32);
             isStateMachine = method.Name == "MoveNext" && IsOfCompiler(method.DeclaringType);
-            // An async iterator hands a value to its caller and goes on only when asked, like any iterator.
-            canWait = isStateMachine && Implements("IAsyncStateMachine") && !Implements("IAsyncEnumerator`1");
+            // Also an async iterator, behind its "await" but not its "yield return".
+            canWait = isStateMachine && method.DeclaringType.Interfaces.Any(each => each.InterfaceType.Name == "IAsyncStateMachine");
             scopes = method.DebugInformation.GetScopes().Where(scope => scope.HasVariables).ToList();
             stateScopes = method.CustomDebugInformations.OfType<StateMachineScopeDebugInformation>().SelectMany(found => found.Scopes).ToList();
             writes = body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Stloc || instruction.OpCode == OpCodes.Ldloca)
@@ -54,8 +54,6 @@ namespace PluginToolkit
                 : new List<Instruction>();
             resumes = Resumes(states);
         }
-
-        bool Implements(string name) => method.DeclaringType.Interfaces.Any(each => each.InterfaceType.Name == name);
 
         /// <summary>Its own type, as its code refers to it.</summary>
         TypeReference Self => method.DeclaringType.HasGenericParameters
@@ -80,10 +78,7 @@ namespace PluginToolkit
             }
             if (canWait)
                 foreach (var note in states.Where(IsWaiting).ToList())
-                {
-                    il.InsertAfter(note, il.Create(OpCodes.Call, probe.Waits));
-                    il.InsertAfter(note, il.Create(OpCodes.Ldloc, frame));
-                }
+                    Insert(new[] { il.Create(OpCodes.Ldloc, frame), il.Create(OpCodes.Call, probe.Waits) }, note.Next);
             Redirect(moved);
             Insert(Begin(number), moved.TryGetValue(first, out var start) ? start : first);
             body.OptimizeMacros();

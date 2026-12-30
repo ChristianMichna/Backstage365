@@ -42,9 +42,9 @@ the calls do nothing.
 - **Lambdas, iterators and async methods.** The compiler moves their variables into classes and fields with names like `<rate>5__2`. The weaver finds them there
   and gives them their names back, so that the user sees plain variables.
 - **An `await` ends nothing.** The method returns, and later the runtime calls it again, possibly on another thread. For the user it is still the same call. The
-  weaver adds a field to the state machine of an async method that keeps the number of the call, and before it waits, the code says so. Then the recorder keeps
-  its variables and notes the beginning a second time when it goes on. An async iterator is the exception: it goes on only when somebody asks for the next
-  value, so like any iterator it does so as a new call.
+  weaver adds a field to the state machine of an async method that keeps how its beginning was noted, and before it waits, the code says so. Then the recorder
+  keeps its variables and, when it goes on, notes that beginning a second time. Only what has waited goes on as the same call: behind a `yield return`, an async
+  iterator begins a new one, like any iterator.
 - **Types that live only on the stack.** A `ref struct`, such as a `Span` or a `Utf8JsonReader`, cannot become an object, and a build that tries is refused as
   invalid. The weaver looks the type up, in the build or in the process where a file of the environment has it, and leaves such variables out.
 - **Variables without a value.** Before a variable is written, its memory holds something old. The weaver knows from the order of the code which ones have been
@@ -89,7 +89,7 @@ At line 40 the open calls are 5, 3 and 2, each with the last line it has come to
 | Way             | Leads to                                                                                                  |
 | --------------- | --------------------------------------------------------------------------------------------------------- |
 | Next line, back | the next or last line of the same method or of one that is open around it, so other calls are passed over |
-| Step in         | the very next line, but only when it stands in a method this one has called                               |
+| Step in         | the very next line, but only when it stands in a method this one has called and that begins there         |
 | Step out        | the next line of a method that is open around it                                                          |
 
 When none of them has a line left, "Next line" goes to the very next one, such as from the constructor to `Execute`.
