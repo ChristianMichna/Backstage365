@@ -10,13 +10,14 @@ import type {
     OpenPage,
     SaveFile,
 } from "../../core/ports";
+import { sendAgain } from "./sendAgain";
 
 /** True when the tool runs inside PPTB. */
 export const hasPptbHost = () => "dataverseAPI" in window && "toolboxAPI" in window;
 
 /** `queryData` takes a URL relative to /api/data/v9.x/, which is what the core builds, and returns the answer as it is. */
 export const createPptbDataverseClient = (dataverse: Pick<DataverseAPI.API, "queryData">): DataverseClient => ({
-    getJson: (relativeUrl) => dataverse.queryData(relativeUrl),
+    getJson: (relativeUrl) => sendAgain(() => dataverse.queryData(relativeUrl)),
 });
 
 /** @param loadAddress The address of the environment. */
@@ -24,9 +25,9 @@ export const createPptbDataverseActions = (
     dataverse: Pick<DataverseAPI.API, "execute" | "create" | "delete"> & Partial<Pick<DataverseAPI.API, "executeTransaction">>,
     loadAddress: () => Promise<string | undefined>,
 ): DataverseWriter & DataverseRows & DataverseRemover => ({
-    execute: (operationName, parameters) => dataverse.execute({ operationName, operationType: "action", parameters }),
-    create: async (table, row) => (await dataverse.create(table, row)).id,
-    remove: (table, id) => dataverse.delete(table, id),
+    execute: (operationName, parameters) => sendAgain(() => dataverse.execute({ operationName, operationType: "action", parameters })),
+    create: async (table, row) => (await sendAgain(() => dataverse.create(table, row))).id,
+    remove: (table, id) => sendAgain(() => dataverse.delete(table, id)),
     // The extension for VS Code has no transactions.
     transact: dataverse.executeTransaction
         ? async (requests) => {
@@ -37,7 +38,7 @@ export const createPptbDataverseActions = (
                   "@odata.id" in body ? { ...body, "@odata.id": `${address}/api/data/v9.2/${String(body["@odata.id"])}` } : body;
               const sent = requests.map(({ body, ...request }) => ({ ...request, ...(body && { body: whole(body) }) }));
               // Called on its host, which may need it.
-              const answers = (await dataverse.executeTransaction?.(sent)) ?? [];
+              const answers = (await sendAgain(async () => dataverse.executeTransaction?.(sent))) ?? [];
               // PPTB hands a refusal back like any other answer.
               const refused = answers.find(({ status }) => status >= 400);
               if (refused)

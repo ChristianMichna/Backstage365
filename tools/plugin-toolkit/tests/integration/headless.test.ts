@@ -47,6 +47,15 @@ describe("list", () => {
         });
     });
 
+    test("asks again when PPTB could not connect to the environment", async () => {
+        connect();
+        const { dataverseAPI } = globalThis as unknown as { dataverseAPI: { queryData: (url: string) => Promise<unknown> } };
+        const answering = dataverseAPI.queryData;
+        let calls = 0;
+        dataverseAPI.queryData = (url) => (++calls === 1 ? Promise.reject(new Error("Dataverse queryData failed: Request failed: ")) : answering(url));
+        expect(await resultOf({ action: "list" })).toMatchObject({ project: "Contoso.Sales" });
+    });
+
     test("asks for the project when there are several", async () => {
         const { folder } = connect(({ files }) => {
             const project = files.get("C:\\Source\\Contoso\\Sales\\Contoso.Sales.csproj")!;

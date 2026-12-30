@@ -309,3 +309,33 @@ describe("writes", () => {
         expect(stats.calls).toBe(4);
     });
 });
+
+describe("a request that PPTB could not send", () => {
+    // What PPTB says when Node could not connect to any address of the environment. Nothing was sent then.
+    const unreached = () => new Error("Error invoking remote method 'dataverse.create': Error: Dataverse create failed: Request failed: ");
+
+    it("is sent again, a write like a read", async () => {
+        const { clock, governor: g } = governor();
+        const reads = simulatedClient(clock, (call) => (call <= 2 ? unreached() : undefined));
+        await g.client(reads.client).getJson("accounts");
+        expect(reads.stats.calls).toBe(3);
+
+        const writes = simulatedWriter(clock, (call) => (call === 1 ? unreached() : undefined));
+        await expect(g.writer(writes.writer).create("contact", {})).resolves.toBe("id-1");
+        expect(writes.stats.calls).toBe(2);
+    });
+
+    it("is given up after the third time", async () => {
+        const { clock, governor: g } = governor();
+        const { writer, stats } = simulatedWriter(clock, unreached);
+        await expect(g.writer(writer).create("contact", {})).rejects.toThrow("Request failed:");
+        expect(stats.calls).toBe(3);
+    });
+
+    it("is not one whose failure has a name, because it may have arrived", async () => {
+        const { clock, governor: g } = governor();
+        const { writer, stats } = simulatedWriter(clock, () => new Error("Dataverse create failed: Request failed: read ECONNRESET"));
+        await expect(g.writer(writer).create("contact", {})).rejects.toThrow("ECONNRESET");
+        expect(stats.calls).toBe(1);
+    });
+});
