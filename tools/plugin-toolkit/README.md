@@ -16,7 +16,8 @@ saved and checked again after every build, and the real clicks of a user run wit
    and nothing of it stays. A newer version of the tool goes on with the helper that is there. It says when there is a new one, and where you would miss it.
 2. **Choose the folder** of your project. The tool finds the newest build, and the Custom APIs and steps that call it. It reads files only there, and writes none.
 3. **Enter what it gets**, on the left. For a step you pick a record, see its values, and click those that change. "Open in D365" shows the record in the app.
-   A class that is not registered yet first asks for the message, table and stage it is meant for.
+   A class that is not registered yet first asks for the message, table and stage it is meant for. There you can also give it the images and the unsecure
+   configuration its step will have.
    Or choose "Real click in D365": the tool waits, and every call you set off in the app comes up by itself and runs with your code, with exactly what
    Dataverse gave the plug-in there.
 4. **Start.** A trial run rolls everything back. Data stays only when you choose so and confirm it, and never for a step. Then go through the code line by

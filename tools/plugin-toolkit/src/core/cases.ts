@@ -5,7 +5,7 @@ import type { Expected } from "./outcome";
 import type { Environment, LocalStore } from "./ports";
 import type { FoundRecord } from "./records";
 import { idOf, prepare, type Target } from "./run";
-import { describeStep, type Trigger } from "./steps";
+import { describeStep, triggerOf, type Trigger } from "./steps";
 
 export interface TestCase {
     id: string;
@@ -30,7 +30,8 @@ interface CaseTarget {
 export const caseTarget = (target: Target): CaseTarget => ({
     id: idOf(target),
     className: target.className,
-    step: target.step && { message: target.step.message, table: target.step.table, stage: target.step.stage },
+    // A registered step brings its images itself. One that is only tried has them from the user.
+    step: target.step && (triggerOf(target.step) ?? { message: target.step.message, table: target.step.table, stage: target.step.stage }),
 });
 
 function findTarget(of: CaseTarget, targets: Target[]): Target | undefined {

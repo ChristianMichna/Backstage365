@@ -80,7 +80,8 @@ export function TriggerFields({ client, draft, isTableMissing, onDraft }: Props)
                                 onClose={close}
                                 onPick={(name) => {
                                     // Another table has other records and columns.
-                                    if (name !== table) onDraft({ ...draft, trigger: { ...trigger, table: name }, ...NOTHING });
+                                    const images = trigger.images?.map((image) => ({ ...image, columns: null }));
+                                    if (name !== table) onDraft({ ...draft, trigger: { ...trigger, table: name, ...(images && { images }) }, ...NOTHING });
                                     close();
                                 }}
                             />

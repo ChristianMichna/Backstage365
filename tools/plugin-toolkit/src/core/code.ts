@@ -13,6 +13,32 @@ export const codeOnly = (lines: string[]): string[] =>
         .replace(NO_CODE, (text) => text.replace(/[^\n]/g, " "))
         .split("\n");
 
+/** An image a class asks for by its name. */
+export interface ReadImage {
+    moment: "PreImage" | "PostImage";
+    alias: string;
+}
+
+const IMAGE_READ = /(Pre|Post)EntityImages\s*(?:\[|\.\s*(?:TryGetValue|Contains|ContainsKey)\s*\()\s*"([^"\\\n]+)"/y;
+
+/** The images the code of a class asks for. One whose name stands in a constant is not found. */
+export function imagesReadIn(lines: string[], className: string): ReadImage[] {
+    const code = codeOnly(lines);
+    const { first, last } = insideOf(code, [className.split(/[.+]/).at(-1) ?? className]);
+    const text = lines.slice(first - 1, last).join("\n");
+    const found = new Map<string, ReadImage>();
+    // Only where the word is code, and neither a comment nor inside a text.
+    for (const { index } of code
+        .slice(first - 1, last)
+        .join("\n")
+        .matchAll(/\b(?:Pre|Post)EntityImages\b/g)) {
+        IMAGE_READ.lastIndex = index;
+        const [, when, alias] = IMAGE_READ.exec(text) ?? [];
+        if (alias) found.set(`${when} ${alias}`, { moment: `${when as "Pre" | "Post"}Image`, alias });
+    }
+    return [...found.values()];
+}
+
 /** Where a bracket closes that opens at or after a place, or null. The first line is 0. */
 export function closingOf(code: string[], from: { line: number; column: number }, [opens, closes]: [string, string]): { line: number; column: number } | null {
     let open = 0;

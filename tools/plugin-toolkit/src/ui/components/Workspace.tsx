@@ -1,5 +1,5 @@
 /** Below the bar: the inputs on the left, the run with its code on the right. */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { CaptureState } from "../../app/captureStore";
 import type { CaseState } from "../../app/caseStore";
 import type { DeskState } from "../../app/deskStore";
@@ -9,6 +9,7 @@ import { beforeCorrection, type Work } from "../../app/work";
 import type { KnownBuild } from "../../core/build";
 import type { RealCall } from "../../core/capture";
 import { caseTarget } from "../../core/cases";
+import { imagesReadIn } from "../../core/code";
 import type { DataverseClient } from "../../core/ports";
 import { idOf } from "../../core/run";
 import { caseInView, isCurrent, type KnownCase } from "../cases";
@@ -54,6 +55,8 @@ export function Workspace({ work, desk, runs, ofProject, capture, cases, known, 
     const [isHistoryOpen, setHistoryOpen] = useState(false);
     const { target, tried, draft, order, key, shown, earlier, compared } = work;
 
+    const reads = useMemo(() => (code ? imagesReadIn(code.source.lines, target.className) : []), [code, target.className]);
+
     const inView = draft.isReal ? null : caseInView(known, desk.openedCase, tried, key);
     const attempt = runs.attempts[key];
     const outcome = attempt && isCurrent(attempt, tried, build.builtAt) ? attempt.outcome : null;
@@ -88,6 +91,7 @@ export function Workspace({ work, desk, runs, ofProject, capture, cases, known, 
     return (
         <div className="workspace">
             <InputPanel
+                reads={reads}
                 id={formId}
                 target={tried}
                 client={client}

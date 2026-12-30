@@ -748,6 +748,11 @@ pre.bad {
     width: 100%;
 }
 
+/* Wider than its button, the list of an image's columns would be cut off by the panel. */
+.image .floating > .search {
+    width: 100%;
+}
+
 .facts {
     display: flex;
     flex-direction: column;
@@ -909,6 +914,18 @@ pre.bad {
     flex: 0 1 190px;
     min-height: 34px;
     padding-block: 5px;
+}
+
+/* An image of a step that is only tried: what it is and its name, the way to drop it, and below the name its columns. */
+.image {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 8px;
+}
+
+.image > .floating {
+    grid-column: 2;
 }
 
 .columns {
