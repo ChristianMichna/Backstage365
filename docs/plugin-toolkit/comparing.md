@@ -25,6 +25,8 @@ flowchart TB
 - Lines that occur once in both sources are matched like in a diff (longest common subsequence). From there the matching spreads to equal lines above and below.
   A lonely brace could be the one of any block, so it never starts a match. Above 36 million pairs it only takes the equal beginning and end, so that nobody
   waits.
+- A helper before 1.0.0.17 noted what an `async` method does behind an `await` as a new call. Compared with a run of a newer one, both count as the one call, so
+  updating the helper does not make two runs part.
 - Ids of records the code has created are different in every run. In both runs the records that belong together get the same name, so that a text with an id in
   it can be the same.
 - The place where the runs part is usually the line after the cause: a variable had another value shortly before. That is why those are listed up to there.

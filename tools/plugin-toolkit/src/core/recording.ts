@@ -112,8 +112,8 @@ export interface Recording {
     exceptions: Thrown[];
     /** By the frame, the one that has called it, 0 for none. Without the frames whose caller is not known. */
     callers: Map<number, number>;
-    /** Where in the events an async method goes on after it has waited. A helper before 1.0.0.17 makes that a call of its own. */
-    resumes: { frame: number; at: number }[];
+    /** The frames of async methods that have gone on after waiting. A helper before 1.0.0.17 makes that a call of its own. */
+    waited: Set<number>;
     /** By the file, the lines in which a run can stop. */
     stoppable: Map<string, Set<number>>;
     /** Lines, values and other entries in the middle of a long run that are left out. */
@@ -157,7 +157,7 @@ export function readRecording(raw: RawRecording): Recording {
         traces: [],
         exceptions: [],
         callers: new Map(),
-        resumes: [],
+        waited: new Set(),
         stoppable: new Map(),
         skipped: 0,
         gaps: [],
@@ -174,7 +174,7 @@ export function readRecording(raw: RawRecording): Recording {
         switch (event[0]) {
             case "e":
                 // Noted a second time, the method has waited.
-                if (methods.has(event[1])) recording.resumes.push({ frame: event[1], at });
+                if (methods.has(event[1])) recording.waited.add(event[1]);
                 methods.set(event[1], methodOf(raw.methods[event[2]]));
                 if (event[3] !== undefined) recording.callers.set(event[1], event[3]);
                 break;
@@ -253,10 +253,6 @@ export const refusedOf = ({ calls }: Recording): Call[] => calls.filter(({ error
 
 /** Whether something between two steps is left out. */
 export const hasGap = ({ gaps }: Recording, one: Step, other: Step): boolean => gaps.some((at) => at > one.at && at < other.at);
-
-/** Whether the method of a frame has waited between two places in the events. */
-export const hasWaited = ({ resumes }: Recording, frame: number, one: number, other: number): boolean =>
-    resumes.some((resumed) => resumed.frame === frame && resumed.at > Math.min(one, other) && resumed.at < Math.max(one, other));
 
 /** The steps of a time a line was run. A line can hold several statements. @param first The step it begins with. */
 export function stepsOfVisit(recording: Recording, first: number): number[] {

@@ -138,8 +138,13 @@ namespace Contoso.Sales
         static async Task<int> Post(int amount)
         {
             var sent = await Send(amount).ConfigureAwait(false);
-            return sent + 1;
+            // It goes on on another thread, from which it still calls, throws and returns as the same call.
+            var stamped = Stamped(sent);
+            try { throw new InvalidOperationException("after waiting"); }
+            catch (InvalidOperationException) { return stamped; }
         }
+
+        static int Stamped(int sent) => sent + 1;
 
         static async Task<T> Send<T>(T parcel)
         {

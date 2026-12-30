@@ -255,6 +255,10 @@ public class RunTests
         }
         var send = Assert.Single(run.Frames("CodeShapes.Send"));
         Assert.Equal(["CodeShapes.Send", "CodeShapes.Post", "CodeShapes.Run", "PluginBase.Execute"], run.Callers(send));
+        // What it does after waiting belongs to it as well.
+        var post = Assert.Single(run.Frames("CodeShapes.Post"));
+        Assert.Equal(["CodeShapes.Stamped", "CodeShapes.Post", "CodeShapes.Run", "PluginBase.Execute"], run.Callers(Assert.Single(run.Frames("CodeShapes.Stamped"))));
+        Assert.Equal(post, Convert.ToInt32(Assert.Single(run.Events("x"))[1]));
         // Known since before it has waited, so it is not noted as changed again.
         Assert.Equal(["4"], run.Values("CodeShapes.Send", "parcel"));
     }

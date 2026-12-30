@@ -95,7 +95,7 @@ namespace PluginToolkit
         IEnumerable<Instruction> Begin(int number)
         {
             var begin = new List<Instruction> { il.Create(OpCodes.Ldc_I4, number) };
-            if (canWait) begin.AddRange(new[] { il.Create(OpCodes.Ldarg, body.ThisParameter), il.Create(OpCodes.Ldflda, AddField()) });
+            if (canWait) begin.AddRange(new[] { il.Create(OpCodes.Ldarg, body.ThisParameter), il.Create(OpCodes.Ldflda, AddCallField()) });
             begin.Add(il.Create(OpCodes.Call, canWait ? probe.Resume : probe.Enter));
             begin.Add(il.Create(OpCodes.Stloc, frame));
             // The parameters of a state machine are fields of it.
@@ -109,7 +109,7 @@ namespace PluginToolkit
         }
 
         /// <summary>Where the state machine keeps which call it is, from one time it runs to the next.</summary>
-        FieldReference AddField()
+        FieldReference AddCallField()
         {
             var field = new FieldDefinition("<>plugkit_call", FieldAttributes.Public, method.Module.TypeSystem.Object);
             method.DeclaringType.Fields.Add(field);

@@ -1,7 +1,7 @@
 /** Goes through the recording of a run like a debugger, forwards and backwards. */
 import { startsOf, visitsOf } from "./lineNotes";
 import { compareTexts } from "./matching";
-import { hasGap, hasWaited, type Recording, type Step } from "./recording";
+import { hasGap, type Recording, type Step } from "./recording";
 import type { Source } from "./run";
 
 export interface Breakpoint {
@@ -77,22 +77,20 @@ export function walk(recording: Recording, places: number[], from: number, way: 
     const own = frameOf(from);
     const ahead = by === 1 ? places.filter((each) => each > from) : places.filter((each) => each < from).toReversed();
     const [next] = ahead;
-    /** Whether the method of a step has waited between here and there. */
-    const hasWaitedUntil = (to: number | undefined): boolean => to !== undefined && hasWaited(recording, frameOf(to), steps[from]?.at ?? 0, steps[to]?.at ?? 0);
     switch (way) {
         case "any":
             return next;
         case "over": {
-            // A method that has waited goes on there, whatever its caller has run in the meantime.
-            const same = ahead.find((each) => frameOf(each) === own);
-            if (hasWaitedUntil(same)) return same;
+            // A method that has waited can run beside its caller, so it goes on in itself as long as it has lines.
+            const same = recording.waited.has(own) ? ahead.find((each) => frameOf(each) === own) : undefined;
             // Such as from the constructor to `Execute`, nothing may be left around it.
-            return ahead.find((each) => isAround(recording, frameOf(each), own)) ?? next;
+            return same ?? ahead.find((each) => isAround(recording, frameOf(each), own)) ?? next;
         }
         case "into": {
             const inner = next === undefined ? own : frameOf(next);
-            // One that only goes on there was called further up.
-            return !hasWaitedUntil(next) && (callers.has(inner) ? callers.get(inner) === own : inner > own) ? next : undefined;
+            // It has to begin there. One that only goes on after waiting was called further up.
+            const begins = !places.some((each) => each < (next ?? 0) && frameOf(each) === inner);
+            return begins && (callers.has(inner) ? callers.get(inner) === own : inner > own) ? next : undefined;
         }
         case "out":
             return ahead.find((each) => frameOf(each) !== own && isAround(recording, frameOf(each), own));

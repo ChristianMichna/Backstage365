@@ -59,6 +59,21 @@ test("two runs of the same code with the same values do not part", () => {
     });
 });
 
+test("a run of an older helper, which made a new call behind an await, takes the same way", () => {
+    /** Line 2 waits, and line 3 runs after it. @param later The call a helper says line 3 is of. */
+    const of = (later: number): ComparedRun => {
+        const events: RawRecording["events"] = [
+            ["e", 1, 0, 0],
+            ["l", 1, 2, 0],
+            ["e", later, 0, 0],
+            ["l", later, 3, 1],
+        ];
+        const recording = readRecording({ durationMs: 1, outputs: [], target: [], error: null, methods: [{ name: "Loop.Run", file: FILE }], events });
+        return { recording, sources: { [FILE]: { lines: CODE, isNewer: false } }, builtAt: 0, root: "" };
+    };
+    expect(compareRuns(of(2), of(1)).parting).toBeNull();
+});
+
 test("a loop that runs once more parts after its last common round", () => {
     const before = run({ steps: [[2], [3], [4], [3], [5]], code: CODE });
     const after = run({ steps: [[2], [3], [4], [3], [4], [3], [5]], code: CODE });

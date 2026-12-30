@@ -120,6 +120,8 @@ test("goes on behind an await in the same method, although its caller has run on
         ["l", 2, 31, 5],
         ["e", 3, 2, 1],
         ["l", 3, 31, 6],
+        ["l", 1, 23, 7],
+        ["l", 3, 32, 8],
     ];
     const raw = { ...RAW, events };
     expect(leadsTo(raw, "2:30", "over")).toBe("2:31");
@@ -128,6 +130,8 @@ test("goes on behind an await in the same method, although its caller has run on
     // Line 22 has not called the method that goes on behind it.
     expect(leadsTo(raw, "1:21", "into")).toBe("3:30");
     expect(leadsTo(raw, "1:22", "into")).toBeUndefined();
+    // It runs beside its caller, which can come in between also where it has not waited.
+    expect(leadsTo(raw, "3:31", "over")).toBe("3:32");
     // The caller has not waited between its lines.
     expect(leadsTo(raw, "1:20", "over")).toBe("1:21");
     expect(leadsTo(raw, "1:22", "over", -1)).toBe("1:21");
