@@ -70,7 +70,7 @@ sealed class Sandbox : IServiceProvider, IOrganizationServiceFactory, IProxyType
         Do = "run",
         Assembly = File("Contoso.Sales.dll"),
         Symbols = File("Contoso.Sales.pdb"),
-        Dependencies = [File("Contoso.Pricing.dll"), File("Newtonsoft.Json.dll")],
+        Dependencies = [File("Contoso.Pricing.dll"), File("Newtonsoft.Json.dll"), File("Microsoft.Bcl.AsyncInterfaces.dll"), File("System.Threading.Tasks.Extensions.dll")],
         ClassName = "Contoso.Sales." + className,
         Message = "con_" + className,
         Inputs = [.. inputs],
@@ -314,7 +314,8 @@ sealed class Recorded(Recording recording)
     {
         while (frame != 0)
         {
-            var begun = Events("e").Single(entry => Number(entry[1]) == frame);
+            // A method that has waited is noted again, with the same caller.
+            var begun = Events("e").First(entry => Number(entry[1]) == frame);
             yield return recording.Methods[Number(begun[2])].Name;
             if (begun.Length == 3) yield return "?";
             frame = begun.Length == 3 ? 0 : Number(begun[3]);
@@ -324,6 +325,6 @@ sealed class Recorded(Recording recording)
     /// <summary>The line that was running when the exception behind the error was thrown.</summary>
     public int CrashLine => Number(recording.Events.Take(recording.Error.At).Last(entry => (string)entry[0] == "l" && Equals(entry[1], recording.Events[recording.Error.At][1]))[2]);
 
-    HashSet<int> Frames(string method) => Events("e").Where(entry => recording.Methods[Number(entry[2])].Name == method).Select(entry => Number(entry[1])).ToHashSet();
+    public HashSet<int> Frames(string method) => Events("e").Where(entry => recording.Methods[Number(entry[2])].Name == method).Select(entry => Number(entry[1])).ToHashSet();
     static int Number(object value) => Convert.ToInt32(value);
 }

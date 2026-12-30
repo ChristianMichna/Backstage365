@@ -112,6 +112,8 @@ export interface Recording {
     exceptions: Thrown[];
     /** By the frame, the one that has called it, 0 for none. Without the frames whose caller is not known. */
     callers: Map<number, number>;
+    /** The frames of async methods that have gone on after waiting. A helper before 1.0.0.17 makes that a call of its own. */
+    waited: Set<number>;
     /** By the file, the lines in which a run can stop. */
     stoppable: Map<string, Set<number>>;
     /** Lines, values and other entries in the middle of a long run that are left out. */
@@ -155,6 +157,7 @@ export function readRecording(raw: RawRecording): Recording {
         traces: [],
         exceptions: [],
         callers: new Map(),
+        waited: new Set(),
         stoppable: new Map(),
         skipped: 0,
         gaps: [],
@@ -170,6 +173,8 @@ export function readRecording(raw: RawRecording): Recording {
     events.forEach((event, at) => {
         switch (event[0]) {
             case "e":
+                // Noted a second time, the method has waited.
+                if (methods.has(event[1])) recording.waited.add(event[1]);
                 methods.set(event[1], methodOf(raw.methods[event[2]]));
                 if (event[3] !== undefined) recording.callers.set(event[1], event[3]);
                 break;

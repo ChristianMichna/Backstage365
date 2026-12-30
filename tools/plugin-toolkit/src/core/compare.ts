@@ -284,7 +284,9 @@ function matchValues(before: Recording, after: Recording, plain: Comparison["pla
             const [was, is] = [before.steps[i], after.steps[j]];
             if (!was || !is) return false;
             const last = frames.get(was.frame);
-            if (last ? last.frame !== is.frame : taken.has(is.frame)) return false;
+            // A helper before 1.0.0.17 has made what a method does behind an `await` a call of its own.
+            const goesOn = !before.waited.size && after.waited.has(is.frame);
+            if (last ? last.frame !== is.frame : taken.has(is.frame) && !goesOn) return false;
             const others = valuesAfter(j);
             for (const [name, { text, type, step }] of valuesBefore(i) ?? []) {
                 const other = others?.get(name);

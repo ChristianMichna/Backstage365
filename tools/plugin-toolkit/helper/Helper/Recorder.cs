@@ -14,6 +14,7 @@ namespace PluginToolkit
     /// build is running. Times are in ms.
     /// <code>
     /// "e", frame, method, caller                                       a method begins, called by the code of another frame. Without a caller where that one may be over
+    ///                                                                  The same again for an async method that goes on after it has waited
     /// "l", frame, line, time                                           a line is next
     /// "v", frame, name, type, text                                     a variable has a new value
     /// "c", frame, message, table, request, answer, error, start, duration   a call of the environment
@@ -39,8 +40,14 @@ namespace PluginToolkit
         readonly EventLog log = new EventLog();
         readonly Stopwatch clock = new Stopwatch();
         readonly Stopwatch reading = new Stopwatch();
-        /// <summary>The frames each thread is in, the last one on top. A later frame has a higher number.</summary>
+        /// <summary>
+        /// The frames each thread is in, the last one on top. A later frame has a higher number. A method that goes on after it has waited keeps its old one, so
+        /// it can lie above a higher one, such as that of the method that has completed the awaited task. It returns before the one below runs on, so
+        /// <see cref="EndCallsOf"/> can still go by the number.
+        /// </summary>
         readonly ThreadLocal<Stack<Open>> open = new ThreadLocal<Stack<Open>>(() => new Stack<Open>());
+        /// <summary>The frames that have returned to wait, and have not gone on yet.</summary>
+        readonly HashSet<int> waiting = new HashSet<int>();
         /// <summary>The values of the variables in each open frame.</summary>
         readonly Dictionary<int, Dictionary<string, string>> last = new Dictionary<int, Dictionary<string, string>>();
         readonly ConditionalWeakTable<Exception, object[]> thrown = new ConditionalWeakTable<Exception, object[]>();
@@ -93,13 +100,45 @@ namespace PluginToolkit
 
         internal int Enter(int method)
         {
+            lock (log) return (int)Begin(method)[1];
+        }
+
+        /// <param name="begun">What has noted the beginning of the call, when the method runs again. Only after it has waited it is still the same call.</param>
+        internal int Resume(int method, ref object begun)
+        {
             lock (log)
             {
-                var inside = open.Value;
-                log.Add(inside.Count > 0 && inside.Peek().MayBeOver ? new object[] { "e", ++frames, method } : new object[] { "e", ++frames, method, Inside });
-                last[frames] = new Dictionary<string, string>();
-                inside.Push(new Open { Frame = frames });
-                return frames;
+                if (begun is object[] entry && waiting.Remove((int)entry[1]))
+                {
+                    // Noted again, which tells the window that the method has waited here.
+                    log.Add(entry);
+                    open.Value.Push(new Open { Frame = (int)entry[1] });
+                }
+                else begun = entry = Begin(method);
+                return (int)entry[1];
+            }
+        }
+
+        /// <returns>What notes it.</returns>
+        object[] Begin(int method)
+        {
+            var inside = open.Value;
+            var entry = inside.Count > 0 && inside.Peek().MayBeOver ? new object[] { "e", ++frames, method } : new object[] { "e", ++frames, method, Inside };
+            log.Add(entry);
+            last[frames] = new Dictionary<string, string>();
+            inside.Push(new Open { Frame = frames });
+            return entry;
+        }
+
+        /// <summary>The method is about to return without being over.</summary>
+        internal void Waits(int frame)
+        {
+            lock (log)
+            {
+                EndCallsOf(frame);
+                if (open.Value.Count == 0 || Inside != frame) return;
+                open.Value.Peek().IsWaiting = true;
+                waiting.Add(frame);
             }
         }
 
@@ -126,7 +165,8 @@ namespace PluginToolkit
         Open End()
         {
             var over = open.Value.Pop();
-            if (over.IsFilter) return over;
+            // A filter is no call of its own, and what waits goes on later.
+            if (over.IsFilter || over.IsWaiting) return over;
             last.Remove(over.Frame);
             log.End(over.Frame);
             return over;
@@ -240,7 +280,7 @@ namespace PluginToolkit
             var from = events.Count - tail;
             var cause = error != null && error.At >= 0 ? events[error.At] : null;
             var gaps = events.Where(entry => (string)entry[0] == "skip").ToList();
-            var kept = events.Except(gaps).Where((entry, index) => index >= from || !EventLog.IsStep(entry) || (string)entry[0] == "e").ToList();
+            var kept = events.Where(entry => (string)entry[0] != "skip").Where((entry, index) => index >= from || !EventLog.IsStep(entry) || (string)entry[0] == "e").ToList();
             var skipped = gaps.Sum(gap => (int)gap[1]) + events.Count - gaps.Count - kept.Count;
             foreach (var entry in kept)
                 for (var i = 1; i < entry.Length; i++)
@@ -293,6 +333,8 @@ namespace PluginToolkit
             /// not over yet, but what the filter calls is called by its own frame.
             /// </summary>
             public bool IsFilter;
+            /// <summary>It returns without being over, to go on later.</summary>
+            public bool IsWaiting;
             /// <summary>An exception was thrown since its last line. It may have left the frame, or code outside the build has caught it.</summary>
             public bool MayBeOver;
         }

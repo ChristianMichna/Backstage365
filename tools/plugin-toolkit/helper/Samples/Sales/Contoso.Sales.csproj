@@ -11,6 +11,8 @@
         <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
         <Reference Include="System.Runtime.Serialization" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+        <!-- For an async iterator, which .NET Framework does not know by itself. -->
+        <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="8.0.0" />
         <ProjectReference Include="../Pricing/Contoso.Pricing.csproj" />
     </ItemGroup>
 </Project>

@@ -13,6 +13,13 @@ namespace PluginToolkit
 
         public static int Enter(int method) => Recorder.Current?.Enter(method) ?? 0;
 
+        /// <summary>An async method begins, or goes on after it has waited.</summary>
+        /// <param name="begun">A field the weaver has added to its state machine.</param>
+        public static int Resume(int method, ref object begun) => Recorder.Current?.Resume(method, ref begun) ?? 0;
+
+        /// <summary>An async method is about to wait. It is not over when it returns.</summary>
+        public static void Waits(int frame) => Recorder.Current?.Waits(frame);
+
         public static void Leave(int frame) => Recorder.Current?.Leave(frame);
 
         public static void Line(int frame, int line) => Recorder.Current?.Line(frame, line);

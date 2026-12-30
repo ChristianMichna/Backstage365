@@ -40,6 +40,9 @@ namespace Contoso.Sales
                 case "friend": answer = Pricing.Friends.Price(100m); break;
                 case "in": answer = ((IPriced)new Priced()).Total(9m); break;
                 case "words": answer = Words().GetAwaiter().GetResult(); break;
+                case "chain": answer = Post(4).GetAwaiter().GetResult(); break;
+                case "patient": answer = Patient().GetAwaiter().GetResult(); break;
+                case "stream": answer = Streamed().GetAwaiter().GetResult(); break;
                 case "filter": answer = Filtered(); break;
                 case "filtercall": answer = FilteredByCall(); break;
                 case "retried": answer = Retried(); break;
@@ -130,6 +133,51 @@ namespace Contoso.Sales
             await Task.Delay(5).ConfigureAwait(false);
             var doubled = before * 2;
             return doubled;
+        }
+
+        static async Task<int> Post(int amount)
+        {
+            var sent = await Send(amount).ConfigureAwait(false);
+            // It goes on on another thread, from which it still calls, throws and returns as the same call.
+            var stamped = Stamped(sent);
+            try { throw new InvalidOperationException("after waiting"); }
+            catch (InvalidOperationException) { return stamped; }
+        }
+
+        static int Stamped(int sent) => sent + 1;
+
+        static async Task<T> Send<T>(T parcel)
+        {
+            // Long enough that the caller has to wait as well.
+            await Task.Delay(50).ConfigureAwait(false);
+            return parcel;
+        }
+
+        /// <summary>A variable that is set in the part of a long run that is left out, and read after waiting.</summary>
+        static async Task<int> Patient()
+        {
+            var total = 0;
+            for (var i = 0; i < 3000; i++) total += i % 2;
+            var kept = 7;
+            await Task.Delay(5).ConfigureAwait(false);
+            for (var i = 0; i < 3000; i++) total += i % 2;
+            return total + kept;
+        }
+
+        static async Task<int> Streamed()
+        {
+            var sum = 0;
+            await foreach (var each in Numbers()) sum += each;
+            return sum;
+        }
+
+        static async IAsyncEnumerable<int> Numbers()
+        {
+            var number = 1;
+            await Task.Delay(50).ConfigureAwait(false);
+            yield return number;
+            number = 2;
+            yield return number;
         }
 
         static async Task<int> Words()

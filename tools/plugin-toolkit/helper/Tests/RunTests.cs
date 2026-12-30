@@ -35,7 +35,7 @@ public class RunTests
     [Fact]
     public void Lists_the_plugin_classes_of_a_build()
     {
-        var (rolledBack, text) = new Sandbox().Send(new Request { Do = "describe", Assembly = Sandbox.File("Contoso.Sales.dll"), Dependencies = [Sandbox.File("Contoso.Pricing.dll")] });
+        var (rolledBack, text) = new Sandbox().Send(new Request { Do = "describe", Assembly = Sandbox.File("Contoso.Sales.dll"), Dependencies = [Sandbox.File("Contoso.Pricing.dll"), Sandbox.File("Microsoft.Bcl.AsyncInterfaces.dll")] });
         var build = Sandbox.Read<Description>(text);
         Assert.False(rolledBack);
         Assert.Equal(["Contoso.Sales.ApproveOpportunity", "Contoso.Sales.CleanPhone", "Contoso.Sales.CodeShapes", "Contoso.Sales.Names", "Contoso.Sales.PlanVisit", "Contoso.Sales.WatchAccount"], build.Classes);
@@ -56,7 +56,7 @@ public class RunTests
     public void Names_the_assemblies_a_build_needs_and_did_not_bring()
     {
         var (_, text) = new Sandbox().Send(new Request { Do = "describe", Assembly = Sandbox.File("Contoso.Sales.dll") });
-        Assert.Equal(["Contoso.Pricing"], Sandbox.Read<Description>(text).Missing);
+        Assert.Equal(["Contoso.Pricing", "Microsoft.Bcl.AsyncInterfaces"], Sandbox.Read<Description>(text).Missing);
     }
 
     [Fact]
@@ -143,6 +143,9 @@ public class RunTests
     [InlineData("stack", "5")]
     [InlineData("in", "18")]
     [InlineData("words", "5")]
+    [InlineData("chain", "5")]
+    [InlineData("patient", "3007")]
+    [InlineData("stream", "3")]
     [InlineData("filter", "4")]
     [InlineData("yield", "1|2")]
     [InlineData("wrapped", "1")]
@@ -229,10 +232,68 @@ public class RunTests
     [Fact]
     public void Shows_the_variables_of_async_methods_and_iterators()
     {
-        // Not the zero they have before the code writes to them. Each step of the state machine is a call of its own.
+        // Not the zero they have before the code writes to them.
         Assert.Equal(["42"], Shape("async").Values("CodeShapes.Twice", "doubled"));
         Assert.Equal(["21"], Shape("async").Values("CodeShapes.Twice", "before").Distinct());
         Assert.Equal(["1", "4", "9"], Shape("iterator").Values("CodeShapes.Squares", "square").Distinct());
+    }
+
+    [Theory]
+    [InlineData("Debug")]
+    // Here the state machine is a struct, which is boxed when it waits for the first time.
+    [InlineData("Release")]
+    public void Keeps_an_async_method_one_call_also_after_it_has_waited(string configuration)
+    {
+        var run = Shape("chain", configuration);
+        foreach (var method in new[] { "CodeShapes.Post", "CodeShapes.Send" })
+        {
+            var frame = Assert.Single(run.Frames(method));
+            // Noted a second time, with the same caller. By that the window knows that it has waited.
+            var begun = run.Events("e").Where(entry => Convert.ToInt32(entry[1]) == frame).ToList();
+            Assert.Equal(2, begun.Count);
+            Assert.Equal(begun[0], begun[1]);
+        }
+        var send = Assert.Single(run.Frames("CodeShapes.Send"));
+        Assert.Equal(["CodeShapes.Send", "CodeShapes.Post", "CodeShapes.Run", "PluginBase.Execute"], run.Callers(send));
+        // What it does after waiting belongs to it as well.
+        var post = Assert.Single(run.Frames("CodeShapes.Post"));
+        Assert.Equal(["CodeShapes.Stamped", "CodeShapes.Post", "CodeShapes.Run", "PluginBase.Execute"], run.Callers(Assert.Single(run.Frames("CodeShapes.Stamped"))));
+        Assert.Equal(post, Convert.ToInt32(Assert.Single(run.Events("x"))[1]));
+        // Known since before it has waited, so it is not noted as changed again.
+        Assert.Equal(["4"], run.Values("CodeShapes.Send", "parcel"));
+    }
+
+    /// <summary>Its "await" ends nothing either, but behind a "yield return" it goes on only when asked, like any iterator.</summary>
+    [Fact]
+    public void Goes_on_behind_a_yield_return_of_an_async_iterator_as_a_new_call()
+    {
+        var run = Shape("stream");
+        var frames = run.Frames("CodeShapes.Numbers");
+        // Up to the first value, from there to the second and from there to the end. Only the first of them has waited.
+        Assert.Equal(3, frames.Count);
+        Assert.Equal(4, run.Events("e").Count(entry => frames.Contains(Convert.ToInt32(entry[1]))));
+        Assert.Contains("2", run.Values("CodeShapes.Numbers", "number"));
+    }
+
+    [Fact]
+    public async Task Shortening_keeps_that_a_method_has_waited()
+    {
+        var methods = new List<Method>();
+        var build = Sales(methods);
+        var recorder = new Recorder(methods);
+        var post = build.GetType("Contoso.Sales.CodeShapes")!.GetMethod("Post", BindingFlags.NonPublic | BindingFlags.Static)!;
+        using (recorder.Start()) Assert.Equal(5, await (Task<int>)post.Invoke(null, [4])!);
+        var events = recorder.Finish(new Microsoft.Xrm.Sdk.ParameterCollection(), null).Events;
+
+        Assert.Equal(events.Count, Recorder.Shorten(events, null, 100).Count);
+    }
+
+    [Fact]
+    public void Keeps_what_a_long_run_needs_of_a_method_that_has_waited()
+    {
+        var run = Shape("patient");
+        Assert.NotEmpty(run.Events("skip"));
+        Assert.Equal(["7"], run.Values("CodeShapes.Patient", "kept"));
     }
 
     /// <summary>When the runtime sets static fields differs between .NET Framework and this one, so there is no fixed answer here.</summary>

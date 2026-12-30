@@ -80,12 +80,17 @@ export function walk(recording: Recording, places: number[], from: number, way: 
     switch (way) {
         case "any":
             return next;
-        case "over":
+        case "over": {
+            // A method that has waited can run beside its caller, so it goes on in itself as long as it has lines.
+            const same = recording.waited.has(own) ? ahead.find((each) => frameOf(each) === own) : undefined;
             // Such as from the constructor to `Execute`, nothing may be left around it.
-            return ahead.find((each) => isAround(recording, frameOf(each), own)) ?? next;
+            return same ?? ahead.find((each) => isAround(recording, frameOf(each), own)) ?? next;
+        }
         case "into": {
             const inner = next === undefined ? own : frameOf(next);
-            return (callers.has(inner) ? callers.get(inner) === own : inner > own) ? next : undefined;
+            // It has to begin there. One that only goes on after waiting was called further up.
+            const begins = !places.some((each) => each < (next ?? 0) && frameOf(each) === inner);
+            return begins && (callers.has(inner) ? callers.get(inner) === own : inner > own) ? next : undefined;
         }
         case "out":
             return ahead.find((each) => frameOf(each) !== own && isAround(recording, frameOf(each), own));

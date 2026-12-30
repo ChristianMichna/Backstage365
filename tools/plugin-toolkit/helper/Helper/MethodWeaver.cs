@@ -21,11 +21,15 @@ namespace PluginToolkit
         readonly ILProcessor il;
         readonly VariableDefinition frame;
         readonly bool isStateMachine;
+        /// <summary>The state machine of an async method: what waits goes on later, as the same call.</summary>
+        readonly bool canWait;
         readonly List<ScopeDebugInformation> scopes;
         readonly List<StateMachineScope> stateScopes;
         /// <summary>The numbers of the variables, and where the code writes them.</summary>
         readonly ILookup<int, int> writes;
         readonly Dictionary<string, int> fieldWrites;
+        /// <summary>Where the code notes the state of a state machine.</summary>
+        readonly List<Instruction> states;
         readonly List<int> resumes;
 
         public MethodWeaver(MethodDefinition method, ProbeCalls probe, RefStructs refStructs)
@@ -38,13 +42,23 @@ namespace PluginToolkit
             il = body.GetILProcessor();
             frame = new VariableDefinition(method.Module.TypeSystem.Int32);
             isStateMachine = method.Name == "MoveNext" && IsOfCompiler(method.DeclaringType);
+            // Also an async iterator, behind its "await" but not its "yield return".
+            canWait = isStateMachine && method.DeclaringType.Interfaces.Any(each => each.InterfaceType.Name == "IAsyncStateMachine");
             scopes = method.DebugInformation.GetScopes().Where(scope => scope.HasVariables).ToList();
             stateScopes = method.CustomDebugInformations.OfType<StateMachineScopeDebugInformation>().SelectMany(found => found.Scopes).ToList();
             writes = body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Stloc || instruction.OpCode == OpCodes.Ldloca)
                 .ToLookup(instruction => ((VariableDefinition)instruction.Operand).Index, instruction => instruction.Offset);
             fieldWrites = FirstFieldWrites(method);
-            resumes = isStateMachine ? Resumes(body) : new List<int>();
+            states = isStateMachine
+                ? body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Stfld && ((FieldReference)instruction.Operand).Name == "<>1__state").ToList()
+                : new List<Instruction>();
+            resumes = Resumes(states);
         }
+
+        /// <summary>Its own type, as its code refers to it.</summary>
+        TypeReference Self => method.DeclaringType.HasGenericParameters
+            ? method.DeclaringType.MakeGenericInstanceType(method.DeclaringType.GenericParameters.ToArray<TypeReference>())
+            : (TypeReference)method.DeclaringType;
 
         /// <param name="number">The number of the method in the recording.</param>
         public void Weave(List<SequencePoint> lines, int number)
@@ -62,6 +76,9 @@ namespace PluginToolkit
                 var leave = Insert(new[] { il.Create(OpCodes.Ldloc, frame), il.Create(OpCodes.Call, end.OpCode == OpCodes.Ret ? probe.Leave : probe.EndFilter) }, end);
                 if (!moved.ContainsKey(end)) moved[end] = leave;
             }
+            if (canWait)
+                foreach (var note in states.Where(IsWaiting).ToList())
+                    Insert(new[] { il.Create(OpCodes.Ldloc, frame), il.Create(OpCodes.Call, probe.Waits) }, note.Next);
             Redirect(moved);
             Insert(Begin(number), moved.TryGetValue(first, out var start) ? start : first);
             body.OptimizeMacros();
@@ -77,7 +94,10 @@ namespace PluginToolkit
 
         IEnumerable<Instruction> Begin(int number)
         {
-            var begin = new List<Instruction> { il.Create(OpCodes.Ldc_I4, number), il.Create(OpCodes.Call, probe.Enter), il.Create(OpCodes.Stloc, frame) };
+            var begin = new List<Instruction> { il.Create(OpCodes.Ldc_I4, number) };
+            if (canWait) begin.AddRange(new[] { il.Create(OpCodes.Ldarg, body.ThisParameter), il.Create(OpCodes.Ldflda, AddCallField()) });
+            begin.Add(il.Create(OpCodes.Call, canWait ? probe.Resume : probe.Enter));
+            begin.Add(il.Create(OpCodes.Stloc, frame));
             // The parameters of a state machine are fields of it.
             if (isStateMachine) return begin;
             var type = method.DeclaringType;
@@ -86,6 +106,14 @@ namespace PluginToolkit
             foreach (var parameter in method.Parameters.Where(parameter => CanBox(parameter.ParameterType)))
                 begin.AddRange(Value(parameter.Name, il.Create(OpCodes.Ldarg, parameter), parameter.ParameterType));
             return begin;
+        }
+
+        /// <summary>Where the state machine keeps which call it is, from one time it runs to the next.</summary>
+        FieldReference AddCallField()
+        {
+            var field = new FieldDefinition("<>plugkit_call", FieldAttributes.Public, method.Module.TypeSystem.Object);
+            method.DeclaringType.Fields.Add(field);
+            return new FieldReference(field.Name, field.FieldType, Self);
         }
 
         IEnumerable<Instruction> BeforeLine(SequencePoint point)
@@ -117,22 +145,28 @@ namespace PluginToolkit
             return writes[variable].Any(write => write < offset && write > resumed);
         }
 
+        /// <summary>To wait a state machine notes a state from zero up, and to go on one below zero.</summary>
+        static bool IsWaiting(Instruction note)
+        {
+            var value = note.Previous;
+            // An async method keeps the state in a variable too.
+            while (value.OpCode == OpCodes.Stloc || value.OpCode == OpCodes.Dup) value = value.Previous;
+            return !(value.OpCode == OpCodes.Ldc_I4 && (int)value.Operand < 0);
+        }
+
         /// <summary>
-        /// Where a state machine goes on after it has waited. That is a new call of the method, so the variables that are not
-        /// kept in fields are empty again. To wait it notes a state from zero up, and to go on one below zero.
+        /// Where a state machine goes on after it has waited. It begins there anew, so the variables that are not kept in fields are
+        /// empty again.
         /// </summary>
-        static List<int> Resumes(MethodBody body)
+        static List<int> Resumes(List<Instruction> states)
         {
             var resumes = new List<int>();
             var isWaiting = false;
-            foreach (var instruction in body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Stfld && ((FieldReference)instruction.Operand).Name == "<>1__state"))
+            foreach (var note in states)
             {
-                var value = instruction.Previous;
-                // An async method keeps the state in a variable too.
-                while (value.OpCode == OpCodes.Stloc || value.OpCode == OpCodes.Dup) value = value.Previous;
-                var goesOn = value.OpCode == OpCodes.Ldc_I4 && (int)value.Operand < 0;
-                if (isWaiting && goesOn) resumes.Add(instruction.Offset);
-                isWaiting = !goesOn;
+                var waits = IsWaiting(note);
+                if (isWaiting && !waits) resumes.Add(note.Offset);
+                isWaiting = waits;
             }
             return resumes;
         }
@@ -196,8 +230,7 @@ namespace PluginToolkit
         /// <summary>The variables in the object the method itself belongs to.</summary>
         IEnumerable<Instruction> OwnFields(string unset)
         {
-            TypeReference self = method.DeclaringType;
-            if (self.HasGenericParameters) self = self.MakeGenericInstanceType(self.GenericParameters.ToArray<TypeReference>());
+            var self = Self;
             var load = il.Create(OpCodes.Ldarg, body.ThisParameter);
             var hoisted = Hoisted(load, self, unset).ToList();
             // In a struct, this is its address.
@@ -257,12 +290,14 @@ namespace PluginToolkit
     /// <summary>The probe as a build refers to it.</summary>
     sealed class ProbeCalls
     {
-        public readonly MethodReference Enter, Leave, Line, Finally, Filter, EndFilter, Value, Hoisted;
+        public readonly MethodReference Enter, Resume, Waits, Leave, Line, Finally, Filter, EndFilter, Value, Hoisted;
 
         public ProbeCalls(ModuleDefinition module)
         {
             MethodReference Import(string name) => module.ImportReference(typeof(Probe).GetMethod(name));
             Enter = Import(nameof(Probe.Enter));
+            Resume = Import(nameof(Probe.Resume));
+            Waits = Import(nameof(Probe.Waits));
             Leave = Import(nameof(Probe.Leave));
             Line = Import(nameof(Probe.Line));
             Finally = Import(nameof(Probe.Finally));

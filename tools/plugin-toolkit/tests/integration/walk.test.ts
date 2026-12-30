@@ -105,6 +105,38 @@ test("goes through a second try whose caller is not known", () => {
     expect(openCalls(readRecording(raw), 3).map((at) => steps[at]?.line)).toEqual([30, 40]);
 });
 
+test("goes on behind an await in the same method, although its caller has run on in the meantime", () => {
+    /** Line 20 and 21 of `Execute` each start an `Add`, which waits in line 30. */
+    const events: RawRecording["events"] = [
+        ["e", 1, 1, 0],
+        ["l", 1, 20, 0],
+        ["e", 2, 2, 1],
+        ["l", 2, 30, 1],
+        ["l", 1, 21, 2],
+        ["e", 3, 2, 1],
+        ["l", 3, 30, 3],
+        ["l", 1, 22, 4],
+        ["e", 2, 2, 1],
+        ["l", 2, 31, 5],
+        ["e", 3, 2, 1],
+        ["l", 3, 31, 6],
+        ["l", 1, 23, 7],
+        ["l", 3, 32, 8],
+    ];
+    const raw = { ...RAW, events };
+    expect(leadsTo(raw, "2:30", "over")).toBe("2:31");
+    expect(leadsTo(raw, "2:31", "over", -1)).toBe("2:30");
+    expect(leadsTo(raw, "3:30", "over")).toBe("3:31");
+    // Line 22 has not called the method that goes on behind it.
+    expect(leadsTo(raw, "1:21", "into")).toBe("3:30");
+    expect(leadsTo(raw, "1:22", "into")).toBeUndefined();
+    // It runs beside its caller, which can come in between also where it has not waited.
+    expect(leadsTo(raw, "3:31", "over")).toBe("3:32");
+    // The caller has not waited between its lines.
+    expect(leadsTo(raw, "1:20", "over")).toBe("1:21");
+    expect(leadsTo(raw, "1:22", "over", -1)).toBe("1:21");
+});
+
 test.each([
     ["stays where it is", ["a;", "b;", "c;", "d;"], 3],
     ["moves with its statement", ["new;", "a;", "new;", "b;", "c;", "d;"], 5],
