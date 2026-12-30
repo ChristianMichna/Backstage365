@@ -307,6 +307,8 @@ export interface Messages {
         /** The same for a click that opens a URL. */
         moreThanUrlHint: string;
         modernHint: string;
+        /** In its place once classic buttons are offered. */
+        addClassicHint: string;
         formula: string;
         forExperts: string;
     };
@@ -1188,6 +1190,7 @@ export const en: Messages = {
         moreHint: "Should the click do something else too, or open a URL?",
         moreThanUrlHint: "Should the click do something else too, or call a function?",
         modernHint: "A modern button calls one function. Only a new classic button can call several or open a URL.",
+        addClassicHint: "A modern button calls one function. To call several or open a URL, add a classic button with “New button”.",
         formula: "The click runs a Power Fx formula. It can only be changed in the command designer of Power Apps. A function you choose here takes its place.",
         forExperts: "You can change what this button does once you show more actions.",
     },

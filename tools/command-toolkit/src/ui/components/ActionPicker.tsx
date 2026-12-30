@@ -122,7 +122,7 @@ export function ActionPicker({ button, isModern, actions, onDone, designer, chil
                     {!isModern ? (
                         <FeatureHint feature="actions" text={single === "url" ? m.moreThanUrlHint : single ? m.moreHint : m.forExperts} />
                     ) : offersClassic ? (
-                        <p className="hint">{m.modernHint}</p>
+                        <p className="hint">{m.addClassicHint}</p>
                     ) : (
                         <FeatureHint feature="classicButtons" text={m.modernHint} />
                     )}

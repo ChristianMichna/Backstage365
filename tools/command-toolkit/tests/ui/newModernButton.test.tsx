@@ -46,6 +46,7 @@ describe("a new button", () => {
         await add(user, "Neuer Button", "Hilfe");
         await click(user, chain("Hilfe"), /Aktion wählen/);
         await click(user, details(), "Klassische Buttons anbieten");
+        expect(details().getByText(/lege mit „Neuer Button“ einen klassischen an/)).toBeVisible();
         await click(user, own(), "Neuer Button");
         expect(within(screen.getByRole("group", { name: "Neuer Button" })).getByRole("button", { name: /^Klassisch/ })).toBeVisible();
     });

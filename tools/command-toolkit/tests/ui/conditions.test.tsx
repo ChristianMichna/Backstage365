@@ -450,6 +450,8 @@ describe("a value that must not be there", () => {
         await addCondition(user, "Eins & <Zwei>", /^Spaltenwert/);
         await pickRow(user, "Spalte", /^Name/);
         await user.click(choice("Vergleich", "ist nicht gleich"));
+        // Before there is a value, the hint must be true for whatever the user adds, also for none.
+        expect(details().queryByText(/^Ist die Spalte leer/)).toBeNull();
         await click(user, "Hinzufügen");
         expect(details().getByRole("heading", { name: /ist nicht leer$/ })).toBeVisible();
         expect(details().getByText("Ist die Spalte nicht auf dem Formular oder in der Ansicht, trifft die Bedingung auch zu.")).toBeVisible();
