@@ -277,6 +277,15 @@ describe("dragging from the list", () => {
         expect(drag(own(/F2$/), chain("Dokumente"), "before", says("Vor „Dokumente“"))).toBe(true);
     });
 
+    it("says so for a split button of Microsoft, too", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        await addClassic(user, "Neues Menü");
+        await user.keyboard("Dokumente{Enter}");
+        const reason = "„Delete“ geht nicht in „Dokumente“: In einem Menü können nur einfache Buttons und Menüs stehen.";
+        expect(drag(others(/^Delete ?Menü/), chain("Dokumente"), "after", says(reason))).toBe(false);
+        expect(within(chain("Dokumente")).getByText("Keine Einträge darin")).toBeVisible();
+    });
+
     it("drops into the preview, too", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
         expect(drag(await screen.findByRole("button", { name: "Neuer Button" }), inBar("V2"), "before")).toBe(true);

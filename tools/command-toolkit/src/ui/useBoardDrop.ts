@@ -67,7 +67,7 @@ function intoMenu(menu: MenuRow, dragged: Dragged, landing: Dropping["landing"],
 
 function besideRow(rows: BoardRow[], index: number, zone: Zone, dragged: Dragged, landing: Dropping["landing"], m: Messages["drop"]): Target | null {
     const depth = rows[index]?.rails.length ?? 0;
-    // What cannot be an entry goes behind the whole menu.
+    // A new menu goes behind the whole menu, because it is meant for the bar.
     const canStandHere = canBeEntry(dragged) || !depth;
     const beside = canStandHere ? index : lastRoot(rows, index);
     const row = rows[beside];
