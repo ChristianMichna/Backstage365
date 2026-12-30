@@ -4,7 +4,7 @@ import type { WorkspaceHost } from "../../src/app/workspaceStore";
 import { describeBuild, findBuild, findProjects, type KnownBuild } from "../../src/core/build";
 import { endCapture, loadRealCalls, startCapture, type RealCall } from "../../src/core/capture";
 import { loadValues } from "../../src/core/change";
-import { loadColumns } from "../../src/core/columns";
+import { loadColumns, loadImageColumns } from "../../src/core/columns";
 import { loadTables } from "../../src/core/tables";
 import { loadCustomApis } from "../../src/core/customApis";
 import { HELPER_VERSION, hasUpdate, installHelper, loadHelperState, removeHelper } from "../../src/core/helper";
@@ -189,6 +189,13 @@ export function toolContract(open: () => Promise<ContractHost>, more: () => void
             ["DateTime", "DateOnly"],
             ["DateTime", undefined],
         ]);
+    });
+
+    test("an image can hold every column of a record, also those nobody can set", async () => {
+        const columns = (await loadImageColumns(host.client, "account")).map(({ name }) => name);
+        expect(columns).toEqual(expect.arrayContaining(["name", "ownerid", "createdon"]));
+        // It only repeats the name of the owner.
+        expect(columns).not.toContain("owneridname");
     });
 
     test("the tables have a logical name and a label", async () => {

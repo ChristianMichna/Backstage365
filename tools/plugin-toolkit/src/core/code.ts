@@ -1,5 +1,7 @@
 /** The text of a C# file, read without a compiler: what matters of it, and where a run could stop. */
 
+import type { ImageMoment } from "./steps";
+
 export const indentOf = (line: string): number => line.search(/\S|$/);
 
 /** A comment, or a text in one of the ways C# writes it. One that has no end ends with its line, or with the file where it may go over lines. */
@@ -12,6 +14,35 @@ export const codeOnly = (lines: string[]): string[] =>
         .join("\n")
         .replace(NO_CODE, (text) => text.replace(/[^\n]/g, " "))
         .split("\n");
+
+/** The name of a class as its file writes it. One inside of another is named `Outer+Inner`. */
+export const simpleName = (className: string): string => className.split(/[.+]/).at(-1) ?? className;
+
+/** An image a class asks for by its name. */
+export interface ReadImage {
+    moment: ImageMoment;
+    alias: string;
+}
+
+const IMAGE_READ = /(Pre|Post)EntityImages\s*(?:\??\s*\[|\??\.\s*(?:TryGetValue|Contains|ContainsKey|GetValueOrDefault)\s*\()\s*"([^"\\\n]+)"/y;
+
+/** The images the code of a class asks for. One whose name stands in a constant is not found. */
+export function imagesReadIn(lines: string[], className: string): ReadImage[] {
+    const code = codeOnly(lines);
+    const { first, last } = insideOf(code, [simpleName(className)]);
+    const text = lines.slice(first - 1, last).join("\n");
+    const found = new Map<string, ReadImage>();
+    // Only where the word is code, and neither a comment nor inside a text.
+    for (const { index } of code
+        .slice(first - 1, last)
+        .join("\n")
+        .matchAll(/\b(?:Pre|Post)EntityImages\b/g)) {
+        IMAGE_READ.lastIndex = index;
+        const [, when, alias] = IMAGE_READ.exec(text) ?? [];
+        if (alias) found.set(`${when} ${alias}`, { moment: `${when as "Pre" | "Post"}Image`, alias });
+    }
+    return [...found.values()];
+}
 
 /** Where a bracket closes that opens at or after a place, or null. The first line is 0. */
 export function closingOf(code: string[], from: { line: number; column: number }, [opens, closes]: [string, string]): { line: number; column: number } | null {

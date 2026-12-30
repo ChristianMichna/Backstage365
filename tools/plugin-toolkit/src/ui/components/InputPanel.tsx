@@ -3,6 +3,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { isChangeStep, isForEveryTable, listensTo, loadValues } from "../../core/change";
 import { loadColumns } from "../../core/columns";
 import type { Field } from "../../core/customApis";
+import type { ReadImage } from "../../core/code";
 import type { InputProblem, TypedInput } from "../../core/inputs";
 import type { DataverseClient } from "../../core/ports";
 import type { Target } from "../../core/run";
@@ -13,6 +14,7 @@ import { ChangeInputs } from "./ChangeInputs";
 import { InputField, OwnInputs, ProblemNote } from "./InputFields";
 import type { OpenRecordPage } from "./OpenRecord";
 import { RealCalls } from "./RealCalls";
+import { StepExtras } from "./StepExtras";
 
 interface ApiInputProps {
     client: DataverseClient;
@@ -78,11 +80,13 @@ interface Props extends KeepProps, Pick<ComponentProps<typeof RealCalls>, "captu
     problems: Record<string, InputProblem>;
     onOpenRecord: OpenRecordPage;
     onStart: () => void;
+    /** The images the code of the class asks for. */
+    reads: ReadImage[];
     /** Below the inputs. */
     children: ReactNode;
 }
 
-export function InputPanel({ id, target, client, problems, onOpenRecord, onStart, children, ...of }: Props) {
+export function InputPanel({ id, target, client, problems, onOpenRecord, onStart, reads, children, ...of }: Props) {
     const m = useMessages();
     const { draft, onDraft, environment, isConfirmed, onConfirm, ...ofCalls } = of;
     const { api, step } = target;
@@ -129,6 +133,9 @@ export function InputPanel({ id, target, client, problems, onOpenRecord, onStart
                 onOpenRecord={onOpenRecord}
             />
             {named.length > 0 && !listensTo(change, named) && <p className="notice">{m.step.notCalled(change.filter.join(", "))}</p>}
+            {!isRegistered && draft.trigger && (
+                <StepExtras client={client} step={change} trigger={draft.trigger} reads={reads} onTrigger={(trigger) => onDraft({ ...draft, trigger })} />
+            )}
         </>
     ) : api ? (
         <>

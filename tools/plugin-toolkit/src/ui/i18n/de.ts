@@ -194,6 +194,22 @@ export const de: Messages = {
         calls: "Offene Aufrufe",
         seeCalls: "Offene Aufrufe mit dem neuen Helfer sehen",
     },
+    images: {
+        title: "Images",
+        add: (moment) => `${moment} hinzufügen`,
+        addNamed: (moment, alias) => `${moment} „${alias}“ hinzufügen`,
+        name: (moment) => `Name des ${moment}`,
+        nameIt: "Ohne Namen bekommt der Lauf dieses Image nicht.",
+        nameTaken: (moment) => `Ein anderes ${moment} heißt schon so, der Lauf bekommt nur das erste.`,
+        group: (moment, alias) => `${moment} „${alias}“`,
+        columns: (moment) => `Spalten des ${moment}`,
+        allColumns: "Alle Spalten",
+        remove: (moment, alias) => `${moment} „${alias}“ entfernen`,
+        codeReads: "Der Code liest",
+        isLacking: "dieser Lauf hat aber kein solches Image.",
+        configuration: "Unsecure-Konfiguration",
+        configurationHint: "Der Text, den du am Step einträgst",
+    },
     step: {
         on: (message, table) => (table ? `${message} von ${table}` : message),
         when: {

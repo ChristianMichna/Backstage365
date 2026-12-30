@@ -43,13 +43,30 @@ export interface PluginStep {
     isActive: boolean;
 }
 
-/** What a step has to be registered for, so that Dataverse calls its class. */
-export type Trigger = Pick<PluginStep, "message" | "table" | "stage">;
+/** What a step has to be registered for, so that Dataverse calls its class, and what the step will hand to it. */
+export type Trigger = Pick<PluginStep, "message" | "table" | "stage"> & Partial<Pick<PluginStep, "images" | "configuration">>;
 
-const defaultName = (className: string, { message, table }: Pick<Trigger, "message" | "table">) => `${className}: ${message}${table ? ` of ${table}` : ""}`;
+/** From when a plug-in gets an image. */
+export type ImageMoment = "PreImage" | "PostImage";
+
+/** Which images Dataverse can hand to a step: from before the change, and from after it. */
+export const canHave = ({ message, stage }: Pick<Trigger, "message" | "stage">): Record<ImageMoment, boolean> => ({
+    PreImage: message !== "Create",
+    PostImage: changesRecord(message) && message !== "Delete" && stage === "PostOperation",
+});
+
+/** Those of the images a step of this kind can have. One without a name, or with that of one before it, is left out. */
+const imagesFor = ({ images = [], ...of }: Pick<Trigger, "message" | "stage" | "images">): StepImage[] =>
+    images
+        // Nobody sees a blank behind a name, and the code would not find it.
+        .map((image) => ({ ...image, alias: image.alias.trim() }))
+        .filter(({ alias, type }) => alias && (type === 2 || canHave(of)[IMAGE_TYPES[type]]))
+        .filter((image, at, all) => all.findIndex((other) => other.type === image.type && other.alias === image.alias) === at);
+
+const defaultName = (className: string, { message, table }: Pick<PluginStep, "message" | "table">) => `${className}: ${message}${table ? ` of ${table}` : ""}`;
 
 /** For a class that is not registered, or not like this. */
-export const describeStep = (className: string, { message, table, stage }: Trigger): PluginStep => ({
+export const describeStep = (className: string, { message, table, stage, images, configuration }: Trigger): PluginStep => ({
     id: null,
     name: defaultName(className, { message, table }),
     className,
@@ -58,15 +75,18 @@ export const describeStep = (className: string, { message, table, stage }: Trigg
     stage,
     isAsync: false,
     filter: [],
-    configuration: null,
+    configuration: configuration || null,
     userId: null,
-    images: [],
+    images: imagesFor({ message, stage, images }),
     isActive: true,
 });
 
 /** What such a step was described with. Null for a registered one. */
-export const triggerOf = (step: PluginStep | null): Trigger | null =>
-    step && step.id === null ? { message: step.message, table: step.table, stage: step.stage } : null;
+export const triggerOf = (step: PluginStep | null): Trigger | null => {
+    if (!step || step.id !== null) return null;
+    const { message, table, stage, images, configuration } = step;
+    return { message, table, stage, ...(images.length > 0 && { images }), ...(configuration !== null && { configuration }) };
+};
 
 interface StepRow {
     sdkmessageprocessingstepid: string;
@@ -158,7 +178,7 @@ export const namesRecord = (inputs: Array<Pick<Input, "name" | "value">>): boole
 
 export interface ImageOfRun {
     alias: string;
-    moment: "PreImage" | "PostImage";
+    moment: ImageMoment;
     columns: string[] | null;
     /** The run has no record from that moment, so that the plug-in would look for it in vain. */
     isMissing: boolean;
@@ -166,8 +186,9 @@ export interface ImageOfRun {
 
 /** What a run makes of the images of a step. One for both moments is there twice. */
 export function imagesOf({ message, images, stage }: PluginStep, hasRecord: boolean): ImageOfRun[] {
-    const hasBefore = hasRecord && message !== "Create";
-    const hasAfter = changesRecord(message) && message !== "Delete" && stage === "PostOperation";
+    const can = canHave({ message, stage });
+    const hasBefore = hasRecord && can.PreImage;
+    const hasAfter = can.PostImage;
     return images.flatMap(({ alias, type, columns }): ImageOfRun[] => [
         ...(type !== 1 ? [{ alias, moment: "PreImage" as const, columns, isMissing: !hasBefore }] : []),
         ...(type !== 0 ? [{ alias, moment: "PostImage" as const, columns, isMissing: !hasAfter }] : []),

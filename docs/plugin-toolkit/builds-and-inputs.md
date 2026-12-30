@@ -50,11 +50,11 @@ flowchart TB
 
 ## What can run
 
-| Kind                | How the tool knows it                               | Inputs                                                          |
-| ------------------- | --------------------------------------------------- | --------------------------------------------------------------- |
-| Custom API          | `customapis` with a plug-in type of this assembly   | Its parameters, with type, table and whether they are required  |
-| Step                | `sdkmessageprocessingsteps` of this assembly        | A record and what changes, or the parameters of another message |
-| Class nothing calls | It is in the build, and neither of the two names it | The user says which message, table and stage it is meant for    |
+| Kind                | How the tool knows it                               | Inputs                                                                                                                                                |
+| ------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Custom API          | `customapis` with a plug-in type of this assembly   | Its parameters, with type, table and whether they are required                                                                                        |
+| Step                | `sdkmessageprocessingsteps` of this assembly        | A record and what changes, or the parameters of another message                                                                                       |
+| Class nothing calls | It is in the build, and neither of the two names it | The user says which message, table and stage it is meant for, and can give it [images and configuration](steps.md#a-class-that-is-registered-nowhere) |
 
 The steps come with everything that makes a difference: stage, filter, configuration, the user it runs as, and its images. When Dataverse would not call the
 step for the entered change, because none of its filter columns is in it, the window says so and runs it all the same.

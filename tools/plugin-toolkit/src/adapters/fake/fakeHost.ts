@@ -71,8 +71,9 @@ function createClient(world: FakeWorld): DataverseClient {
             return columns.map((LogicalName) => ({
                 LogicalName,
                 AttributeType: world.types[LogicalName] ?? "String",
-                IsValidForCreate: true,
-                IsValidForUpdate: !world.onlyForNew.includes(LogicalName),
+                AttributeOf: world.partOf[LogicalName] ?? null,
+                IsValidForCreate: !world.partOf[LogicalName],
+                IsValidForUpdate: !world.partOf[LogicalName] && !world.onlyForNew.includes(LogicalName),
                 DisplayName: { UserLocalizedLabel: null },
             }));
         const stored = Object.values(world.tables).find((each) => each.set === set);

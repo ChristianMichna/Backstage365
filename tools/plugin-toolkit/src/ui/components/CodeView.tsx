@@ -1,6 +1,6 @@
 /** The code of a file, with what each line has done beside it. */
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { codeOnly, indentOf, insideOf, statementsIn } from "../../core/code";
+import { codeOnly, indentOf, insideOf, simpleName, statementsIn } from "../../core/code";
 import { notesOf, type LineNote } from "../../core/lineNotes";
 import { passesOf, type Time } from "../../core/passes";
 import { callName, type Recording } from "../../core/recording";
@@ -84,7 +84,7 @@ export function CodeView({ className, file, source, recording, step, onStep, onM
     const [isWhole, setWhole] = useState(false);
     const lines = useMemo(() => source?.lines ?? [], [source]);
     const code = useMemo(() => codeOnly(lines), [lines]);
-    const inside = useMemo(() => insideOf(code, [className.split(/[.+]/).at(-1) ?? className, fileName(file).replace(/\.\w+$/, "")]), [code, className, file]);
+    const inside = useMemo(() => insideOf(code, [simpleName(className), fileName(file).replace(/\.\w+$/, "")]), [code, className, file]);
     /** Below the bracket that closes the class. */
     const hasMore = code.slice(inside.last + 1).some((line) => /[^\s}]/.test(line));
     // The lines of a newer file are others than those that ran.

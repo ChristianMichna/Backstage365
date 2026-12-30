@@ -297,9 +297,12 @@ export function demoWorld() {
             lastonholdtime: "DateTime",
             ownerid: "Owner",
             primarycontactid: "Lookup",
+            activitytypecode: "EntityName",
             revenue: "Money",
             statuscode: "Status",
         } as Record<string, string>,
+        /** By a column that only repeats another one, such as the name of a lookup: the column it belongs to. */
+        partOf: { owneridname: "ownerid" } as Record<string, string>,
         /** How a date is kept. Every other one is a moment, shown in the time zone of the user. */
         behaviors: { birthdate: "DateOnly" } as Record<string, string>,
         lookups: { ownerid: ["systemuser", "team"], primarycontactid: ["contact"] } as Record<string, string[]>,
@@ -313,6 +316,7 @@ export function demoWorld() {
                 "modifiedon",
                 "name",
                 "ownerid",
+                "owneridname",
                 "primarycontactid",
                 "revenue",
                 "statuscode",
@@ -333,7 +337,7 @@ export function demoWorld() {
             ],
             opportunity: ["opportunityid", "name", "estimatedvalue"],
             phonecall: ["activityid", "phonenumber", "subject"],
-            task: ["activityid", "regardingobjectid", "subject", "subcategory"],
+            task: ["activityid", "activitytypecode", "regardingobjectid", "subject", "subcategory"],
             lead: ["leadid", "telephone1"],
         } as Record<string, string[]>,
         /** What the helper finds in the code (helper/Samples/Sales/Names.cs). */
