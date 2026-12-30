@@ -38,7 +38,7 @@ Buttons can also be dragged from the list on the left, onto the chains or into t
 | An own button or menu    | It moves there                | It becomes an entry, if it fits            | Nothing                                                         |
 | A button of Microsoft    | It opens, and nothing changes | It becomes an entry, if it fits            | It opens, see [Drafts](drafts.md#editing-a-button-of-microsoft) |
 
-Between the entries of a menu, own and new buttons find their place as in the bar. While the user drags over the chains, the window says in words what would happen; the preview shows it with a line or a frame. Both say why a menu does not take a button. A menu that nobody sees in the app takes none in from outside, because the button would vanish with it. New entries can still be added to it, and those it has can change places. In the preview a button of Microsoft moves as well.
+Between the entries of a menu, own and new buttons find their place as in the bar. While the user drags over the chains, the window says in words what would happen; the preview shows it with a line or a frame. Both say why a menu does not take a button. A split button, for example, cannot be an entry of any menu. A menu that nobody sees in the app takes none in from outside, because the button would vanish with it. New entries can still be added to it, and those it has can change places. In the preview a button of Microsoft moves as well.
 
 ```mermaid
 flowchart TB
@@ -50,6 +50,8 @@ flowchart TB
 ```
 
 - With the same number, own buttons stand behind those of Microsoft, and modern ones before all (measured). So the tool avoids equal numbers.
+- Some of Microsoft's buttons have no number and stand right behind the one before them. When a button with such buttons behind it moves away, an own modern
+  command right before it can end up behind them, because no whole number keeps it where it was. The preview shows it there.
 - An action has a number as well. Dataverse works the actions off by it and drops one whose place does not exist yet, without a word. So an action that builds
   on another one never gets a lower number.
 

@@ -252,6 +252,40 @@ describe("dragging from the list", () => {
         expect(entries("Modern D1")).toEqual(["Modern K1", "Modern K2"]);
     });
 
+    it("says why a split button does not go into a menu", async () => {
+        const { user } = await openWindow(/^Formular/, (world) => {
+            const row = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.F2.CustomAction")!;
+            row.rdx = String(row.rdx).replace("<Button", "<SplitButton");
+        });
+        await addClassic(user, "Neues Menü");
+        await user.keyboard("Dokumente{Enter}");
+        drag(own(/^Zwei/), intoMenu());
+        const reason = "„F2“ geht nicht in „Dokumente“: In einem Menü können nur einfache Buttons und Menüs stehen.";
+        const before = bar();
+        // On the board: the menu itself and what stands in it.
+        expect(drag(own(/F2$/), chain("Dokumente"), "after", says(reason))).toBe(false);
+        expect(drag(own(/F2$/), chain("Zwei"), "after", says(reason))).toBe(false);
+        expect(drag(own(/F2$/), screen.getByRole("group", { name: "Weitere Einträge für „Dokumente“" }), "after", says(reason))).toBe(false);
+        // In the preview: the middle of the menu, and the open menu.
+        expect(drag(inBar("F2"), inBar("Dokumente"), "middle", says(reason))).toBe(false);
+        await user.click(inBar("Dokumente"));
+        expect(drag(inBar("F2"), inMenu("Dokumente", "Zwei"), "after", says(reason))).toBe(false);
+        expect(screen.queryByText(reason)).toBeNull();
+        expect(bar()).toEqual(before);
+        expect(entries("Dokumente")).toEqual(["Zwei"]);
+        // Its upper edge still puts it in front of the menu.
+        expect(drag(own(/F2$/), chain("Dokumente"), "before", says("Vor „Dokumente“"))).toBe(true);
+    });
+
+    it("says so for a split button of Microsoft, too", async () => {
+        const { user } = await openWindow(/^Hauptansicht/);
+        await addClassic(user, "Neues Menü");
+        await user.keyboard("Dokumente{Enter}");
+        const reason = "„Delete“ geht nicht in „Dokumente“: In einem Menü können nur einfache Buttons und Menüs stehen.";
+        expect(drag(others(/^Delete ?Menü/), chain("Dokumente"), "after", says(reason))).toBe(false);
+        expect(within(chain("Dokumente")).getByText("Keine Einträge darin")).toBeVisible();
+    });
+
     it("drops into the preview, too", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
         expect(drag(await screen.findByRole("button", { name: "Neuer Button" }), inBar("V2"), "before")).toBe(true);

@@ -263,6 +263,7 @@ export const de: Messages = {
         into: (menu) => `Ins Menü „${menu}“`,
         toOpen: (button) => `Loslassen, um „${button}“ hier zu öffnen`,
         notSeen: (button, menu) => `${cannotGo([button], menu)} Dieses Menü sieht in der App niemand.`,
+        onlyPlain: (button, menu) => `${cannotGo([button], menu)} In einem Menü können nur einfache Buttons und Menüs stehen.`,
         toAdd: (button) => `Loslassen, um „${button}“ hier anzulegen`,
     },
     conditionPicker: {

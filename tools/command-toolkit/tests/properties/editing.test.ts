@@ -230,6 +230,28 @@ function hasOrderOf(is: AppBar, was: AppBar, told: ChangeGroup[]) {
     }
 }
 
+/**
+ * The lists as they may look once a button has left: a modern command right before it, with buttons without a number behind it, then follows
+ * those. They go by the button before the command now, and no whole number keeps the command between the two.
+ */
+function strandedOrder(bar: AppBar, leaving: string, lists: ReturnType<typeof idsIn>) {
+    const orderOf = (list: string, order: string[]) => {
+        const controls = everyList(bar).find(({ id }) => id === list)?.controls ?? [];
+        const at = controls.findIndex(({ id }) => id === leaving);
+        const command = controls[at - 1];
+        if (!command?.modern || !order.includes(command.id)) return order;
+        const behind = controls.slice(at + 1);
+        const numbered = behind.findIndex(({ sequence }) => sequence !== null);
+        const passed = behind.slice(0, numbered < 0 ? behind.length : numbered).filter(({ id }) => order.includes(id));
+        const last = passed.at(-1);
+        if (!last) return order;
+        const others = order.filter((id) => id !== command.id);
+        const end = others.indexOf(last.id) + 1;
+        return [...others.slice(0, end), command.id, ...others.slice(end)];
+    };
+    return Object.fromEntries(Object.entries(lists).map(([list, order]) => [list, orderOf(list, order)]));
+}
+
 /** What must be true once the user has taken one change of a draft back. */
 function keepsTheRest({ base, draft, barOf }: States, group: ChangeGroup, surroundings: Surroundings) {
     const { ribbon: rest, along, losingMore } = takenBack({ base, draft, barOf }, group, surroundings);
@@ -295,7 +317,10 @@ function keepsTheRest({ base, draft, barOf }: States, group: ChangeGroup, surrou
     const isSwapped = (id: string) =>
         [-1, 1].some((step) => {
             const other = now[now.indexOf(id) + step];
-            return other !== undefined && calledBefore.has(other) && was.indexOf(id) - was.indexOf(other) === step;
+            if (other === undefined || !calledBefore.has(other) || Math.sign(was.indexOf(id) - was.indexOf(other)) !== step) return false;
+            // What stood between the two before has gone elsewhere since.
+            const [from, to] = [was.indexOf(id), was.indexOf(other)].sort((a, b) => a - b);
+            return was.slice(from! + 1, to).every((each) => !now.includes(each) || calledBefore.has(each));
         });
     expect(calledNow.filter((id) => !isSwapped(id))).toEqual([]);
 }
@@ -330,7 +355,8 @@ describe("whatever a user does with the buttons of a bar and its menus", () => {
                 // A menu of Microsoft that moves leaves its hidden entries behind.
                 const there = new Set(everyControl(after).map(({ id }) => id));
                 const left = new Set(everyControl(before).flatMap(({ id, isHidden }) => (isHidden && !there.has(id) ? [id] : [])));
-                expect(idsIn(after, new Set([button.id]))).toEqual(idsIn(before, new Set([button.id, ...left])));
+                const kept = idsIn(before, new Set([button.id, ...left]));
+                expect([kept, strandedOrder(before, button.id, kept)]).toContainEqual(idsIn(after, new Set([button.id])));
                 if (next === draft) return next;
                 // Beside a modern command it may go on to another group.
                 const inBar = after.groups.flatMap(({ list }) => list.controls);
