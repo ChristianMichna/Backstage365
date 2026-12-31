@@ -21,10 +21,10 @@ const plain = (ribbon: OwnRibbon) => edited(ribbon, R1.action, 'LabelText="[^"]*
 
 const emptyInGerman = (ribbon: OwnRibbon) => edited(ribbon, "cmdkit.lab.R1.Label", "<Titles>", '<Titles><Title description="" languagecode="1031" />');
 
-/** @param language The one of the environment. The user has it too, unless said otherwise. */
 /** Everything has arrived, as far as the app tells. */
 const GERMAN_UNSEEN = { kind: "written", proof: { environment: [], app: { missing: [], unseen: [{ kind: "LocLabel" }] } } };
 
+/** @param language The one of the environment. The user has it too, unless said otherwise. */
 async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, language?: number, userLanguage = language) {
     const lab = await openLab(prepare, "form", (world) => {
         if (language) world.baseLanguage = language;
