@@ -366,7 +366,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         return beside === undefined ? null : { beside, side: "after" };
     };
     /** What new buttons are called: a word in the default language of the environment, where the tool speaks it. */
-    const names = messagesOfCode(appBar?.language, m);
+    const names = messagesOfCode(ribbon?.language, m);
     const add = ({ kind, isModern }: Pick<NewButton, "kind" | "isModern">, place = usualPlace()) => {
         pickNew(state.addButton(kind === "menu" ? names.list.addMenu : names.list.add, place, kind, isModern));
     };
@@ -518,6 +518,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                     known: state.languages,
                     load: () => void loadLanguages(),
                     chosen: language,
+                    byDefault: draft.language,
                     onChoose: setLanguage,
                 }}
                 readable={appBar?.texts ?? {}}

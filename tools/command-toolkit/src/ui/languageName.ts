@@ -47,8 +47,11 @@ const TAGS: Partial<Record<string, string>> = {
     3098: "sr-Cyrl",
 };
 
+/** The tag a browser knows a language by. Undefined for a code the tool does not know. */
+export const tagOf = (code: string): string | undefined => TAGS[code];
+
 /** What people call a language, in the language of the window. A code the tool does not know stays as it is. */
 export function languageName(code: string, locale: string): string {
-    const tag = TAGS[code];
+    const tag = tagOf(code);
     return (tag && new Intl.DisplayNames(locale, { type: "language" }).of(tag)) ?? code;
 }

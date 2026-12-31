@@ -18,6 +18,8 @@ interface LanguageChoice {
     load: () => void;
     /** Null until the user chooses. */
     chosen: string | null;
+    /** The default one of the environment, which they write in until then. */
+    byDefault: string | undefined;
     onChoose: (language: string) => void;
 }
 
@@ -35,17 +37,15 @@ export interface TextsProps {
     onText: (field: Field, value: string, isTyping: boolean, languages: string[]) => void;
 }
 
-export function TextsField({ texts, published, readable, languages: { known, load, chosen, onChoose }, isModern, isFresh, onText }: TextsProps) {
+export function TextsField({ texts, published, readable, languages: { known, load, chosen, byDefault, onChoose }, isModern, isFresh, onText }: TextsProps) {
     const { details: m, locale } = useMessages();
     const canTranslate = useFeature("languages");
     const ofEnvironment = known.status === "ready" ? known.value : [];
     const used = texts.flatMap(({ values }) => values.flatMap(({ language }) => language ?? []));
     const all = [...new Set([...(canTranslate ? ofEnvironment : []), ...used])];
-    // Until the user picks another one, they write in the default language of the environment.
-    const language = all.find((each) => each === chosen) ?? all.find((each) => each === ofEnvironment[0]) ?? all[0] ?? null;
-    // The language of a field must not change under the hands of somebody who types.
-    const isWaiting = known.status === "idle" || known.status === "loading";
-    if (isWaiting && (canTranslate || all.length > 1)) return <LoadState of={known} what={m.language} onRetry={load} />;
+    const language = all.find((each) => each === chosen) ?? all.find((each) => each === byDefault) ?? all[0] ?? null;
+    // Who can choose a language waits for the choice, so that the field does not change under their hands.
+    if (canTranslate && (known.status === "idle" || known.status === "loading")) return <LoadState of={known} what={m.language} onRetry={load} />;
 
     const nameOf = (code: string) => languageName(code, locale);
     /** Nobody may lose a text, so it can only begin to differ once all languages are known. */

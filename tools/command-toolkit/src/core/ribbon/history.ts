@@ -88,9 +88,13 @@ export interface HistoryEntry extends Pick<Version, "number" | "savedAt" | "stat
     changes: ChangeGroup[] | null;
 }
 
-/** The newest first. */
-export function historyEntries(versions: Version[]): HistoryEntry[] {
-    const ribbons = new Map(versions.map((version) => [version.number, readable(version)]));
+/**
+ * The newest first.
+ * @param language The one the buttons are named in, as far as it is known.
+ */
+export function historyEntries(versions: Version[], language?: string): HistoryEntry[] {
+    const inLanguage = (ribbon: OwnRibbon | null) => ribbon && { ...ribbon, language };
+    const ribbons = new Map(versions.map((version) => [version.number, inLanguage(readable(version))]));
     return versions
         .map(({ number, savedAt, state, modern, base = number - 1 }) => {
             const [before, ribbon] = [ribbons.get(base), ribbons.get(number) ?? null];

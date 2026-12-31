@@ -20,11 +20,11 @@ const plain = (ribbon: OwnRibbon) => edited(ribbon, R1.action, 'LabelText="[^"]*
 
 const emptyInGerman = (ribbon: OwnRibbon) => edited(ribbon, "cmdkit.lab.R1.Label", "<Titles>", '<Titles><Title description="" languagecode="1031" />');
 
-/** @param language The one of the environment and of the user. 0 for a user who has never chosen one. */
-async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, language?: number) {
+/** @param language The one of the environment. The user has it too, unless said otherwise. */
+async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, language?: number, userLanguage = language) {
     const lab = await openLab(prepare, "form", (world) => {
-        if (language !== undefined) world.userLanguage = language;
         if (language) world.baseLanguage = language;
+        if (userLanguage !== undefined) world.userLanguage = userLanguage;
     });
     await lab.state().loadLanguages();
     const textOf = (attribute: "LabelText" | "ToolTipTitle") =>
@@ -92,8 +92,9 @@ describe("a text in several languages", () => {
     });
 
     it("shows in the preview in the language of the environment, whatever the user has the app in", async () => {
-        const { shown } = await openWith(undefined, 0);
-        expect(shown().language).toBe(ENGLISH);
+        const german = '<Title description="Eins" languagecode="1031" /></Titles>';
+        const { shown } = await openWith((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", german), 1033, 1031);
+        expect(everyControl(shown()).find(({ id }) => id === R1.id)!.label).toBe("Eins & <Zwei>");
     });
 
     it("stays the same for all while it says the same", async () => {

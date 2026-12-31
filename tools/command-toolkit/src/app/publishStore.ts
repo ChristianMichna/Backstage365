@@ -1,6 +1,7 @@
 /** Publishing as the window shows it: one at a time, step by step, with what was found afterwards. The user can go on working meanwhile. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { DataverseActions, DataverseClient, DataverseRows, Environment, LocalStore } from "../core/ports";
+import { loadBaseLanguage } from "../core/languages";
 import { createHistory, historyEntries, type HistoryEntry } from "../core/ribbon/history";
 import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { isSending, publishRibbon, type PublishResult, type PublishStep } from "../core/ribbon/publish";
@@ -158,8 +159,13 @@ export function createPublishStore(
                 // Read again, the old answer stays until the new one is there.
                 if (get().history?.table !== table.name) set({ history: { table: table.name, states: { status: "loading" } } });
                 const { environment } = get();
+                // Without it, the states are still there, with their buttons named by their first texts.
+                const language = loadBaseLanguage(client).then(String, () => undefined);
                 const states = await within(timeLimitMs, environment ? createHistory(localStore, environment.url).load(table.name) : Promise.resolve([])).then(
-                    (versions) => ({ status: "ready" as const, value: historyEntries(versions) }),
+                    async (versions) => ({
+                        status: "ready" as const,
+                        value: historyEntries(versions, await within(timeLimitMs, language).catch(() => undefined)),
+                    }),
                     failureOf,
                 );
                 if (request === asked) set({ history: { table: table.name, states } });

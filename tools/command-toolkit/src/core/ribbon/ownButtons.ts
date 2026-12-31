@@ -120,7 +120,7 @@ function withoutCircles(buttons: OwnButton[]): OwnButton[] {
  * Every own button and menu entry, in the order Dataverse works them off.
  * @param language The one for the labels, where they have it.
  */
-export function ownButtons(ribbon: OwnRibbon, language?: string): OwnButton[] {
+export function ownButtons(ribbon: OwnRibbon, language = ribbon.language): OwnButton[] {
     const labels = labelTexts(ribbon, language);
     const readable = (text: string) => labels.get(labelIdOf(text) ?? "") ?? text;
     const labelOf = ({ attributes }: XmlElement) => readable(attributes.LabelText ?? attributes.Id ?? "");

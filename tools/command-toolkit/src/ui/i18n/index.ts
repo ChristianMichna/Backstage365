@@ -1,5 +1,6 @@
 /** The languages of the tool. A new one is a file like `de.ts` and a line here; the compiler lists what is missing. */
 import { createContext, use } from "react";
+import { tagOf } from "../languageName";
 import { de } from "./de";
 import { en, type Messages } from "./en";
 
@@ -13,8 +14,10 @@ export const useMessages = () => use(MessagesContext);
 export const messagesFor = (locale: Locale): Messages => CATALOGS[locale];
 
 /** The words for the things the tool writes into an environment, by the code of one of its languages. */
-export const messagesOfCode = (code: string | undefined, otherwise: Messages): Messages =>
-    code === "1031" ? CATALOGS.de : code === "1033" ? CATALOGS.en : otherwise;
+export function messagesOfCode(code: string | undefined, otherwise: Messages): Messages {
+    const tag = code === undefined ? undefined : tagOf(code);
+    return tag !== undefined && Object.hasOwn(CATALOGS, tag) ? CATALOGS[tag as Locale] : otherwise;
+}
 
 /** The language the user has picked when the tool speaks it, else English, whatever the system speaks. */
 export const localeOf = (language: string | null): Locale => (language !== null && Object.hasOwn(CATALOGS, language) ? (language as Locale) : "en");

@@ -435,9 +435,11 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         ): Promise<{ own: OwnRibbon; draft: OwnRibbon; from: NonNullable<RibbonState["restored"]>; newer?: OwnRibbon } | null> {
             const kept = await drafts?.load(published.table);
             if (!kept) return null;
-            const { base, savedAt } = kept;
-            const draft = carryOver(base, kept.draft, published);
-            if (!draft) return { own: base, draft: kept.draft, from: { savedAt, isBehind: true }, newer: published };
+            const { savedAt } = kept;
+            // What was kept does not say which language names its buttons.
+            const [base, keptDraft] = [kept.base, kept.draft].map((each) => ({ ...each, language: published.language })) as [OwnRibbon, OwnRibbon];
+            const draft = carryOver(base, keptDraft, published);
+            if (!draft) return { own: base, draft: keptDraft, from: { savedAt, isBehind: true }, newer: published };
             return { own: published, draft, from: { savedAt, isBehind: false } };
         }
 
@@ -900,7 +902,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             replaceDraft(ribbon) {
                 const { own, surroundings } = get();
                 // A state from the history is taken as it is.
-                takeDraft(own.status === "ready" ? withPartsOfOthers(ribbon, own.value, surroundings) : ribbon);
+                takeDraft(own.status === "ready" ? { ...withPartsOfOthers(ribbon, own.value, surroundings), language: own.value.language } : ribbon);
             },
             async takeBack(change, withOthers = false) {
                 const { table, location, edits, isTakingBack, selectLocation, own: stored } = get();

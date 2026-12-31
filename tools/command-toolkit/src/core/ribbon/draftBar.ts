@@ -49,6 +49,7 @@ function withOwnTexts(bar: AppBar, draft: OwnRibbon): AppBar {
         ownButtons(draft)
             .filter(({ location }) => sameBar(location, bar.location))
             .flatMap((button): Array<[string, string]> => {
+                // Without one in that language only the app knows what it shows instead.
                 const title = textsOf(draft, button, "LabelText").find(({ language, text }) => language === bar.language && text);
                 return title ? [[button.id, bar.texts[title.text] ?? title.text]] : [];
             }),
@@ -227,7 +228,7 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     const byId = (all: OwnButton[]) => new Map(all.map((button) => [button.id, button]));
     const [old, current] = [byId(buttonsOf(base)), byId(buttons)];
 
-    /** Where a text is missing in the language of the user, the app takes the one of another. */
+    /** Where a text is missing in a language, the app takes the one of another. */
     function labelIn(ribbon: OwnRibbon, button: OwnButton): string {
         const texts = textsOf(ribbon, button, "LabelText").filter((each) => each.text);
         const { text } = texts.find(({ language }) => language === null || language === bar.language) ?? texts[0] ?? {};

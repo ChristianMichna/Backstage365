@@ -304,8 +304,8 @@ describe("a new button", () => {
         await click(user, screen, "Eintrag");
         await addClassic(user, "Neuer Button");
         await user.keyboard("Freigeben{Enter}");
-        expect(board().slice(board().indexOf("Neues Menü"))).toEqual(["Neues Menü", "Neuer Eintrag", "Freigeben"]);
-        expect(chain("Neues Menü").getByText("1 Eintrag")).toBeVisible();
+        expect(board().slice(board().indexOf("New menu"))).toEqual(["New menu", "New entry", "Freigeben"]);
+        expect(chain("New menu").getByText("1 Eintrag")).toBeVisible();
     });
 
     it("goes into the bar from a menu the app does not have, which takes no button of the bar in", async () => {
