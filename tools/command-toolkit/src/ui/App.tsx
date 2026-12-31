@@ -139,7 +139,7 @@ export function App({ host, language, isDark }: Props) {
     const result = publishing?.result;
     useEffect(() => {
         if (page === "history" && table) void publishStore.getState().loadHistory(table);
-    }, [page, table, isSent, result, publishStore]);
+    }, [page, table, isSent, result, base?.language, publishStore]);
     useEffect(() => {
         if (page === "history") return () => publishStore.getState().closeHistory();
     }, [page, publishStore]);

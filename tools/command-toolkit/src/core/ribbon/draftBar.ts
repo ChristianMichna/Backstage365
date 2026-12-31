@@ -1,4 +1,4 @@
-/** The bar as the app will show it once a draft is published. */
+/** The bar as the app will show it once a draft is published, with own buttons named in the default language of the environment. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
 import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
 import { inOrder } from "./barOrder";
@@ -40,6 +40,33 @@ function withoutLeaving(bar: AppBar): AppBar {
  * @param ofMicrosoft How the buttons look that the app does not have because the published ribbon hides them.
  */
 export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: BarContent): AppBar {
+    return withOwnTexts(drawnBar(bar, base, draft, ofMicrosoft), draft);
+}
+
+/** The app data names own buttons in the language of the user. The tool shows them in the one of the environment. */
+function withOwnTexts(bar: AppBar, draft: OwnRibbon): AppBar {
+    const titles = new Map(
+        ownButtons(draft)
+            .filter(({ location }) => sameBar(location, bar.location))
+            .flatMap((button): Array<[string, string]> => {
+                // Without one in that language only the app knows what it shows instead.
+                const title = titleIn(draft, button, bar.language);
+                return title ? [[button.id, bar.texts[title] ?? title]] : [];
+            }),
+    );
+    const labelOf = ({ id, label }: BarControl) => titles.get(id) ?? label;
+    const inList = ({ controls, ...list }: BarList): BarList => ({
+        ...list,
+        controls: controls.map((control) => ({ ...control, label: labelOf(control), menu: control.menu?.map(inList) ?? null })),
+    });
+    return { ...bar, groups: bar.groups.map((group) => ({ ...group, list: inList(group.list) })) };
+}
+
+/** What the label of a button says in one language. Undefined without a title there, and for a text that is written into the button. */
+const titleIn = (ribbon: OwnRibbon, button: OwnButton, language: string) =>
+    textsOf(ribbon, button, "LabelText").find((each) => each.language === language && each.text)?.text;
+
+function drawnBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: BarContent): AppBar {
     const originals = ofMicrosoft && withOwnCommands(ofMicrosoft, bar, draft);
     const hides = { before: new Set(placesOfHides(base, bar.location)), now: new Set(placesOfHides(draft, bar.location)) };
     if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : withoutLeaving(changedBar(bar, bar, base, draft, originals));
@@ -203,10 +230,9 @@ function changedBar(bar: AppBar, inApp: AppBar, base: OwnRibbon, draft: OwnRibbo
     const byId = (all: OwnButton[]) => new Map(all.map((button) => [button.id, button]));
     const [old, current] = [byId(buttonsOf(base)), byId(buttons)];
 
-    /** Where a text is missing in the language of the user, the app takes the one of another. */
+    /** Where a text is missing in a language, the app takes the one of another. */
     function labelIn(ribbon: OwnRibbon, button: OwnButton): string {
-        const texts = textsOf(ribbon, button, "LabelText").filter((each) => each.text);
-        const { text } = texts.find(({ language }) => language === null || language === bar.language) ?? texts[0] ?? {};
+        const text = titleIn(ribbon, button, bar.language) ?? textsOf(ribbon, button, "LabelText").find((each) => each.text)?.text;
         const stored = attributesOf(ribbon, button).LabelText ?? button.id;
         return text ? (bar.texts[text] ?? text) : stored;
     }

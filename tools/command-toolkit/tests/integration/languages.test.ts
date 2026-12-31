@@ -1,6 +1,7 @@
 /** Texts that differ between the languages of the environment. Whoever has none in their own language reads the one of another. */
 import { describe, expect, it } from "vitest";
-import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import { createFakeDataverseClient, demoWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { loadUserLanguage } from "../../src/core/languages";
 import { everyControl } from "../../src/core/ribbon/appBar";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { textsOf } from "../../src/core/ribbon/editing";
@@ -9,7 +10,7 @@ import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { asInApp } from "../support/bars";
 import { edited } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
-import { LAB, PROVEN } from "../support/publishing";
+import { LAB } from "../support/publishing";
 
 const R1 = buttonOf("R1");
 const [GERMAN, ENGLISH] = ["1031", "1033"];
@@ -20,9 +21,14 @@ const plain = (ribbon: OwnRibbon) => edited(ribbon, R1.action, 'LabelText="[^"]*
 
 const emptyInGerman = (ribbon: OwnRibbon) => edited(ribbon, "cmdkit.lab.R1.Label", "<Titles>", '<Titles><Title description="" languagecode="1031" />');
 
-async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, userLanguage?: number) {
+/** Everything has arrived, as far as the app tells. */
+const GERMAN_UNSEEN = { kind: "written", proof: { environment: [], app: { missing: [], unseen: [{ kind: "LocLabel" }] } } };
+
+/** @param language The one of the environment. The user has it too, unless said otherwise. */
+async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, language?: number, userLanguage = language) {
     const lab = await openLab(prepare, "form", (world) => {
-        if (userLanguage) world.userLanguage = userLanguage;
+        if (language) world.baseLanguage = language;
+        if (userLanguage !== undefined) world.userLanguage = userLanguage;
     });
     await lab.state().loadLanguages();
     const textOf = (attribute: "LabelText" | "ToolTipTitle") =>
@@ -35,7 +41,7 @@ async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, userLanguage
 describe("a text in several languages", () => {
     it("has the old one everywhere until somebody translates it", async () => {
         const { write, label, tooltip, draft, own, run, shown, world, state } = await openWith(plain);
-        expect(state().languages).toEqual({ status: "ready", value: { installed: LANGUAGES, own: ENGLISH } });
+        expect(state().languages).toEqual({ status: "ready", value: LANGUAGES });
         write("LabelText", GERMAN, "Genehmigen");
         const both = { [ENGLISH]: "Approve", [GERMAN]: "Genehmigen" };
         expect([label(), tooltip()]).toEqual([both, both]);
@@ -44,8 +50,15 @@ describe("a text in several languages", () => {
         ]);
         const preview = shown();
         expect(everyControl(preview).find(({ id }) => id === R1.id)!.label).toBe("Approve");
-        expect(await run(own(), draft())).toEqual(PROVEN);
+        // The app tells nobody who reads English what German users see.
+        expect(await run(own(), draft())).toMatchObject(GERMAN_UNSEEN);
         expect(asInApp(await loadBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
+    });
+
+    it("does not count as seen when it first gets a title the user does not read", async () => {
+        const { write, own, run, draft } = await openWith(plain, 1031, 1033);
+        write("LabelText", GERMAN, "Genehmigen");
+        expect(await run(own(), draft())).toMatchObject(GERMAN_UNSEEN);
     });
 
     it.each([
@@ -89,9 +102,15 @@ describe("a text in several languages", () => {
         expect(xmlOf(R1.action)).toContain('LabelText="Genehmigen"');
     });
 
-    it("shows in the base language to a user who has never chosen one", async () => {
-        const { shown } = await openWith(undefined, 0);
-        expect(shown().language).toBe(ENGLISH);
+    it("shows in the preview in the language of the environment, whatever the user has the app in", async () => {
+        const german = '<Title description="Eins" languagecode="1031" /></Titles>';
+        const { shown } = await openWith((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", german), 1033, 1031);
+        expect(everyControl(shown()).find(({ id }) => id === R1.id)!.label).toBe("Eins & <Zwei>");
+    });
+
+    it("takes a user who has never chosen a language for one of the environment's", async () => {
+        const world = Object.assign(demoWorld(), { userLanguage: 0, baseLanguage: 1031 });
+        expect(await loadUserLanguage(createFakeDataverseClient(world))).toBe(GERMAN);
     });
 
     it("stays the same for all while it says the same", async () => {
@@ -125,7 +144,8 @@ describe("a text in several languages", () => {
         expect(groupChanges(own(), draft()).map(({ facts }) => facts)).toMatchObject([
             [{ kind: "text", attributes: ["LabelText", "ToolTipTitle", "ToolTipDescription"], language: ENGLISH, after: "One" }],
         ]);
-        expect(await run(own(), draft())).toEqual(PROVEN);
+        // The tooltip has a label of its own now, with a German title the app does not show to this user.
+        expect(await run(own(), draft())).toMatchObject(GERMAN_UNSEEN);
         // Emptying a text that is not there takes nothing away from the others.
         const before = draft();
         write("ToolTipTitle", "1036", "");

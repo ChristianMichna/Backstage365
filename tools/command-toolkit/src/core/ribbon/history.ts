@@ -9,7 +9,7 @@ import { element, elementsOf, parseXml, writeXml } from "../xml/xml";
 import { groupChanges, type ChangeGroup } from "./changeGroups";
 import { ofModern, ofRibbon } from "./modernParts";
 import { changedRows } from "./modernRows";
-import { partOf, type OwnRibbon } from "./ownRibbon";
+import { namedIn, partOf, type OwnRibbon } from "./ownRibbon";
 import { changesBetween } from "./ribbonChanges";
 import { readFile, ribbonFile } from "./solutionFile";
 
@@ -88,9 +88,17 @@ export interface HistoryEntry extends Pick<Version, "number" | "savedAt" | "stat
     changes: ChangeGroup[] | null;
 }
 
-/** The newest first. */
-export function historyEntries(versions: Version[]): HistoryEntry[] {
-    const ribbons = new Map(versions.map((version) => [version.number, readable(version)]));
+/**
+ * The newest first.
+ * @param language The one the buttons are named in, as far as it is known.
+ */
+export function historyEntries(versions: Version[], language?: string): HistoryEntry[] {
+    const ribbons = new Map(
+        versions.map((version) => {
+            const ribbon = readable(version);
+            return [version.number, ribbon && namedIn(ribbon, language)];
+        }),
+    );
     return versions
         .map(({ number, savedAt, state, modern, base = number - 1 }) => {
             const [before, ribbon] = [ribbons.get(base), ribbons.get(number) ?? null];

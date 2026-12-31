@@ -8,7 +8,7 @@
  */
 import type { App } from "../apps";
 import { ProblemError } from "../errors";
-import { loadUserLanguage } from "../languages";
+import { loadBaseLanguage } from "../languages";
 import type { DataverseClient } from "../ports";
 import type { Table } from "../solutions";
 import { collectionUrl, getRows } from "../webApi";
@@ -22,7 +22,7 @@ import { idIn, isWholeApp } from "./wholeApp";
 export interface AppBar {
     table: string;
     location: BarLocation;
-    /** The code of the language its texts are in, the one of the user. */
+    /** The code of the language the tool shows own texts in, the default one of the environment. Those of Microsoft are in the one of the user. */
     language: string;
     groups: BarGroup[];
     /** What the references to texts of Microsoft and of installed solutions say, by the text the ribbon has instead. */
@@ -236,7 +236,8 @@ export function placesOf(metadata: AppMetadata, location: BarLocation): { groups
 export const GROUP_AT_TOP = "Mscrm.GlobalTab.New";
 
 export async function loadAppBar(client: DataverseClient, table: Table, location: BarLocation): Promise<AppBar> {
-    const [data, language] = await Promise.all([loadAppData(client, table.name, location), loadUserLanguage(client)]);
+    const [data, base] = await Promise.all([loadAppData(client, table.name, location), loadBaseLanguage(client)]);
+    const language = String(base);
     const groups = groupsFrom(data, table, location);
     // The app leaves out a group without buttons, and new ones need it.
     const isNeeded = location === "top" && !groups.some(({ id }) => id === GROUP_AT_TOP);

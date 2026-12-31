@@ -366,13 +366,13 @@ describe("the preview of a draft", () => {
         expect({ ...(await loadBar(createFakeDataverseClient(world), LAB, location)), texts: {} }).toEqual({ ...withoutHidden(preview), texts: {} });
     });
 
-    it("shows the text in the language of the user, although another one says the same", async () => {
+    it("shows the text in the language of the environment, although another one says the same", async () => {
         const german = '<Title description="Eins &amp; &lt;Zwei&gt;" languagecode="1031" /></Titles>';
         const { state, shown } = await openLab(
             (ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", german),
             "form",
             (world) => {
-                world.userLanguage = 1031;
+                world.baseLanguage = 1031;
             },
         );
         const label = () => everyControl(shown()).find(({ id }) => id === R1.id)?.label;

@@ -293,7 +293,7 @@ describe("a new button", () => {
         const { user } = await openWindow(/^Hauptansicht/, (demo) => Object.assign(demo, world));
         await click(user, list(), /^B/);
         await click(user, list(), "Neuer Button");
-        expect(bar()[bar().indexOf("Menu") + 1]).toBe("Neuer Button");
+        expect(bar()[bar().indexOf("Menu") + 1]).toBe("New button");
     });
 
     it("goes into the bar also when the bar is not there yet", async () => {
@@ -304,8 +304,8 @@ describe("a new button", () => {
         await click(user, screen, "Eintrag");
         await addClassic(user, "Neuer Button");
         await user.keyboard("Freigeben{Enter}");
-        expect(board().slice(board().indexOf("Neues Menü"))).toEqual(["Neues Menü", "Neuer Eintrag", "Freigeben"]);
-        expect(chain("Neues Menü").getByText("1 Eintrag")).toBeVisible();
+        expect(board().slice(board().indexOf("New menu"))).toEqual(["New menu", "New entry", "Freigeben"]);
+        expect(chain("New menu").getByText("1 Eintrag")).toBeVisible();
     });
 
     it("goes into the bar from a menu the app does not have, which takes no button of the bar in", async () => {

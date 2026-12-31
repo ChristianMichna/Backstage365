@@ -47,11 +47,17 @@ flowchart LR
     who -- "has none" --> inst["Title of another installed language.<br/>The window says which one"]
 ```
 
-The feature is off at the start. Then a plain text changes for everybody. One with titles changes in the language of the user, if it has that one, and so does
-the text of a published modern button, unless that is the first language of the environment. The window says when there are other languages.
+The tool works in the default language of the environment, not in the one of the user: the cards, the preview and the text fields show and change the titles in
+that language (the loaded ribbon carries its code, so that none of this waits for the bar), and a new button or menu gets its first name in it (where the tool
+speaks it, German or English). Buttons of Microsoft, and those of installed solutions or for all tables that stand in a table's bar, are in the language of the
+user, because the app data only comes in that one. For an own button without a title in the default language, a card says its first title, while the preview
+keeps what the app says, as only the app knows which one it takes instead. The trial run names a button the way the app shows it to the user.
 
-After a change of the label the window names the languages that still say the old one. A new button always begins in the language of the user, whatever language
-was open before.
+The feature is off at the start. Then a plain text changes for everybody. One with titles changes in the default language of the environment, or in its first one
+if that one is missing. The window says when there are other languages.
+
+After a change of the label the window names the languages that still say the old one. A new button always begins in the default language of the environment,
+whatever language was open before.
 
 **Taking a language away is the hard part.** An import adds titles and never removes any (measured). Only a text that is missing in the published ribbon begins
 anew. So the publish goes in two steps: first a ribbon in which the buttons carry the text as plain words and the label is gone, then the one with the shorter
@@ -72,8 +78,8 @@ sequenceDiagram
 
 ## Limits
 
-- The proof after a publish sees only the texts in the language of the user, because the app gives nobody the others. The verdict then says "seen in the app in
-  your language".
+- The proof after a publish sees only the texts in the language of the user, because the app gives nobody the others. The verdict then says that the texts in
+  other languages could not be checked in the app. That is also what a change in the default language gets when the user has the app in another one.
 - The language of the tool itself is a setting of its own and has nothing to do with these. It starts in English.
 
 ## In the code

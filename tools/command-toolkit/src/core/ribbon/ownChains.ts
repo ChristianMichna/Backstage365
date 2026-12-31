@@ -156,7 +156,7 @@ export function ownChains(ribbon: OwnRibbon, bar: AppBar | null): Chain[] {
     const placeOf = new Map(places.map((place) => [place.control.id, place]));
     const isRestyled = isRestyledIn(ribbon);
     const positions = new Map(controls.map(({ id }, index) => [id, index]));
-    const own = ownButtons(ribbon, bar?.language).filter((button) => !isRestyled(button));
+    const own = ownButtons(ribbon).filter((button) => !isRestyled(button));
     // Another bar may have a button with the same id.
     const positionOf = ({ id, location }: OwnButton) => (sameBar(location, bar?.location ?? null) ? positions.get(id) : undefined) ?? LAST;
     const chains = inOrder(own, positionOf).map((stored) => {

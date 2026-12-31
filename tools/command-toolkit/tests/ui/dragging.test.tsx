@@ -231,7 +231,7 @@ describe("dragging from the list", () => {
         const empty = screen.getByRole("region", { name: "An diesem Ort gibt es noch keine eigenen Buttons." });
         const [inList] = screen.getAllByRole("button", { name: "Neuer Button" });
         expect(drag(inList!, empty, "after", says("Loslassen, um „Neuer Button“ hier anzulegen"))).toBe(true);
-        expect(board()).toEqual(["Neuer Button"]);
+        expect(board()).toEqual(["New button"]);
         expect(field("Beschriftung")).toHaveFocus();
     });
 
@@ -327,7 +327,7 @@ describe("dragging from the list", () => {
         // Three in a line. The second line begins with the fourth.
         const lines = (index: number): [number, number, number, number] => [(index % 3) * 110, Math.floor(index / 3) * 40, 100, 30];
         const area = screen.getByRole("group", { name: "Leiste" });
-        const added = (index: number) => [...before.slice(0, index), "Neuer Button", ...before.slice(index)];
+        const added = (index: number) => [...before.slice(0, index), "New button", ...before.slice(index)];
         const button = await screen.findByRole("button", { name: "Neuer Button" });
         for (const [x, y, index] of [
             [330, 10, 3],

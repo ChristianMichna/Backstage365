@@ -3,6 +3,7 @@
  * It comes straight from the tables behind the ribbon, which takes a fraction of a second and shows the published state.
  */
 import { messageOf, ProblemError } from "../errors";
+import { loadBaseLanguage } from "../languages";
 import type { DataverseClient } from "../ports";
 import { collectionUrl, getRows } from "../webApi";
 import { parseXml, type XmlElement } from "../xml/xml";
@@ -19,7 +20,12 @@ export interface RibbonPart {
 export interface OwnRibbon {
     table: string;
     parts: RibbonPart[];
+    /** The code of the default language of the environment, which the buttons are named in. A kept or saved ribbon gets it from a loaded one. */
+    language?: string;
 }
+
+/** A ribbon with the language its buttons are named in. */
+export const namedIn = (ribbon: OwnRibbon, language: string | undefined): OwnRibbon => ({ ...ribbon, language });
 
 /** The parts Dataverse stores and the attribute that names each. */
 const ID_ATTRIBUTE: Record<string, string> = {
@@ -101,8 +107,8 @@ export async function loadRibbonsOfTables(client: DataverseClient): Promise<OwnR
 
 /** With the modern commands of the table. The whole app has none: Dataverse refuses them there. */
 export async function loadOwnRibbon(client: DataverseClient, table: string): Promise<OwnRibbon> {
-    const parts = await Promise.all([loadParts(client, table), loadOwnModern(client, table)]);
-    return { table, parts: parts.flat() };
+    const [classic, modern, language] = await Promise.all([loadParts(client, table), loadOwnModern(client, table), loadBaseLanguage(client)]);
+    return { table, parts: [...classic, ...modern], language: String(language) };
 }
 
 /** What somebody customized for all tables, as far as it is no part of this ribbon itself. */

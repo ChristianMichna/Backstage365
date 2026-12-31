@@ -162,8 +162,10 @@ export function createPublishStore(
                 // Read again, the old answer stays until the new one is there.
                 if (get().history?.table !== table.name) set({ history: { table: table.name, states: { status: "loading" } } });
                 const { environment } = get();
+                const { own } = ribbons.getState();
+                const language = own.status === "ready" ? own.value.language : undefined;
                 const states = await within(timeLimitMs, environment ? createHistory(localStore, environment.url).load(table.name) : Promise.resolve([])).then(
-                    (versions) => ({ status: "ready" as const, value: historyEntries(versions) }),
+                    (versions) => ({ status: "ready" as const, value: historyEntries(versions, language) }),
                     failureOf,
                 );
                 if (request === asked) set({ history: { table: table.name, states } });

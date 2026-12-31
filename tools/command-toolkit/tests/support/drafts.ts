@@ -1,4 +1,5 @@
 /** Changes to a ribbon, the way an editor would make them. */
+import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { partOf, type OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { FILLED_IN, filledIn, type FilledIn, type Parameter } from "../../src/core/ribbon/parameters";
 import { parseXml, writeXml } from "../../src/core/xml/xml";
@@ -91,3 +92,10 @@ export const overrides = [
     '<CommandDefinition Id="Mscrm.SavePrimary"><EnableRules /><DisplayRules /><Actions><JavaScriptFunction Library="$webresource:cmdkit_/lab.js" FunctionName="cmdkit.hello" /></Actions></CommandDefinition>',
     '<EnableRule Id="Mscrm.CanWritePrimary"><CustomRule Library="$webresource:cmdkit_/lab.js" FunctionName="cmdkit.canRun" /></EnableRule>',
 ];
+
+/** A German environment, and a user who reads it in English. R1 says "Eins" in German. */
+export function inGermanEnvironment(world: FakeWorld) {
+    Object.assign(world, { baseLanguage: 1031, languages: [1033, 1031], userLanguage: 1033 });
+    const label = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!;
+    label.rdx = String(label.rdx).replace("</Titles>", '<Title description="Eins" languagecode="1031" /></Titles>');
+}

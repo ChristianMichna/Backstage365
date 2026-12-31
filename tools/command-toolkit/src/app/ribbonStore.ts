@@ -5,7 +5,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import { loadColumns, type Column } from "../core/columns";
-import { loadLanguages, loadUserLanguage, type Languages } from "../core/languages";
+import { loadLanguages } from "../core/languages";
 import { loadApps, type App } from "../core/apps";
 import type { DataverseClient } from "../core/ports";
 import { groupChanges, type ChangeGroup } from "../core/ribbon/changeGroups";
@@ -34,7 +34,7 @@ import { webResourceImage } from "../core/ribbon/icon";
 import { belongsTo, sameBar, type BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
-import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
+import { loadOwnRibbon, namedIn, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { fitsInto, moveWithKind, type Fit } from "../core/ribbon/menuKinds";
 import { keepsChanges, shownAgain, takenOriginals, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
 import { deleteButton, menuAt, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
@@ -85,7 +85,8 @@ interface Loaded {
     screens: Screens;
     /** The names of all pictures a button can use as its icon. */
     icons: string[];
-    languages: Languages;
+    /** The installed ones. The default one of the environment comes first. */
+    languages: string[];
     /** The apps with the open table. */
     apps: App[];
 }
@@ -206,7 +207,7 @@ export interface RibbonState extends Slots {
     loadFunctions: (script: string) => Promise<unknown>;
     /** Reads the columns of the open table and where the users see them, unless they are known. */
     loadColumns: () => Promise<unknown>;
-    /** Reads the languages of the environment and of the user, unless they are known. */
+    /** Reads the languages of the environment, unless they are known. */
     loadLanguages: () => Promise<unknown>;
     /** Reads the apps with the open table, unless they are known. */
     loadApps: () => Promise<unknown>;
@@ -434,9 +435,11 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
         ): Promise<{ own: OwnRibbon; draft: OwnRibbon; from: NonNullable<RibbonState["restored"]>; newer?: OwnRibbon } | null> {
             const kept = await drafts?.load(published.table);
             if (!kept) return null;
-            const { base, savedAt } = kept;
-            const draft = carryOver(base, kept.draft, published);
-            if (!draft) return { own: base, draft: kept.draft, from: { savedAt, isBehind: true }, newer: published };
+            const { savedAt } = kept;
+            // What was kept does not say which language names its buttons.
+            const [base, keptDraft] = [namedIn(kept.base, published.language), namedIn(kept.draft, published.language)];
+            const draft = carryOver(base, keptDraft, published);
+            if (!draft) return { own: base, draft: keptDraft, from: { savedAt, isBehind: true }, newer: published };
             return { own: published, draft, from: { savedAt, isBehind: false } };
         }
 
@@ -866,10 +869,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 await Promise.all([fillOnce("columns", () => loadColumns(client, table.name)), fillOnce("screens", () => loadScreens(client, table.name))]);
             },
             async loadLanguages() {
-                await fillOnce("languages", async () => {
-                    const [installed, own] = await Promise.all([loadLanguages(client), loadUserLanguage(client)]);
-                    return { installed, own };
-                });
+                await fillOnce("languages", () => loadLanguages(client));
             },
             async loadApps() {
                 const { table } = get();
@@ -902,7 +902,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             replaceDraft(ribbon) {
                 const { own, surroundings } = get();
                 // A state from the history is taken as it is.
-                takeDraft(own.status === "ready" ? withPartsOfOthers(ribbon, own.value, surroundings) : ribbon);
+                takeDraft(own.status === "ready" ? namedIn(withPartsOfOthers(ribbon, own.value, surroundings), own.value.language) : ribbon);
             },
             async takeBack(change, withOthers = false) {
                 const { table, location, edits, isTakingBack, selectLocation, own: stored } = get();
