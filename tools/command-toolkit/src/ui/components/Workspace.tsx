@@ -258,7 +258,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         return {
             button: button.modern?.nameInApp ?? button.id,
             // The app names it in the language of the user, which may be another one than the tool shows.
-            label: (published.status === "ready" && everyControl(published.value).find(({ id }) => id === button.id)?.label) || button.label,
+            label: chain.control?.label || button.label,
             place: location,
             ...shownIn(chain, publishedChains),
             record: location === "form" && record ? record.name.id : null,

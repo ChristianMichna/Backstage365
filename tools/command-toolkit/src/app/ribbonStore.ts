@@ -34,7 +34,7 @@ import { webResourceImage } from "../core/ribbon/icon";
 import { belongsTo, sameBar, type BarLocation } from "../core/ribbon/location";
 import { loadBar } from "../core/ribbon/modernCommands";
 import { ownButtons } from "../core/ribbon/ownButtons";
-import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
+import { loadOwnRibbon, namedIn, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { fitsInto, moveWithKind, type Fit } from "../core/ribbon/menuKinds";
 import { keepsChanges, shownAgain, takenOriginals, withoutOwnVersion, withOwnVersion, type Movable } from "../core/ribbon/movingOriginals";
 import { deleteButton, menuAt, moveButton, setApp, withPartsOfOthers, type Place } from "../core/ribbon/placing";
@@ -207,7 +207,7 @@ export interface RibbonState extends Slots {
     loadFunctions: (script: string) => Promise<unknown>;
     /** Reads the columns of the open table and where the users see them, unless they are known. */
     loadColumns: () => Promise<unknown>;
-    /** Reads the languages of the environment and of the user, unless they are known. */
+    /** Reads the languages of the environment, unless they are known. */
     loadLanguages: () => Promise<unknown>;
     /** Reads the apps with the open table, unless they are known. */
     loadApps: () => Promise<unknown>;
@@ -437,8 +437,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             if (!kept) return null;
             const { savedAt } = kept;
             // What was kept does not say which language names its buttons.
-            const named = (ribbon: OwnRibbon): OwnRibbon => ({ ...ribbon, language: published.language });
-            const [base, keptDraft] = [named(kept.base), named(kept.draft)];
+            const [base, keptDraft] = [namedIn(kept.base, published.language), namedIn(kept.draft, published.language)];
             const draft = carryOver(base, keptDraft, published);
             if (!draft) return { own: base, draft: keptDraft, from: { savedAt, isBehind: true }, newer: published };
             return { own: published, draft, from: { savedAt, isBehind: false } };
@@ -903,7 +902,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             replaceDraft(ribbon) {
                 const { own, surroundings } = get();
                 // A state from the history is taken as it is.
-                takeDraft(own.status === "ready" ? { ...withPartsOfOthers(ribbon, own.value, surroundings), language: own.value.language } : ribbon);
+                takeDraft(own.status === "ready" ? namedIn(withPartsOfOthers(ribbon, own.value, surroundings), own.value.language) : ribbon);
             },
             async takeBack(change, withOthers = false) {
                 const { table, location, edits, isTakingBack, selectLocation, own: stored } = get();

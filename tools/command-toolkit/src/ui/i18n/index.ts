@@ -13,11 +13,13 @@ export const MessagesContext = createContext<Messages>(en);
 export const useMessages = () => use(MessagesContext);
 export const messagesFor = (locale: Locale): Messages => CATALOGS[locale];
 
+const isLocale = (tag: string): tag is Locale => Object.hasOwn(CATALOGS, tag);
+
 /** The words for the things the tool writes into an environment, by the code of one of its languages. */
 export function messagesOfCode(code: string | undefined, otherwise: Messages): Messages {
     const tag = code === undefined ? undefined : tagOf(code);
-    return tag !== undefined && Object.hasOwn(CATALOGS, tag) ? CATALOGS[tag as Locale] : otherwise;
+    return tag !== undefined && isLocale(tag) ? CATALOGS[tag] : otherwise;
 }
 
 /** The language the user has picked when the tool speaks it, else English, whatever the system speaks. */
-export const localeOf = (language: string | null): Locale => (language !== null && Object.hasOwn(CATALOGS, language) ? (language as Locale) : "en");
+export const localeOf = (language: string | null): Locale => (language !== null && isLocale(language) ? language : "en");

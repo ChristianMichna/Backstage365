@@ -24,6 +24,9 @@ export interface OwnRibbon {
     language?: string;
 }
 
+/** A ribbon with the language its buttons are named in. */
+export const namedIn = (ribbon: OwnRibbon, language: string | undefined): OwnRibbon => ({ ...ribbon, language });
+
 /** The parts Dataverse stores and the attribute that names each. */
 const ID_ATTRIBUTE: Record<string, string> = {
     CustomAction: "Id",

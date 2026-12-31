@@ -1600,8 +1600,8 @@ export const en: Messages = {
                 hint: "Nothing is missing. For a part of your changes, the data of the app does not tell whether they have arrived.",
             },
             ownLanguage: {
-                title: () => "Published, and seen in the app in your language",
-                hint: "Every change is in the environment, also the texts in other languages. But the app only shows your language to the tool.",
+                title: () => "Published. Texts in other languages could not be checked in the app",
+                hint: "Every change is in the environment. The app only shows the tool your language, so it could not check the texts in other languages there.",
             },
             notAllInSolution: {
                 title: () => "Published, but the solution does not hold everything",
@@ -1627,7 +1627,7 @@ export const en: Messages = {
         inApp: "The bar holds all of your changes.",
         notInApp: "The bar does not have these parts, or still has the old ones:",
         notVisible: "Its data does not tell anything about:",
-        onlyOwnLanguage: "The bar shows your changes in your language. Only users with another language see these texts, so the tool does not:",
+        onlyOwnLanguage: "Only users with another language see these texts in the app, so the tool could not check them there:",
         isRepeat: "The app shows this state. Nobody knows whether it has shown another one before.",
         notRead: "Could not be looked up:",
         failed: {

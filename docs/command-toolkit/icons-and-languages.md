@@ -77,8 +77,8 @@ sequenceDiagram
 
 ## Limits
 
-- The proof after a publish sees only the texts in the language of the user, because the app gives nobody the others. The verdict then says "seen in the app in
-  your language".
+- The proof after a publish sees only the texts in the language of the user, because the app gives nobody the others. The verdict then says that the texts in
+  other languages could not be checked in the app. That is also what a change in the default language gets when the user has the app in another one.
 - The language of the tool itself is a setting of its own and has nothing to do with these. It starts in English.
 
 ## In the code

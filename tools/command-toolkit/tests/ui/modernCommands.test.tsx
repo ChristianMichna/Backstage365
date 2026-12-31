@@ -24,6 +24,8 @@ async function publishes(user: User) {
     expect(await screen.findByRole("heading", { level: 1, name: /^Veröffentlicht, nach/ })).toBeVisible();
 }
 
+const OTHER_LANGUAGES = "Veröffentlicht. Texte in anderen Sprachen ließen sich in der App nicht prüfen";
+
 describe("an own modern button", () => {
     it("stands among the own buttons, marked and with the only app that has it", async () => {
         const { user } = await openWindow(/^Hauptansicht/);
@@ -90,8 +92,8 @@ describe("an own modern button", () => {
         expect(bar()).toContain("Modern M1 drei");
         await click(user, screen, /^Prüfen und veröffentlichen/);
         await click(user, screen, "In Contoso veröffentlichen");
-        expect(await screen.findByRole("heading", { level: 1, name: "Veröffentlicht, in deiner Sprache auch in der App gesehen" })).toBeVisible();
-        expect(screen.getByText(/^Die Leiste zeigt deine Änderungen in deiner Sprache/)).toBeVisible();
+        expect(await screen.findByRole("heading", { level: 1, name: OTHER_LANGUAGES })).toBeVisible();
+        expect(screen.getByText(/^Diese Texte sieht in der App nur, wer eine andere Sprache eingestellt hat/)).toBeVisible();
         await click(user, screen, "Weiterarbeiten");
         await click(user, own(), /^Modern M1/);
         await user.click(choice("Sprache", "Deutsch"));
@@ -108,6 +110,24 @@ describe("an own modern button", () => {
         await publishes(user);
         const titles = await loadTitles(createFakeDataverseClient(world), String(rowIn(world, "M1").appactionid), "buttonlabeltext");
         expect(Object.fromEntries(titles)).toEqual({ "1033": "Freigeben", "1031": "Freigeben" });
+    });
+
+    it("changes the text of the default language only, and claims nothing about what the app shows of it", async () => {
+        const { user, world, openAgain } = await openWindow(/^Formular/, (each) => Object.assign(each, { baseLanguage: 1031, languages: [1033, 1031] }));
+        const id = String(rowIn(world, "M1").appactionid);
+        const titles: Array<[string, string]> = [
+            ["1031", "Modern Eins"],
+            ["1033", "Modern One"],
+        ];
+        await createFakeDataverseActions(world).transact!([titlesRequest(id, "buttonlabeltext", titles)]);
+        await openAgain();
+        await click(user, own(), /^Modern Eins/);
+        await type(user, "Beschriftung", "Freigeben{Enter}");
+        await click(user, screen, /^Prüfen und veröffentlichen/);
+        await click(user, screen, "In Contoso veröffentlichen");
+        expect(await screen.findByRole("heading", { level: 1, name: OTHER_LANGUAGES })).toBeVisible();
+        const stored = await loadTitles(createFakeDataverseClient(world), id, "buttonlabeltext");
+        expect(Object.fromEntries(stored)).toEqual({ "1031": "Freigeben", "1033": "Modern One" });
     });
 
     it.each([

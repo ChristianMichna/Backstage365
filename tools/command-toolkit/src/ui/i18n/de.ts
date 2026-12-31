@@ -783,8 +783,8 @@ export const de: Messages = {
                 hint: "Es fehlt nichts. Bei einem Teil deiner Änderungen verraten die Daten der App aber nicht, ob sie angekommen sind.",
             },
             ownLanguage: {
-                title: () => "Veröffentlicht, in deiner Sprache auch in der App gesehen",
-                hint: "Alle Änderungen sind in der Umgebung, auch die Texte in anderen Sprachen. Die App zeigt dem Tool aber nur deine Sprache.",
+                title: () => "Veröffentlicht. Texte in anderen Sprachen ließen sich in der App nicht prüfen",
+                hint: "Alle Änderungen sind in der Umgebung. Die App zeigt dem Tool nur deine Sprache, deshalb ließen sich die Texte in anderen Sprachen dort nicht prüfen.",
             },
             notAllInSolution: {
                 title: () => "Veröffentlicht, aber die Solution enthält nicht alles",
@@ -810,8 +810,7 @@ export const de: Messages = {
         inApp: "Die Leiste enthält alle deine Änderungen.",
         notInApp: "Diese Teile hat die Leiste nicht oder noch in alter Form:",
         notVisible: "Nichts verraten ihre Daten über:",
-        onlyOwnLanguage:
-            "Die Leiste zeigt deine Änderungen in deiner Sprache. Diese Texte sieht nur, wer eine andere Sprache eingestellt hat, also nicht das Tool:",
+        onlyOwnLanguage: "Diese Texte sieht in der App nur, wer eine andere Sprache eingestellt hat. Das Tool konnte sie dort nicht prüfen:",
         isRepeat: "Die App zeigt diesen Stand. Ob sie vorher einen anderen gezeigt hat, weiß niemand.",
         notRead: "Ließ sich nicht nachsehen:",
         failed: {
