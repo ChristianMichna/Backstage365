@@ -106,7 +106,9 @@ describe("a draft", () => {
         rename("R3", "Three");
         // A state of the history does not say which language names its buttons.
         const { table, parts } = draftOf(state())!;
+        state().undo();
         state().replaceDraft({ table, parts });
+        expect(state().edits).not.toBeNull();
         expect(ownButtons(draftOf(state())!).find(({ id }) => id === buttonOf("R1").id)!.label).toBe("Eins");
     });
 
