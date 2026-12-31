@@ -51,6 +51,21 @@ describe("a table the solution does not have", () => {
         expect(ribbons().tables).toMatchObject({ value: [LAB] });
     });
 
+    it("is not added when the window gets another environment while the tool asks for the table", async () => {
+        const asked: string[] = [];
+        let looks = 0;
+        const { ribbons, tables, missing, lab } = await setup({
+            // PPTB still has the first one at the first look.
+            loadEnvironment: () => Promise.resolve(++looks === 1 ? CONTOSO : { ...CONTOSO, url: "https://fabrikam.example" }),
+            actions: { execute: (name) => Promise.resolve(asked.push(name)) },
+        });
+        await tables().loadMissing(lab);
+        expect(await tables().addTable(lab, missing()[0]!, openedFor)).toBe(false);
+        expect(asked).toEqual([]);
+        expect(tables().adding).toMatchObject({ state: { status: "failed", reason: "otherEnvironment" } });
+        expect(ribbons().tables).toMatchObject({ value: [LAB] });
+    });
+
     it("counts as added only when the solution has it", async () => {
         const { tables, missing, lab } = await setup({ actions: { execute: () => Promise.resolve({}) } });
         await tables().loadMissing(lab);

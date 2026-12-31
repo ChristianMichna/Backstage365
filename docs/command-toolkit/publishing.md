@@ -32,6 +32,13 @@ the draft.
 A state counts as known when it is the base, the draft, or a draft that was sent earlier without anybody knowing what became of it. The last one matters after a
 lost connection: the publish may have arrived late, and the user must be able to go on.
 
+## Only in its own environment
+
+PPTB can give the open window another connection at any time, also while a publish runs, which takes up to a minute. So the tool looks up the connection before
+every request of a publish, a read too. After a change nothing more is sent: a publish that was sending has failed and says why, and one that was proving counts as
+missing, because what another environment holds proves nothing. The environment may then hold a part of the way, as after any other failure. An upload of an icon
+and the adding of a table look up the connection before each of their steps, too.
+
 ## A solution of its own
 
 The tool does not import the solution of the user. It builds a tiny one, `cmdkit_transport`, that holds the table without its parts and only the ribbon. So a

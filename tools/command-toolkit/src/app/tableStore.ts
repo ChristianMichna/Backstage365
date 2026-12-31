@@ -2,7 +2,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { DataverseActions, DataverseClient, Environment } from "../core/ports";
 import { addTable, loadMissingTables, type Solution, type Table } from "../core/solutions";
-import { checkConnection } from "./connection";
+import { checkConnection, onlyThere } from "./connection";
 import { failureOf, type Loadable, type RibbonState } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
@@ -47,8 +47,10 @@ export function createTableStore(host: TableHost, ribbons: Pick<StoreApi<RibbonS
             const adding = { table, solution: solution.id };
             set({ adding: { ...adding, state: { status: "loading" } } });
             try {
-                await checkConnection(host, timeLimitMs, await openedFor());
-                ribbons.getState().takeTables(solution, await addTable(client, actions, solution, table));
+                const environment = await openedFor();
+                const check = () => checkConnection(host, timeLimitMs, environment);
+                await check();
+                ribbons.getState().takeTables(solution, await addTable(onlyThere(client, check), onlyThere(actions, check), solution, table));
                 set({ adding: null });
                 // The user may be looking at the list again already.
                 const { missing } = get();

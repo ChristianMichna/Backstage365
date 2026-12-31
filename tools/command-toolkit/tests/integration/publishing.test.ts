@@ -304,6 +304,35 @@ describe("publishing from the window", () => {
     });
 });
 
+describe("PPTB gives the window another connection during a publish", () => {
+    /** A publish during which the user picks Production, right after Dataverse was asked for the action number `after`. */
+    async function switchAfter(after: number) {
+        const lab = await setup();
+        lab.rename("Uno");
+        const sent: string[] = [];
+        lab.refuse((name) => {
+            if (sent.push(name) === after) lab.loadEnvironment.mockResolvedValue({ ...lab.environment, url: "https://production.example" });
+            return false;
+        });
+        await lab.publishState().publish();
+        return { ...lab, sent };
+    }
+
+    it("sends nothing more, and says why", async () => {
+        const lab = await switchAfter(1);
+        expect(lab.sent).toEqual(["ImportSolution"]);
+        expect(lab.publishing()).toMatchObject({ result: { kind: "failed", problem: "otherEnvironment" }, isStored: false });
+    });
+
+    it("does not take what the other environment holds for a proof", async () => {
+        // The last of the three actions of this publish.
+        const lab = await switchAfter(3);
+        expect(lab.verdict()).toBe("missing");
+        // Neither the environment nor the app was read.
+        expect(lab.publishing()).toMatchObject({ result: { proof: { environment: null, app: null } } });
+    });
+});
+
 describe("somebody else has published", () => {
     const conflict = async (lab: Awaited<ReturnType<typeof setup>>) => {
         await lab.publishState().publish();

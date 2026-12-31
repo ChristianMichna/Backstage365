@@ -36,20 +36,20 @@ the font with Microsoft's icons from the user's own environment.
 
 ## What surprises
 
-| PPTB …                                                                                        | So we …                                                                                                  |
-| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| cannot cancel a request                                                                       | stop waiting after a limit and ignore the late answer, in the Command Toolkit and the Plugin Toolkit     |
-| can give an open window another connection                                                    | check the connection before writing, in two tools also before reading, and refuse when it is another one |
-| asks the user when a request to read has a header of its own, and refuses it without a window | never add one to a query                                                                                 |
-| looks for the id of a new record under `<table>id`, which activities do not have              | ask for the name of the id column and read it from the answer                                            |
-| hands a refused transaction back like a good answer                                           | look at the status of every answer in it                                                                 |
-| passes a relative `@odata.id` in a body on, and Dataverse refuses it                          | put the address of the environment in front                                                              |
-| offers no transactions and no batches in its extension for VS Code                            | send single records there, and say that modern buttons need the desktop app                              |
-| does not find a listener again when it shall be removed (1.2.9)                               | keep it and let it do nothing                                                                            |
-| has one place for its objects when an AI makes two calls at once                              | compare the connection with the one the call has named, in the Plugin Toolkit                            |
-| says only "Request failed:" when it could not connect to the environment                      | send the request again, see [below](#a-request-that-was-never-sent)                                      |
-| lets a tool read files only below the folder the user has chosen, while the window is open    | ask for the folder again after a restart, with the last one suggested                                    |
-| shows links in the browser and profile of the connection                                      | open every page through it, so that the user is signed in there                                          |
+| PPTB …                                                                                        | So we …                                                                                                                   |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| cannot cancel a request                                                                       | stop waiting after a limit and ignore the late answer, in the Command Toolkit and the Plugin Toolkit                      |
+| can give an open window another connection                                                    | check the connection before every step that writes, in two tools before every read too, and refuse when it is another one |
+| asks the user when a request to read has a header of its own, and refuses it without a window | never add one to a query                                                                                                  |
+| looks for the id of a new record under `<table>id`, which activities do not have              | ask for the name of the id column and read it from the answer                                                             |
+| hands a refused transaction back like a good answer                                           | look at the status of every answer in it                                                                                  |
+| passes a relative `@odata.id` in a body on, and Dataverse refuses it                          | put the address of the environment in front                                                                               |
+| offers no transactions and no batches in its extension for VS Code                            | send single records there, and say that modern buttons need the desktop app                                               |
+| does not find a listener again when it shall be removed (1.2.9)                               | keep it and let it do nothing                                                                                             |
+| has one place for its objects when an AI makes two calls at once                              | compare the connection with the one the call has named, in the Plugin Toolkit                                             |
+| says only "Request failed:" when it could not connect to the environment                      | send the request again, see [below](#a-request-that-was-never-sent)                                                       |
+| lets a tool read files only below the folder the user has chosen, while the window is open    | ask for the folder again after a restart, with the last one suggested                                                     |
+| shows links in the browser and profile of the connection                                      | open every page through it, so that the user is signed in there                                                           |
 
 In a call of an AI there is no folder the user has chosen. The Plugin Toolkit then reads below the one the assistant names, with Node and not through PPTB.
 

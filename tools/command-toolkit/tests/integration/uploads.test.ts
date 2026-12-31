@@ -33,6 +33,30 @@ describe("a picture from the user's computer", () => {
         expect(changes()).toEqual([]);
     });
 
+    it("is not put into a solution of an environment the window has got in between", async () => {
+        const lab = await openUploads();
+        const asked: string[] = [];
+        let now = CONTOSO;
+        const uploads = createUploadStore(
+            {
+                client: lab.client,
+                actions: {
+                    create: async (...row) => {
+                        const id = await lab.actions.create(...row);
+                        now = { ...CONTOSO, url: "https://fabrikam.example" };
+                        return id;
+                    },
+                    execute: (name) => Promise.resolve(asked.push(name)),
+                },
+                loadEnvironment: () => Promise.resolve(now),
+            },
+            { getState: lab.state },
+        ).getState;
+        await uploads().uploadIcon({ ...buttonOf("R1"), label: "R1" }, file(), CONTOSO);
+        expect(asked).toEqual([]);
+        expect(uploads().upload?.result).toMatchObject({ status: "failed" });
+    });
+
     it("goes nowhere while nobody knows which environment the window was opened for", async () => {
         const { state, uploads, stored } = await openUploads();
         for (const environment of [null, undefined]) {

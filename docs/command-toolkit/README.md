@@ -89,7 +89,8 @@ flowchart TB
   way. An answer that comes after a newer question is dropped.
 - **No query keeps the user waiting longer than 30 seconds.** Publishing, and installing or removing a solution, take the time they need. PPTB cannot cancel a
   request, so the tool stops waiting and ignores the late answer.
-- **Before a publish or an upload begins, the connection is looked up again.** PPTB can connect an open window with another environment. The tool then refuses.
+- **Before every step that changes something, the connection is looked up again.** PPTB can connect an open window with another environment, also in the middle
+  of a publish. The tool then stops.
 
 ## What it leaves where
 
