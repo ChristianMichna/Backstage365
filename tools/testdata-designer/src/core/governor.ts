@@ -136,6 +136,7 @@ export function createGovernor({ now, sleep, random }: GovernorClock): Governor 
 
     /** Runs `request` through `gate`; sends it again when the answer says it did not reach Dataverse or Dataverse asked to wait. */
     async function govern<T>(gate: Gate, retryable: ReadonlySet<Fault>, request: () => Promise<T>): Promise<T> {
+        let unreachedAttempts = 0;
         for (let attempt = 1; ; attempt++) {
             await gate.acquire();
             const startedInWave = wave;
@@ -155,7 +156,8 @@ export function createGovernor({ now, sleep, random }: GovernorClock): Governor 
                     reads.halve();
                     writes.halve();
                 }
-                if (attempt >= (fault === "unreached" ? MAX_UNREACHED_ATTEMPTS : MAX_ATTEMPTS)) throw error;
+                // Counted on their own: waits for a throttle before them take none of their tries away.
+                if (fault === "unreached" ? ++unreachedAttempts >= MAX_UNREACHED_ATTEMPTS : attempt - unreachedAttempts >= MAX_ATTEMPTS) throw error;
             } finally {
                 gate.release();
             }

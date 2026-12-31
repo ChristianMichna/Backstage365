@@ -332,6 +332,13 @@ describe("a request that PPTB could not send", () => {
         expect(stats.calls).toBe(3);
     });
 
+    it("has its three tries also after other waits", async () => {
+        const { clock, governor: g } = governor();
+        const { writer, stats } = simulatedWriter(clock, (call) => (call <= 2 ? httpError(429) : call <= 4 ? unreached() : undefined));
+        await expect(g.writer(writer).create("contact", {})).resolves.toBe("id-1");
+        expect(stats.calls).toBe(5);
+    });
+
     it("is sent again in a call of an AI, where PPTB hands the error over as it is", async () => {
         const { clock, governor: g } = governor();
         const { client, stats } = simulatedClient(clock, (call) => (call === 1 ? new Error("Request failed: ") : undefined));
