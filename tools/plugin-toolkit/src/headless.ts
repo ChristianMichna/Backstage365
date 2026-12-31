@@ -32,6 +32,7 @@ function connect(connectionId: string | undefined): AgentHost {
         },
         actions: {
             ...actions,
+            // The only one an AI gets to: every run is an action.
             execute: (name, parameters) =>
                 within(
                     RUN_LIMIT_MS,

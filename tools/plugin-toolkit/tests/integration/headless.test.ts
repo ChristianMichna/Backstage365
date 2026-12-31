@@ -56,14 +56,14 @@ describe("list", () => {
         expect(await resultOf({ action: "list" })).toMatchObject({ project: "Contoso.Sales" });
     });
 
-    test("runs again when PPTB could not send the run", async () => {
+    test("sends an action again that PPTB could not send", async () => {
         connect();
         const { dataverseAPI } = globalThis as unknown as { dataverseAPI: { execute: (request: unknown) => Promise<unknown> } };
         const answering = dataverseAPI.execute;
-        let calls = 0;
-        dataverseAPI.execute = (request) => (++calls === 1 ? Promise.reject(new Error("Request failed: ")) : answering(request));
+        const sent: unknown[] = [];
+        dataverseAPI.execute = (request) => (sent.push(request) === 1 ? Promise.reject(new Error("Request failed: ")) : answering(request));
         await resultOf(approve(SERVICE));
-        expect(calls).toBeGreaterThan(1);
+        expect(sent[1]).toEqual(sent[0]);
     });
 
     test("asks for the project when there are several", async () => {

@@ -34,7 +34,7 @@ export interface Governor {
 
 const MAX_READS = 8;
 const MAX_WRITES = 4;
-/** Attempts per request, the first one included. */
+/** Attempts per request, the first one included. Those that never left the computer are counted apart. */
 const MAX_ATTEMPTS = 6;
 /** Fewer for a request that never left the computer: without a connection the user should hear of it soon. */
 const MAX_UNREACHED_ATTEMPTS = 3;
