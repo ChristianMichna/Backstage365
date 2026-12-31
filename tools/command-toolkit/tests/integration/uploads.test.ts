@@ -54,7 +54,7 @@ describe("a picture from the user's computer", () => {
         ).getState;
         await uploads().uploadIcon({ ...buttonOf("R1"), label: "R1" }, file(), CONTOSO);
         expect(asked).toEqual([]);
-        expect(uploads().upload?.result).toMatchObject({ status: "failed" });
+        expect(uploads().upload?.result).toMatchObject({ status: "failed", reason: "notInSolution" });
     });
 
     it("goes nowhere while nobody knows which environment the window was opened for", async () => {

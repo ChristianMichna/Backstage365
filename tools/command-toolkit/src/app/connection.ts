@@ -18,22 +18,15 @@ export async function checkConnection(
 }
 
 /**
- * `host`, whose every method looks first whether PPTB is still connected with the environment the window was opened for. For work of several steps:
+ * `send`, which looks first whether PPTB is still connected with the environment the window was opened for. For each request of work that takes several:
  * PPTB may give the window another connection between any two of them.
  */
-export function onlyThere<T extends object>(host: T, check: () => Promise<unknown>): T {
-    const methods = host as Record<string, ((...args: unknown[]) => unknown) | null>;
-    const checked = Object.keys(methods).map((name) => [
-        name,
-        // A host without transactions has null there.
-        methods[name] &&
-            (async (...args: unknown[]) => {
-                await check();
-                return methods[name]?.(...args);
-            }),
-    ]);
-    return Object.fromEntries(checked) as T;
-}
+export const onlyThere =
+    <A extends unknown[], T>(check: () => Promise<unknown>, send: (...args: A) => Promise<T>) =>
+    async (...args: A): Promise<T> => {
+        await check();
+        return send(...args);
+    };
 
 /** The environment the window was opened for, as long as PPTB is connected with it. Null when nobody knew it at the start. Rejects when it is another one now. */
 export function connectionOf(host: { loadEnvironment: () => Promise<Environment | null> }, timeLimitMs: number): () => Promise<Environment | null> {

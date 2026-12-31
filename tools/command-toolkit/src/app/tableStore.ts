@@ -49,8 +49,9 @@ export function createTableStore(host: TableHost, ribbons: Pick<StoreApi<RibbonS
             try {
                 const environment = await openedFor();
                 const check = () => checkConnection(host, timeLimitMs, environment);
-                await check();
-                ribbons.getState().takeTables(solution, await addTable(onlyThere(client, check), onlyThere(actions, check), solution, table));
+                const reads: DataverseClient = { getJson: onlyThere(check, (url) => client.getJson(url)) };
+                const writes: DataverseActions = { execute: onlyThere(check, (action, parameters) => actions.execute(action, parameters)) };
+                ribbons.getState().takeTables(solution, await addTable(reads, writes, solution, table));
                 set({ adding: null });
                 // The user may be looking at the list again already.
                 const { missing } = get();

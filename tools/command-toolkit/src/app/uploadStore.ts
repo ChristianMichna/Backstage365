@@ -45,8 +45,12 @@ export function createUploadStore(host: UploadHost, ribbons: Pick<StoreApi<Ribbo
             try {
                 const content = new Uint8Array(await file.arrayBuffer());
                 const check = () => checkConnection(host, timeLimitMs, environment);
-                await check();
-                const name = await uploadIcon(onlyThere(client, check), onlyThere(actions, check), solution, { name: file.name, content });
+                const reads: DataverseClient = { getJson: onlyThere(check, (url) => client.getJson(url)) };
+                const writes: DataverseWriter = {
+                    execute: onlyThere(check, (action, parameters) => actions.execute(action, parameters)),
+                    create: onlyThere(check, (into, row) => actions.create(into, row)),
+                };
+                const name = await uploadIcon(reads, writes, solution, { name: file.name, content });
                 await ribbons.getState().takePicture(name, table, button, replaces);
                 finish({ status: "ready", value: name });
             } catch (error) {

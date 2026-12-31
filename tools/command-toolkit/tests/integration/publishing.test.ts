@@ -43,7 +43,8 @@ async function setup() {
     const online = createFakeDataverseClient(world);
     let isOffline = false;
     const client: DataverseClient = { getJson: (url) => (isOffline ? Promise.reject(new Error("No connection.")) : online.getJson(url)) };
-    const store = createPublishStore({ client, actions, localStore: createFakeLocalStore(), loadEnvironment, wait }, { getState: state });
+    const localStore = createFakeLocalStore();
+    const store = createPublishStore({ client, actions, localStore, loadEnvironment, wait }, { getState: state });
     await store.getState().loadEnvironment();
     const labelOf = (ribbon: OwnRibbon, button = R1) => textsOf(ribbon, button, "LabelText")[0]!.text;
     const publishing = () => store.getState().publishing!;
@@ -55,6 +56,8 @@ async function setup() {
         refuse: (when: (name: string) => boolean) => void (isRefused = when),
         environment,
         loadEnvironment,
+        actions,
+        localStore,
         labelOf,
         rename: (text: string, button = R1) => state().setText(button, LABEL, text),
         verdict: () => {
@@ -322,6 +325,22 @@ describe("PPTB gives the window another connection during a publish", () => {
         const lab = await switchAfter(1);
         expect(lab.sent).toEqual(["ImportSolution"]);
         expect(lab.publishing()).toMatchObject({ result: { kind: "failed", problem: "otherEnvironment" }, isStored: false });
+    });
+
+    it("sends no modern commands either", async () => {
+        const lab = await setup();
+        const modern = { id: "cmdkit_mod.M1!cmdkit_lab!0", action: "cmdkit_mod.M1!cmdkit_lab!0" };
+        lab.state().setText(modern, { attribute: "LabelText", language: null }, "Uno");
+        const transact = vi.fn(() => Promise.resolve());
+        lab.actions.transact = transact;
+        // The state is saved right before the commands go out.
+        lab.localStore.set = () => {
+            lab.loadEnvironment.mockResolvedValue({ ...lab.environment, url: "https://production.example" });
+            return Promise.resolve();
+        };
+        await lab.publishState().publish();
+        expect(transact).not.toHaveBeenCalled();
+        expect(lab.publishing()).toMatchObject({ result: { kind: "failed", step: "commands", problem: "otherEnvironment" } });
     });
 
     it("does not take what the other environment holds for a proof", async () => {

@@ -18,7 +18,7 @@ interface HeadlessContext {
 function connect(): ToolHost {
     const { dataverseAPI, toolboxAPI } = globalThis as { dataverseAPI?: DataverseAPI.API; toolboxAPI?: ToolBoxAPI.API };
     if (!dataverseAPI || !toolboxAPI) throw new Error("There is no connection. Choose one in Power Platform ToolBox first.");
-    const client = createPptbDataverseClient(dataverseAPI);
+    const client = createPptbDataverseClient(dataverseAPI, async () => (await pptbEnvironment(toolboxAPI.connections))?.url);
     const settings = createPptbLocalStore(toolboxAPI.settings);
     const localStore: LocalStore = {
         get: (key) => within(TIME_LIMIT_MS, settings.get(key)),

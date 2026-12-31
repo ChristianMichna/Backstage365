@@ -55,7 +55,7 @@ describe("a table the solution does not have", () => {
         const asked: string[] = [];
         let looks = 0;
         const { ribbons, tables, missing, lab } = await setup({
-            // PPTB still has the first one at the first look.
+            // PPTB still has the first one when the tool asks for the table, and no longer when it is about to add it.
             loadEnvironment: () => Promise.resolve(++looks === 1 ? CONTOSO : { ...CONTOSO, url: "https://fabrikam.example" }),
             actions: { execute: (name) => Promise.resolve(asked.push(name)) },
         });

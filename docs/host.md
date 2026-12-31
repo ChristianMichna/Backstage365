@@ -61,8 +61,8 @@ the error for both together has no message. So the user reads `Dataverse queryDa
 
 Nothing has left the computer then. So all three tools send the request again, a write too, after a short pause and three times in all. A failure that has a name,
 such as a lost connection, may have reached Dataverse and is not treated like this. The same goes for the words behind an error code of Dataverse, which a
-plug-in can write. A change is never tried again in another environment than the first; a read of the Command Toolkit may be. Only PPTB itself could give Node
-more time.
+plug-in can write. A change is never tried again in another environment than the first, and neither is a read of the Command Toolkit. Only PPTB
+itself could give Node more time.
 
 ## Settings
 

@@ -81,7 +81,7 @@ export function createPublishStore(
     return createStore<PublishState>((set, get) => {
         const check = () => checkConnection({ loadEnvironment }, timeLimitMs, get().environment);
         // Reading too: what another environment holds proves nothing about this one.
-        const reads = onlyThere(client, check);
+        const reads: DataverseClient = { getJson: onlyThere(check, (url) => client.getJson(url)) };
         const update = (change: (publishing: Publishing) => Partial<Publishing>) =>
             set(({ publishing }) => ({ publishing: publishing && { ...publishing, ...change(publishing) } }));
         const noteSent = (table: string, sent: Sent | null) =>
@@ -104,7 +104,12 @@ export function createPublishStore(
                 }));
             };
             const history = createHistory(localStore, environment.url);
-            const tools = { client: reads, actions: onlyThere(actions, check), history, wait, onStep };
+            const { transact } = actions;
+            const writes: DataverseActions & DataverseRows = {
+                execute: onlyThere(check, (name, parameters) => actions.execute(name, parameters)),
+                transact: transact && onlyThere(check, transact),
+            };
+            const tools = { client: reads, actions: writes, history, wait, onStep };
             return publishRibbon(tools, { solutionId: solution.id, base, draft, sent: earlier });
         }
 
