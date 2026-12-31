@@ -13,7 +13,8 @@ import {
 it("hands the URL of the core to PPTB and its answer back as they are", async () => {
     const url = "ribbondiffs?$select=diffid,rdx&$filter=entity%20eq%20'cmdkit_lab'";
     const answer = { value: [{ diffid: "x" }] };
-    const client = createPptbDataverseClient({ queryData: (asked) => (asked === url ? Promise.resolve(answer) : Promise.reject(new Error(asked))) });
+    const queryData = (asked: string) => (asked === url ? Promise.resolve(answer) : Promise.reject(new Error(asked)));
+    const client = createPptbDataverseClient({ queryData }, address);
     expect(await client.getJson(url)).toBe(answer);
 });
 
@@ -138,7 +139,7 @@ async function skippingPauses<T>(work: () => Promise<T>): Promise<PromiseSettled
 it("asks again when PPTB could not connect to the environment", async () => {
     const answer = { value: [] };
     const { send, calls } = failing(2, unreached("queryData"), answer);
-    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
+    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }, address).getJson("solutions"));
     expect(ended).toEqual({ status: "fulfilled", value: answer });
     expect(calls()).toBe(3);
 });
@@ -146,7 +147,7 @@ it("asks again when PPTB could not connect to the environment", async () => {
 it("gives up after the third time, with the error of PPTB", async () => {
     const error = unreached("queryData");
     const { send, calls } = failing(Infinity, error, { value: [] });
-    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
+    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }, address).getJson("solutions"));
     expect(ended).toEqual({ status: "rejected", reason: error });
     expect(calls()).toBe(3);
 });
@@ -159,7 +160,7 @@ it.each([
     "Dataverse queryData failed: 0x80040265: Request failed: ",
 ])("does not ask again after: %s", async (message) => {
     const { send, calls } = failing(1, new Error(message), { value: [] });
-    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
+    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }, address).getJson("solutions"));
     expect(ended.status).toBe("rejected");
     expect(calls()).toBe(1);
 });
@@ -167,7 +168,7 @@ it.each([
 it("asks again in a call of an AI, where PPTB hands the error over as it is", async () => {
     const answer = { value: [] };
     const { send, calls } = failing(1, new Error("Request failed: "), answer);
-    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
+    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }, address).getJson("solutions"));
     expect(ended).toEqual({ status: "fulfilled", value: answer });
     expect(calls()).toBe(2);
 });
@@ -185,6 +186,20 @@ it("does not send a change again when the window has got another environment in 
     const ended = await skippingPauses(() => actions.execute("PublishXml", {}));
     expect(ended).toMatchObject({ status: "rejected", reason: { problem: "otherEnvironment" } });
     expect(execute.calls()).toBe(1);
+});
+
+it("does not read again when the window has got another environment in between", async () => {
+    let now = "https://contoso.example";
+    const read = failing(1, unreached("queryData"), { value: [] });
+    const send = () => {
+        const answer = read.send();
+        now = "https://production.example";
+        return answer;
+    };
+    const client = createPptbDataverseClient({ queryData: send }, () => Promise.resolve(now));
+    const ended = await skippingPauses(() => client.getJson("solutions"));
+    expect(ended).toMatchObject({ status: "rejected", reason: { problem: "otherEnvironment" } });
+    expect(read.calls()).toBe(1);
 });
 
 it("sends a change again when it never left the computer", async () => {

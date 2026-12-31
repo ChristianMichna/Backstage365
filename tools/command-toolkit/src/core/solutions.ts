@@ -1,5 +1,5 @@
 /** The way to a ribbon: the user picks a solution, then one of its tables. */
-import { messageOf } from "./errors";
+import { messageOf, ProblemError } from "./errors";
 import type { DataverseActions, DataverseClient } from "./ports";
 import { entityLiteral, WHOLE_APP } from "./ribbon/wholeApp";
 import { OWN_SOLUTIONS } from "./solutionPackage";
@@ -136,7 +136,8 @@ export async function addTable(client: DataverseClient, actions: DataverseAction
             (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
         );
     const tables = await loadTables(client, solution.id).catch((error: unknown) => {
-        if (failure === null) throw error;
+        // Another environment by now says more than the step before.
+        if (failure === null || (error instanceof ProblemError && error.problem === "otherEnvironment")) throw error;
         throw new Error(`${failure.message} ${messageOf(error)}`, { cause: failure });
     });
     if (!tables.some(({ name }) => name === table.name)) throw failure ?? new Error(`${solution.name} still lacks ${table.name}.`);
