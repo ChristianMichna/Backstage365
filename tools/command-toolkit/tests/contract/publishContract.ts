@@ -210,7 +210,8 @@ export function describePublishContract(
             // Buttons the app has already lose and get conditions too.
             draft = addCondition(draft, buttonOf("F1"), { type: "enable", id: "Mscrm.CanWritePrimary" }, "cmdkit", surroundings);
             draft = removeCondition(draft, buttonOf("R1"), { type: "enable", id: "cmdkit.lab.R1.Enable" }, surroundings);
-            await publish(() => draft);
+            // The label of F2 is new, and the app only shows one of its two languages.
+            await publish(() => draft, ["cmdkit.lab.F2.Button.LabelText"]);
             // The servers of Dataverse take the new state up one after the other, within about two seconds.
             for (const bar of [form, view])
                 await expect

@@ -10,7 +10,7 @@ import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { asInApp } from "../support/bars";
 import { edited } from "../support/drafts";
 import { buttonOf, openLab } from "../support/openLab";
-import { LAB, PROVEN } from "../support/publishing";
+import { LAB } from "../support/publishing";
 
 const R1 = buttonOf("R1");
 const [GERMAN, ENGLISH] = ["1031", "1033"];
@@ -22,6 +22,9 @@ const plain = (ribbon: OwnRibbon) => edited(ribbon, R1.action, 'LabelText="[^"]*
 const emptyInGerman = (ribbon: OwnRibbon) => edited(ribbon, "cmdkit.lab.R1.Label", "<Titles>", '<Titles><Title description="" languagecode="1031" />');
 
 /** @param language The one of the environment. The user has it too, unless said otherwise. */
+/** Everything has arrived, as far as the app tells. */
+const GERMAN_UNSEEN = { kind: "written", proof: { environment: [], app: { missing: [], unseen: [{ kind: "LocLabel" }] } } };
+
 async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, language?: number, userLanguage = language) {
     const lab = await openLab(prepare, "form", (world) => {
         if (language) world.baseLanguage = language;
@@ -47,8 +50,15 @@ describe("a text in several languages", () => {
         ]);
         const preview = shown();
         expect(everyControl(preview).find(({ id }) => id === R1.id)!.label).toBe("Approve");
-        expect(await run(own(), draft())).toEqual(PROVEN);
+        // The app tells nobody who reads English what German users see.
+        expect(await run(own(), draft())).toMatchObject(GERMAN_UNSEEN);
         expect(asInApp(await loadBar(createFakeDataverseClient(world), LAB, "form"))).toEqual(asInApp(preview));
+    });
+
+    it("does not count as seen when it first gets a title the user does not read", async () => {
+        const { write, own, run, draft } = await openWith(plain, 1031, 1033);
+        write("LabelText", GERMAN, "Genehmigen");
+        expect(await run(own(), draft())).toMatchObject(GERMAN_UNSEEN);
     });
 
     it.each([
@@ -134,7 +144,8 @@ describe("a text in several languages", () => {
         expect(groupChanges(own(), draft()).map(({ facts }) => facts)).toMatchObject([
             [{ kind: "text", attributes: ["LabelText", "ToolTipTitle", "ToolTipDescription"], language: ENGLISH, after: "One" }],
         ]);
-        expect(await run(own(), draft())).toEqual(PROVEN);
+        // The tooltip has a label of its own now, with a German title the app does not show to this user.
+        expect(await run(own(), draft())).toMatchObject(GERMAN_UNSEEN);
         // Emptying a text that is not there takes nothing away from the others.
         const before = draft();
         write("ToolTipTitle", "1036", "");

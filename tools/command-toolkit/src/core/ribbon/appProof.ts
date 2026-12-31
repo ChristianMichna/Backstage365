@@ -312,8 +312,11 @@ export async function proveInApp(client: DataverseClient, after: OwnRibbon, { ma
         const isOld = shown.some((text) => titlesOf(old).includes(text));
         // Microsoft's text may be back in the place of a deleted one.
         if (!current) return isOld ? "missing" : "arrived";
-        if (!shown.every((text) => titlesOf(current).includes(text))) return "missing";
-        return isOld || !shown.length ? "unseen" : "arrived";
+        const titles = titlesOf(current);
+        if (!shown.every((text) => titles.includes(text))) return "missing";
+        // The app only shows the language of the user, so of a new label it may not have shown all.
+        const isPartly = !old && !titles.every((title) => shown.includes(title));
+        return isOld || isPartly || !shown.length ? "unseen" : "arrived";
     }
 
     /** For commands and rules. An entry that is not own is the one of Microsoft that shall be replaced. */

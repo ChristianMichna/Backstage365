@@ -137,7 +137,12 @@ describe("a new modern menu", () => {
         expect(draft()).toBe(before);
         expect(after).not.toBe(before);
         move(R2.id, { into });
-        await arrives();
+        // The entry gets a new label, and the app only shows one of its two languages.
+        await arrives(
+            expect.objectContaining({
+                proof: expect.objectContaining({ app: { missing: [], unseen: [expect.objectContaining({ kind: "LocLabel" })], isRepeat: false } }) as unknown,
+            }),
+        );
     });
 
     it("does so for a button of Microsoft, too, which goes where the user drops it", async () => {

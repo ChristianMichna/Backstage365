@@ -1,4 +1,4 @@
-/** The bar as the app will show it once a draft is published. */
+/** The bar as the app will show it once a draft is published, with own buttons named in the default language of the environment. */
 import { conditionKey, isOldClientRule, type Condition } from "./conditions";
 import { everyControl, everyList, type AppBar, type BarContent, type BarControl, type BarGroup, type BarList } from "./appBar";
 import { inOrder } from "./barOrder";
