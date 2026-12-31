@@ -1,6 +1,7 @@
 /** Texts that differ between the languages of the environment. Whoever has none in their own language reads the one of another. */
 import { describe, expect, it } from "vitest";
-import { createFakeDataverseClient } from "../../src/adapters/fake/fakeDataverseClient";
+import { createFakeDataverseClient, demoWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { loadUserLanguage } from "../../src/core/languages";
 import { everyControl } from "../../src/core/ribbon/appBar";
 import { groupChanges } from "../../src/core/ribbon/changeGroups";
 import { textsOf } from "../../src/core/ribbon/editing";
@@ -95,6 +96,11 @@ describe("a text in several languages", () => {
         const german = '<Title description="Eins" languagecode="1031" /></Titles>';
         const { shown } = await openWith((ribbon) => edited(ribbon, "cmdkit.lab.R1.Label", "</Titles>", german), 1033, 1031);
         expect(everyControl(shown()).find(({ id }) => id === R1.id)!.label).toBe("Eins & <Zwei>");
+    });
+
+    it("takes a user who has never chosen a language for one of the environment's", async () => {
+        const world = Object.assign(demoWorld(), { userLanguage: 0, baseLanguage: 1031 });
+        expect(await loadUserLanguage(createFakeDataverseClient(world))).toBe(GERMAN);
     });
 
     it("stays the same for all while it says the same", async () => {

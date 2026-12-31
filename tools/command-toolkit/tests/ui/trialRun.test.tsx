@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { demoWorld, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { inGermanEnvironment } from "../support/drafts";
 import { details, openWindow, type } from "../support/openWindow";
 
 const APP = String(demoWorld().tables.appmodules![0]!.appmoduleid);
@@ -184,6 +185,18 @@ describe("the trial run", () => {
         await type(user, "Beschriftung", "Uno{Enter}");
         await press("Ausprobieren");
         expect(trial().getByText(/ohne die Änderungen in deinem Entwurf/)).toBeVisible();
+        await press(START);
+        await vi.waitFor(() => expect(opened).toHaveLength(1));
+        expect(handedOver(opened[0])).toMatchObject({ label: "Eins & <Zwei>" });
+    });
+
+    it("names the button the way the app shows it to the user, also where the tool names it in another language", async () => {
+        const change = (world: FakeWorld) => {
+            withPage("99.0.0.0")(world);
+            inGermanEnvironment(world);
+        };
+        const { press, opened } = await openWithTrial({ change });
+        await press("Ausprobieren");
         await press(START);
         await vi.waitFor(() => expect(opened).toHaveLength(1));
         expect(handedOver(opened[0])).toMatchObject({ label: "Eins & <Zwei>" });

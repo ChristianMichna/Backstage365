@@ -22,7 +22,7 @@ import { barWith, gapsIn, withHidden, type PublishedBar } from "./shownBar";
 
 interface OwnButtonReport {
     id: string;
-    /** In the language of the user, if the app tells it. */
+    /** In the default language of the environment, where it has a text there. */
     label: string;
     /** Everything it says in every language it has. Whoever uses a language that is missing here reads the text of another. */
     texts: { label: ButtonText[]; tooltipTitle: ButtonText[]; tooltip: ButtonText[] };
@@ -210,12 +210,15 @@ export async function readRibbon(host: AgentHost, table: Table, location: BarLoc
     const { shown, draft } = state;
     const { published } = shown;
     const ribbon = isPublished ? published : state.ribbon;
-    const { bar, barProblem } = shown;
+    const { barProblem } = shown;
     const drawn = async () => {
         const base = await withHidden(host.client, table, shown);
         return { bar: barWith(base, ribbon), barProblem: gapsIn(base, ribbon) };
     };
-    const [seen, surroundings] = await Promise.all([ribbon === published ? { bar, barProblem } : drawn(), loadSurroundings(host.client, ribbon)]);
+    const [seen, surroundings] = await Promise.all([
+        ribbon === published ? { bar: barWith(shown, published), barProblem } : drawn(),
+        loadSurroundings(host.client, ribbon),
+    ]);
     const changes = groupChanges(published, state.ribbon).flatMap(({ button, changes: ofButton }) =>
         ofButton.map(({ part, before, after }) => ({
             button: button?.id ?? null,

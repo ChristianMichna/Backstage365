@@ -6,7 +6,7 @@ import type { PlanReport } from "../../src/core/agent/checkPlan";
 import { loadBar } from "../../src/core/ribbon/modernCommands";
 import type { OwnRibbon } from "../../src/core/ribbon/ownRibbon";
 import { breakDraft, call, connect, disconnect, leaveDraft, logs, read, resultOf, store, withoutBar } from "../support/agent";
-import { button, edited, menu, placedIn, withParts } from "../support/drafts";
+import { button, edited, inGermanEnvironment, menu, placedIn, withParts } from "../support/drafts";
 import { LAB } from "../support/publishing";
 
 const { invocation, agents } = JSON.parse(readFileSync("pptb.config.json", "utf8")) as {
@@ -315,5 +315,15 @@ describe("the answer to a call that does not work", () => {
         expect(Object.keys(invocation.prefill.properties)).toEqual(["action", "solution", "table", "bar", "published", "version", "summary", "changes"]);
         expect(agents).toMatchObject({ headlessEntry: "dist/headless.cjs", executionModes: ["headless"] });
         expect(logs.join("\n")).not.toContain("secret");
+    });
+});
+
+describe("an AI in an environment whose default language is not the user's", () => {
+    it("gets own buttons named in the default one, in the list and in the bar", async () => {
+        connect(inGermanEnvironment);
+        const { ownButtons, bar } = await read({ table: "cmdkit_lab" });
+        const R1 = "cmdkit.lab.R1.Button";
+        expect(ownButtons.find(({ id }) => id === R1)!.label).toBe("Eins");
+        expect(bar!.find(({ id }) => id === R1)!.label).toBe("Eins");
     });
 });

@@ -437,7 +437,8 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
             if (!kept) return null;
             const { savedAt } = kept;
             // What was kept does not say which language names its buttons.
-            const [base, keptDraft] = [kept.base, kept.draft].map((each) => ({ ...each, language: published.language })) as [OwnRibbon, OwnRibbon];
+            const named = (ribbon: OwnRibbon): OwnRibbon => ({ ...ribbon, language: published.language });
+            const [base, keptDraft] = [named(kept.base), named(kept.draft)];
             const draft = carryOver(base, keptDraft, published);
             if (!draft) return { own: base, draft: keptDraft, from: { savedAt, isBehind: true }, newer: published };
             return { own: published, draft, from: { savedAt, isBehind: false } };

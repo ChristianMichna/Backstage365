@@ -257,7 +257,8 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
             [...new Set(functions.map(({ functionName }) => functionName || "?"))].filter((name) => !BUILT_IN.includes(name));
         return {
             button: button.modern?.nameInApp ?? button.id,
-            label: button.label,
+            // The app names it in the language of the user, which may be another one than the tool shows.
+            label: (published.status === "ready" && everyControl(published.value).find(({ id }) => id === button.id)?.label) || button.label,
             place: location,
             ...shownIn(chain, publishedChains),
             record: location === "form" && record ? record.name.id : null,
@@ -418,7 +419,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const turned = state.moveButton(button, place);
         if (!turned?.draft) return null;
         // The bar also knows the ones of Microsoft.
-        const known = [...allButtons, ...(appBar ? everyControl(appBar) : []), ...ownButtons(turned.draft, appBar?.language)];
+        const known = [...allButtons, ...(appBar ? everyControl(appBar) : []), ...ownButtons(turned.draft)];
         const labelOf = (id: string) => known.find((each) => each.id === id)?.label ?? "";
         setDone({ text: m.chain.turnedClassic(labelOf(turned.id), labelOf(button.id), turned.isElsewhere), next: null, draft: turned.draft, turned });
         return turned;

@@ -6,8 +6,10 @@ import { createDraftStore } from "../../src/app/draftStore";
 import { createRibbonStore, draftOf, type RibbonState } from "../../src/app/ribbonStore";
 import type { Environment, LocalStore } from "../../src/core/ports";
 import { textsOf } from "../../src/core/ribbon/editing";
+import { ownButtons } from "../../src/core/ribbon/ownButtons";
 import { changesBetween } from "../../src/core/ribbon/ribbonChanges";
 import type { Table } from "../../src/core/solutions";
+import { inGermanEnvironment } from "../support/drafts";
 import { buttonOf } from "../support/openLab";
 import { LAB } from "../support/publishing";
 
@@ -79,6 +81,33 @@ describe("a draft", () => {
         state().undo();
         expect(state()).toMatchObject({ edits: null, restored: null });
         expect(label("R3")).toEqual(["Drei"]);
+    });
+
+    it("names its buttons in the default language of the environment, also when it stays on an old state", async () => {
+        const world = demoWorld();
+        inGermanEnvironment(world);
+        const { openWindow, meddle } = computer({ world });
+        const first = await openWindow();
+        const labelOfR1 = ({ state }: typeof first) => ownButtons(draftOf(state())!).find(({ id }) => id === buttonOf("R1").id)!.label;
+        first.rename("R3", "Three");
+        await first.written();
+        expect(labelOfR1(await openWindow())).toBe("Eins");
+        meddle("R3", "Trois");
+        const behind = await openWindow();
+        expect(behind.state().restored).toMatchObject({ isBehind: true });
+        expect(labelOfR1(behind)).toBe("Eins");
+    });
+
+    it("names the buttons of an old state the same way once it is taken over", async () => {
+        const world = demoWorld();
+        inGermanEnvironment(world);
+        const { openWindow } = computer({ world });
+        const { state, rename } = await openWindow();
+        rename("R3", "Three");
+        // A state of the history does not say which language names its buttons.
+        const { table, parts } = draftOf(state())!;
+        state().replaceDraft({ table, parts });
+        expect(ownButtons(draftOf(state())!).find(({ id }) => id === buttonOf("R1").id)!.label).toBe("Eins");
     });
 
     it("is gone once it is published or taken back", async () => {

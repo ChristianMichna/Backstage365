@@ -55,8 +55,6 @@ function withOwnTexts(bar: AppBar, draft: OwnRibbon): AppBar {
             }),
     );
     const labelOf = ({ id, label }: BarControl) => titles.get(id) ?? label;
-    // A bar that says it already stays the same one.
-    if (everyControl(bar).every((control) => labelOf(control) === control.label)) return bar;
     const inList = ({ controls, ...list }: BarList): BarList => ({
         ...list,
         controls: controls.map((control) => ({ ...control, label: labelOf(control), menu: control.menu?.map(inList) ?? null })),

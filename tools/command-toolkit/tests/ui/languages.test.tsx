@@ -2,6 +2,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { inGermanEnvironment } from "../support/drafts";
 import { addClassic, bar, board, choice, details, field, openWindow, type, undo } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
@@ -64,15 +65,8 @@ describe("the languages of a button", () => {
         expect(field("Beschriftung")).toHaveValue(name);
     });
 
-    /** A German environment, and a user who reads it in English. */
-    const germanEnvironment = (world: FakeWorld) => {
-        Object.assign(world, { baseLanguage: 1031, languages: [1033, 1031], userLanguage: 1033 });
-        const label = world.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!;
-        label.rdx = String(label.rdx).replace("</Titles>", '<Title description="Eins" languagecode="1031" /></Titles>');
-    };
-
     it("do not wait for the bar to show and name buttons in the default language", async () => {
-        const { hold, openAgain } = await openWindow(/^Formular/, germanEnvironment);
+        const { hold, openAgain } = await openWindow(/^Formular/, inGermanEnvironment);
         hold("GetClientMetadata");
         await openAgain();
         await waitFor(() => expect(board()).toContain("Eins"));
@@ -88,7 +82,7 @@ describe("the languages of a button", () => {
     });
 
     it("name buttons in the default language before publishing and in the history", async () => {
-        const { user } = await openWindow(/^Formular/, germanEnvironment);
+        const { user } = await openWindow(/^Formular/, inGermanEnvironment);
         await type(user, "Beschriftung", "Freigeben{Enter}");
         await user.click(screen.getByRole("button", { name: "Prüfen und veröffentlichen 1" }));
         expect(await screen.findByRole("heading", { level: 2, name: "Freigeben" })).toBeVisible();

@@ -50,7 +50,7 @@ flowchart LR
 The tool works in the default language of the environment, not in the one of the user: the cards, the preview and the text fields show and change the titles in
 that language (the loaded ribbon carries its code, so that none of this waits for the bar), and a new button or menu gets its first name in it (where the tool
 speaks it, German or English). Buttons of Microsoft stand in the language of
-the user, because the app data only comes in that one.
+the user, because the app data only comes in that one. For an own button without a title in the default language, a card says its first title, while the preview keeps what the app says, as only the app knows which one it takes instead. The trial run names a button the way the app shows it to the user.
 
 The feature is off at the start. Then a plain text changes for everybody. One with titles changes in the default language of the environment, or in its first one
 if that one is missing. The window says when there are other languages.
