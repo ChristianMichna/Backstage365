@@ -293,7 +293,7 @@ describe("a new button", () => {
         const { user } = await openWindow(/^Hauptansicht/, (demo) => Object.assign(demo, world));
         await click(user, list(), /^B/);
         await click(user, list(), "Neuer Button");
-        expect(bar()[bar().indexOf("Menu") + 1]).toBe("Neuer Button");
+        expect(bar()[bar().indexOf("Menu") + 1]).toBe("New button");
     });
 
     it("goes into the bar also when the bar is not there yet", async () => {

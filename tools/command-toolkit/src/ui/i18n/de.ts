@@ -558,15 +558,14 @@ export const de: Messages = {
         language: "Sprache",
         noText: (language, instead) =>
             `Hier fehlt der Text. Wer ${language} eingestellt hat, ${instead ? `liest in der App „${instead}“` : "sieht in der App womöglich nur einen technischen Namen"}.`,
-        onlyOwnLanguage:
-            "Das ändert den Text in deiner Sprache, die anderen behalten ihren. Nur ein ganz neuer Tooltip steht in allen Sprachen, und einer, den du leerst, verschwindet in allen.",
         oneLanguage: "In dieser Umgebung ist nur eine Sprache installiert.",
         alwaysEveryLanguage: "Steht in allen Sprachen, auch nach einer Änderung.",
         everyLanguage: "Steht gerade in allen Sprachen.",
         stillMicrosofts: "Noch der Text von Microsoft.",
         stillSays: (texts) => `In anderen Sprachen steht noch: ${texts.map(({ language, text }) => `${language} „${text}“`).join(", ")}.`,
         sameTooltip: "Der Tooltip sagt dasselbe und ändert sich mit.",
-        languageHint: "Liste und Vorschau zeigen die Sprache, in der du die App benutzt. Ein Tooltip, den du leerst, verschwindet in allen Sprachen.",
+        languageHint:
+            "Liste und Vorschau zeigen deine Buttons in der Standardsprache der Umgebung. Ein Tooltip, den du leerst, verschwindet in allen Sprachen.",
         moreLanguages: (languages) => `In dieser Umgebung gibt es auch: ${languages}.`,
         inLanguage: (field, language) => `${field} (${language})`,
         place: "Platz in der Leiste",

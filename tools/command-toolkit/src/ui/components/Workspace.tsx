@@ -33,7 +33,7 @@ import type { Table } from "../../core/solutions";
 import { nameOf } from "../changeText";
 import { landingOf, type Dragged, type Dropping } from "../dragging";
 import { useFeature } from "../features";
-import { useMessages } from "../i18n";
+import { messagesOfCode, useMessages } from "../i18n";
 import { useIsClosed, useLayout } from "../layout";
 import { useDeleteKey } from "../useDeleteKey";
 import { useUndoKey } from "../useUndoKey";
@@ -352,7 +352,7 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
     };
     const pickNew = (id: string | null) => {
         if (id === null) return;
-        // The first text of a button is one in the language the user works in.
+        // The first text of a button is one in the default language of the environment.
         setLanguage(null);
         open({ button: id, isNew: true });
     };
@@ -365,14 +365,16 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
         const beside = inApp?.id ?? ownMenu ?? selection?.button;
         return beside === undefined ? null : { beside, side: "after" };
     };
+    /** What new buttons are called: a word in the default language of the environment, where the tool speaks it. */
+    const names = messagesOfCode(appBar?.language, m);
     const add = ({ kind, isModern }: Pick<NewButton, "kind" | "isModern">, place = usualPlace()) => {
-        pickNew(state.addButton(kind === "menu" ? m.list.addMenu : m.list.add, place, kind, isModern));
+        pickNew(state.addButton(kind === "menu" ? names.list.addMenu : names.list.add, place, kind, isModern));
     };
     const adding: Adding = {
         onAdd: state.surroundings && ((wanted) => add(wanted)),
         addable: [...(canAddModern && location !== "top" ? (["modern"] as const) : []), ...(canAddClassic || location === "top" ? (["classic"] as const) : [])],
     };
-    const addEntry = (list: string) => pickNew(state.addButton(m.chain.newEntry, { into: list }));
+    const addEntry = (list: string) => pickNew(state.addButton(names.chain.newEntry, { into: list }));
 
     /** What to say about the last change, the button the board has gone on with, and the draft that came of it. */
     const [done, setDone] = useState<{ text: string; next: string | null; draft: OwnRibbon | null; turned?: { id: string; was: string } } | null>(null);
@@ -538,7 +540,6 @@ export function Workspace({ state, table, drafts, uploads, records, rights, open
                 isMenu={button.menu !== null}
                 isModern={button.modern !== undefined}
                 onAddEntry={state.surroundings && list !== undefined ? () => addEntry(list) : null}
-                isNew={added.has(button.id)}
                 isFresh={selection?.isNew ?? false}
                 replaces={!isOriginal && replacesAnother(draft, button) && !isVersion(button)}
                 onText={(...change) => state.setText(button, ...change)}

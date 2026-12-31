@@ -1,8 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { createFakeDataverseClient, type FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
 import { createFakeDataverseActions } from "../../src/adapters/fake/fakeDataverseActions";
-import { titlesRequest } from "../../src/core/ribbon/modernTexts";
-import type { FakeWorld } from "../../src/adapters/fake/fakeDataverseClient";
+import { loadTitles, titlesRequest } from "../../src/core/ribbon/modernTexts";
 import { bar, board, choice, details, field, openWindow, situation, type } from "../support/openWindow";
 
 type User = Awaited<ReturnType<typeof openWindow>>["user"];
@@ -100,45 +100,14 @@ describe("an own modern button", () => {
         expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
     });
 
-    it("changes only for the language of a user who has another one than the environment", async () => {
+    it("changes a text that is the same in every language for everybody, also for a user with another language than the environment", async () => {
         const { user, world } = await openWindow(/^Formular/, (each) => Object.assign(each, { languages: [1033, 1031], userLanguage: 1031 }));
         await click(user, own(), /^Modern M1/);
-        expect(await details().findByText(/^Das ändert den Text in deiner Sprache, die anderen behalten ihren/)).toBeVisible();
+        expect(await details().findByText("Steht in allen Sprachen, auch nach einer Änderung.")).toBeVisible();
         await type(user, "Beschriftung", "Freigeben{Enter}");
-        expect(bar()).toContain("Freigeben");
-        // Now there are two texts, and the one of the user stays open.
-        expect(choice("Sprache", "Deutsch")).toHaveAttribute("aria-pressed", "true");
-        expect(field("Beschriftung")).toHaveValue("Freigeben");
-        await user.click(choice("Sprache", "Englisch"));
-        expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
         await publishes(user);
-        expect(rowIn(world, "M1").buttonlabeltext).toBe("Freigeben");
-
-        await click(user, screen, "Weiterarbeiten");
-        await click(user, own(), /^Freigeben/);
-        expect(field("Beschriftung")).toHaveValue("Freigeben");
-        await type(user, "Beschriftung", "Genehmigen{Enter}");
-        await publishes(user);
-        await click(user, screen, "Weiterarbeiten");
-        await click(user, own(), /^Genehmigen/);
-        await user.click(choice("Sprache", "Englisch"));
-        expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
-    });
-
-    it("changes only for the language of the user while the bar is missing", async () => {
-        const { user, world, hold, openAgain } = await openWindow(/^Formular/, (each) => Object.assign(each, { languages: [1033, 1031], userLanguage: 1031 }));
-        const release = hold("GetClientMetadata");
-        await openAgain();
-        await click(user, own(), /^Modern M1/);
-        expect(await details().findByText(/^Das ändert den Text in deiner Sprache, die anderen behalten ihren/)).toBeVisible();
-        await type(user, "Beschriftung", "Freigeb");
-        release();
-        await screen.findByRole("group", { name: "Leiste" });
-        await user.type(field("Beschriftung"), "en{Enter}");
-        await user.click(choice("Sprache", "Englisch"));
-        expect(field("Beschriftung")).toHaveValue("Modern M1 drei");
-        await publishes(user);
-        expect(rowIn(world, "M1").buttonlabeltext).toBe("Freigeben");
+        const titles = await loadTitles(createFakeDataverseClient(world), String(rowIn(world, "M1").appactionid), "buttonlabeltext");
+        expect(Object.fromEntries(titles)).toEqual({ "1033": "Freigeben", "1031": "Freigeben" });
     });
 
     it.each([
@@ -153,7 +122,7 @@ describe("an own modern button", () => {
         ];
         await createFakeDataverseActions(world).transact!([titlesRequest(String(rowIn(world, "M1").appactionid), "buttonlabeltext", titles)]);
         await openAgain();
-        await click(user, own(), userLanguage === 1033 ? new RegExp(`^${inEnglish}`) : /^Export/);
+        await click(user, own(), new RegExp(`^${inEnglish}`));
         await user.click(await details().findByRole("button", { name: language }));
         // Without clearing it first, the way somebody corrects a word.
         const old = (field("Beschriftung") as HTMLInputElement).value;
@@ -161,16 +130,6 @@ describe("an own modern button", () => {
         expect(field("Beschriftung")).toHaveValue(typed);
         await user.click(choice("Sprache", other));
         expect(field("Beschriftung")).toHaveValue(kept);
-    });
-
-    it("keeps its texts until the tool knows whose language they are in", async () => {
-        const { user, hold, openAgain } = await openWindow(/^Formular/, (each) => Object.assign(each, { languages: [1033, 1031], userLanguage: 1031 }));
-        const release = hold("usersettingscollection");
-        await openAgain();
-        await click(user, own(), /^Modern M1/);
-        expect(details().queryByRole("textbox", { name: "Beschriftung" })).toBeNull();
-        release();
-        expect(await details().findByRole("textbox", { name: "Beschriftung" })).toHaveValue("Modern M1 drei");
     });
 
     it("tells who else gets a text that is the same in every language", async () => {

@@ -5,7 +5,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { messageOf, ProblemError, type Problem } from "../core/errors";
 import { loadColumns, type Column } from "../core/columns";
-import { loadLanguages, loadUserLanguage, type Languages } from "../core/languages";
+import { loadLanguages } from "../core/languages";
 import { loadApps, type App } from "../core/apps";
 import type { DataverseClient } from "../core/ports";
 import { groupChanges, type ChangeGroup } from "../core/ribbon/changeGroups";
@@ -85,7 +85,8 @@ interface Loaded {
     screens: Screens;
     /** The names of all pictures a button can use as its icon. */
     icons: string[];
-    languages: Languages;
+    /** The installed ones. The default one of the environment comes first. */
+    languages: string[];
     /** The apps with the open table. */
     apps: App[];
 }
@@ -866,10 +867,7 @@ export function createRibbonStore({ client, drafts, timeLimitMs = TIME_LIMIT_MS 
                 await Promise.all([fillOnce("columns", () => loadColumns(client, table.name)), fillOnce("screens", () => loadScreens(client, table.name))]);
             },
             async loadLanguages() {
-                await fillOnce("languages", async () => {
-                    const [installed, own] = await Promise.all([loadLanguages(client), loadUserLanguage(client)]);
-                    return { installed, own };
-                });
+                await fillOnce("languages", () => loadLanguages(client));
             },
             async loadApps() {
                 const { table } = get();

@@ -40,6 +40,30 @@ function withoutLeaving(bar: AppBar): AppBar {
  * @param ofMicrosoft How the buttons look that the app does not have because the published ribbon hides them.
  */
 export function draftBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: BarContent): AppBar {
+    return withOwnTexts(drawnBar(bar, base, draft, ofMicrosoft), draft);
+}
+
+/** The app data names own buttons in the language of the user. The tool shows them in the one of the environment. */
+function withOwnTexts(bar: AppBar, draft: OwnRibbon): AppBar {
+    const titles = new Map(
+        ownButtons(draft)
+            .filter(({ location }) => sameBar(location, bar.location))
+            .flatMap((button): Array<[string, string]> => {
+                const title = textsOf(draft, button, "LabelText").find(({ language, text }) => language === bar.language && text);
+                return title ? [[button.id, bar.texts[title.text] ?? title.text]] : [];
+            }),
+    );
+    const labelOf = ({ id, label }: BarControl) => titles.get(id) ?? label;
+    // A bar that says it already stays the same one.
+    if (everyControl(bar).every((control) => labelOf(control) === control.label)) return bar;
+    const inList = ({ controls, ...list }: BarList): BarList => ({
+        ...list,
+        controls: controls.map((control) => ({ ...control, label: labelOf(control), menu: control.menu?.map(inList) ?? null })),
+    });
+    return { ...bar, groups: bar.groups.map((group) => ({ ...group, list: inList(group.list) })) };
+}
+
+function drawnBar(bar: AppBar, base: OwnRibbon, draft: OwnRibbon, ofMicrosoft?: BarContent): AppBar {
     const originals = ofMicrosoft && withOwnCommands(ofMicrosoft, bar, draft);
     const hides = { before: new Set(placesOfHides(base, bar.location)), now: new Set(placesOfHides(draft, bar.location)) };
     if (!hides.before.size && !hides.now.size) return isSame(base, draft) ? bar : withoutLeaving(changedBar(bar, bar, base, draft, originals));

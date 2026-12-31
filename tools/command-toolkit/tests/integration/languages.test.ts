@@ -20,9 +20,11 @@ const plain = (ribbon: OwnRibbon) => edited(ribbon, R1.action, 'LabelText="[^"]*
 
 const emptyInGerman = (ribbon: OwnRibbon) => edited(ribbon, "cmdkit.lab.R1.Label", "<Titles>", '<Titles><Title description="" languagecode="1031" />');
 
-async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, userLanguage?: number) {
+/** @param language The one of the environment and of the user. 0 for a user who has never chosen one. */
+async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, language?: number) {
     const lab = await openLab(prepare, "form", (world) => {
-        if (userLanguage) world.userLanguage = userLanguage;
+        if (language !== undefined) world.userLanguage = language;
+        if (language) world.baseLanguage = language;
     });
     await lab.state().loadLanguages();
     const textOf = (attribute: "LabelText" | "ToolTipTitle") =>
@@ -35,7 +37,7 @@ async function openWith(prepare?: (ribbon: OwnRibbon) => OwnRibbon, userLanguage
 describe("a text in several languages", () => {
     it("has the old one everywhere until somebody translates it", async () => {
         const { write, label, tooltip, draft, own, run, shown, world, state } = await openWith(plain);
-        expect(state().languages).toEqual({ status: "ready", value: { installed: LANGUAGES, own: ENGLISH } });
+        expect(state().languages).toEqual({ status: "ready", value: LANGUAGES });
         write("LabelText", GERMAN, "Genehmigen");
         const both = { [ENGLISH]: "Approve", [GERMAN]: "Genehmigen" };
         expect([label(), tooltip()]).toEqual([both, both]);
@@ -89,7 +91,7 @@ describe("a text in several languages", () => {
         expect(xmlOf(R1.action)).toContain('LabelText="Genehmigen"');
     });
 
-    it("shows in the base language to a user who has never chosen one", async () => {
+    it("shows in the preview in the language of the environment, whatever the user has the app in", async () => {
         const { shown } = await openWith(undefined, 0);
         expect(shown().language).toBe(ENGLISH);
     });

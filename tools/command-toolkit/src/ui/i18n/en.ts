@@ -418,7 +418,6 @@ export interface Messages {
         formulaHint: string;
         isOffHint: string;
         switchOn: string;
-        onlyOwnLanguage: string;
         hiddenForAll: string;
         hide: string;
         later: string;
@@ -1377,15 +1376,14 @@ export const en: Messages = {
         language: "Language",
         noText: (language, instead) =>
             `The text is missing here. Whoever uses ${language} ${instead ? `reads “${instead}” in the app` : "may only see a technical name in the app"}.`,
-        onlyOwnLanguage:
-            "This changes the text in your language, the others keep theirs. Only a brand-new tooltip shows in every language, and one that you empty goes away in all of them.",
         oneLanguage: "This environment has only one language installed.",
         alwaysEveryLanguage: "Shows in every language, also after a change.",
         everyLanguage: "Shows in every language right now.",
         stillMicrosofts: "Still the text of Microsoft.",
         stillSays: (texts) => `In other languages it still says: ${texts.map(({ language, text }) => `${language} “${text}”`).join(", ")}.`,
         sameTooltip: "The tooltip says the same and changes along with it.",
-        languageHint: "The list and the preview show the language you use the app in. A tooltip that you empty goes away in every language.",
+        languageHint:
+            "The list and the preview show your buttons in the default language of the environment. A tooltip that you empty goes away in every language.",
         moreLanguages: (languages) => `This environment also has: ${languages}.`,
         inLanguage: (field, language) => `${field} (${language})`,
         place: "Position in the bar",

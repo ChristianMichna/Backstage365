@@ -12,5 +12,9 @@ export const MessagesContext = createContext<Messages>(en);
 export const useMessages = () => use(MessagesContext);
 export const messagesFor = (locale: Locale): Messages => CATALOGS[locale];
 
+/** The words for the things the tool writes into an environment, by the code of one of its languages. */
+export const messagesOfCode = (code: string | undefined, otherwise: Messages): Messages =>
+    code === "1031" ? CATALOGS.de : code === "1033" ? CATALOGS.en : otherwise;
+
 /** The language the user has picked when the tool speaks it, else English, whatever the system speaks. */
 export const localeOf = (language: string | null): Locale => (language !== null && Object.hasOwn(CATALOGS, language) ? (language as Locale) : "en");

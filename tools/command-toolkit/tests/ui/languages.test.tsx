@@ -37,6 +37,33 @@ describe("the languages of a button", () => {
         expect(choice("Sprache", "Englisch")).toHaveAttribute("aria-pressed", "true");
     });
 
+    it("start in the default language of the environment, not in the one of the user", async () => {
+        const { user } = await openWindow(/^Formular/, (each) => {
+            // French has no text here, so the window offers to show the languages.
+            Object.assign(each, { baseLanguage: 1031, languages: [1033, 1031, 1036], userLanguage: 1033 });
+            const label = each.tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!;
+            label.rdx = String(label.rdx).replace("</Titles>", '<Title description="Eins" languagecode="1031" /></Titles>');
+        });
+        expect(board()).toContain("Eins");
+        expect(bar()).toContain("Eins");
+        expect(field("Beschriftung")).toHaveValue("Eins");
+        await type(user, "Beschriftung", "Freigeben{Enter}");
+        expect(bar()).toContain("Freigeben");
+        await user.click(details().getByRole("button", { name: "Sprachen einblenden" }));
+        expect(choice("Sprache", "Deutsch")).toHaveAttribute("aria-pressed", "true");
+        await user.click(choice("Sprache", "Englisch"));
+        expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
+    });
+
+    it.each([
+        [1031, "Neuer Button"],
+        [1033, "New button"],
+    ])("name a new button in the default language of the environment (%i)", async (baseLanguage, name) => {
+        const { user } = await openWindow(/^Formular/, (world) => Object.assign(world, { baseLanguage, languages: [1033, 1031] }));
+        await addClassic(user, "Neuer Button");
+        expect(field("Beschriftung")).toHaveValue(name);
+    });
+
     it("tell which of them still say the old label", async () => {
         const { user } = await openWindow(/^Formular/, ({ tables }) => {
             const label = tables.ribbondiffs!.find(({ diffid }) => diffid === "cmdkit.lab.R1.Label")!;
@@ -109,14 +136,14 @@ describe("the languages of a button", () => {
         const release = hold("GetClientMetadata");
         await openAgain();
         await open(user, /^Eins/);
-        expect(await details().findByRole("textbox", { name: "Beschriftung" })).toHaveValue("Eins");
-        await type(user, "Beschriftung", "Freigeb");
+        expect(await details().findByRole("textbox", { name: "Beschriftung" })).toHaveValue("Eins & <Zwei>");
+        await type(user, "Beschriftung", "Appro");
         release();
         await screen.findByRole("group", { name: "Leiste" });
-        await user.type(field("Beschriftung"), "en{Enter}");
-        expect(field("Beschriftung")).toHaveValue("Freigeben");
-        await user.click(choice("Sprache", "Englisch"));
-        expect(field("Beschriftung")).toHaveValue("Eins & <Zwei>");
+        await user.type(field("Beschriftung"), "ve{Enter}");
+        expect(field("Beschriftung")).toHaveValue("Approve");
+        await user.click(choice("Sprache", "Deutsch"));
+        expect(field("Beschriftung")).toHaveValue("Eins");
     });
 
     it("say whether the tooltip goes along with the label", async () => {

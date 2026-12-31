@@ -25,7 +25,7 @@ describe("the next step", () => {
         expect(empty.getByText(/^Oder hol einen Button von Microsoft dazu/)).toBeVisible();
         expect(screen.queryByRole("button", { name: "Nur ausgewählten Button" })).toBeNull();
         await user.click(empty.getByRole("button", { name: "Neuer Button" }));
-        expect(board()).toEqual(["Neuer Button"]);
+        expect(board()).toEqual(["New button"]);
         expect(screen.queryByText("An diesem Ort gibt es noch keine eigenen Buttons.")).toBeNull();
     });
 
@@ -49,12 +49,12 @@ describe("what has just happened", () => {
         expect(board()).toContain("Zwei");
         await user.click(screen.getByRole("button", { name: "Neuer Button" }));
         expect(gone()).toBeNull();
-        const lack = () => screen.queryByText("„Neuer Button“: noch keine Aktion");
+        const lack = () => screen.queryByText("„New button“: noch keine Aktion");
         expect(lack()).toBeVisible();
         await user.click(chain("Zwei").getAllByRole("button")[0]!);
         await user.keyboard("{Delete}");
         expect(gone()).toBeVisible();
-        await user.click(chain("Neuer Button").getAllByRole("button")[0]!);
+        await user.click(chain("New button").getAllByRole("button")[0]!);
         expect(lack()).toBeVisible();
     });
 

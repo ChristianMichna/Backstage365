@@ -1,6 +1,5 @@
 /** The texts of a button, in one language at a time. */
 import type { Loadable } from "../../app/ribbonStore";
-import type { Languages } from "../../core/languages";
 import { followersOf, isReference, textIn, type ButtonText, type TextAttribute, type TextField as Field } from "../../core/ribbon/editing";
 import { useFeature } from "../features";
 import { useMessages } from "../i18n";
@@ -14,7 +13,8 @@ export const TEXT_ATTRIBUTES = ["LabelText", "ToolTipTitle", "ToolTipDescription
 
 /** The languages the user can choose from, and the one they work in. */
 interface LanguageChoice {
-    known: Loadable<Languages>;
+    /** The installed ones. The default one of the environment comes first. */
+    known: Loadable<string[]>;
     load: () => void;
     /** Null until the user chooses. */
     chosen: string | null;
@@ -30,33 +30,28 @@ export interface TextsProps {
     languages: LanguageChoice;
     /** A modern button always has a text of its own in the language the environment was made in. */
     isModern: boolean;
-    /** Nobody has published the button yet. */
-    isNew: boolean;
     /** The user has just added the button. */
     isFresh: boolean;
     onText: (field: Field, value: string, isTyping: boolean, languages: string[]) => void;
 }
 
-export function TextsField({ texts, published, readable, languages: { known, load, chosen, onChoose }, isModern, isNew, isFresh, onText }: TextsProps) {
+export function TextsField({ texts, published, readable, languages: { known, load, chosen, onChoose }, isModern, isFresh, onText }: TextsProps) {
     const { details: m, locale } = useMessages();
     const canTranslate = useFeature("languages");
-    const { installed: ofEnvironment, own } = known.status === "ready" ? known.value : { installed: [], own: null };
+    const ofEnvironment = known.status === "ready" ? known.value : [];
     const used = texts.flatMap(({ values }) => values.flatMap(({ language }) => language ?? []));
     const all = [...new Set([...(canTranslate ? ofEnvironment : []), ...used])];
-    // Without asking for languages, a user only writes in their own one. In the first one they write for everybody who has no other text, and
-    // a button that is not published yet has no text somebody could lose.
-    const isOnlyForOwn = isModern && !isNew && !canTranslate && own !== null && ofEnvironment.indexOf(own) > 0;
-    const language = all.find((each) => each === chosen) ?? (isOnlyForOwn ? own : all.find((each) => each === own)) ?? all[0] ?? null;
-    // The language of a field must not change under the hands of somebody who types. A modern button would show the change to everybody.
+    // Until the user picks another one, they write in the default language of the environment.
+    const language = all.find((each) => each === chosen) ?? all.find((each) => each === ofEnvironment[0]) ?? all[0] ?? null;
+    // The language of a field must not change under the hands of somebody who types.
     const isWaiting = known.status === "idle" || known.status === "loading";
-    if (isWaiting ? canTranslate || isModern || all.length > 1 : isModern && known.status === "failed")
-        return <LoadState of={known} what={m.language} onRetry={load} />;
+    if (isWaiting && (canTranslate || all.length > 1)) return <LoadState of={known} what={m.language} onRetry={load} />;
 
     const nameOf = (code: string) => languageName(code, locale);
     /** Nobody may lose a text, so it can only begin to differ once all languages are known. */
-    const offered = canTranslate && ofEnvironment.length ? all : isOnlyForOwn ? ofEnvironment : [];
+    const offered = canTranslate && ofEnvironment.length ? all : [];
     // A text for everybody is taken for one in the language the environment was made in.
-    const others = ofEnvironment.filter((each) => !(used.length ? used : isOnlyForOwn ? [own] : ofEnvironment.slice(0, 1)).includes(each));
+    const others = ofEnvironment.filter((each) => !(used.length ? used : ofEnvironment.slice(0, 1)).includes(each));
     const readingOf = (text: string) => readable[text] ?? text;
     const label = texts.find(({ attribute }) => attribute === "LabelText")?.values ?? [];
     const isLabelNew = published.length > 0 && textIn(label, language) !== textIn(published, language);
@@ -100,14 +95,13 @@ export function TextsField({ texts, published, readable, languages: { known, loa
                         {isFollowed && <p className="hint">{m.sameTooltip}</p>}
                         {isMicrosofts && <p className="hint">{m.stillMicrosofts}</p>}
                         {attribute === "LabelText" && kept.length > 0 && <p className="hint">{m.stillSays(kept)}</p>}
-                        {isPlain && text && (all.length > 1 || (isModern && ofEnvironment.length > 1 && !isOnlyForOwn)) && (
+                        {isPlain && text && (all.length > 1 || (isModern && ofEnvironment.length > 1)) && (
                             <p className="hint">{offered.length && !isReference(text) ? m.everyLanguage : m.alwaysEveryLanguage}</p>
                         )}
                         {!text && !isPlain && language !== null && <p className="notice">{m.noText(nameOf(language), instead)}</p>}
                     </div>
                 );
             })}
-            {isOnlyForOwn && all.length < 2 && <p className="hint">{m.onlyOwnLanguage}</p>}
             {canTranslate && ofEnvironment.length === 1 && <p className="hint">{m.oneLanguage}</p>}
             {!canTranslate && others.length > 0 && <FeatureHint feature="languages" text={m.moreLanguages(others.map(nameOf).join(", "))} />}
         </>
