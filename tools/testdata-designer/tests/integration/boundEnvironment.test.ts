@@ -150,16 +150,19 @@ describe("a run after the ToolBox has switched the connection", () => {
         expect(run.getState()).toMatchObject({ status: "finished", refusal: REFUSAL, records, failures, resumable: true });
     });
 
-    it("sends nothing to the other environment that waited for Dataverse while the connection changed", async () => {
-        const throttledOnce = (writer: DataverseWriter) => {
-            let throttled = false;
+    it.each([
+        ["waited for Dataverse", Object.assign(new Error("Too many requests"), { status: 429 })],
+        ["PPTB could not send", new Error("Request failed: ")],
+    ])("sends nothing to the other environment that %s while the connection changed", async (_, error) => {
+        const failingOnce = (writer: DataverseWriter) => {
+            let failed = false;
             return aroundWriter(writer, (send) => {
-                if (throttled) return send();
-                throttled = true;
-                return Promise.reject(Object.assign(new Error("Too many requests"), { status: 429 }));
+                if (failed) return send();
+                failed = true;
+                return Promise.reject(error);
             });
         };
-        const { client, writer, connect, written } = switchableHost({ use: throttledOnce });
+        const { client, writer, connect, written } = switchableHost({ use: failingOnce });
         await client.getEnvironment();
         let time = 0;
         const governor = createGovernor({

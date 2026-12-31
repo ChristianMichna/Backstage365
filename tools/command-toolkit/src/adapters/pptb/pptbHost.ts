@@ -27,17 +27,16 @@ export const createPptbDataverseActions = (
     loadAddress: () => Promise<string | undefined>,
 ): DataverseWriter & DataverseRows & DataverseRemover => {
     // PPTB sends each try to the connection it has then. A further one must not reach an environment the window has got in between.
-    const write = async <T>(send: () => Promise<T>) => {
-        const opened = await loadAddress();
-        return sendAgain(send, async () => {
+    const writeTo = <T>(address: string | undefined, send: () => Promise<T>) =>
+        sendAgain(send, async () => {
             const now = await loadAddress();
-            if (now !== opened)
+            if (now !== address)
                 throw new ProblemError(
                     "otherEnvironment",
-                    `Connected with ${now ?? "nothing"}. The change was meant for ${opened ?? "an unknown environment"}.`,
+                    `Connected with ${now ?? "nothing"}. The change was meant for ${address ?? "an unknown environment"}.`,
                 );
         });
-    };
+    const write = async <T>(send: () => Promise<T>) => writeTo(await loadAddress(), send);
     // The extension for VS Code has no transactions.
     const transact: DataverseRows["transact"] = dataverse.executeTransaction
         ? async (requests) => {
@@ -48,7 +47,7 @@ export const createPptbDataverseActions = (
                   "@odata.id" in body ? { ...body, "@odata.id": `${address}/api/data/v9.2/${String(body["@odata.id"])}` } : body;
               const sent = requests.map(({ body, ...request }) => ({ ...request, ...(body && { body: whole(body) }) }));
               // Called on its host, which may need it.
-              const answers = (await write(async () => dataverse.executeTransaction?.(sent))) ?? [];
+              const answers = (await writeTo(address, async () => dataverse.executeTransaction?.(sent))) ?? [];
               // PPTB hands a refusal back like any other answer.
               const refused = answers.find(({ status }) => status >= 400);
               if (refused)

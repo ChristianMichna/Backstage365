@@ -148,16 +148,19 @@ export function createGovernor({ now, sleep, random }: GovernorClock): Governor 
             } catch (error) {
                 const fault = classify(error);
                 if (!retryable.has(fault)) throw error;
+                // Counted on their own: waits for a throttle before them take none of their tries away.
+                const isUnreached = fault === "unreached";
+                if (isUnreached) unreachedAttempts++;
                 // Even a request that gives up slows the others down.
-                const backOff = BASE_DELAY_MS * 2 ** (attempt - 1) * (0.5 + 0.5 * random());
+                const backOff = BASE_DELAY_MS * 2 ** ((isUnreached ? unreachedAttempts : attempt) - 1) * (0.5 + 0.5 * random());
                 pausedUntil = Math.max(pausedUntil, now() + (retryAfterMs(error) ?? backOff));
                 if (fault === "throttle" && startedInWave === wave) {
                     wave++;
                     reads.halve();
                     writes.halve();
                 }
-                // Counted on their own: waits for a throttle before them take none of their tries away.
-                if (fault === "unreached" ? ++unreachedAttempts >= MAX_UNREACHED_ATTEMPTS : attempt - unreachedAttempts >= MAX_ATTEMPTS) throw error;
+                const isSpent = isUnreached ? unreachedAttempts >= MAX_UNREACHED_ATTEMPTS : attempt - unreachedAttempts >= MAX_ATTEMPTS;
+                if (isSpent) throw error;
             } finally {
                 gate.release();
             }

@@ -31,13 +31,12 @@ function connect(connectionId: string | undefined): AgentHost {
                 ),
         },
         actions: {
+            ...actions,
             execute: (name, parameters) =>
                 within(
                     RUN_LIMIT_MS,
                     sendAgain(() => actions.execute(name, parameters)),
                 ),
-            update: (...call) => sendAgain(() => actions.update(...call)),
-            remove: (...call) => sendAgain(() => actions.remove(...call)),
         },
         openFolder: createDisk,
         localStore: createPptbLocalStore(toolboxAPI.settings),
