@@ -3,7 +3,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import type { DataverseClient, DataverseWriter, Environment } from "../core/ports";
 import type { IconOwner } from "../core/ribbon/restyling";
 import { uploadIcon } from "../core/webResources";
-import { checkConnection, onlyThere } from "./connection";
+import { checkConnection, clientThere, writerThere } from "./connection";
 import { failureOf, type Loadable, type RibbonState } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
@@ -45,12 +45,7 @@ export function createUploadStore(host: UploadHost, ribbons: Pick<StoreApi<Ribbo
             try {
                 const content = new Uint8Array(await file.arrayBuffer());
                 const check = () => checkConnection(host, timeLimitMs, environment);
-                const reads: DataverseClient = { getJson: onlyThere(check, (url) => client.getJson(url)) };
-                const writes: DataverseWriter = {
-                    execute: onlyThere(check, (action, parameters) => actions.execute(action, parameters)),
-                    create: onlyThere(check, (into, row) => actions.create(into, row)),
-                };
-                const name = await uploadIcon(reads, writes, solution, { name: file.name, content });
+                const name = await uploadIcon(clientThere(check, client), writerThere(check, actions), solution, { name: file.name, content });
                 await ribbons.getState().takePicture(name, table, button, replaces);
                 finish({ status: "ready", value: name });
             } catch (error) {

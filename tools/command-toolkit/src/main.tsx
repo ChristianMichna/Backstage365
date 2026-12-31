@@ -19,6 +19,7 @@ import {
     createPptbOpenPage,
     createPptbSaveFile,
     hasPptbHost,
+    pptbAddress,
     pptbEnvironment,
 } from "./adapters/pptb/pptbHost";
 import { startDark, startLanguage } from "./app/settingsStore";
@@ -29,11 +30,9 @@ const inPptb = hasPptbHost();
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing in index.html");
 
-const loadAddress = async () => (await pptbEnvironment(window.toolboxAPI.connections))?.url;
-
 const createPptbHost = (): WindowHost => ({
-    client: createPptbDataverseClient(window.dataverseAPI, loadAddress),
-    actions: createPptbDataverseActions(window.dataverseAPI, loadAddress),
+    client: createPptbDataverseClient(window.dataverseAPI, pptbAddress(window.toolboxAPI.connections)),
+    actions: createPptbDataverseActions(window.dataverseAPI, pptbAddress(window.toolboxAPI.connections)),
     localStore: createPptbLocalStore(window.toolboxAPI.settings),
     saveFile: createPptbSaveFile(window.toolboxAPI.fileSystem),
     copyText: createPptbCopyText(window.toolboxAPI.utils),

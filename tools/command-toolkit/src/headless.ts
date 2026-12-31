@@ -2,7 +2,7 @@
  * The entry for AI agents (agents.headlessEntry in pptb.config.json, built to dist/headless.cjs). PPTB calls `invokeHeadless` without a
  * window, with the objects of the host on globalThis for the connection the agent has chosen.
  */
-import { createPptbDataverseClient, createPptbLocalStore, pptbEnvironment } from "./adapters/pptb/pptbHost";
+import { createPptbDataverseClient, createPptbLocalStore, pptbAddress, pptbEnvironment } from "./adapters/pptb/pptbHost";
 import { TIME_LIMIT_MS, within } from "./app/within";
 import { actionIn, runAgentTool, type AgentAnswer, type ToolHost } from "./core/agent/agentTool";
 import { createProposals } from "./core/agent/proposals";
@@ -18,7 +18,7 @@ interface HeadlessContext {
 function connect(): ToolHost {
     const { dataverseAPI, toolboxAPI } = globalThis as { dataverseAPI?: DataverseAPI.API; toolboxAPI?: ToolBoxAPI.API };
     if (!dataverseAPI || !toolboxAPI) throw new Error("There is no connection. Choose one in Power Platform ToolBox first.");
-    const client = createPptbDataverseClient(dataverseAPI, async () => (await pptbEnvironment(toolboxAPI.connections))?.url);
+    const client = createPptbDataverseClient(dataverseAPI, pptbAddress(toolboxAPI.connections));
     const settings = createPptbLocalStore(toolboxAPI.settings);
     const localStore: LocalStore = {
         get: (key) => within(TIME_LIMIT_MS, settings.get(key)),

@@ -96,3 +96,5 @@ export async function pptbEnvironment(connections: Pick<ToolBoxAPI.ConnectionsAP
     const connection = await connections.getActiveConnection();
     return connection && { name: connection.name, url: connection.url.replace(/\/+$/, ""), stage: connection.environment };
 }
+
+export const pptbAddress = (connections: Pick<ToolBoxAPI.ConnectionsAPI, "getActiveConnection">) => async () => (await pptbEnvironment(connections))?.url;

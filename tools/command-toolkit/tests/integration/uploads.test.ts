@@ -33,6 +33,28 @@ describe("a picture from the user's computer", () => {
         expect(changes()).toEqual([]);
     });
 
+    it("is not created in an environment the window has got while the tool looks for the name", async () => {
+        const lab = await openUploads();
+        const sent: unknown[] = [];
+        let now = CONTOSO;
+        const uploads = createUploadStore(
+            {
+                client: {
+                    getJson: (url) => {
+                        now = { ...CONTOSO, url: "https://fabrikam.example" };
+                        return lab.client.getJson(url);
+                    },
+                },
+                actions: { create: (table) => Promise.resolve(String(sent.push(table))), execute: (name) => Promise.resolve(sent.push(name)) },
+                loadEnvironment: () => Promise.resolve(now),
+            },
+            { getState: lab.state },
+        ).getState;
+        await uploads().uploadIcon({ ...buttonOf("R1"), label: "R1" }, file(), CONTOSO);
+        expect(sent).toEqual([]);
+        expect(uploads().upload?.result).toMatchObject({ status: "failed", reason: "otherEnvironment" });
+    });
+
     it("is not put into a solution of an environment the window has got in between", async () => {
         const lab = await openUploads();
         const asked: string[] = [];
