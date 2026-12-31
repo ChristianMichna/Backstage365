@@ -7,6 +7,7 @@ import { createDisk } from "./adapters/node/disk";
 import { createPptbDataverseActions, createPptbDataverseClient, createPptbLocalStore, pptbEnvironment } from "./adapters/pptb/pptbHost";
 import { QUERY_LIMIT_MS, RUN_LIMIT_MS, within } from "./app/within";
 import { createAgentTool, type AgentAnswer, type AgentHost } from "./core/agent/agentTool";
+import { sendAgain } from "./core/sendAgain";
 
 /** What PPTB hands over besides the input. The token of the caller is deliberately not used. */
 interface HeadlessContext {
@@ -22,8 +23,22 @@ function connect(connectionId: string | undefined): AgentHost {
     const client = createPptbDataverseClient(dataverseAPI);
     const actions = createPptbDataverseActions(dataverseAPI);
     return {
-        client: { getJson: (url) => within(QUERY_LIMIT_MS, client.getJson(url)) },
-        actions: { ...actions, execute: (name, parameters) => within(RUN_LIMIT_MS, actions.execute(name, parameters)) },
+        client: {
+            getJson: (url) =>
+                within(
+                    QUERY_LIMIT_MS,
+                    sendAgain(() => client.getJson(url)),
+                ),
+        },
+        actions: {
+            ...actions,
+            // The only one an AI gets to: every run is an action.
+            execute: (name, parameters) =>
+                within(
+                    RUN_LIMIT_MS,
+                    sendAgain(() => actions.execute(name, parameters)),
+                ),
+        },
         openFolder: createDisk,
         localStore: createPptbLocalStore(toolboxAPI.settings),
         async loadEnvironment() {

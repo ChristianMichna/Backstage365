@@ -58,7 +58,8 @@ stateDiagram-v2
 - The pause is for all requests, not only for the refused one. Dataverse counts them together.
 - Several refusals at the same time are one wave and halve the numbers once.
 - Without `Retry-After` the pause grows from about 1 to 16 seconds. After six tries a request has failed.
-- A read is also repeated when the server is unavailable. A write is repeated only after 429, because then Dataverse has not begun with it.
+- A read is also repeated when the server is unavailable. A write is repeated only when Dataverse has not begun with it: after 429, and when the request
+  [was never sent](../host.md#a-request-that-was-never-sent), then three tries in all.
 
 ## Only in its own environment
 

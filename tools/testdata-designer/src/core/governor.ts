@@ -9,6 +9,7 @@
  *    for an exponentially growing time, and is sent again. The wait is shared: no other request starts
  *    before it is over. The first throttle of a wave halves the requests in flight; every 20 answers
  *    without a throttle give one back.
+ *  - A request that never left the computer (see UNREACHED_MESSAGE) is sent again, a write too, three times in all.
  *  - Reads are also sent again after a 502, 503 or 504. A write that fails for any other reason is never sent
  *    again by the governor, so a create that may have reached Dataverse cannot make a second record. This holds for
  *    batches (createMany, updateMany) as well: a throttled batch is sent again as a whole, which is safe because
@@ -16,7 +17,7 @@
  *    (see run/batching) is its own rule.
  */
 import { aroundWriter } from "./aroundWriter";
-import { isRecord, messageOf, statusOf, THROTTLE_MESSAGE, UNAVAILABLE_MESSAGE } from "./errors";
+import { isRecord, messageOf, statusOf, THROTTLE_MESSAGE, UNAVAILABLE_MESSAGE, UNREACHED_MESSAGE } from "./errors";
 import type { DataverseClient, DataverseWriter } from "./ports";
 
 /** What the governor needs from the outside world, so tests run on a virtual clock. `random()` is in [0, 1). */
@@ -33,8 +34,10 @@ export interface Governor {
 
 const MAX_READS = 8;
 const MAX_WRITES = 4;
-/** Attempts per request, the first one included. */
+/** Attempts per request, the first one included. Those that never left the computer are counted apart. */
 const MAX_ATTEMPTS = 6;
+/** Fewer for a request that never left the computer: without a connection the user should hear of it soon. */
+const MAX_UNREACHED_ATTEMPTS = 3;
 /** The first back-off; it doubles with every attempt, so the longest one is 16 s. */
 const BASE_DELAY_MS = 1000;
 /** Retry-After above this is capped: Dataverse's windows are five minutes long. */
@@ -45,13 +48,14 @@ const ANSWERS_PER_STEP = 20;
 /** Dataverse's service protection error codes: requests per window, execution time, concurrent requests. */
 const SERVICE_PROTECTION_CODE = /-2147015902|-2147015903|-2147015898/;
 
-type Fault = "throttle" | "unavailable" | "other";
+type Fault = "throttle" | "unavailable" | "unreached" | "other";
 
 function classify(error: unknown): Fault {
     const status = statusOf(error);
     const message = messageOf(error);
     if (status === 429 || SERVICE_PROTECTION_CODE.test(message)) return "throttle";
     if (status === undefined) {
+        if (UNREACHED_MESSAGE.test(message)) return "unreached";
         if (THROTTLE_MESSAGE.test(message)) return "throttle";
         return UNAVAILABLE_MESSAGE.test(message) ? "unavailable" : "other";
     }
@@ -132,6 +136,7 @@ export function createGovernor({ now, sleep, random }: GovernorClock): Governor 
 
     /** Runs `request` through `gate`; sends it again when the answer says it did not reach Dataverse or Dataverse asked to wait. */
     async function govern<T>(gate: Gate, retryable: ReadonlySet<Fault>, request: () => Promise<T>): Promise<T> {
+        let unreachedAttempts = 0;
         for (let attempt = 1; ; attempt++) {
             await gate.acquire();
             const startedInWave = wave;
@@ -143,23 +148,27 @@ export function createGovernor({ now, sleep, random }: GovernorClock): Governor 
             } catch (error) {
                 const fault = classify(error);
                 if (!retryable.has(fault)) throw error;
+                // Counted on their own: waits for a throttle before them take none of their tries away.
+                const isUnreached = fault === "unreached";
+                if (isUnreached) unreachedAttempts++;
                 // Even a request that gives up slows the others down.
-                const backOff = BASE_DELAY_MS * 2 ** (attempt - 1) * (0.5 + 0.5 * random());
+                const backOff = BASE_DELAY_MS * 2 ** ((isUnreached ? unreachedAttempts : attempt) - 1) * (0.5 + 0.5 * random());
                 pausedUntil = Math.max(pausedUntil, now() + (retryAfterMs(error) ?? backOff));
                 if (fault === "throttle" && startedInWave === wave) {
                     wave++;
                     reads.halve();
                     writes.halve();
                 }
-                if (attempt >= MAX_ATTEMPTS) throw error;
+                const isSpent = isUnreached ? unreachedAttempts >= MAX_UNREACHED_ATTEMPTS : attempt - unreachedAttempts >= MAX_ATTEMPTS;
+                if (isSpent) throw error;
             } finally {
                 gate.release();
             }
         }
     }
 
-    const READ_FAULTS: ReadonlySet<Fault> = new Set(["throttle", "unavailable"]);
-    const WRITE_FAULTS: ReadonlySet<Fault> = new Set(["throttle"]);
+    const READ_FAULTS: ReadonlySet<Fault> = new Set(["throttle", "unavailable", "unreached"]);
+    const WRITE_FAULTS: ReadonlySet<Fault> = new Set(["throttle", "unreached"]);
 
     return {
         client(client) {

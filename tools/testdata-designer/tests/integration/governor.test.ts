@@ -309,3 +309,52 @@ describe("writes", () => {
         expect(stats.calls).toBe(4);
     });
 });
+
+describe("a request that PPTB could not send", () => {
+    // What PPTB says when Node could not connect to any address of the environment. Nothing was sent then.
+    const unreached = () => new Error("Error invoking remote method 'dataverse.create': Error: Dataverse create failed: Request failed: ");
+
+    it("is sent again, a write like a read", async () => {
+        const { clock, governor: g } = governor();
+        const reads = simulatedClient(clock, (call) => (call <= 2 ? unreached() : undefined));
+        await g.client(reads.client).getJson("accounts");
+        expect(reads.stats.calls).toBe(3);
+
+        const writes = simulatedWriter(clock, (call) => (call === 1 ? unreached() : undefined));
+        await expect(g.writer(writes.writer).create("contact", {})).resolves.toBe("id-1");
+        expect(writes.stats.calls).toBe(2);
+    });
+
+    it("is given up after the third time", async () => {
+        const { clock, governor: g } = governor();
+        const { writer, stats } = simulatedWriter(clock, unreached);
+        await expect(g.writer(writer).create("contact", {})).rejects.toThrow("Request failed:");
+        expect(stats.calls).toBe(3);
+    });
+
+    it("has its three tries also after other waits", async () => {
+        const { clock, governor: g } = governor();
+        const { writer, stats } = simulatedWriter(clock, (call) => (call <= 2 ? httpError(429) : call <= 4 ? unreached() : undefined));
+        await expect(g.writer(writer).create("contact", {})).resolves.toBe("id-1");
+        expect(stats.calls).toBe(5);
+    });
+
+    it("is sent again in a call of an AI, where PPTB hands the error over as it is", async () => {
+        const { clock, governor: g } = governor();
+        const { client, stats } = simulatedClient(clock, (call) => (call === 1 ? new Error("Request failed: ") : undefined));
+        await g.client(client).getJson("accounts");
+        expect(stats.calls).toBe(2);
+    });
+
+    it.each([
+        // The failure has a name, so the request may have arrived.
+        "Dataverse create failed: Request failed: read ECONNRESET",
+        // Dataverse has answered: a plug-in ended its own message with these words.
+        "Dataverse create failed: 0x80040265: Request failed: ",
+    ])("is not one that failed with: %s", async (message) => {
+        const { clock, governor: g } = governor();
+        const { writer, stats } = simulatedWriter(clock, () => new Error(message));
+        await expect(g.writer(writer).create("contact", {})).rejects.toThrow(message);
+        expect(stats.calls).toBe(1);
+    });
+});

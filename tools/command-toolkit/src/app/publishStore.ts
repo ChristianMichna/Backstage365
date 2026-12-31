@@ -6,7 +6,7 @@ import { loadOwnRibbon, type OwnRibbon } from "../core/ribbon/ownRibbon";
 import { isSending, publishRibbon, type PublishResult, type PublishStep } from "../core/ribbon/publish";
 import { changesBetween } from "../core/ribbon/ribbonChanges";
 import type { Solution, Table } from "../core/solutions";
-import { checkConnection } from "./connection";
+import { checkConnection, clientThere, rowsThere } from "./connection";
 import { failureOf, type Loadable, type RibbonState } from "./ribbonStore";
 import { TIME_LIMIT_MS, within } from "./within";
 
@@ -79,6 +79,9 @@ export function createPublishStore(
     const client: DataverseClient = { getJson: (url) => within(timeLimitMs, host.getJson(url)) };
 
     return createStore<PublishState>((set, get) => {
+        const check = () => checkConnection({ loadEnvironment }, timeLimitMs, get().environment);
+        // Reading too: what another environment holds proves nothing about this one.
+        const reads = clientThere(check, client);
         const update = (change: (publishing: Publishing) => Partial<Publishing>) =>
             set(({ publishing }) => ({ publishing: publishing && { ...publishing, ...change(publishing) } }));
         const noteSent = (table: string, sent: Sent | null) =>
@@ -89,7 +92,7 @@ export function createPublishStore(
         const ended = (steps: Publishing["steps"]) => steps.map((each) => ({ ...each, until: each.until ?? Date.now() }));
 
         async function send({ solution, base, draft }: Publishing): Promise<Publishing["result"]> {
-            const environment = await checkConnection({ loadEnvironment }, timeLimitMs, get().environment).catch(() => null);
+            const environment = await check().catch(() => null);
             if (!environment) return { kind: "otherEnvironment" };
             const earlier = sentFrom(get(), base);
             const onStep = (step: PublishStep) => {
@@ -101,14 +104,15 @@ export function createPublishStore(
                 }));
             };
             const history = createHistory(localStore, environment.url);
-            return publishRibbon({ client, actions, history, wait, onStep }, { solutionId: solution.id, base, draft, sent: earlier });
+            const tools = { client: reads, actions: rowsThere(check, actions), history, wait, onStep };
+            return publishRibbon(tools, { solutionId: solution.id, base, draft, sent: earlier });
         }
 
         /** Also a publish that broke off may have brought the draft into the environment. Null when nobody knows. */
         async function isStoredAfter({ draft }: Publishing, result: Publishing["result"]): Promise<boolean | null> {
             if (result?.kind === "conflict") return false;
             if (result?.kind === "written" && result.proof.environment) return !result.proof.environment.length;
-            const stored = result?.kind === "otherEnvironment" ? null : await loadOwnRibbon(client, draft.table).catch(() => null);
+            const stored = result?.kind === "otherEnvironment" ? null : await loadOwnRibbon(reads, draft.table).catch(() => null);
             return stored && !changesBetween(stored, draft).length;
         }
 

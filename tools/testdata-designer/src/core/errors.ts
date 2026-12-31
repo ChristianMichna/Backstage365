@@ -23,6 +23,13 @@ export const UNAVAILABLE_MESSAGE = new RegExp(`${STATUS("50[234]")}|service unav
 /** The same for a throttle (see the governor). */
 export const THROTTLE_MESSAGE = new RegExp(`${STATUS("429")}|too many requests|requests exceeded`, "i");
 
+/**
+ * PPTB connects with Node, which tries the addresses of a server one after the other. When all of them fail, its error has no message, and PPTB says only
+ * "Request failed:". Nothing has left the computer then. Behind anything else, such as an error code of Dataverse, the same words mean that the request
+ * has arrived.
+ */
+export const UNREACHED_MESSAGE = /(?:^|Dataverse \w+ failed: )Request failed:\s*$/;
+
 const NO_ANSWER_MESSAGE = new RegExp(
     `time(d)?[ -]?out|ETIMEDOUT|ECONN\\w+|socket hang up|network error|request (was )?aborted|internal server error|${STATUS("5\\d\\d")}`,
     "i",
