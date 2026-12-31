@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
     createPptbCopyText,
     createPptbDataverseActions,
@@ -113,4 +113,95 @@ it("takes over the look of PPTB, calling it on its host", async () => {
         },
     };
     expect(await createPptbLook(utils)()).toBe("dark");
+});
+
+/** What PPTB says when Node could not connect to any address of the environment. Nothing was sent then. */
+const unreached = (channel: string) => new Error(`Error invoking remote method 'dataverse.${channel}': Error: Dataverse ${channel} failed: Request failed: `);
+
+/** A host method that fails `times` times with the given error, and answers then. */
+function failing<T>(times: number, error: Error, answer: T) {
+    let calls = 0;
+    return { calls: () => calls, send: () => (++calls <= times ? Promise.reject(error) : Promise.resolve(answer)) };
+}
+
+/** Runs the work with the pauses skipped, and tells how it ended. */
+async function skippingPauses<T>(work: () => Promise<T>): Promise<PromiseSettledResult<T>> {
+    vi.useFakeTimers();
+    try {
+        const [ended] = await Promise.all([Promise.allSettled([work()]), vi.runAllTimersAsync()]);
+        return ended[0];
+    } finally {
+        vi.useRealTimers();
+    }
+}
+
+it("asks again when PPTB could not connect to the environment", async () => {
+    const answer = { value: [] };
+    const { send, calls } = failing(2, unreached("queryData"), answer);
+    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
+    expect(ended).toEqual({ status: "fulfilled", value: answer });
+    expect(calls()).toBe(3);
+});
+
+it("gives up after the third time, with the error of PPTB", async () => {
+    const error = unreached("queryData");
+    const { send, calls } = failing(Infinity, error, { value: [] });
+    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
+    expect(ended).toEqual({ status: "rejected", reason: error });
+    expect(calls()).toBe(3);
+});
+
+it.each([
+    "Dataverse queryData failed: 0x80040217: Entity 'contact' With Id = 1 Does Not Exist",
+    // Node names what went wrong, so the request may have arrived.
+    "Dataverse queryData failed: Request failed: read ECONNRESET",
+    // Dataverse has answered: a plug-in ended its own message with these words.
+    "Dataverse queryData failed: 0x80040265: Request failed: ",
+])("does not ask again after: %s", async (message) => {
+    const { send, calls } = failing(1, new Error(message), { value: [] });
+    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
+    expect(ended.status).toBe("rejected");
+    expect(calls()).toBe(1);
+});
+
+it("asks again in a call of an AI, where PPTB hands the error over as it is", async () => {
+    const answer = { value: [] };
+    const { send, calls } = failing(1, new Error("Request failed: "), answer);
+    const ended = await skippingPauses(() => createPptbDataverseClient({ queryData: send }).getJson("solutions"));
+    expect(ended).toEqual({ status: "fulfilled", value: answer });
+    expect(calls()).toBe(2);
+});
+
+it("does not send a change again when the window has got another environment in between", async () => {
+    let now = "https://contoso.example";
+    const execute = failing(1, unreached("execute"), {});
+    const send = () => {
+        const answer = execute.send();
+        now = "https://production.example";
+        return answer;
+    };
+    const notAsked = () => Promise.reject(new Error("Not asked for."));
+    const actions = createPptbDataverseActions({ execute: send, create: notAsked, delete: notAsked }, () => Promise.resolve(now));
+    const ended = await skippingPauses(() => actions.execute("PublishXml", {}));
+    expect(ended).toMatchObject({ status: "rejected", reason: { problem: "otherEnvironment" } });
+    expect(execute.calls()).toBe(1);
+});
+
+it("sends a change again when it never left the computer", async () => {
+    const create = failing(1, unreached("create"), { id: "new" });
+    const execute = failing(1, unreached("execute"), {});
+    const remove = failing(1, unreached("delete"), undefined);
+    const transaction = failing(1, unreached("executeTransaction"), [{ status: 204 } as DataverseAPI.BatchResult]);
+    const actions = createPptbDataverseActions(
+        { create: create.send, execute: execute.send, delete: remove.send, executeTransaction: transaction.send },
+        address,
+    );
+    const ended = await skippingPauses(async () => {
+        await actions.execute("PublishXml", {});
+        await actions.remove("solution", "1");
+        await actions.transact!([{ method: "DELETE", url: "appactions(3)" }]);
+        return actions.create("webresource", {});
+    });
+    expect(ended).toEqual({ status: "fulfilled", value: "new" });
+    expect([create, execute, remove, transaction].map((each) => each.calls())).toEqual([2, 2, 2, 2]);
 });

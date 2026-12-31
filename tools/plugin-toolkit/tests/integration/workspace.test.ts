@@ -261,6 +261,66 @@ test("changes nothing in an environment it was not opened for", async () => {
     await expect(bound.client.getJson("accounts")).rejects.toMatchObject({ problem: "moved" });
 });
 
+// What PPTB says when Node could not connect to any address of the environment. Nothing was sent then.
+const unreached = () => Promise.reject(new Error("Error invoking remote method 'dataverse.queryData': Error: Dataverse queryData failed: Request failed: "));
+
+/** A bound host whose reads fail `times` times that way, with the pauses between the tries skipped. */
+async function readUnreached(times: number, betweenTries: (world: FakeWorld) => void = () => {}) {
+    const { world, host } = open();
+    let calls = 0;
+    host.client.getJson = () => {
+        if (++calls > times) return Promise.resolve("answer");
+        betweenTries(world);
+        return unreached();
+    };
+    const bound = bindToEnvironment(host);
+    await bound.loadEnvironment();
+    vi.useFakeTimers();
+    try {
+        const [[ended]] = await Promise.all([Promise.allSettled([bound.client.getJson("accounts")]), vi.runAllTimersAsync()]);
+        return { ended, calls };
+    } finally {
+        vi.useRealTimers();
+    }
+}
+
+test("asks again when PPTB could not connect, and gives up after the third time", async () => {
+    expect(await readUnreached(2)).toEqual({ ended: { status: "fulfilled", value: "answer" }, calls: 3 });
+    expect(await readUnreached(3)).toMatchObject({ ended: { status: "rejected" }, calls: 3 });
+});
+
+test("does not take the answer of a plug-in for a request that was never sent", async () => {
+    const { host } = open();
+    let calls = 0;
+    host.actions.execute = () => (++calls, Promise.reject(new Error("Dataverse execute failed: 0x80040265: Request failed: ")));
+    const bound = bindToEnvironment(host);
+    await bound.loadEnvironment();
+    await expect(bound.actions.execute("con_Run", {})).rejects.toThrow("0x80040265");
+    expect(calls).toBe(1);
+});
+
+test("sends a change again when it never left the computer", async () => {
+    const { host } = open();
+    const calls = { execute: 0, update: 0, remove: 0 };
+    const unreachedOnce = (name: keyof typeof calls) => () => (++calls[name] === 1 ? unreached() : Promise.resolve());
+    host.actions = { execute: unreachedOnce("execute"), update: unreachedOnce("update"), remove: unreachedOnce("remove") };
+    const { actions, loadEnvironment } = bindToEnvironment(host);
+    await loadEnvironment();
+    vi.useFakeTimers();
+    try {
+        await Promise.all([actions.execute("con_Run", {}), actions.update("account", "1", {}), actions.remove("account", "1"), vi.runAllTimersAsync()]);
+    } finally {
+        vi.useRealTimers();
+    }
+    expect(calls).toEqual({ execute: 2, update: 2, remove: 2 });
+});
+
+test("does not ask again in an environment the window has got in between", async () => {
+    const { ended, calls } = await readUnreached(1, (world) => (world.environment = { ...world.environment, stage: "Production" }));
+    expect(ended).toMatchObject({ status: "rejected", reason: { problem: "moved" } });
+    expect(calls).toBe(1);
+});
+
 test("keeps the helper it knows while Dataverse does not answer", async () => {
     const { host, state } = await openProject();
     host.client.getJson = () => Promise.reject(new Error("Failed to fetch"));

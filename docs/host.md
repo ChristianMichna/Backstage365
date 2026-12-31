@@ -1,7 +1,8 @@
 # Power Platform ToolBox
 
 The tools live in the [Power Platform ToolBox](https://www.powerplatformtoolbox.com/), PPTB for short. It signs in, holds the connections and shows each tool in
-a window. This page collects what we had to learn about it. All of it belongs into `src/adapters/pptb`, and nothing else in a tool should have to know it.
+a window. This page collects what we had to learn about it. All of it belongs into `src/adapters/pptb`, and nothing else in a tool should have to know it, with
+one exception: [sending a request again](#a-request-that-was-never-sent) has to stand above the check of the connection in two tools.
 
 ```mermaid
 flowchart LR
@@ -46,10 +47,22 @@ the font with Microsoft's icons from the user's own environment.
 | offers no transactions and no batches in its extension for VS Code                            | send single records there, and say that modern buttons need the desktop app                              |
 | does not find a listener again when it shall be removed (1.2.9)                               | keep it and let it do nothing                                                                            |
 | has one place for its objects when an AI makes two calls at once                              | compare the connection with the one the call has named, in the Plugin Toolkit                            |
+| says only "Request failed:" when it could not connect to the environment                      | send the request again, see [below](#a-request-that-was-never-sent)                                      |
 | lets a tool read files only below the folder the user has chosen, while the window is open    | ask for the folder again after a restart, with the last one suggested                                    |
 | shows links in the browser and profile of the connection                                      | open every page through it, so that the user is signed in there                                          |
 
 In a call of an AI there is no folder the user has chosen. The Plugin Toolkit then reads below the one the assistant names, with Node and not through PPTB.
+
+## A request that was never sent
+
+PPTB sends each request with Node. When a server has more than one address, for example one for IPv4 and one for IPv6, Node tries them one after the other and
+gives each try but the last 250 ms. On a computer without IPv6 a single slow connect is enough: the IPv4 address is given up, the IPv6 one cannot be reached, and
+the error for both together has no message. So the user reads `Dataverse queryData failed: Request failed:` and nothing after it.
+
+Nothing has left the computer then. So all three tools send the request again, a write too, after a short pause and three times in all. A failure that has a name,
+such as a lost connection, may have reached Dataverse and is not treated like this. The same goes for the words behind an error code of Dataverse, which a
+plug-in can write. A change is never tried again in another environment than the first; a read of the Command Toolkit may be. Only PPTB itself could give Node
+more time.
 
 ## Settings
 
@@ -74,9 +87,10 @@ The [README of the Testdata Designer](../tools/testdata-designer/README.md#check
 
 ## In the code
 
-| What               | Where                                                                                                                                                                                         |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Adapters           | [Testdata Designer](../tools/testdata-designer/src/adapters/pptb), [Command Toolkit](../tools/command-toolkit/src/adapters/pptb), [Plugin Toolkit](../tools/plugin-toolkit/src/adapters/pptb) |
-| Build for a window | `fixHtmlForPPTB` in [vite.config.ts](../tools/testdata-designer/vite.config.ts) of each tool                                                                                                  |
-| Build for an AI    | [vite.headless.config.ts](../tools/testdata-designer/vite.headless.config.ts), `agents.headlessEntry` in [pptb.config.json](../tools/testdata-designer/pptb.config.json)                      |
-| Time limits        | [within.ts](../tools/plugin-toolkit/src/app/within.ts)                                                                                                                                        |
+| What               | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Adapters           | [Testdata Designer](../tools/testdata-designer/src/adapters/pptb), [Command Toolkit](../tools/command-toolkit/src/adapters/pptb), [Plugin Toolkit](../tools/plugin-toolkit/src/adapters/pptb)                                                                                                                                                                                                                                                        |
+| Build for a window | `fixHtmlForPPTB` in [vite.config.ts](../tools/testdata-designer/vite.config.ts) of each tool                                                                                                                                                                                                                                                                                                                                                         |
+| Build for an AI    | [vite.headless.config.ts](../tools/testdata-designer/vite.headless.config.ts), `agents.headlessEntry` in [pptb.config.json](../tools/testdata-designer/pptb.config.json)                                                                                                                                                                                                                                                                             |
+| Sending again      | [governor.ts](../tools/testdata-designer/src/core/governor.ts), [sendAgain.ts](../tools/command-toolkit/src/adapters/pptb/sendAgain.ts) of the Command Toolkit, [sendAgain.ts](../tools/plugin-toolkit/src/core/sendAgain.ts) of the Plugin Toolkit, above the check of the connection in [boundHost.ts](../tools/plugin-toolkit/src/app/boundHost.ts), so that every try looks again, and in [headless.ts](../tools/plugin-toolkit/src/headless.ts) |
+| Time limits        | [within.ts](../tools/plugin-toolkit/src/app/within.ts)                                                                                                                                                                                                                                                                                                                                                                                               |
